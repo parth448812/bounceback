@@ -438,7 +438,7 @@ Validated at load by a hand-written guard: exactly one `K`, matching `PA`/`PZ` d
 ## 11. Dependencies (exact versions pinned in `package.json`; Dependabot proposes updates)
 | Package | Version | Purpose | License | Added |
 |---|---|---|---|---|
-| @capacitor/core, /cli, /ios, /android | 8.3.8 | Native shell | MIT | M0 |
+| @capacitor/core, /cli, /ios, /android | 8.6.3 | Native shell | MIT | M0 |
 | @capacitor/haptics, /preferences, /app (8.x) | — | Native shell plugins | MIT | M3 |
 | pixi.js 8.x | — | Rendering | MIT | M3 |
 | preact, @preact/signals | — | UI | MIT | M3 |

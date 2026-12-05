@@ -28,12 +28,12 @@
     "cap:sync": "cap sync"
   },
   "dependencies": {
-    "@capacitor/core": "8.3.8"
+    "@capacitor/core": "8.6.3"
   },
   "devDependencies": {
-    "@capacitor/android": "8.3.8",
-    "@capacitor/cli": "8.3.8",
-    "@capacitor/ios": "8.3.8",
+    "@capacitor/android": "8.6.3",
+    "@capacitor/cli": "8.6.3",
+    "@capacitor/ios": "8.6.3",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
