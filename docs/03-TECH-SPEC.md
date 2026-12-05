@@ -62,6 +62,8 @@ export function stateHash(r: Run): string;                  // FNV-1a 64 hex
 export function isValidAim(dir: Vec2): boolean;             // RULE-AIM-02, see §5.10
 export const AIM_TABLE: readonly Vec2[];                    // 329 entries, RULE-AIM-06
 
+export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
+export class SnapshotError extends Error { code: 'HASH_MISMATCH' | 'VERSION' | 'UNKNOWN_LEVEL' | 'WRONG_PHASE' }
 export type PlaceError = 'WRONG_PHASE' | 'NO_PIECE' | 'TYPE_MISMATCH' | 'OUT_OF_RANGE'
   | 'CELL_OCCUPIED' | 'SAME_CELL';
 export type FireError = 'WRONG_PHASE' | 'INVALID_AIM';
@@ -149,7 +151,7 @@ export type GameEvent =
   | { t: 'won'; turnsUsed: number; stars: 1 | 2 | 3 }
   | { t: 'lost'; turn: number; reason: LoseReason };
 ```
-The ring buffer holds 4096 events. On overflow, cosmetic events (`ballBounced`, `blockHit`) are dropped first; gameplay events are never dropped.
+The ring buffer holds 4096 events. On overflow, cosmetic events (`ballBounced`, `blockHit`) are dropped first (a new cosmetic event is discarded; a new gameplay event evicts the oldest cosmetic one); gameplay events are never dropped. Event objects are recycled: a consumer must finish with the drained events before the next `drainEvents`.
 
 ## 3. RNG (`src/core/rng.ts`)
 - Algorithm: **sfc32** (128-bit state, uint32 math via `>>> 0`, `| 0`).
@@ -191,7 +193,7 @@ after all balls: process the explosion queue (§4.4)
 
 ### 4.3 Contact functions → `{ depth, n } | null` (n points from collider toward ball)
 - **Square (AABB):** clamp the center to the box → `q`. If `d = |p−q| > 0`: contact iff `d < r`, `n = (p−q)/d`, `depth = r−d`. If the center is inside: use the min-penetration axis, `n` = that face's outward normal, `depth = r + distToFace`.
-- **Seam smoothing (square-shaped blocks only, RULE-FLIGHT-05):** if `q` is a corner and the cell across the seam holds a square-shaped block (horizontal neighbor for top/bottom corners, vertical neighbor for left/right corners), treat it as a face contact: `n` = face normal, `depth = r − distance to the face line`. Triangles are never smoothed.
+- **Seam smoothing (square-shaped blocks only, RULE-FLIGHT-05):** if `q` is a corner and the cell across the seam holds a square-shaped block (horizontal neighbor for top/bottom corners, vertical neighbor for left/right corners), treat it as a face contact: `n` = face normal, `depth = r − distance to the face line`. If both neighbors qualify, the deeper face wins (tie → the top/bottom face). Only on-board neighbors count. Triangles are never smoothed.
 - **Right triangle:** vertices from the box per orientation (e.g. `triSW` = `(x0',y1'), (x0',y0'), (x1',y1')` using the inset box). Closest point over the 3 edge segments. Outside: contact iff `d < r`. Inside: nearest edge's outward normal, `depth = r + d`. Hypotenuse normal components are the literal `0.7071067811865476`. Degenerate `d < 1e-9` → normal of the lower-index edge.
 - **Bumper (circle):** center `c` = cell center, R = 30. `d = |p−c|`; contact iff `d < R + r`; `n = (p−c)/d`, `depth = R + r − d`. If `d < 1e-9`, `n = (0, 1)`.
 - **Mirror (segment):** `/` = `(x0+10, y0+90)–(x0+90, y0+10)`; `\` = `(x0+10, y0+10)–(x0+90, y0+90)`. Closest point `q` on the segment; contact iff `d < r`; `n = (p−q)/d`, `depth = r − d`. Two-sided by construction; endpoints act as rounded caps. If `d < 1e-9`, `n` = the segment normal facing the ball's previous position.
@@ -280,7 +282,7 @@ Bonus balls spawned during a substep take the next free pool slot and first move
 5. Endless: `spawnRow(turn + 1, rngBoard)` into row 0 (§5.7).
 6. `ballCount += ballsGainedThisTurn`; reset.
 7. `launchX = nextLaunchX ?? launchX`.
-8. `turn++`; `turbo = false`; `meterFullEmitted` reset if not full; phase AIMING; emit `turnEnded`, `rowsAdvanced` (+`rowSpawned`).
+8. `turn++`; `turbo = false`; `meterFullEmitted` reset if not full; reset the per-turn fields (`turnTick = 0`, `ballsToLaunch = 0`, `launchCooldown = 0`, `aimDir = null`, `nextLaunchX = null`, `activeShot = {damage: 1, pierce: false}`) so the AIMING state is fully described by the snapshot; phase AIMING; emit `turnEnded{turn: the turn that ended}`, `rowsAdvanced` (+`rowSpawned{turn: the new turn}`).
 
 ### 5.6 Piece queue
 - **Endless:** `refillBag()` builds the multiset `[bumper, mirror, mirror, booster, portal, splitter]` minus types whose unlock turn > current `turn`, shuffles with `rngPieces`, and sets `bagPos = 0`. The visible `queue` is kept at length 3 by drawing `bag[bagPos++]`, refilling when exhausted. A newly unlocked type appears from the next refill on.
@@ -317,10 +319,10 @@ interface RunSnapshot {
   hash: string;
 }
 ```
-Taken only in AIMING (at turn start). The tentative placement is not included. Every non-empty grid code carries its entity id (`#<id>`), and `restoreRun` restores those ids and `nextEntityId` exactly, so ids are never re-derived and the hash covers them. Level files never contain `#` (LVL-04). `restoreRun` recomputes the hash; a mismatch throws `SnapshotError('HASH_MISMATCH')`, and an unknown `v` throws `SnapshotError('VERSION')`.
+Taken only in AIMING (at turn start); otherwise `snapshot()` throws `SnapshotError('WRONG_PHASE')`. The tentative placement is not included. Every non-empty grid code carries its entity id (`#<id>`), and `restoreRun` restores those ids and `nextEntityId` exactly, so ids are never re-derived and the hash covers them. Level files never contain `#` (LVL-04). `restoreRun` recomputes the hash; a mismatch throws `SnapshotError('HASH_MISMATCH')`, an unknown `v` throws `SnapshotError('VERSION')`, and a level snapshot whose `levelId` isn't in the bundled content throws `SnapshotError('UNKNOWN_LEVEL')` (always, until M5 adds level content). Snapshot grid codes always write blocks as `<code><hp>/<maxHp>#<id>`.
 
 ### 6.2 State hash
-Canonical serialization (fixed key order, `Number#toString`, balls sorted by id, tentative placement included) → FNV-1a 64-bit (BigInt) → hex.
+Canonical serialization (keys sorted, `Number#toString`, alive balls only, sorted by id, tentative placement included) → FNV-1a 64-bit (BigInt) over the string's char codes (ASCII as one byte; others as high byte then low byte) → 16 hex digits. Dead pool slots don't enter the hash.
 
 ### 6.3 Save data (`src/meta/save.ts`)
 ```ts
@@ -342,7 +344,7 @@ interface SaveV1 {
 - Export code: `"BB1." + base64url(deflate(JSON))` + CRC32. Import validates CRC, prefix, version, and schema, and keeps the old save as `.bak`.
 
 ### 6.4 Memory
-Balls live in a pooled array. It grows (in chunks of 64) only in `fire()`, to cover the turn's worst case: `ballCount × (1 + splitters on board) + 2 × clusters on board`. Nothing can add splitters or on-board clusters mid-turn, so `tick()` never grows it. Events are recycled objects. `tick()` performs no allocations, enforced by benchmark PRF-03.
+Balls live in a pooled array. Slots are handed out in launch/spawn order and never reused within a turn, so slot order is id order; `fire()` marks every slot dead and restarts at slot 0. It grows (in chunks of 64) only in `fire()`, to cover the turn's worst case: `ballCount × (1 + splitters on board) + 2 × clusters on board`. Nothing can add splitters or on-board clusters mid-turn, so `tick()` never grows it. Events are recycled objects. `tick()` performs no allocations, enforced by benchmark PRF-03.
 
 ## 7. App layer
 ### 7.1 Game loop (`src/app/loop.ts`)

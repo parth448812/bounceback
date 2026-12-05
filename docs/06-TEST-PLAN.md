@@ -50,6 +50,8 @@ for each catalog group in the milestone:
 | `replay(file)` | Run a golden file (seed + placements + aims), collect per-turn hashes |
 | `FakePlatform`, `FakeClock`, `FakeKeys`, `FakeGamepad` | Deterministic platform, time, and input devices |
 
+Utility self-tests: **UTL-01** `scenario` puts codes at their logical rows (top row = −offRows), assigns ids row-major from 1, and rejects malformed rows · **UTL-02** `fireAndResolve`/`ticksUntil` count ticks, surface fire errors, and throw past their caps · **UTL-03** `events` returns stable copies of recycled event objects.
+
 ## 4. Test catalog
 Notation: **G** given, **W** when, **T** then; "≈" = within 1e-9. Geometry: cell (row r, col c) spans x ∈ [100c, 100c+100], y ∈ [100r, 100r+100]; y grows downward; r = 12.
 
@@ -64,6 +66,11 @@ Notation: **G** given, **W** when, **T** then; "≈" = within 1e-9. Geometry: ce
 | RNG-06 | Serialize after 500 draws → restore → next 100 identical |
 | RNG-07 | Known-answer vector for seed 42 (recorded from the reference implementation at M1) |
 | RNG-08 | Drawing 1 000 values from `rngPieces` leaves `rngBoard`'s next outputs unchanged (stream independence) |
+
+### 4.1a Events (M1)
+| ID | Spec |
+|---|---|
+| EVT-01 | The event buffer keeps emission order, recycles event objects, drops a new cosmetic event when full, and evicts the oldest cosmetic event for a gameplay event; gameplay events are never dropped |
 
 ### 4.2 Math, geometry, aim table (M0–M1)
 | ID | Spec |
@@ -145,7 +152,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | TRN-07 | A ring collected mid-turn doesn't change balls fired this turn |
 | TRN-08 | `launchX` = `nextLaunchX`; unchanged after a full recall with no landing |
 | TRN-09 | Turbo resets after END_TURN |
-| TRN-10 | `snapshot()` while RESOLVING throws `WRONG_PHASE` |
+| TRN-10 | `snapshot()` while RESOLVING throws `SnapshotError('WRONG_PHASE')` |
 | TRN-11 | Clearing every block in a level does **not** win (RULE-TURN-06) |
 | TRN-12 | Pieces in row 9 are removed silently on advance |
 | TRN-13 | Portal entry in row 9 leaves → its exit (row 4) is removed too; vice versa |
@@ -257,7 +264,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | SNP-01 | `restoreRun(snapshot())` → identical hash; every entity keeps its id and `nextEntityId` is unchanged |
 | SNP-02 | Snapshot at turn 5 → restore → same inputs → identical per-turn hashes to the uninterrupted run (incl. piece queue/bag continuity) |
 | SNP-03 | Tampered snapshot → `HASH_MISMATCH` |
-| SNP-04 | Unknown `v` → `VERSION` |
+| SNP-04 | Unknown `v` → `VERSION`; a level snapshot whose level id isn't known → `UNKNOWN_LEVEL`; `snapshot()` outside AIMING → `WRONG_PHASE` |
 | SNP-05 | A tentative placement is not in the snapshot; after restore `tentative` = null |
 | HSH-01 | Canonical serialization is insertion-order independent |
 
@@ -270,7 +277,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | GLD-04 | Abilities used ≥ 2× each |
 | GLD-05 | Endless seed 3 with a placement every turn (all piece types), 60 turns |
 
-Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <reason>` commit.
+Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <reason>` commit. Expected regenerations: M2 (the piece bag draws from `rngPieces` at run start and enters the hash) and M4 (the generator gains the RULE-GEN-05..08 draws, which changes every spawned row).
 
 ### 4.17 Meta (M3 save basics; M6 rest)
 | ID | Spec |
@@ -381,7 +388,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 ### 4.25 Performance (M1; device M7)
 | ID | Spec |
 |---|---|
-| PRF-01 | `tick()` 300 balls / 70 blocks / 9 pieces: median ≤ 0.6 ms; ≤ 20% regression vs baseline |
+| PRF-01 | `tick()` 300 balls / 70 blocks / 9 pieces: median ≤ 0.6 ms; ≤ 20% regression vs baseline (M1 has no pieces and uses 56 blocks: a 7×10 board can't hold 70 blocks plus 300 balls in flight) |
 | PRF-02 | `aimPreview` ≤ 0.2 ms median |
 | PRF-03 | Heap growth < 1 MB over 10 000 ticks after warm-up |
 | PRF-04 | (manual) iPhone 16 Pro Max ≥ 58 fps average in a 300-ball turn |
@@ -410,10 +417,10 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | Milestone | Tests written first |
 |---|---|
 | M0 | AIMT-01..04, AIM-01/02 (pulled forward: AIMT-04 needs `isValidAim`), a smoke unit test, NAT-01/02, E2E-01 (hello screen), E2E-09 skeleton |
-| M1 | RNG, VEC/GEO, CON-01..04/08, LCH, AIM-03..09, PHY-01..07/09..14, TRN-01/03/04/06 (ring only)/07/08/10, SPD-01/03/04/05/06, BLK-01, PU-01/06/07, GEN-01..03 (square-only), SNP-01..04, HSH-01, GLD-01, PRF-01..03 (no pieces) |
+| M1 | UTL, EVT-01, RNG, VEC/GEO, CON-01..04/08, LCH, AIM-03..09, PHY-01..07/09..14, TRN-01/03/04/06 (ring only)/07/08/09/10, SPD-01..06, BLK-01, PU-01/06/07, GEN-01..03 (square-only), SNP-01..04, HSH-01, GLD-01, PRF-01..03 (no pieces) |
 | M2 | CON-10..13, AIM-06 (pieces)/11, PHY-15..16, PCE-01..05/11 (Bumper/Mirror only)/13, TRN-12, SNP-05, PRF-01 (with 9 pieces) |
 | M3 | INT, INP, LAY-01..03, FSM, LOOP, ERR, SAV-01..04/06/08/09, UI-01..03/08/09, E2E-01..04/06/08/10/11 |
-| M4 | CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/09/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, SPD-02, GEN-04..07, GLD-02/04/05, BAL-01 |
+| M4 | CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, GLD-03, BAL-02..04, E2E-05, UI-05/10 |
 | M6 | SAV-05/07, ECO, UI-04/06/07 |
 | M7 | E2E-07, PRF-04, device checklist |
