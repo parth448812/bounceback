@@ -9,6 +9,8 @@ export default mergeConfig(
       benchmark: { include: ['src/**/*.bench.ts', 'tests/bench/**/*.bench.ts'] },
       environment: 'node',
       setupFiles: ['tests/setup/fast-check.ts'],
+      // Property and golden tests take several seconds on shared CI runners.
+      testTimeout: 30_000,
       coverage: {
         provider: 'v8',
         include: ['src/**/*.ts'],
