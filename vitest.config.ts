@@ -8,6 +8,7 @@ export default mergeConfig(
       include: ['src/**/*.test.ts', 'tests/**/*.test.ts', 'tools/**/*.test.ts'],
       benchmark: { include: ['src/**/*.bench.ts', 'tests/bench/**/*.bench.ts'] },
       environment: 'node',
+      setupFiles: ['tests/setup/fast-check.ts'],
       coverage: {
         provider: 'v8',
         include: ['src/**/*.ts'],

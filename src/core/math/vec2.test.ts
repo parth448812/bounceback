@@ -27,4 +27,27 @@ describe('vec2', () => {
       { numRuns: 200 },
     );
   });
+
+  it('VEC-02 normalize returns a unit vector for subnormal and huge inputs', () => {
+    // Regression: fast-check seed 353933773 found (0, 1.57e-162), whose squared length underflows.
+    for (const v of [
+      { x: 0, y: 1.5717277847026288e-162 },
+      { x: 3e-200, y: -4e-200 },
+      { x: 5e-324, y: 0 },
+      { x: 3e200, y: 4e200 },
+      { x: -1.7e308, y: 1.7e308 },
+    ]) {
+      const n = normalize(v);
+      expect(n).not.toBeNull();
+      if (n === null) return;
+      expect(Math.abs(length(n) - 1)).toBeLessThanOrEqual(1e-15);
+      expect(Math.sign(n.x)).toBe(Math.sign(v.x));
+      expect(Math.sign(n.y)).toBe(Math.sign(v.y));
+    }
+    const r = reflect(
+      { x: 0, y: -1.0000000000000002e-8 },
+      normalize({ x: 0, y: 1.5717277847026288e-162 }) ?? { x: 0, y: 0 },
+    );
+    expect(r).toEqual({ x: 0, y: 1.0000000000000002e-8 });
+  });
 });
