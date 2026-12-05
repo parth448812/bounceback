@@ -101,4 +101,4 @@ describe('rng (sfc32 seeded by splitmix32)', () => {
 });
 
 // Recorded from the reference implementation at M1 (independently cross-checked).
-const KAT_SEED_42: number[] = [0, 0, 0, 0, 0];
+const KAT_SEED_42: number[] = [3825871779, 1851418855, 1383259262, 890322987, 2796912455];
