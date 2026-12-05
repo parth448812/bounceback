@@ -1,0 +1,12 @@
+# Docs are hand-formatted (wide tables); keep them out of Prettier.
+*.md
+docs/
+pnpm-lock.yaml
+dist/
+dist-tv/
+coverage/
+playwright-report/
+test-results/
+ios/
+android/
+src/core/*.generated.ts
