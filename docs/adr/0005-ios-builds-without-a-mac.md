@@ -15,6 +15,6 @@ Option 3. The repo is public; signing material lives encrypted in a separate pri
 
 ## Consequences
 - ✅ $0 build infrastructure; reproducible builds.
-- ⚠️ Generating the `ios/` project (`npx cap add ios`) also runs on the runner, then is committed.
+- ✅ Generating the `ios/` project (`npx cap add ios`) needs no Mac: Capacitor 8 uses Swift Package Manager, so it ran on Linux at M0 and `ios/` is committed.
 - ⚠️ Debugging native-only issues without a Mac is slower → keep native code minimal (plugins only), and do most debugging in the desktop browser or iPhone Safari over the LAN dev server with Eruda.
 - Exit criteria: an unsigned simulator build succeeds from CI (M0), and a signed TestFlight upload succeeds from CI (M3b).

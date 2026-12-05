@@ -22,8 +22,8 @@ flowchart LR
 | `android.yml` (release) | tag `v*` | `ubuntu-latest` | `bundlePhoneRelease` (and `bundleTvRelease` from M9) signed with the upload key → attach AABs to the GitHub Release; optional fastlane `supply` to the Play internal track |
 | `ios.yml` (build-only) | push to main | `macos-26` | build web → `cap sync ios` → `xcodebuild` for the iOS Simulator (unsigned) → proves the native project compiles |
 | `ios.yml` (release) | tag `v*`, manual | `macos-26` | build web → `cap sync ios` → `fastlane ios beta`: `setup_ci`, `app_store_connect_api_key`, `match(type: "appstore", readonly: true)`, `increment_build_number(GITHUB_RUN_NUMBER)`, `build_app`, `upload_to_testflight` |
-| `ios-bootstrap.yml` | manual, once | `macos-26` | `npx cap add ios` → commit `ios/` via PR; later, `match` in write mode to create certs (M3b) |
-| `nightly.yml` | cron 03:17 ET | ubuntu + macos | BAL-01..03 (balance bot, level pack, levelgen determinism); Stryker mutation (core, report only); NAT-01 iOS simulator launch + screenshot; NAT-02 Android emulator launch + screenshot |
+| `ios-bootstrap.yml` | manual, once (M3b) | `macos-26` | `match` in write mode to create certs. Not needed for `ios/` itself: Capacitor 8 uses Swift Package Manager, so `cap add ios` ran on Linux at M0 and `ios/` is committed |
+| `nightly.yml` | cron 03:17 ET, manual | ubuntu + macos | BAL-01..03 (balance bot, level pack, levelgen determinism); Stryker mutation (core, report only); NAT-01 iOS simulator launch + screenshot; NAT-02 Android emulator launch + screenshot |
 | `release-please.yml` | push to main | `ubuntu-latest` | Maintains the release PR and changelog; merging it tags `vX.Y.Z` |
 
 Standard GitHub-hosted runners, including macOS, are free and unlimited on **public** repositories, which is why the repo is public from day one.

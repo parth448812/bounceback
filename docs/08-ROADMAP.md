@@ -21,8 +21,8 @@ Each milestone starts by writing its tests (mapping in [Test Plan §6](06-TEST-P
 1. Public repo `bounceback`; these docs, MIT LICENSE, `PRIVACY.md` draft, `.nvmrc` (22).
 2. Vite + TypeScript strict (`noUncheckedIndexedAccess`), path aliases, DOM-less `tsconfig.core.json`.
 3. ESLint, Prettier, dependency-cruiser rules, Vitest + coverage, fast-check, Playwright, commitlint, release-please, Dependabot, actionlint, PR template, `tests-first` script.
-4. Capacitor 8 init; `ios-bootstrap.yml` generates and commits `ios/`; Android project with the `phone` flavor (and an empty `tv` flavor stub).
-5. `ci.yml`, `android.yml` (debug APK), `ios.yml` build-only (simulator).
+4. Capacitor 8 init; `cap add ios` (SPM, works without a Mac) and commit `ios/`; Android project with the `phone` flavor (and an empty `tv` flavor stub).
+5. `ci.yml`, `android.yml` (debug APK), `ios.yml` build-only (simulator), `nightly.yml` NAT-01/02.
 6. `tools/gen-constants.ts` → `aimTable.generated.ts` (tests first: AIMT-*).
 
 **DoD:** CI green; a "hello" screen runs in the desktop browser, in iPhone Safari over LAN, and as a sideloaded APK; the iOS simulator build passes in CI.

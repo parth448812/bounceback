@@ -435,17 +435,27 @@ Validated at load by a hand-written guard: exactly one `K`, matching `PA`/`PZ` d
 | WebGL context lost | Pause; rebuild the renderer on restore; redraw from state |
 | Unhandled error | Logged to a 500-entry ring buffer, viewable and copyable in Settings › About › Debug log. Nothing is ever sent over the network |
 
-## 11. Dependencies (pin exact versions at M0)
-| Package | Purpose | License |
-|---|---|---|
-| pixi.js 8.x | Rendering | MIT |
-| preact, @preact/signals | UI | MIT |
-| @capacitor/core, /cli, /ios, /android, /haptics, /preferences, /app (8.x) | Native shell | MIT |
-| fflate | Save export compression | MIT |
-| vite | Build/dev server | MIT |
-| vitest, @vitest/coverage-v8, fast-check, @testing-library/preact, happy-dom | Tests | MIT |
-| @playwright/test | E2E | Apache-2.0 |
-| typescript, eslint, typescript-eslint, prettier, dependency-cruiser | Quality | MIT/Apache |
-| fastlane (Ruby, CI only) | iOS/Android build + upload | MIT |
+## 11. Dependencies (exact versions pinned in `package.json`; Dependabot proposes updates)
+| Package | Version | Purpose | License | Added |
+|---|---|---|---|---|
+| @capacitor/core, /cli, /ios, /android | 8.3.8 | Native shell | MIT | M0 |
+| @capacitor/haptics, /preferences, /app (8.x) | — | Native shell plugins | MIT | M3 |
+| pixi.js 8.x | — | Rendering | MIT | M3 |
+| preact, @preact/signals | — | UI | MIT | M3 |
+| fflate | — | Save export compression | MIT | M6 |
+| vite | 8.4.1 | Build/dev server | MIT | M0 |
+| typescript | 6.0.3 | Language (6.0 is the newest typescript-eslint supports) | Apache-2.0 | M0 |
+| vitest, @vitest/coverage-v8 | 5.1.2 | Unit/property/golden tests, coverage | MIT | M0 |
+| fast-check | 4.11.0 | Property tests | MIT | M0 |
+| happy-dom | 21.0.4 | DOM for component tests | MIT | M0 |
+| @testing-library/preact | — | Component tests | MIT | M3 |
+| @playwright/test | 1.65.2 | E2E | Apache-2.0 | M0 |
+| eslint, @eslint/js, typescript-eslint, eslint-config-prettier, globals | 10.16.0, 10.0.1, 8.74.0, 10.1.9, 17.15.0 | Lint | MIT | M0 |
+| prettier | 3.10.2 | Formatting | MIT | M0 |
+| dependency-cruiser | 18.9.0 | Module boundaries | MIT | M0 |
+| @commitlint/cli, @commitlint/config-conventional | 21.3.0 | Conventional Commits check | MIT | M0 |
+| tsx | 4.23.15 | Runs TypeScript tools (`tools/*.ts`) on Windows and CI | MIT | M0 |
+| @types/node | 22.x | Node types for tools/configs | MIT | M0 |
+| fastlane (Ruby, CI only) | — | iOS/Android build + upload | MIT | M3b |
 
-Runtime: Node 22 LTS (required by Capacitor 8), pnpm via corepack.
+Runtime: Node 22 LTS (required by Capacitor 8; Capacitor 9 needs Node 24, so stay on 8 until a deliberate upgrade), pnpm 10 via corepack (`packageManager` in `package.json`). CI-only tools: actionlint 1.7.12 (`go run`), GitHub Actions pinned by commit SHA.

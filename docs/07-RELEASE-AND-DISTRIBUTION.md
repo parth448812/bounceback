@@ -38,7 +38,7 @@ How the game gets from the repo onto your iPhone (and later Android and Google T
 Run `ios-bootstrap.yml` (manual) once in write mode. On the macOS runner, `fastlane match appstore` uses the API key to create your **Apple Distribution certificate** and **App Store provisioning profile**, encrypts them, and stores them in the certs repo. Every later build reads them (`readonly: true`).
 
 ### 2.4 The iOS project
-- Generated once on the runner (`npx cap add ios`) and committed. Capacitor 8 uses Swift Package Manager.
+- Generated once with `npx cap add ios` (at M0, on Linux; no Mac needed because Capacitor 8 uses Swift Package Manager) and committed.
 - Info.plist: portrait only, `UIRequiresFullScreen = YES`, `ITSAppUsesNonExemptEncryption = NO`, launch screen in the theme color.
 - `AppDelegate`: set the audio session to `.ambient` so the silent switch mutes the game.
 - Toolchain constraints: Capacitor 8 needs Xcode 26+, and App Store uploads must be built with the Xcode 26 / iOS 26 SDK. The `macos-26` runner provides both. Minimum iOS: 17.
