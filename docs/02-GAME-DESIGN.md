@@ -37,7 +37,7 @@ This is the **single source of truth for rules and numbers**. Every constant in 
 | Block collision shape | Cell inset by 4 units per side (92 × 92 square, or right triangle within that square) | RULE-BOARD-04 |
 | Walls | Left (x = 0), right (x = 700), ceiling (y = 0) reflect balls | RULE-BOARD-05 |
 | Floor / launch line | y = 1000. A ball moving downward whose bottom reaches the floor **lands** | RULE-BOARD-06 |
-| Off-board rows | Level mode may hold rows at negative indices (above the ceiling). They are hidden and inert (no collisions, no triggers) and enter the board as rows advance | RULE-BOARD-07 |
+| Off-board rows | Level mode may hold rows at negative indices (above the ceiling). They are hidden and fully inert until they enter the board as rows advance: no collisions or triggers, Bomb blasts, Shockwave, and lasers never reach them, and Moving blocks there don't move | RULE-BOARD-07 |
 | One entity per cell | Every cell holds at most one entity: block, pickup, piece, or Core | RULE-BOARD-08 |
 
 ## 4. Balls and shooting
@@ -151,11 +151,11 @@ HP is always shown as an integer. A block at HP ≤ 0 is destroyed immediately.
 | Mirror | `PM/` or `PM\` | Collider | Two-sided segment across the cell diagonal, inset 10 from the corners. `/` runs bottom-left to top-right | Balls reflect off either side. Tap to rotate between `/` and `\` before firing | RULE-PC-11 |
 | Booster | `PD` | Trigger r = 28 | Cell center | The ball gains +1 damage for the rest of its flight (max +2 per ball from boosters) | RULE-PC-12 |
 | Portal pair | `PA<n>` (entry) + `PZ<n>` (exit) | Trigger r = 28 | Two cells | A ball entering the **entry** jumps to the exit center keeping its velocity. Exits are one-way (entering an exit does nothing). A ball arriving at an exit can't trigger anything at that cell until it leaves the trigger | RULE-PC-13 |
-| Splitter | `PS` | Trigger r = 28 | Cell center | A **regular** ball entering it spawns one bonus ball at its center with velocity (−vx, vy). Bonus balls never trigger Splitters | RULE-PC-14 |
+| Splitter | `PS` | Trigger r = 28 | Cell center | A **regular** ball entering it spawns one bonus ball at its center with velocity (−vx, vy), at most once per Splitter per flight. Bonus balls never trigger Splitters | RULE-PC-14 |
 
 ### 7.3 Where pieces come from
 - **Endless:** a seeded "bag": shuffle the multiset `[Bumper, Mirror, Mirror, Booster, Portal, Splitter]`, deal it in order, reshuffle when empty. Locked types are left out of the bag. Unlocks by turn: Bumper and Mirror from turn 1, Booster from turn 8, Portal from 15, Splitter from 25. (RULE-PC-20)
-- **Levels:** each level lists its exact queue (e.g. `["PB", "PM", "PA"]`). When the list runs out, there are no more pieces. Levels may also start with pre-placed pieces in their layout. Designing levels around a fixed piece list is what makes them puzzles. (RULE-PC-21)
+- **Levels:** each level lists its exact queue using queue codes `PB` (Bumper), `PM` (Mirror), `PD` (Booster), `PA` (a whole Portal pair), `PS` (Splitter), e.g. `["PB", "PM", "PA"]`. Queue codes carry no direction or digit: mirrors are dealt as `/` (RULE-PC-22) and portal pair digits are assigned at placement. When the list runs out, there are no more pieces. Levels may also start with pre-placed pieces in their layout. Designing levels around a fixed piece list is what makes them puzzles. (RULE-PC-21)
 - Mirrors are dealt as `/`. The player rotates them. (RULE-PC-22)
 
 ## 8. Abilities

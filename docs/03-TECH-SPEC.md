@@ -21,6 +21,8 @@ export type Vec2 = { x: number; y: number };
 export type Cellref = { row: number; col: number };
 export type AbilityId = 'powerShot' | 'shockwave' | 'pierce';
 export type PieceType = 'bumper' | 'mirror' | 'booster' | 'portal' | 'splitter';
+export type PieceCode = 'PB' | 'PM' | 'PD' | 'PA' | 'PS';   // level queue codes (GDD §7.3)
+export const PIECE_CODE: Readonly<Record<PieceCode, PieceType>> = { PB: 'bumper', PM: 'mirror', PD: 'booster', PA: 'portal', PS: 'splitter' };
 export type MirrorDir = '/' | '\\';
 
 export type Mode = { kind: 'endless' } | { kind: 'level'; level: LevelDef };
@@ -102,6 +104,7 @@ export interface Ball {
   damageBonus: 0 | 1 | 2;             // from boosters (RULE-PC-12)
   insideTriggers: number[];           // entity ids of triggers currently overlapped (max 9)
   insidePierce: number[];             // block ids currently overlapped while piercing
+  splitUsed: number[];                // splitter ids this ball has already split at (RULE-PC-14)
 }
 
 export type Cell =
@@ -205,7 +208,7 @@ destroy(block, cause): cell = empty; stats.blocksDestroyed++; emit blockDestroye
   bomb    → enqueue explosion
   cluster → spawn 2 bonus balls at cell center with CLUSTER_DIRS·12 (emit bonusBallSpawned ×2)
 explosions: after the current substep's ball loop; BFS by wave, row-major within a wave.
-  Each destroys every block in its 8 neighbours (steel included). Pickups, pieces, cores untouched.
+  Each destroys every block in its 8 on-board neighbours (steel included; off-board rows are untouched, RULE-BOARD-07). Pickups, pieces, cores untouched.
 ```
 `cap = ABILITY_CHARGE_PER_BALL × ballCount`.
 
@@ -249,7 +252,7 @@ For each trigger entity in the 3×3 neighborhood (row-major), overlap = `dist² 
 | Booster | `damageBonus = min(damageBonus + 1, 2)`; emit `boosted` if it changed |
 | Portal entry | Move the ball to the matching exit's center (velocity unchanged); set `insideTriggers = [exitId]`; emit `portalTravel`; **stop processing triggers for this ball this substep** |
 | Portal exit | Nothing |
-| Splitter | If `!ball.bonus`: spawn a bonus ball at the splitter center with `(−vx, vy)`, `damageBonus` copied; its `insideTriggers = [splitterId]` |
+| Splitter | If `!ball.bonus` and the splitter id ∉ `ball.splitUsed`: add it to `splitUsed`, spawn a bonus ball at the splitter center with `(−vx, vy)`, `damageBonus` copied; its `insideTriggers = [splitterId]` |
 | Golden Core | Shockwave effect with cause `goldenCore`, `coinsThisRun += 3`, remove, emit `coreSunk{golden:true}` |
 | Core | Emit `coreSunk{golden:false}`; kill all balls; `ballsToLaunch = 0`; phase WON; stars per RULE-LVL-04; emit `won`; **return from tick immediately** |
 
@@ -264,14 +267,14 @@ turnTick++
 if turnTick ≥ TURN_HARD_CAP_TICK: recallInternal(); return
 if ballsToLaunch == 0 and no alive balls: endTurn(false)
 ```
-Bonus balls spawned during a substep are appended to the pool and first move on the next substep.
+Bonus balls spawned during a substep take the next free pool slot and first move on the next substep. The pool never grows inside `tick()` (§6.4).
 
 ### 5.5 recall() and endTurn(recalled)
 `recall()`: RESOLVING and `turnTick ≥ 240`, else `NOT_AVAILABLE`. Kills all balls, `ballsToLaunch = 0`, `endTurn(true)`.
 
 `endTurn` follows RULE-TURN-03 exactly:
 1. Remove lasers with `firedThisTurn`; reset the flag on the rest.
-2. Moving blocks: rows top→bottom. Within a row, right-movers are processed right→left and left-movers left→right. Any non-empty cell blocks a move.
+2. Moving blocks: on-board rows only (off-board Moving blocks keep their direction and don't move), top→bottom. Within a row, right-movers are processed right→left and left-movers left→right. Any non-empty cell blocks a move.
 3. Advance. Row 9 cells first, left→right, per GDD §5.1 (lethal block → `lost='crushed'`; core → `lost='coreLost'`; portal leaving → mark its pair for removal). Then shift (or reveal a hidden row), then remove marked portal partners.
 4. If lost: phase LOST, emit `lost{turn, reason}` (`crushed` takes precedence if both happen). Stop.
 5. Endless: `spawnRow(turn + 1, rngBoard)` into row 0 (§5.7).
@@ -303,7 +306,7 @@ interface RunSnapshot {
   v: 2;
   config: { mode: 'endless' } | { mode: 'level'; levelId: number }; seed: number; ability: AbilityId;
   turn: number; ballCount: number; launchX: number; offRows: number;
-  grid: string[];                  // cell codes (GDD §9.2) + extras, e.g. "S12/30" = hp 12 of max 30, "M>12/12"
+  grid: string[];                  // cell codes (GDD §9.2) + extras + "#<entity id>", e.g. "S12/30#57" = hp 12 of max 30, id 57; "M>12/12#3"; "PA1#12"
   meter: number; pendingAbility: AbilityId | null;
   pieces: { queue: PieceType[]; bag: PieceType[]; bagPos: number; levelRemaining: PieceType[]; nextPortalPair: number };
   rngBoard: [number, number, number, number]; rngPieces: [number, number, number, number];
@@ -312,7 +315,7 @@ interface RunSnapshot {
   hash: string;
 }
 ```
-Taken only in AIMING (at turn start). The tentative placement is not included. `restoreRun` recomputes the hash; a mismatch throws `SnapshotError('HASH_MISMATCH')`, and an unknown `v` throws `SnapshotError('VERSION')`.
+Taken only in AIMING (at turn start). The tentative placement is not included. Every non-empty grid code carries its entity id (`#<id>`), and `restoreRun` restores those ids and `nextEntityId` exactly, so ids are never re-derived and the hash covers them. Level files never contain `#` (LVL-04). `restoreRun` recomputes the hash; a mismatch throws `SnapshotError('HASH_MISMATCH')`, and an unknown `v` throws `SnapshotError('VERSION')`.
 
 ### 6.2 State hash
 Canonical serialization (fixed key order, `Number#toString`, balls sorted by id, tentative placement included) → FNV-1a 64-bit (BigInt) → hex.
@@ -337,7 +340,7 @@ interface SaveV1 {
 - Export code: `"BB1." + base64url(deflate(JSON))` + CRC32. Import validates CRC, prefix, version, and schema, and keeps the old save as `.bak`.
 
 ### 6.4 Memory
-Balls live in a pooled array (grown in chunks of 64). Events are recycled objects. `tick()` performs no allocations, enforced by benchmark PRF-03.
+Balls live in a pooled array. It grows (in chunks of 64) only in `fire()`, to cover the turn's worst case: `ballCount × (1 + splitters on board) + 2 × clusters on board`. Nothing can add splitters or on-board clusters mid-turn, so `tick()` never grows it. Events are recycled objects. `tick()` performs no allocations, enforced by benchmark PRF-03.
 
 ## 7. App layer
 ### 7.1 Game loop (`src/app/loop.ts`)
@@ -412,15 +415,15 @@ pnpm levelgen --from 25 --to 500 --out src/content/levels/levels.json   (worker_
 ```
 1. **Generate** a candidate for level i from seed `hash(i, attempt)`: rows `6 + floor(i/25)` (max 24); the Core placed in the top third of the layout; walls of blocks and Steel around it with 1–3 "lanes"; density 0.35 → 0.65; base HP `round(3 + 0.6i)`; balls `3 + floor(i/8)`; piece queue of 2–6 pieces from unlocked types; specials per the tutorial unlock order.
 2. **Validate** with the **bot**. Each turn, the candidate plans are {no placement} ∪ {active piece × up to 12 candidate cells × orientations}. Candidate cells are ranked by distance to the Core and to lane openings. Each plan is crossed with 48 aims from `AIM_TABLE` (every 7th entry) and 16 aims at the Core and lane openings, then each is simulated headlessly on a cloned run until the turn ends. A shot that sinks the Core stops early. Score = 1e6 if sunk; otherwise 100·(Core rows of clearance gained) − 10·(min ghost distance to the Core) + damage on lane blocks − 1e5 if lost. Pick the best and repeat until WON/LOST or 40 turns.
-3. **Accept** if the bot wins within `[target(i) − 2, target(i) + 2]` turns; otherwise try the next attempt seed (max 200; total failure aborts the build).
+3. **Accept** if the bot wins within `[target(i) − 2, target(i) + 2]` turns, where `target(i) = min(10, 4 + floor((i − 25) / 20))` (L25 → 4, L100 → 7, L145+ → 10; tune here first); otherwise try the next attempt seed (max 200; total failure aborts the build).
 4. **Par:** `par3 = botTurns`, `par2 = botTurns + ceil(0.3 × botTurns)`.
 5. Deterministic output (byte-identical across runs; checked nightly).
 
 ```ts
 interface LevelDef { id: number; seed: number; balls: number; startRow: number;
-  rows: string[][]; pieces: string[]; par3: number; par2: number; abilityHint?: AbilityId }
+  rows: string[][]; pieces: PieceCode[]; par3: number; par2: number; abilityHint?: AbilityId }
 ```
-Validated at load by a hand-written guard: exactly one `K`, matching `PA`/`PZ` digits, rows of 7, `par3 ≤ par2`.
+Validated at load by a hand-written guard: exactly one `K`, matching `PA`/`PZ` digits, rows of 7, `par3 ≤ par2`, every `pieces` entry a `PieceCode` (mapped to `PieceType` with `PIECE_CODE`), no `#` in cell codes.
 
 ## 10. Error handling
 | Situation | Behavior |

@@ -89,7 +89,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 ### 6.3 Modes and progression
 | ID | Requirement | Pri |
 |---|---|---|
-| FR-030 | Endless: score = turns survived; personal best saved | P0 |
+| FR-030 | Endless: score = the turn number on which you lost (GDD RULE-END-03); personal best saved | P0 |
 | FR-031 | Golden Core in Endless every 10th row | P1 |
 | FR-032 | Levels — **Target Core**: win by sinking a ball into the level's Core; lose if crushed or the Core falls off | P1 |
 | FR-033 | Level map, sequential unlocks, 1–3 stars by turns used | P1 |

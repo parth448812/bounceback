@@ -33,7 +33,7 @@ Test utilities → RNG (two streams) → vec/geometry → square contacts + seam
 **DoD:** all M1 tests green; coverage gates met; PRF-01..03 within budget.
 
 ## M2 — Build & Break core
-Piece queue + bag (`rngPieces`) → placement API and validation → overlay view → bumper contact → mirror contact → aim preview through tentative pieces → commit-on-fire → pieces advancing/leaving.
+Piece queue + bag (`rngPieces`; until M4 the bag holds only Bumper and Mirror, and M4 turns on the Booster/Portal/Splitter turn unlocks) → placement API and validation → overlay view → bumper contact → mirror contact → aim preview through tentative pieces → commit-on-fire → pieces advancing/leaving.
 
 **DoD:** the M2 tests in Test Plan §6 green (PCE-01..05/11/13; PCE-06..10 come with M4 content, PCE-12 with M5 levels); property tests show no tunneling or speed drift with pieces present; aim preview matches the real shot with pieces (AIM-06 extended).
 

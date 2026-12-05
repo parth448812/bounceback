@@ -173,7 +173,8 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | PCE-07 | Moving blocks treat pieces as occupied (BLK-07 variant) |
 | PCE-08 | Booster: +1 bonus on entry, capped at +2 across three boosters; a block hit then takes `1 + bonus` |
 | PCE-09 | Portal: a ball entering the entry appears at the exit center with unchanged velocity; `portalTravel` emitted; it does not re-trigger at the exit; entering an exit directly does nothing |
-| PCE-10 | Splitter: a regular ball spawns one bonus ball with (−vx, vy); a bonus ball passing the same splitter spawns nothing |
+| PCE-10 | Splitter: a regular ball spawns one bonus ball with (−vx, vy); re-entering the same splitter in the same flight spawns nothing; a bonus ball passing it spawns nothing |
+| PCE-14 | After `fire()`, pool capacity ≥ `ballCount × (1 + splitters) + 2 × clusters`; a turn that hits that worst case allocates nothing inside `tick()` |
 | PCE-11 | Bag (endless): (property) every 6 consecutive draws after a refill contain each unlocked type with the correct multiplicity; Booster absent before turn 8, Portal before 15, Splitter before 25 |
 | PCE-12 | Level queue: pieces come out in the listed order; after exhaustion `pieceQueue()` is empty and `setPlacement` → `NO_PIECE` |
 | PCE-13 | Placing pieces never changes the rows that spawn (same seed, with vs without placements → identical spawned rows) |
@@ -243,15 +244,17 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 |---|---|
 | LVL-01 | 8 rows with startRow 4 → rows at board rows −3..4; `offRows` = 3 |
 | LVL-02 | Off-board rows are inert for balls and triggers |
+| LVL-08 | Off-board rows ignore Bomb blasts (bomb in row 0 leaves row −1 intact), Shockwave, and lasers; an off-board Moving block doesn't move until it is on-board |
 | LVL-03 | Stars: turns = par3 → 3; par3+1 … par2 → 2; > par2 → 1 |
-| LVL-04 | Cell parser round-trips every code (incl. `K`, `PM\`, `PA3`/`PZ3`); rejects `S0`, `Q3`, `TXX5`, unpaired `PA4`, with row/col in the error |
+| LVL-04 | Cell parser round-trips every code (incl. `K`, `PM\`, `PA3`/`PZ3`); rejects `S0`, `Q3`, `TXX5`, unpaired `PA4`, `S5#3`, with row/col in the error |
+| LVL-07 | Piece queue codes: `["PB","PM","PD","PA","PS"]` → bumper, mirror, booster, portal, splitter; rejects `PM/`, `PA1`, `PZ`, `PX` |
 | LVL-05 | Every shipped level passes the guard; ids 1..N contiguous; rows of 7; par3 ≤ par2; pre-placed portals paired |
 | LVL-06 | Pre-placed pieces work like committed pieces from turn 1 |
 
 ### 4.15 Snapshots & hashing (M1; pieces M2)
 | ID | Spec |
 |---|---|
-| SNP-01 | `restoreRun(snapshot())` → identical hash |
+| SNP-01 | `restoreRun(snapshot())` → identical hash; every entity keeps its id and `nextEntityId` is unchanged |
 | SNP-02 | Snapshot at turn 5 → restore → same inputs → identical per-turn hashes to the uninterrupted run (incl. piece queue/bag continuity) |
 | SNP-03 | Tampered snapshot → `HASH_MISMATCH` |
 | SNP-04 | Unknown `v` → `VERSION` |
@@ -408,9 +411,9 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 |---|---|
 | M0 | AIMT-01..04, a smoke unit test, NAT-01/02, E2E-01 (hello screen), E2E-09 skeleton |
 | M1 | RNG, VEC/GEO, CON-01..04/08, LCH, AIM-01..09, PHY-01..07/09..14, TRN-01/03/04/06 (ring only)/07/08/10, SPD-01/03/04/05/06, BLK-01, PU-01/06/07, GEN-01..03 (square-only), SNP-01..04, HSH-01, GLD-01, PRF-01..03 (no pieces) |
-| M2 | CON-10..13, AIM-06 (pieces)/11, PHY-15..16, PCE-01..05/11/13, TRN-12, SNP-05, PRF-01 (with 9 pieces) |
+| M2 | CON-10..13, AIM-06 (pieces)/11, PHY-15..16, PCE-01..05/11 (Bumper/Mirror only)/13, TRN-12, SNP-05, PRF-01 (with 9 pieces) |
 | M3 | INT, INP, LAY-01..03, FSM, LOOP, ERR, SAV-01..04/06/08/09, UI-01..03/08/09, E2E-01..04/06/08/10/11 |
-| M4 | CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/09/13, BLK-02..09, PU-02..05/08, PCE-06..10, COR-08/09, ABL, SPD-02, GEN-04..07, GLD-02/04/05, BAL-01 |
+| M4 | CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/09/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, SPD-02, GEN-04..07, GLD-02/04/05, BAL-01 |
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, GLD-03, BAL-02..04, E2E-05, UI-05/10 |
 | M6 | SAV-05/07, ECO, UI-04/06/07 |
 | M7 | E2E-07, PRF-04, device checklist |
