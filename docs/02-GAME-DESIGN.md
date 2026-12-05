@@ -56,7 +56,7 @@ This is the **single source of truth for rules and numbers**. Every constant in 
 
 ### 4.3 Flight
 - Balls bounce perfectly (angle in = angle out) off walls, the ceiling, blocks, bumpers, and mirrors. Speed never changes. (RULE-FLIGHT-01)
-- **Anti-loop:** after any bounce, if `|vy| < speed × sin 3°`, vy is pushed to exactly that minimum, keeping its sign (or downward if it was 0), and the velocity is renormalized. (RULE-FLIGHT-02)
+- **Anti-loop:** after any bounce, if `|vy| < speed × sin 3°`, vy is pushed to exactly that minimum, keeping its sign (or downward if it was 0, within the 1e-9 epsilon of DET-06), and the velocity is renormalized. (RULE-FLIGHT-02)
 - Balls do **not** collide with each other. (RULE-FLIGHT-03)
 - A ball hitting a block deals its **damage** (base 1; +1 with Power Shot; + its booster bonus) and reflects, even if the hit destroys the block. (RULE-FLIGHT-04)
 - Adjacent square-shaped blocks behave like one flat surface: a ball hitting the seam between them bounces as if off a wall. If a ball touches two blocks at once, the deeper contact resolves first (tie → lower row, then lower column). A ball damages a given block at most once per substep. (RULE-FLIGHT-05)

@@ -185,10 +185,12 @@ colliders (on-board rows only; tentative placement included via overlay):
     if cand is block: damage(cand, ball)                       // steel: no-op
     emit ballBounced(surface)
   if pierce: ball.insidePierce = ids of non-steel blocks currently overlapped
+  if any collider was hit: walls again (same clamp and reflection as above; a bumper or mirror
+    beside a wall or the ceiling leaves a gap narrower than the ball, so a push-out can cross it)
 triggers: §5.3   (may teleport, spawn, boost, collect, or sink the Core)
 after all balls: process the explosion queue (§4.4)
 ```
-`enforceMinVy`: `min = 12·MIN_VY_SIN`; if `|vy| < min` → `vy = (vy > 0 || vy === 0) ? +min : −min`, `vx = sign(vx || 1)·sqrt(144 − vy²)`.
+`enforceMinVy`: `min = 12·MIN_VY_SIN`; if `|vy| < min` → `vy = (vy > −1e-9) ? +min : −min` (a horizontal exit, e.g. a vertical ball off a diagonal mirror, goes downward), `vx = sign(vx || 1)·sqrt(144 − vy²)`.
 `renormalize`: `k = 12 / sqrt(vx² + vy²)`, `v *= k`.
 
 ### 4.3 Contact functions → `{ depth, n } | null` (n points from collider toward ball)
