@@ -1,0 +1,11 @@
+{
+  // DOM-less build of src/core (Architecture §2): any DOM or Node global fails typecheck here.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": [],
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.core.tsbuildinfo"
+  },
+  "include": ["src/core/**/*.ts"],
+  "exclude": ["src/core/**/*.test.ts", "src/core/**/*.bench.ts"]
+}
