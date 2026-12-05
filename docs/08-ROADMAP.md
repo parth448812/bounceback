@@ -25,7 +25,7 @@ Each milestone starts by writing its tests (mapping in [Test Plan §6](06-TEST-P
 5. `ci.yml`, `android.yml` (debug APK), `ios.yml` build-only (simulator), `nightly.yml` NAT-01/02.
 6. `tools/gen-constants.ts` → `aimTable.generated.ts` (tests first: AIMT-*).
 
-**DoD:** CI green; a "hello" screen runs in the desktop browser, in iPhone Safari over LAN, and as a sideloaded APK; the iOS simulator build passes in CI.
+**DoD:** CI green; a "hello" screen runs in the desktop browser, in iPhone Safari over LAN, and on Android (a sideloaded APK, or the NAT-02 emulator launch in CI when no Android device is at hand); the iOS simulator build passes in CI.
 
 ## M1 — Core simulation (headless)
 Test utilities → RNG (two streams) → vec/geometry → square contacts + seam smoothing → launch and aim validation → substep physics → landing → turn engine (squares, rings) → auto speed + recall → endless spawner (squares, heavy, rings) → snapshot/hash → GLD-01 → benchmark baseline → `pnpm sim` CLI.
