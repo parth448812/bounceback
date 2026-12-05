@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TV flavor stub (M9 adds landscape, LEANBACK_LAUNCHER, banner and feature flags; Tech Spec §8). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
