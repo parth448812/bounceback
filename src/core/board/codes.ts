@@ -1,5 +1,5 @@
 // Cell codes (GDD §9.2) with snapshot extras: "/<maxHp>" and "#<id>" (Tech Spec §6.1).
-// M1 subset: empty, Square, +1 ring. The rest arrive with their mechanics (M2–M5).
+// Subset so far: empty, Square, +1 ring (M1); Bumper, Mirror (M2). The rest arrive with their mechanics (M2–M5).
 import type { Cell } from '../types';
 import { EMPTY } from './grid';
 
@@ -30,6 +30,9 @@ export function parseCell(code: string): ParsedCell {
   }
   if (body === '+')
     return { cell: { kind: 'pickup', id, type: 'ring', firedThisTurn: false }, hasId };
+  if (body === 'PB') return { cell: { kind: 'piece', id, type: 'bumper' }, hasId };
+  if (body === 'PM/' || body === 'PM\\')
+    return { cell: { kind: 'piece', id, type: 'mirror', dir: body === 'PM/' ? '/' : '\\' }, hasId };
   const m = SQUARE.exec(body);
   if (m !== null) {
     const hp = Number(m[1]);
@@ -46,6 +49,8 @@ export function formatCell(c: Cell): string {
   if (c.kind === 'block' && c.type === 'square') {
     return c.hp === c.maxHp ? `S${c.hp}` : `S${c.hp}/${c.maxHp}`;
   }
+  if (c.kind === 'piece' && c.type === 'bumper') return 'PB';
+  if (c.kind === 'piece' && c.type === 'mirror') return `PM${c.dir}`;
   throw new Error(`no code for ${c.kind} yet`);
 }
 

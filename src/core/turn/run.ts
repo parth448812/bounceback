@@ -14,6 +14,7 @@ import {
 } from '../balance';
 import { parseCell, snapshotCode } from '../board/codes';
 import { EMPTY } from '../board/grid';
+import { GridView } from '../board/view';
 import { spawnRow } from '../board/spawn';
 import { EventBuffer } from '../events';
 import { hashState } from '../hash';
@@ -22,11 +23,16 @@ import { isValidAim } from '../physics/launch';
 import { newStepInfo, substep, type PhysicsHost } from '../physics/substep';
 import { seedRng, type RngState } from '../rng';
 import {
+  PIECE_CODE,
   SnapshotError,
   type AimPreview,
   type Ball,
   type Cell,
+  type Cellref,
   type FireError,
+  type PieceType,
+  type PlaceError,
+  type Placement,
   type GameEvent,
   type Result,
   type Run,
@@ -35,6 +41,7 @@ import {
   type RunState,
 } from '../types';
 import { endTurn } from './endTurn';
+import { advanceQueue, fillQueue } from './pieces';
 import { speedFor } from './speed';
 
 const AIM_PREVIEW_CAP = 2000;
@@ -108,6 +115,35 @@ function initialState(b: InitialBoard): RunState {
   };
 }
 
+/** Rows 0–8, cols 0–6 (RULE-PC-02). */
+function placeable(c: Cellref): boolean {
+  return (
+    Number.isInteger(c.row) &&
+    Number.isInteger(c.col) &&
+    c.row >= 0 &&
+    c.row <= ROWS - 2 &&
+    c.col >= 0 &&
+    c.col < COLS
+  );
+}
+
+function clonePlacement(p: Placement): Placement {
+  if (p.type === 'portal') return { type: 'portal', entry: { ...p.entry }, exit: { ...p.exit } };
+  if (p.type === 'mirror') return { type: 'mirror', at: { ...p.at }, dir: p.dir };
+  return { type: p.type, at: { ...p.at } };
+}
+
+/** Deal the starting queue: endless from the bag, levels from their list (Tech Spec §5.6). */
+function dealStartQueue(cfg: RunConfig, s: RunState): void {
+  if (cfg.mode.kind === 'endless') {
+    fillQueue(s.pieces, s.turn, s.rngPieces);
+    return;
+  }
+  const all = cfg.mode.level.pieces.map((c) => PIECE_CODE[c]);
+  s.pieces.queue = all.slice(0, 3);
+  s.pieces.levelRemaining = all.slice(3);
+}
+
 /** rngPieces seed (DET-07, Tech Spec §3). */
 function piecesSeed(seed: number): number {
   return (seed ^ 0x9e3779b9) >>> 0;
@@ -120,6 +156,7 @@ class RunImpl implements Run, PhysicsHost {
   private aliveCount = 0;
   private readonly info = newStepInfo();
   private readonly ghost = newBall();
+  readonly view = new GridView();
 
   constructor(
     readonly config: RunConfig,
@@ -178,6 +215,65 @@ class RunImpl implements Run, PhysicsHost {
 
   // ---- planning ------------------------------------------------------------------------------
 
+  pieceQueue(): readonly PieceType[] {
+    return this.state.pieces.queue;
+  }
+
+  setPlacement(p: Placement): Result<void, PlaceError> {
+    const s = this.state;
+    if (s.phase !== 'AIMING') return err('WRONG_PHASE');
+    const active = s.pieces.queue[0];
+    if (active === undefined) return err('NO_PIECE');
+    if (p.type !== active) return err('TYPE_MISMATCH');
+    const cells = p.type === 'portal' ? [p.entry, p.exit] : [p.at];
+    for (const c of cells) if (!placeable(c)) return err('OUT_OF_RANGE');
+    for (const c of cells) {
+      if ((s.grid[(c.row + s.offRows) * COLS + c.col] as Cell).kind !== 'empty')
+        return err('CELL_OCCUPIED');
+    }
+    if (p.type === 'portal' && p.entry.row === p.exit.row && p.entry.col === p.exit.col)
+      return err('SAME_CELL');
+    const copy = clonePlacement(p);
+    s.pieces.tentative = copy;
+    this.view.set(copy);
+    return OK;
+  }
+
+  clearPlacement(): void {
+    if (this.state.phase !== 'AIMING') return;
+    this.state.pieces.tentative = null;
+    this.view.set(null);
+  }
+
+  /** fire() step 1: write the tentative placement into the grid (Tech Spec §5.2). */
+  private commitPlacement(): void {
+    const s = this.state;
+    const p = s.pieces.tentative;
+    if (p === null) return;
+    const at = (c: Cellref): number => (c.row + s.offRows) * COLS + c.col;
+    const ids: number[] = [];
+    if (p.type === 'portal') {
+      const pair = s.pieces.nextPortalPair++;
+      const entry = s.nextEntityId++;
+      const exit = s.nextEntityId++;
+      s.grid[at(p.entry)] = { kind: 'piece', id: entry, type: 'portalEntry', pair };
+      s.grid[at(p.exit)] = { kind: 'piece', id: exit, type: 'portalExit', pair };
+      ids.push(entry, exit);
+    } else {
+      const id = s.nextEntityId++;
+      s.grid[at(p.at)] =
+        p.type === 'mirror'
+          ? { kind: 'piece', id, type: 'mirror', dir: p.dir }
+          : { kind: 'piece', id, type: p.type };
+      ids.push(id);
+    }
+    s.pieces.tentative = null;
+    this.view.set(null);
+    this.events.pieceCommitted(p, ids);
+    s.stats.piecesPlaced++;
+    advanceQueue(s.pieces, this.config.mode.kind === 'endless', s.turn, s.rngPieces);
+  }
+
   aimPreview(dir: Vec2, mode: 'short' | 'long'): AimPreview | null {
     const s = this.state;
     if (s.phase !== 'AIMING' || !isValidAim(dir)) return null;
@@ -216,6 +312,7 @@ class RunImpl implements Run, PhysicsHost {
     if (s.phase !== 'AIMING') return err('WRONG_PHASE');
     if (!isValidAim(dir)) return err('INVALID_AIM');
     const n = normalize(dir) as Vec2;
+    this.commitPlacement();
     this.resetPool();
     this.ensureCapacity(s.ballCount);
     s.aimDir = n;
@@ -329,7 +426,7 @@ export function createRun(cfg: RunConfig): Run {
   const rngBoard = seedRng(cfg.seed);
   const grid: Cell[] = Array.from({ length: ROWS * COLS }, () => EMPTY);
   const nextEntityId = spawnRow(1, rngBoard, grid, 0, 1);
-  return new RunImpl(
+  return withStartQueue(
     { ...cfg },
     initialState({
       grid,
@@ -358,6 +455,11 @@ function parseGrid(codes: readonly string[], firstId: number): { grid: Cell[]; n
     grid.push(cell);
   }
   return { grid, nextId: Math.max(auto, maxId + 1) };
+}
+
+function withStartQueue(cfg: RunConfig, state: RunState): RunImpl {
+  dealStartQueue(cfg, state);
+  return new RunImpl(cfg, state);
 }
 
 export function restoreRun(snap: RunSnapshot): Run {
@@ -433,7 +535,7 @@ export const __testing = {
       codes.push(...row);
     }
     const { grid, nextId } = parseGrid(codes, 1);
-    return new RunImpl(
+    return withStartQueue(
       { ...cfg },
       initialState({
         grid,
@@ -456,6 +558,13 @@ export const __testing = {
     for (const x of r.state.balls) if (x.id !== 0 || x.alive) used++;
     r.ensureCapacity(used + 1);
     return r.spawnBall(b.x, b.y, b.vx, b.vy, b.bonus === true);
+  },
+
+  /** Replace the visible piece queue (validation tests: NO_PIECE, SAME_CELL, M4 types). */
+  setQueue(run: Run, queue: readonly PieceType[]): void {
+    const r = impl(run);
+    r.state.pieces.queue = queue.slice();
+    r.clearPlacement();
   },
 
   /** Jump the turn clock. */

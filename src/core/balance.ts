@@ -29,6 +29,25 @@ export const BUMPER_RADIUS = 30;
 export const MIRROR_INSET = 10;
 export const BOOSTER_MAX_BONUS = 2;
 export const PIECE_QUEUE_VISIBLE = 3;
+/** Endless bag multiset, in this order before shuffling (RULE-PC-20). */
+export const PIECE_BAG = Object.freeze([
+  'bumper',
+  'mirror',
+  'mirror',
+  'booster',
+  'portal',
+  'splitter',
+] as const);
+/** Turn on which each piece type joins the endless bag (GDD §12). */
+export const PIECE_UNLOCK_TURN = Object.freeze({
+  bumper: 1,
+  mirror: 1,
+  booster: 8,
+  portal: 15,
+  splitter: 25,
+});
+/** Until M4 turns on turn unlocks, only types unlocked by this turn join the bag (Roadmap M2). */
+export const PIECE_UNLOCK_CAP_TURN = 1;
 
 export const GOLDEN_CORE_EVERY = 10;
 export const GOLDEN_CORE_COINS = 3;

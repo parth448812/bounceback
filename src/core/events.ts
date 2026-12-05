@@ -7,6 +7,7 @@ import type {
   GameEvent,
   LoseReason,
   PickupType,
+  Placement,
 } from './types';
 
 type Key = GameEvent['t'] | 'ballBouncedE';
@@ -197,6 +198,18 @@ export class EventBuffer {
     const i = this.slot(false);
     const e = this.put(i, 'rowSpawned', (): Ev<'rowSpawned'> => ({ t: 'rowSpawned', turn: 0 }));
     e.turn = turn;
+  }
+
+  /** `placement` and `ids` are handed over, not copied (fire() builds fresh ones). */
+  pieceCommitted(placement: Placement, ids: number[]): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'pieceCommitted', (): Ev<'pieceCommitted'> => ({
+      t: 'pieceCommitted',
+      placement,
+      ids,
+    }));
+    e.placement = placement;
+    e.ids = ids;
   }
 
   lost(turn: number, reason: LoseReason): void {

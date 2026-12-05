@@ -7,6 +7,14 @@ export type Cellref = { row: number; col: number };
 export type AbilityId = 'powerShot' | 'shockwave' | 'pierce';
 export type PieceType = 'bumper' | 'mirror' | 'booster' | 'portal' | 'splitter';
 export type PieceCode = 'PB' | 'PM' | 'PD' | 'PA' | 'PS';
+/** Level queue codes → piece types (GDD §7.3). */
+export const PIECE_CODE: Readonly<Record<PieceCode, PieceType>> = Object.freeze({
+  PB: 'bumper',
+  PM: 'mirror',
+  PD: 'booster',
+  PA: 'portal',
+  PS: 'splitter',
+});
 export type MirrorDir = '/' | '\\';
 
 export interface LevelDef {
@@ -198,10 +206,15 @@ export interface RunSnapshot {
   hash: string;
 }
 
-/** The Run API as of M1 (Tech Spec §2); planning and ability methods arrive in M2/M4. */
+/** The Run API as of M2 (Tech Spec §2); activateAbility arrives in M4. */
 export interface Run {
   readonly config: RunConfig;
   readonly state: RunState;
+  /** Active piece first, length ≤ 3. */
+  pieceQueue(): readonly PieceType[];
+  /** Tentative; replaces any previous placement (RULE-PC-03). */
+  setPlacement(p: Placement): Result<void, PlaceError>;
+  clearPlacement(): void;
   aimPreview(dir: Vec2, mode: 'short' | 'long'): AimPreview | null;
   fire(dir: Vec2): Result<void, FireError>;
   tick(): void;

@@ -1,6 +1,6 @@
 // Contact functions (Tech Spec §4.3). Each writes { depth, nx, ny } into `out` and returns
 // whether there is a contact. n points from the collider toward the ball. Allocation-free.
-import { GEOM_EPS } from '../balance';
+import { CELL, GEOM_EPS, MIRROR_INSET } from '../balance';
 
 export interface Contact {
   depth: number;
@@ -95,4 +95,82 @@ export function squareContact(
     ny = 1;
   }
   return setFace(out, nx, ny, r + best);
+}
+
+/** Ball (px,py,r) against a bumper circle (cx,cy,R) (Tech Spec §4.3). */
+export function bumperContact(
+  px: number,
+  py: number,
+  cx: number,
+  cy: number,
+  bumperR: number,
+  r: number,
+  out: Contact,
+): boolean {
+  const dx = px - cx;
+  const dy = py - cy;
+  const reach = bumperR + r;
+  const d2 = dx * dx + dy * dy;
+  if (d2 >= reach * reach) return false;
+  const d = Math.sqrt(d2);
+  if (d < GEOM_EPS) return setFace(out, 0, 1, reach - d);
+  return setFace(out, dx / d, dy / d, reach - d);
+}
+
+/** Literal 1/√2 (DET-02): the unit normal component of a diagonal mirror. */
+const DIAG = 0.7071067811865476;
+
+/** Endpoints of a mirror in cell (row, col), written into `out` as [ax, ay, bx, by] (RULE-PC-11). */
+export function mirrorSegment(row: number, col: number, dir: '/' | '\\', out: number[]): void {
+  const x0 = col * CELL;
+  const y0 = row * CELL;
+  out[0] = x0 + MIRROR_INSET;
+  out[2] = x0 + CELL - MIRROR_INSET;
+  if (dir === '/') {
+    out[1] = y0 + CELL - MIRROR_INSET;
+    out[3] = y0 + MIRROR_INSET;
+  } else {
+    out[1] = y0 + MIRROR_INSET;
+    out[3] = y0 + CELL - MIRROR_INSET;
+  }
+}
+
+/**
+ * Ball (px,py,r) against a two-sided mirror segment a–b (Tech Spec §4.3). Endpoints act as rounded
+ * caps. A ball centered on the segment takes the segment normal facing its previous position.
+ */
+export function mirrorContact(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  r: number,
+  prevX: number,
+  prevY: number,
+  out: Contact,
+): boolean {
+  const ex = bx - ax;
+  const ey = by - ay;
+  let t = ((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey);
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const qx = ax + t * ex;
+  const qy = ay + t * ey;
+  const dx = px - qx;
+  const dy = py - qy;
+  const d2 = dx * dx + dy * dy;
+  if (d2 >= r * r) return false;
+  const d = Math.sqrt(d2);
+  if (d < GEOM_EPS) {
+    // Mirrors are diagonal: the segment normal is (±1, ±1)/√2.
+    let nx = (ey < 0 ? 1 : -1) * DIAG;
+    let ny = (ex > 0 ? 1 : -1) * DIAG;
+    if ((prevX - qx) * nx + (prevY - qy) * ny < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    return setFace(out, nx, ny, r - d);
+  }
+  return setFace(out, dx / d, dy / d, r - d);
 }
