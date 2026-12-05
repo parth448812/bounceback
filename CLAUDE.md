@@ -39,4 +39,4 @@ pnpm golden:update  # only with a documented reason
 - World units, not pixels, everywhere in core and input (see GDD §3).
 
 ## Current milestone
-M2 — Build & Break core (M0 done 2026-12-05, M1 done 2026-12-05; update this line as milestones complete).
+M3 — First playable (M0 done 2026-12-05, M1 done 2026-12-05, M2 done 2026-12-05; update this line as milestones complete).
