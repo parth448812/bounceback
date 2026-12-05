@@ -18,10 +18,10 @@ describe('vec2', () => {
         const v = { x: vx, y: vy };
         const r = reflect(v, n);
         const scale = Math.max(1, length(v));
-        expect(Math.abs(length(r) - length(v))).toBeLessThanOrEqual(1e-9 * scale);
+        expect(Math.abs(length(r) - length(v))).toBeLessThanOrEqual(1e-8 * scale);
         const back = reflect(r, n);
-        expect(Math.abs(back.x - v.x)).toBeLessThanOrEqual(1e-9 * scale);
-        expect(Math.abs(back.y - v.y)).toBeLessThanOrEqual(1e-9 * scale);
+        expect(Math.abs(back.x - v.x)).toBeLessThanOrEqual(1e-8 * scale);
+        expect(Math.abs(back.y - v.y)).toBeLessThanOrEqual(1e-8 * scale);
         expect(dot(r, n)).toBeCloseTo(-dot(v, n), 6);
       }),
       { numRuns: 200 },

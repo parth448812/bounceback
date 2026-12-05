@@ -80,7 +80,8 @@ describe('seam smoothing (RULE-FLIGHT-05)', () => {
     expect(hit(100, -4, SEAM_U)).toMatchObject({ nx: -1, ny: 0 });
     // Not across the seam that matters → stays a corner contact.
     const plain = hit(100, -4, SEAM_R | SEAM_D);
-    expect(plain?.nx).toBeCloseTo(-0.70710678, 8);
+    expect(plain?.nx).toBeCloseTo(-4 / Math.sqrt(80), 12);
+    expect(plain?.ny).toBeCloseTo(-8 / Math.sqrt(80), 12);
   });
 
   it('PHY-07 bottom-left corner: below-neighbour smooths to the left face', () => {
