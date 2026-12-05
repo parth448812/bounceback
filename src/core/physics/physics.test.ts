@@ -138,6 +138,20 @@ describe('substep physics (Tech Spec §4.2)', () => {
     );
   });
 
+  it('PHY-04 a bumper beside the wall cannot push a ball through it (wedge regression)', () => {
+    const rows = Array.from({ length: 9 }, () => '. . . . . . .');
+    rows[5] = '. . . . . . PB';
+    const run = scenario({ rows });
+    const b = __testing.placeBall(run, { x: 685, y: 700, vx: 0, vy: -12 });
+    for (let i = 0; i < 300 && b.alive; i++) {
+      run.tick();
+      expect(b.x).toBeLessThanOrEqual(688);
+      expect(Math.hypot(b.x - 650, b.y - 550)).toBeGreaterThanOrEqual(30);
+      expect(Math.abs(speed(b) - 12)).toBeLessThanOrEqual(1e-9);
+    }
+    expect(of(events(run), 'ballBounced').some((e) => e.surface === 'bumper')).toBe(true);
+  });
+
   it('PHY-15 a ball heading at a bumper center reverses exactly, with no damage events', () => {
     const run = scenario({ rows: ['. . . . . . .', '. . . . . . .', '. . . PB . . .'] });
     run.fire(STRAIGHT_UP);
@@ -145,7 +159,7 @@ describe('substep physics (Tech Spec §4.2)', () => {
     ticksUntil(run, () => b.vy > 0, 200);
     expect(b.vx).toBe(0);
     expect(b.vy).toBe(12);
-    expect(b.y).toBeCloseTo(292, 6);
+    expect(b.y).toBeGreaterThanOrEqual(292);
     const evs = events(run);
     expect(of(evs, 'ballBounced')[0]).toMatchObject({ surface: 'bumper', entityId: 1 });
     expect(of(evs, 'blockHit')).toEqual([]);

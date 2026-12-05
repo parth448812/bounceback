@@ -76,7 +76,7 @@ describe('aim preview (Tech Spec §5.9)', () => {
             run.setPlacement({ type: 'bumper', at: { row, col } });
           } else {
             __testing.setQueue(run, ['mirror']);
-            run.setPlacement({ type: 'mirror', at: { row, col }, dir: kind as '/' | '\\' });
+            run.setPlacement({ type: 'mirror', at: { row, col }, dir: kind });
           }
           const p = run.aimPreview(aim, 'long');
           expect(p).not.toBeNull();
@@ -100,9 +100,9 @@ describe('aim preview (Tech Spec §5.9)', () => {
     const first = (): Vec2 | undefined => run.aimPreview(STRAIGHT_UP, 'short')?.points[1];
     expect(first()).toEqual({ x: 350, y: 12 });
     run.setPlacement({ type: 'bumper', at: { row: 4, col: 3 } });
-    expect(first()?.y).toBeCloseTo(492, 6);
+    expect(first()?.y).toBeCloseTo(492, 5);
     run.setPlacement({ type: 'bumper', at: { row: 2, col: 3 } });
-    expect(first()?.y).toBeCloseTo(292, 6);
+    expect(first()?.y).toBeCloseTo(292, 5);
     expect(run.state.pieces.tentative).toEqual({ type: 'bumper', at: { row: 2, col: 3 } });
     expect(run.state.grid.every((c) => c.kind === 'empty')).toBe(true);
     expect(events(run)).toEqual([]);

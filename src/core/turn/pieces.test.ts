@@ -29,6 +29,7 @@ const cell = (r: Run, row: number, col: number): Cell => {
   if (c === undefined) throw new Error('out of range');
   return c;
 };
+const aiming = (r: Run): boolean => r.state.phase === 'AIMING';
 const of = <T extends GameEvent['t']>(evs: GameEvent[], t: T) =>
   evs.filter((e): e is Extract<GameEvent, { t: T }> => e.t === t);
 
@@ -227,7 +228,7 @@ describe('piece queue and placement (GDD §7, Tech Spec §5.1, §5.6)', () => {
       }
       fireAndResolve(a, { x: 0.35, y: -1 });
       fireAndResolve(b, { x: 0.35, y: -1 });
-      if (a.state.phase !== 'AIMING' || b.state.phase !== 'AIMING') break;
+      if (!aiming(a) || !aiming(b)) break;
       expect(rowCodes(a, 0)).toEqual(rowCodes(b, 0));
       compared++;
     }
