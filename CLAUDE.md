@@ -38,4 +38,4 @@ pnpm golden:update  # only with a documented reason
 - World units, not pixels, everywhere in core and input (see GDD §3).
 
 ## Current milestone
-M0 — Foundations (update this line as milestones complete).
+M1 — Core simulation (M0 done 2026-12-05; update this line as milestones complete).
