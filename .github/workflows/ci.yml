@@ -1,0 +1,84 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Commit range
+        id: range
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            echo "base=$PR_BASE" >> "$GITHUB_OUTPUT"; echo "head=$PR_HEAD" >> "$GITHUB_OUTPUT"
+          else
+            echo "base=$PUSH_BEFORE" >> "$GITHUB_OUTPUT"; echo "head=$PUSH_AFTER" >> "$GITHUB_OUTPUT"
+          fi
+      - name: actionlint
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -color
+      - name: commitlint
+        env:
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD_SHA: ${{ steps.range.outputs.head }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            pnpm exec commitlint --last
+          else
+            pnpm exec commitlint --from "$BASE" --to "$HEAD_SHA"
+          fi
+      - name: tests-first
+        env:
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: pnpm tests-first "${{ steps.range.outputs.base }}" "${{ steps.range.outputs.head }}"
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm depcruise
+      - name: AIM_TABLE matches generator
+        run: pnpm gen:constants --check
+      - name: Unit, property and golden tests with coverage gates
+        run: pnpm coverage
+      - run: pnpm build
+      - run: pnpm build:tv
+      - name: Bundle size
+        run: |
+          node tools/bundle-size.mjs dist
+          node tools/bundle-size.mjs dist-tv
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm e2e
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: |
+            coverage/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
