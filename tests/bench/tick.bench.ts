@@ -1,17 +1,22 @@
-import { bench, describe } from 'vitest';
+// `pnpm bench`: PRF-01/02 throughput numbers (budgets are asserted in perf.test.ts).
+import { describe, test } from 'vitest';
 import { scenario } from '../support/index';
 import { perfRun } from './fixtures';
 
-describe('PRF benchmarks (pnpm bench)', () => {
-  const { run, reset } = perfRun();
-  let n = 0;
-  bench('PRF-01 tick() with 300 balls and 56 blocks', () => {
-    if (n++ % 20 === 0) reset();
-    run.tick();
+describe('PRF benchmarks', () => {
+  test('PRF-01 tick() with 300 balls and 56 blocks', async ({ bench }) => {
+    const { reset, step } = perfRun();
+    let n = 0;
+    await bench('PRF-01 tick', () => {
+      if (n++ % 20 === 0) reset();
+      step();
+    }).run();
   });
 
-  const preview = scenario({ rows: ['S5 . S3 . S9 . S1', '. S2 . . . S4 .', '. . . S7 . . .'] });
-  bench('PRF-02 aimPreview(long)', () => {
-    preview.aimPreview({ x: 0.3, y: -1 }, 'long');
+  test('PRF-02 aimPreview(long)', async ({ bench }) => {
+    const run = scenario({ rows: ['S5 . S3 . S9 . S1', '. S2 . . . S4 .', '. . . S7 . . .'] });
+    await bench('PRF-02 aimPreview', () => {
+      run.aimPreview({ x: 0.3, y: -1 }, 'long');
+    }).run();
   });
 });

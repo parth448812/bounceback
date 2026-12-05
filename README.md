@@ -51,7 +51,8 @@ corepack enable && pnpm install
 pnpm dev            # desktop browser; add --host to open on your iPhone over Wi-Fi
 pnpm test           # unit + property + golden
 pnpm e2e            # Playwright
-pnpm sim --seed 1   # headless run summary
+pnpm sim --seed 1 --turns 50   # headless run summary
+pnpm perf           # tick/preview/heap budgets
 ```
 
 ## License

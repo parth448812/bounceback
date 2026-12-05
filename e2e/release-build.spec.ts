@@ -16,6 +16,6 @@ test('E2E-09 release build contains no __bb / test-hook strings', () => {
   const dist = join(process.cwd(), 'dist');
   const offenders = files(dist)
     .filter((f) => /\.(js|html|css|map)$/.test(f))
-    .filter((f) => /__bb|installTestHooks|testHooks/.test(readFileSync(f, 'utf8')));
+    .filter((f) => /__bb|__testing|installTestHooks|testHooks/.test(readFileSync(f, 'utf8')));
   expect(offenders).toEqual([]);
 });

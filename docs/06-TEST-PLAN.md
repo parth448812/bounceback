@@ -391,6 +391,8 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | PRF-01 | `tick()` 300 balls / 70 blocks / 9 pieces: median ≤ 0.6 ms; ≤ 20% regression vs baseline (M1 has no pieces and uses 56 blocks: a 7×10 board can't hold 70 blocks plus 300 balls in flight) |
 | PRF-02 | `aimPreview` ≤ 0.2 ms median |
 | PRF-03 | Heap growth < 1 MB over 10 000 ticks after warm-up |
+
+PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `--expose-gc` (Vitest's module runner adds call overhead the bundled app doesn't have); `tests/bench/perf.test.ts` runs it and asserts the budgets, and `pnpm perf` prints the numbers. Baselines are logged in `docs/perf-log.md`; the 20% regression check is a manual comparison against that log until CI runners give stable numbers.
 | PRF-04 | (manual) iPhone 16 Pro Max ≥ 58 fps average in a 300-ball turn |
 
 ### 4.26 Balance & content (nightly)

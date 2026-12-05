@@ -17,7 +17,8 @@ Read `docs/` before changing anything. The docs are the spec; code follows them.
 pnpm dev            # Vite dev server (add --host for phone testing)
 pnpm test           # unit + property + golden (Vitest)
 pnpm test:watch
-pnpm bench          # benchmarks
+pnpm bench          # benchmarks (vitest bench)
+pnpm perf           # PRF-01..03 budgets in plain Node (also asserted by tests/bench/perf.test.ts)
 pnpm e2e            # Playwright
 pnpm lint && pnpm typecheck && pnpm depcruise
 pnpm sim --seed 1 --turns 50     # headless run summary (from M1)
@@ -38,4 +39,4 @@ pnpm golden:update  # only with a documented reason
 - World units, not pixels, everywhere in core and input (see GDD §3).
 
 ## Current milestone
-M1 — Core simulation (M0 done 2026-12-05; update this line as milestones complete).
+M2 — Build & Break core (M0 done 2026-12-05, M1 done 2026-12-05; update this line as milestones complete).
