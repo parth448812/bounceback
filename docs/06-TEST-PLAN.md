@@ -409,8 +409,8 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 ## 6. Milestone ↔ test mapping
 | Milestone | Tests written first |
 |---|---|
-| M0 | AIMT-01..04, a smoke unit test, NAT-01/02, E2E-01 (hello screen), E2E-09 skeleton |
-| M1 | RNG, VEC/GEO, CON-01..04/08, LCH, AIM-01..09, PHY-01..07/09..14, TRN-01/03/04/06 (ring only)/07/08/10, SPD-01/03/04/05/06, BLK-01, PU-01/06/07, GEN-01..03 (square-only), SNP-01..04, HSH-01, GLD-01, PRF-01..03 (no pieces) |
+| M0 | AIMT-01..04, AIM-01/02 (pulled forward: AIMT-04 needs `isValidAim`), a smoke unit test, NAT-01/02, E2E-01 (hello screen), E2E-09 skeleton |
+| M1 | RNG, VEC/GEO, CON-01..04/08, LCH, AIM-03..09, PHY-01..07/09..14, TRN-01/03/04/06 (ring only)/07/08/10, SPD-01/03/04/05/06, BLK-01, PU-01/06/07, GEN-01..03 (square-only), SNP-01..04, HSH-01, GLD-01, PRF-01..03 (no pieces) |
 | M2 | CON-10..13, AIM-06 (pieces)/11, PHY-15..16, PCE-01..05/11 (Bumper/Mirror only)/13, TRN-12, SNP-05, PRF-01 (with 9 pieces) |
 | M3 | INT, INP, LAY-01..03, FSM, LOOP, ERR, SAV-01..04/06/08/09, UI-01..03/08/09, E2E-01..04/06/08/10/11 |
 | M4 | CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/09/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, SPD-02, GEN-04..07, GLD-02/04/05, BAL-01 |
