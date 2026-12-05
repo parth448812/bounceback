@@ -1,0 +1,417 @@
+# Bounceback — Test Plan (TDD)
+
+**Rule zero:** no production code is written until the tests that specify it exist and fail. This catalog is what those tests are transcribed from. Each ID becomes the start of a test name, e.g. `it('PHY-02 reflects off the right wall and keeps speed', …)`.
+
+---
+
+## 1. Workflow
+```
+for each catalog group in the milestone:
+  1. RED       write the tests exactly as cataloged → run → they fail (compile errors count)
+               commit  test(<scope>): <IDs> failing specs
+  2. GREEN     minimum code to pass
+               commit  feat(<scope>): <IDs> …
+  3. REFACTOR  clean up, tests stay green
+               commit  refactor(<scope>): …
+```
+- Conventional Commits. The `test:` commit must come before the `feat:` commit for the same IDs.
+- PR template checklist: IDs covered, tests committed first, gates pass, docs updated if a rule changed.
+- **`tests-first` CI check:** a PR that changes `src/**` (non-test files) must also change test files, unless labeled `no-test-needed` with a reason.
+- If implementation proves a rule wrong: update GDD/Tech Spec → catalog → test → code, in that order.
+
+## 2. Test pyramid
+| Layer | Tool | Scope | Runs |
+|---|---|---|---|
+| Unit | Vitest | `core`, `meta`, `input`, `app` logic, `render/layout` | Every commit |
+| Property-based | Vitest + fast-check | Physics invariants (incl. pieces), generator, RNG, save | Every commit (200 cases), nightly (5 000) |
+| Golden replays | Vitest | Full-run determinism vs recorded hashes | Every commit |
+| Component | Vitest + Testing Library + happy-dom | Preact screens, focus navigation | Every commit |
+| E2E | Playwright: WebKit phone profile (440×956, DPR 3, touch), Chromium; TV profile 1920×1080 keyboard-only (M9) | Real browser flows on the same bundle the app ships | Every PR |
+| Visual | Playwright screenshots | Static screens, seeded game frames | Every PR |
+| Benchmarks | `vitest bench` | Tick cost, allocations | Every PR |
+| Balance | Bot simulation | Difficulty bands, level validation | Nightly |
+| Native smoke | iOS simulator (macOS runner), Android emulator | App launches, renders Home | Nightly |
+| Mutation | Stryker (core) | Test strength (target ≥ 80%) | Nightly, report only |
+| Manual device QA | Checklist §5 | Feel, iOS quirks | Each milestone |
+
+**Coverage gates:** `src/core/**` ≥ 95% lines / 90% branches; `src/meta/**`, `src/input/**` ≥ 90% lines; global ≥ 85% lines.
+
+## 3. Test utilities (built first in M1, with their own tests)
+| Utility | Purpose |
+|---|---|
+| `scenario({ rows, balls, launchX, seed, ability, offRows, pieces })` | Build a `Run` from GDD cell codes, including pieces (`PB`, `PM/`, `PA1`…) and `K` |
+| `fireAndResolve(run, dir)` | `fire`, then tick until phase ≠ RESOLVING (cap 20 000 ticks; throws if exceeded) |
+| `planAndFire(run, placement, dir)` | `setPlacement` (asserting ok) + `fireAndResolve` |
+| `ticksUntil(run, pred)` | Tick until a predicate holds; returns the count |
+| `__testing.placeBall`, `__testing.setTurnTick` | Inject exact ball state / jump the turn clock (tree-shaken; E2E-09 verifies) |
+| `events(run)` | Drain events to an array |
+| `dirFromDegrees(deg)` | Test-only trig helper (allowed in tests, never in core) |
+| `arb.*` | fast-check arbitraries: valid aims, boards with blocks + pieces, placements, seeds |
+| `replay(file)` | Run a golden file (seed + placements + aims), collect per-turn hashes |
+| `FakePlatform`, `FakeClock`, `FakeKeys`, `FakeGamepad` | Deterministic platform, time, and input devices |
+
+## 4. Test catalog
+Notation: **G** given, **W** when, **T** then; "≈" = within 1e-9. Geometry: cell (row r, col c) spans x ∈ [100c, 100c+100], y ∈ [100r, 100r+100]; y grows downward; r = 12.
+
+### 4.1 RNG (M1)
+| ID | Spec |
+|---|---|
+| RNG-01 | Seed 42 twice → 1 000 `nextU32` identical |
+| RNG-02 | Seeds 1 vs 2 → first 10 outputs differ in ≥ 9 positions |
+| RNG-03 | (property) `nextFloat` ∈ [0, 1) over 100 000 draws |
+| RNG-04 | `randInt(0, 6)` stays in range and hits every value within 10 000 draws |
+| RNG-05 | (property) `shuffleInPlace` returns a permutation |
+| RNG-06 | Serialize after 500 draws → restore → next 100 identical |
+| RNG-07 | Known-answer vector for seed 42 (recorded from the reference implementation at M1) |
+| RNG-08 | Drawing 1 000 values from `rngPieces` leaves `rngBoard`'s next outputs unchanged (stream independence) |
+
+### 4.2 Math, geometry, aim table (M0–M1)
+| ID | Spec |
+|---|---|
+| VEC-01 | `normalize((3,4))` = (0.6, 0.8); `normalize((0,0))` = null |
+| VEC-02 | (property) `reflect` preserves length; reflecting twice returns the original |
+| GEO-01 | `closestPointOnSegment` returns endpoint A, endpoint B, or the interior projection |
+| AIMT-01 | `AIM_TABLE.length` = 329; every entry has `|v|` within 1e-15 of 1 and `y < 0` |
+| AIMT-02 | Entry 0 ≈ (cos 8°, −sin 8°); entry 164 = (0, −1) exactly; entry 328 ≈ (−cos 8°, −sin 8°) |
+| AIMT-03 | Angles strictly increase: cross(T[i], T[i+1]) has a consistent sign for all i |
+| AIMT-04 | Symmetry: T[i].x = −T[328−i].x and T[i].y = T[328−i].y exactly; every entry passes `isValidAim` |
+
+### 4.3 Contacts (M1 squares; M2 pieces; M4 triangles)
+Block at (0,1) ⇒ box (104,4)–(196,96).
+| ID | Spec |
+|---|---|
+| CON-01 | Ball (300,300) → null |
+| CON-02 | Ball (94,50) → n = (−1,0), depth = 2 |
+| CON-03 | Ball (96,104), corner distance √128 → n ≈ (−0.70710678, 0.70710678), depth ≈ 0.68629 |
+| CON-04 | Ball inside at (110,50) → n = (−1,0), depth = 18 |
+| CON-05 | `triSW` (hypotenuse x − y = 100); ball (160,50) → n ≈ (0.70710678, −0.70710678), depth ≈ 4.92893 |
+| CON-06 | `triSW`; ball (94,60) → n = (−1,0) |
+| CON-07 | `triSW`; ball (180,20) (empty half, far from hypotenuse) → null |
+| CON-08 | Degenerate exact-vertex case → unit, non-NaN normal |
+| CON-09 | All four triangle orientations' vertex lists (table-driven) |
+| CON-10 | Bumper in (0,1) (center (150,50), R 30): ball (150,90) → n = (0,1), depth = 2; ball (150,93) → null |
+| CON-11 | Mirror `/` in (0,1) (segment (110,90)–(190,10), line x + y = 200): ball (160,50) on the lower-right side → n ≈ (0.70710678, 0.70710678), depth ≈ 4.92893; ball (140,50) on the upper-left side → n ≈ (−0.70710678, −0.70710678) (two-sided) |
+| CON-12 | Mirror endpoint cap: ball at (102,96) beyond endpoint (110,90) → n = (−0.8, 0.6), depth = 2 |
+| CON-13 | Mirror `\` vertices are (110,10)–(190,90) |
+
+### 4.4 Launch & aim (M1; M2 for pieces)
+| ID | Spec |
+|---|---|
+| LCH-01 | 5 balls → `ballLaunched` on ticks 1, 7, 13, 19, 25 |
+| LCH-02 | All balls launch with normalized aim × 12 |
+| LCH-03 | Spawn at (launchX, 988) |
+| AIM-01 | `isValidAim` false for (1,0), (0,1), (−1,0.2) |
+| AIM-02 | 8° and 172° valid; 7.99° and 172.01° invalid |
+| AIM-03 | Invalid `fire` → `INVALID_AIM`, hash unchanged |
+| AIM-04 | `fire` while RESOLVING → `WRONG_PHASE` |
+| AIM-05 | `aimPreview` changes no state and emits no events |
+| AIM-06 | (property, boards incl. bumpers/mirrors and a tentative piece) preview's first contact ≈ the first ball's first `ballBounced` position |
+| AIM-07 | Short stub length = 120; Long = second contact |
+| AIM-08 | Invalid aim → null |
+| AIM-09 | Pickups, boosters, splitters, the Core, and off-board rows never stop the guide |
+| AIM-10 | A path through a portal entry continues from the exit; `portalJumps` marks the jump index |
+| AIM-11 | Setting, moving, or clearing a tentative placement changes the preview accordingly, with no state change besides `tentative` |
+
+### 4.5 Physics (M1; pieces M2)
+| ID | Spec |
+|---|---|
+| PHY-01 | Empty board, straight up from 350 → bounces off the ceiling, lands at exactly 350 |
+| PHY-02 | `placeBall` (680,500) v = (7.2,−9.6) → after 1 tick x ≤ 688, vx < 0, `|v|` ≈ 12, one wall bounce |
+| PHY-03 | (property) `|v|` ≈ 12 for every alive ball, every substep (boards with blocks + pieces) |
+| PHY-04 | (property) alive balls stay within x ∈ [12, 688], y ∈ [12, 1000] |
+| PHY-05 | (property, non-pierce) no ball center strictly inside any block shape or bumper circle after a substep |
+| PHY-06 | Anti-loop: a bounce leaving `|vy|` below the minimum → `|vy|` = 12·`MIN_VY_SIN`, `|v|` ≈ 12 |
+| PHY-07 | Seam smoothing: `S5` at (2,1) and (2,2), ball at x = 200 straight up → after the bounce v = (0, 12); only the (2,1) block is damaged |
+| PHY-08 | Tie rule (no smoothing: triangle beside square) → the col 1 collider resolves first |
+| PHY-09 | `S1` destroyed on hit; the ball still reflects |
+| PHY-10 | Two identical balls move identically (no ball–ball collision) |
+| PHY-11 | The first regular ball to land sets `nextLaunchX`; clamp 5 → 12, 699 → 688 |
+| PHY-12 | A bonus ball landing first never sets `nextLaunchX` |
+| PHY-13 | (property) no NaN/Infinity in ball state |
+| PHY-14 | Exposed corner (lone block) → diagonal normal (reflected vx ≠ 0) |
+| PHY-15 | Bumper: ball heading at its center reverses direction exactly; no damage events |
+| PHY-16 | Mirror `/`: a ball moving straight up into its lower-right face exits moving right (vx > 0, vy pushed to the anti-loop minimum, downward) |
+| PHY-17 | Pierce passes through blocks but reflects off bumpers and mirrors |
+
+### 4.6 Turn engine (M1; M2 pieces; M5 Core)
+| ID | Spec |
+|---|---|
+| TRN-01 | AIMING → RESOLVING → AIMING; turn 1 → 2; one `turnEnded` |
+| TRN-02 | Used laser in row 3 removed; unused laser in row 9 discarded on advance; unused laser in row 5 → row 6 |
+| TRN-03 | Every entity moves down one row; Endless fills row 0, Levels don't |
+| TRN-04 | `S5` in row 9 survives the turn → LOST, `lost{reason:'crushed'}` |
+| TRN-05 | Steel in row 9 → removed, no loss |
+| TRN-06 | Ring in row 9 auto-collected (+1 ball next turn); coin auto-collected |
+| TRN-07 | A ring collected mid-turn doesn't change balls fired this turn |
+| TRN-08 | `launchX` = `nextLaunchX`; unchanged after a full recall with no landing |
+| TRN-09 | Turbo resets after END_TURN |
+| TRN-10 | `snapshot()` while RESOLVING throws `WRONG_PHASE` |
+| TRN-11 | Clearing every block in a level does **not** win (RULE-TURN-06) |
+| TRN-12 | Pieces in row 9 are removed silently on advance |
+| TRN-13 | Portal entry in row 9 leaves → its exit (row 4) is removed too; vice versa |
+| TRN-14 | A crushed loss and a Core loss in the same advance → reason `crushed` |
+
+### 4.7 Speed controls (M1; turbo M4)
+| ID | Spec |
+|---|---|
+| SPD-01 | Multiplier 1 at tick 359, 2 at 360 and 959, 3 at 960 |
+| SPD-02 | Turbo → 4; off → back to auto |
+| SPD-03 | Same inputs at 1× vs forced 4× through the real loop → identical per-turn hashes |
+| SPD-04 | `recall` at 239 → `NOT_AVAILABLE`; at 240 → ok, `turnEnded{recalled:true}` |
+| SPD-05 | Rings collected before recall still count |
+| SPD-06 | `setTurnTick(10_799)` → next tick auto-recalls |
+
+### 4.8 Pieces — Build & Break (M2; Booster/Portal/Splitter M4)
+| ID | Spec |
+|---|---|
+| PCE-01 | Endless start: `pieceQueue()` has 3 entries, only Bumper/Mirror (locked types absent) |
+| PCE-02 | `setPlacement` with a type ≠ `queue[0]` → `TYPE_MISMATCH`; row 9 → `OUT_OF_RANGE`; occupied cell → `CELL_OCCUPIED`; portal entry = exit → `SAME_CELL`; in RESOLVING → `WRONG_PHASE`; empty queue → `NO_PIECE` |
+| PCE-03 | A tentative placement is not in `grid`; `clearPlacement` removes it; a second `setPlacement` replaces the first |
+| PCE-04 | `fire` with a tentative placement → written into `grid`, `pieceCommitted` emitted, queue advances by one, `piecesPlaced` +1 |
+| PCE-05 | `fire` without a placement → queue unchanged (active piece carries over) |
+| PCE-06 | Committed pieces advance with the board and take no damage from balls, bombs, Shockwave, or lasers |
+| PCE-07 | Moving blocks treat pieces as occupied (BLK-07 variant) |
+| PCE-08 | Booster: +1 bonus on entry, capped at +2 across three boosters; a block hit then takes `1 + bonus` |
+| PCE-09 | Portal: a ball entering the entry appears at the exit center with unchanged velocity; `portalTravel` emitted; it does not re-trigger at the exit; entering an exit directly does nothing |
+| PCE-10 | Splitter: a regular ball spawns one bonus ball with (−vx, vy); a bonus ball passing the same splitter spawns nothing |
+| PCE-11 | Bag (endless): (property) every 6 consecutive draws after a refill contain each unlocked type with the correct multiplicity; Booster absent before turn 8, Portal before 15, Splitter before 25 |
+| PCE-12 | Level queue: pieces come out in the listed order; after exhaustion `pieceQueue()` is empty and `setPlacement` → `NO_PIECE` |
+| PCE-13 | Placing pieces never changes the rows that spawn (same seed, with vs without placements → identical spawned rows) |
+
+### 4.9 Blocks (M1 square; M4 rest)
+| ID | Spec |
+|---|---|
+| BLK-01 | `S5` hit → hp 4, `blockHit{hpAfter:4}` |
+| BLK-02 | Each triangle orientation deflects per its hypotenuse (table-driven; e.g. `triNE` from straight below exits with vx < 0) |
+| BLK-03 | Bomb destroys the 8 neighbors (incl. Steel); the ring, piece, and Core there remain |
+| BLK-04 | Bomb chain at (3,3),(3,4): `bombExploded` order and destroyed-event order match BFS/row-major |
+| BLK-05 | Steel: ball bounces, lasers don't affect it, Shockwave destroys it |
+| BLK-06 | Cluster at (2,3) → bonus balls at (350,250) with (−7.2,−9.6) and (7.2,−9.6) |
+| BLK-07 | Moving: free → moves; blocked → reverses and moves; both blocked → stays with direction reversed |
+| BLK-08 | `M> M> . . . . .` → `. M> M> . . . .` |
+| BLK-09 | Meter charges from ball damage only (incl. booster bonus), not laser/bomb/shockwave/golden core |
+
+### 4.10 Pickups (M1 ring; M4 rest)
+| ID | Spec |
+|---|---|
+| PU-01 | Ring triggers once and is removed; a second ball passes freely |
+| PU-02 | Coin → `coinsThisRun` +1 |
+| PU-03 | `LH` at (4,2) with `S5` at (4,0),(4,6) and Steel at (4,3): one entry → both S at hp 4, Steel untouched; a later re-entry fires again |
+| PU-04 | `LV` hits its column; `LX` hits row + column |
+| PU-05 | Laser damage = shot damage + triggering ball's booster bonus |
+| PU-06 | Off-board pickups never trigger |
+| PU-07 | Distance exactly 40 → no trigger; 39.999 → trigger |
+| PU-08 | Fired lasers removed at END_TURN; unfired ones persist |
+
+### 4.11 Core — Target Core (M5; Golden Core M4)
+| ID | Spec |
+|---|---|
+| COR-01 | Ball entering the Core trigger → `coreSunk`, all balls removed, phase WON, `won{turnsUsed: turn}`; the tick returns immediately (no END_TURN, no advance) |
+| COR-02 | Remaining unlaunched balls never launch after the sink |
+| COR-03 | A bonus ball (cluster/splitter) can sink the Core |
+| COR-04 | Core in row 9 at END_TURN → LOST `coreLost` |
+| COR-05 | Balls pass over the Core (no collision) when they don't enter it from outside (e.g. a ball spawned inside: no trigger until it leaves and re-enters) |
+| COR-06 | Bomb blast, Shockwave, and lasers leave the Core intact |
+| COR-07 | A Core in an off-board row is inert; it becomes sinkable once on-board |
+| COR-08 | Golden Core: destroys the lowest block row (Steel included, Bombs explode), +3 coins, removed, turn continues |
+| COR-09 | Golden Core leaving the bottom → removed silently, no loss |
+| COR-10 | Level guard rejects a level with zero or two `K` cells |
+
+### 4.12 Abilities (M4)
+| ID | Spec |
+|---|---|
+| ABL-01 | Cap = 20 × ballCount; charge never exceeds it; `meterFull` once per fill |
+| ABL-02 | Not charged → `NOT_CHARGED`; RESOLVING → `WRONG_PHASE` |
+| ABL-03 | Power Shot: next shot +1 damage; the following shot back to normal |
+| ABL-04 | Shockwave destroys the lowest block row incl. Steel; Bombs explode; pickups/pieces/Core untouched; charge = 0 |
+| ABL-05 | Pierce: passes through three `S3` damaging each once per entry; reflects off Steel, walls, bumpers, mirrors |
+| ABL-06 | Activating while armed → `ALREADY_ARMED` |
+
+### 4.13 Row generator (M1 basic; M4 specials)
+| ID | Spec |
+|---|---|
+| GEN-01 | Golden: rows for seeds 1–5 at turns 1, 10, 50, 120 match `tests/golden/spawn.json` |
+| GEN-02 | (property) block count ∈ [2,6] within the clamp formula; exactly one ring; ≤ 7 entities |
+| GEN-03 | (property) HP ∈ {turn, 2·turn}; bomb HP = ceil(1.5·HP) |
+| GEN-04 | (property) no Triangle < 5, Laser < 10, Bomb < 15, Cluster < 20, Steel < 25, Moving < 35 |
+| GEN-05 | (property) ≤ 1 Steel per row |
+| GEN-06 | Statistical (20 000 rows at turn 100): heavy 0.35 ± 0.02, coin 0.25 ± 0.02, laser 0.15 ± 0.02 |
+| GEN-07 | Golden Core present iff turn % 10 = 0 (when an empty column exists) |
+
+### 4.14 Levels (M5)
+| ID | Spec |
+|---|---|
+| LVL-01 | 8 rows with startRow 4 → rows at board rows −3..4; `offRows` = 3 |
+| LVL-02 | Off-board rows are inert for balls and triggers |
+| LVL-03 | Stars: turns = par3 → 3; par3+1 … par2 → 2; > par2 → 1 |
+| LVL-04 | Cell parser round-trips every code (incl. `K`, `PM\`, `PA3`/`PZ3`); rejects `S0`, `Q3`, `TXX5`, unpaired `PA4`, with row/col in the error |
+| LVL-05 | Every shipped level passes the guard; ids 1..N contiguous; rows of 7; par3 ≤ par2; pre-placed portals paired |
+| LVL-06 | Pre-placed pieces work like committed pieces from turn 1 |
+
+### 4.15 Snapshots & hashing (M1; pieces M2)
+| ID | Spec |
+|---|---|
+| SNP-01 | `restoreRun(snapshot())` → identical hash |
+| SNP-02 | Snapshot at turn 5 → restore → same inputs → identical per-turn hashes to the uninterrupted run (incl. piece queue/bag continuity) |
+| SNP-03 | Tampered snapshot → `HASH_MISMATCH` |
+| SNP-04 | Unknown `v` → `VERSION` |
+| SNP-05 | A tentative placement is not in the snapshot; after restore `tentative` = null |
+| HSH-01 | Canonical serialization is insertion-order independent |
+
+### 4.16 Golden replays (from M1)
+| ID | Replay |
+|---|---|
+| GLD-01 | Endless seed 1, 50 scripted aims, no pieces |
+| GLD-02 | Endless seed 7, specials-heavy (bot, 80 turns) |
+| GLD-03 | Levels 1, 5, 10, 16, 24 (bot solutions) → `won` at the recorded turns |
+| GLD-04 | Abilities used ≥ 2× each |
+| GLD-05 | Endless seed 3 with a placement every turn (all piece types), 60 turns |
+
+Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <reason>` commit.
+
+### 4.17 Meta (M3 save basics; M6 rest)
+| ID | Spec |
+|---|---|
+| SAV-01 | Empty storage → defaults |
+| SAV-02 | Save/load round-trip |
+| SAV-03 | Corrupt primary → backup, `recoveredFrom:'backup'` |
+| SAV-04 | Both corrupt → defaults, no throw |
+| SAV-05 | Every fixture `save.vN.json` migrates to `save.vN.expected.json` |
+| SAV-06 | Previous primary copied to `.bak` before writing |
+| SAV-07 | Export/import round-trip; bad CRC, prefix, future version, invalid schema each rejected distinctly with no change |
+| SAV-08 | 10 changes in 100 ms → 1 write (500 ms debounce); background → immediate flush |
+| SAV-09 | A stored `activeRun` with an unsupported snapshot `v` is dropped; the rest of the save loads |
+| ECO-01 | 1★ (+5) then 3★ (+15) = 20 total; repeating 3★ gives 0 |
+| ECO-02 | Best stars/turns never decrease |
+| ECO-03 | Clearing n unlocks n+1; failing doesn't |
+| ECO-04 | Shockwave unlocks at first clear of 10, Pierce at 30 |
+| ECO-05 | Purchase errors `INSUFFICIENT_COINS`, `ALREADY_OWNED`; success deducts and owns |
+| ECO-06 | Equip unowned → `NOT_OWNED` |
+| ECO-07 | Endless: best only increases; runs +1; coins = floor(score/10) + collected (incl. Golden Core coins) |
+
+### 4.18 Input: devices, intents, controllers (M3)
+| ID | Spec |
+|---|---|
+| INT-01 | Pointer drag on the board → `AimSet(dir)` with dir = finger − launch point in world units |
+| INT-02 | Pointer drag starting on the tray's active piece → `PlaceMode(on)` + `CursorMove` to the hovered cell; drop → `Place`; drop outside the board → cancelled, no placement |
+| INT-03 | Tap on a placed mirror → `Rotate`; drag a placed piece onto the tray → `TakeBack` |
+| INT-04 | ArrowLeft/Right → `AimStep(+1/−1)`; held: first repeat at 400 ms, then every 60 ms, step size 6 once held > 400 ms (FakeClock) |
+| INT-05 | Enter in aim mode → `Fire`; in place mode → `Place`; ArrowUp → `PlaceMode(on)`; Escape → `Back` |
+| INT-06 | During RESOLVING: Enter → `Turbo` toggle; ArrowDown held 500 ms → `Recall` (released earlier → nothing) |
+| INT-07 | Gamepad (standard mapping): A = Fire/Place, X = PlaceMode, Y = Rotate (place mode) / Ability (aim mode), left stick → `AimSet` snapped to the nearest `AIM_TABLE` entry |
+| INP-01 | Aim controller: `aimIndex` defaults to 164 and clamps to [0, 328]; step input fires exactly `AIM_TABLE[aimIndex]` |
+| INP-02 | Aim controller: the last device type wins (pointer after keys uses the free vector and vice versa) |
+| INP-03 | Invalid pointer aim or dragging below the launch line → no `fire` |
+| INP-04 | pointercancel → IDLE, no fire; a second simultaneous pointer is ignored |
+| INP-05 | Any intent during RESOLVING other than Turbo/Recall/Pause is ignored |
+| INP-06 | Placement controller: the cursor clamps to rows 0–8, cols 0–6; `Place` on an invalid cell is refused (no core call succeeds) |
+| INP-07 | Portal flow: PLACING_ENTRY → PLACING_EXIT → `setPlacement({type:'portal', entry, exit})` |
+
+### 4.19 Layout (M3 phone; M9 tv)
+| ID | Spec |
+|---|---|
+| LAY-01 | Phone 440×956, insets 62/34 → board, tray, and HUD don't overlap; board aspect 0.7; centered |
+| LAY-02 | Phone 375×667 → fits; scale > 0.4 |
+| LAY-03 | (property) `screenToWorld(worldToScreen(p))` ≈ p |
+| LAY-04 | TV 1920×1080 → board inside the 5% overscan margin, full height of the safe area; panels fill the remaining width (no uncovered region) |
+
+### 4.20 App shell (M3)
+| ID | Spec |
+|---|---|
+| FSM-01 | Table-driven legal transitions; illegal ones throw (dev) / are ignored (prod) |
+| FSM-02 | Background during GAME → PAUSED + save flushed |
+| FSM-03 | Foreground stays PAUSED |
+| LOOP-01 | 16.667 ms frames at 1× → 2 ticks/frame |
+| LOOP-02 | Multiplier 3 → 6 ticks/frame |
+| LOOP-03 | 5 s gap → ≤ 16 ticks, accumulator reset |
+| LOOP-04 | Paused/menus → no rAF scheduled |
+| ERR-01 | Injected invariant violation (prod) → last snapshot restored, toast emitted |
+
+### 4.21 UI components (M3–M6)
+| ID | Spec |
+|---|---|
+| UI-01 | Home shows "Resume run" iff `activeRun` |
+| UI-02 | Settings toggles persist |
+| UI-03 | "New best!" only when score > best |
+| UI-04 | Shop Buy disabled with shortfall label when coins are insufficient |
+| UI-05 | Level map: locked nodes not focusable; scrolls to the highest unlocked |
+| UI-06 | Reset requires two confirmations |
+| UI-07 | Accessible names on all controls; tap targets ≥ 44×44 |
+| UI-08 | Every screen is fully operable by keyboard arrows + Enter + Escape (focus order snapshot per screen) |
+| UI-09 | Piece tray shows the active piece + next 2 with distinct shapes and accessible names |
+| UI-10 | Level loss screen shows the reason ("Crushed" or "Core lost") |
+
+### 4.22 End-to-end (M3 onward)
+| ID | Spec |
+|---|---|
+| E2E-01 | Cold load → Home; zero console errors; zero CSP violations |
+| E2E-02 | Endless with real touch: drag a Bumper from the tray onto the board, drag-aim, release → turn 2; the Bumper is on the board one row lower |
+| E2E-03 | Recall appears after ~2 s of resolving and ends the turn |
+| E2E-04 | Mid-run reload → Resume → `__bb.state()` hash equals the pre-reload snapshot hash |
+| E2E-05 | Level 1 via test hook: sink the Core → results with stars → level 2 unlocked |
+| E2E-06 | A full session (menu → endless 3 turns → level 1 → shop → settings) makes zero network requests after initial load |
+| E2E-07 | Visual snapshots (light + dark): Home, Map, Game with tentative piece + guide (seeded), Results, Shop, Settings |
+| E2E-08 | Emulated safe-area insets don't overlap any HUD/tray element |
+| E2E-09 | Release build contains no `__bb`/test-hook strings |
+| E2E-10 | Placement take-back: drag a placed piece back to the tray → it's back in the queue; the guide updates |
+| E2E-11 | Keyboard-only: start Endless, place a Mirror, aim with arrows, fire, pause via Escape, resume (TV readiness) |
+
+### 4.23 Native smoke (nightly from M0)
+| ID | Spec |
+|---|---|
+| NAT-01 | iOS simulator (macOS runner): app installs, launches, Home is visible (screenshot artifact) |
+| NAT-02 | Android emulator: phone debug APK installs, launches, Home visible |
+| NAT-03 | (M9) Android TV emulator: tv debug APK appears in the leanback launcher and launches |
+
+### 4.24 TV (M9)
+| ID | Spec |
+|---|---|
+| TV-01 | `tv` manifest: `LEANBACK_LAUNCHER` category, leanback/touchscreen/gamepad `required=false`, landscape, banner present (manifest-parsing test on the built AAB) |
+| TV-02 | TV layout renders with no bars: the theme background covers the full 1920×1080 frame (pixel test on the edges) |
+| TV-03 | All text ≥ 24 px at 1080p (computed styles in the TV E2E profile) |
+| TV-04 | E2E TV profile, keyboard only: complete level 1 (place piece, aim, fire, sink Core) |
+| TV-05 | Focus ring visible on every focused control (visual snapshot) |
+| TV-06 | Back from the Game screen opens Pause; Back from Home exits (Capacitor App plugin `exitApp` called) |
+| TV-07 | Performance mode enabled automatically on the `tv` build |
+| TV-08 | (manual, device/emulator) ≥ 50 fps average in a 150-ball turn; logged in perf-log |
+
+### 4.25 Performance (M1; device M7)
+| ID | Spec |
+|---|---|
+| PRF-01 | `tick()` 300 balls / 70 blocks / 9 pieces: median ≤ 0.6 ms; ≤ 20% regression vs baseline |
+| PRF-02 | `aimPreview` ≤ 0.2 ms median |
+| PRF-03 | Heap growth < 1 MB over 10 000 ticks after warm-up |
+| PRF-04 | (manual) iPhone 16 Pro Max ≥ 58 fps average in a 300-ball turn |
+
+### 4.26 Balance & content (nightly)
+| ID | Spec |
+|---|---|
+| BAL-01 | Bot (with placements) over 1 000 endless seeds: median survival 60–140; p05 ≥ 15 |
+| BAL-02 | Every shipped level is bot-winnable within par2; rolling 10-level mean of par3 non-decreasing (±1) |
+| BAL-03 | levelgen twice → byte-identical `levels.json` |
+| BAL-04 | Every tutorial level (1–24) is solvable by the bot using only its listed pieces |
+
+## 5. Manual device QA (each milestone from M3)
+- [ ] TestFlight install launches straight to Home; portrait; no white flash
+- [ ] No rubber-banding, text selection, zoom, or long-press callouts
+- [ ] HUD and tray clear of the Dynamic Island and home indicator
+- [ ] Silent by default; the silent switch mutes even with sound on
+- [ ] Background mid-turn → Pause; force-quit → Resume
+- [ ] Airplane mode: everything works
+- [ ] Dragging a piece is precise with a thumb; the ghost is visible above the finger
+- [ ] 300-ball turn smooth (debug overlay)
+- [ ] Every control reachable one-handed (and mirrored in left-handed mode)
+- [ ] Battery: % drop over 15 minutes logged
+
+## 6. Milestone ↔ test mapping
+| Milestone | Tests written first |
+|---|---|
+| M0 | AIMT-01..04, a smoke unit test, NAT-01/02, E2E-01 (hello screen), E2E-09 skeleton |
+| M1 | RNG, VEC/GEO, CON-01..04/08, LCH, AIM-01..09, PHY-01..14, TRN-01..10, SPD-01/03/04/05/06, BLK-01/09, PU-01/06/07, GEN-01..03 (square-only), SNP-01..04, HSH-01, GLD-01, PRF-01..03 |
+| M2 | CON-10..13, AIM-06 (pieces)/10/11, PHY-15..16, PCE-01..07/11/13, TRN-12/13, SNP-05, GLD-05 |
+| M3 | INT, INP, LAY-01..03, FSM, LOOP, ERR, SAV-01..04/06/08/09, UI-01..03/08/09, E2E-01..04/06/08/10/11 |
+| M4 | CON-05..07/09, PHY-17, BLK-02..08, PU-02..05/08, PCE-08..10, COR-08/09, ABL, SPD-02, GEN-04..07, GLD-02/04, BAL-01 |
+| M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, GLD-03, BAL-02..04, E2E-05, UI-05/10 |
+| M6 | SAV-05/07, ECO, UI-04/06/07 |
+| M7 | E2E-07, PRF-04, device checklist |
+| M9 | LAY-04, TV-01..08, NAT-03 |

@@ -1,0 +1,41 @@
+# CLAUDE.md — working agreement for AI-assisted sessions on Bounceback
+
+Read `docs/` before changing anything. The docs are the spec; code follows them.
+
+## Non-negotiables
+1. **Tests first.** Before writing production code for any catalog ID in `docs/06-TEST-PLAN.md`, write the test(s) with that ID in the name, run them, and confirm they fail. Commit `test(<scope>): <IDs>` before `feat(<scope>): <IDs>`.
+2. **Docs before rule changes.** If a rule or number must change, update `docs/02-GAME-DESIGN.md` / `docs/03-TECH-SPEC.md` and the catalog entry first, in the same PR.
+3. **Core purity.** `src/core/**` must not import DOM, `pixi.js`, `preact`, `platform`, `meta`, or `app`. No `Math.random`, `Date`, `performance.now`, or trig functions in core (see Tech Spec §1).
+4. **No allocations in `tick()`.** Reuse pooled objects.
+5. **No secrets** in the repo, ever. Use GitHub secrets / OIDC.
+6. Don't add dependencies without noting them in Tech Spec §11.
+7. No network calls and no hosting. The web build is for dev/tests only (ADR 0007).
+8. All input goes through intents (ADR 0008); never read raw pointer/key events outside `src/input/devices/`.
+
+## Commands
+```bash
+pnpm dev            # Vite dev server (add --host for phone testing)
+pnpm test           # unit + property + golden (Vitest)
+pnpm test:watch
+pnpm bench          # benchmarks
+pnpm e2e            # Playwright
+pnpm lint && pnpm typecheck && pnpm depcruise
+pnpm sim --seed 1 --turns 50     # headless run summary (from M1)
+pnpm levelgen --from 25 --to 100 # level pipeline (from M5)
+pnpm golden:update  # only with a documented reason
+```
+
+## Environment
+- Primary dev machine: **Windows** (native, Git for Windows + PowerShell). Scripts must work on Windows and on Ubuntu CI: use Node scripts or cross-platform npm scripts, never bash-only scripts in `package.json`.
+- Line endings are LF (`.gitattributes`); never commit CRLF in source or snapshots.
+- Real-device checks: iPhone via `pnpm dev --host` over LAN; Google TV via `adb` sideload. No Android phone (use the emulator).
+- Apple enrollment happens only after the M3a LAN playtest; until then, iOS CI runs build-only (simulator).
+
+## Conventions
+- TypeScript strict + `noUncheckedIndexedAccess`; no `any` (use `unknown` + guards).
+- Colocated unit tests `*.test.ts`; test names start with the catalog ID.
+- Conventional Commits; small PRs, one milestone task each.
+- World units, not pixels, everywhere in core and input (see GDD §3).
+
+## Current milestone
+M0 — Foundations (update this line as milestones complete).

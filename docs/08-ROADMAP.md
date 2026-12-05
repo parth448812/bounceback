@@ -1,0 +1,87 @@
+# Bounceback — Roadmap
+
+Each milestone starts by writing its tests (mapping in [Test Plan §6](06-TEST-PLAN.md#6-milestone--test-mapping)) and ends when its Definition of Done (DoD) is met. Estimates assume ~8 focused hours/week.
+
+| # | Milestone | Est. | Outcome |
+|---|---|---|---|
+| M0 | Foundations | 1 wk | Repo, tooling, CI, unsigned iOS + Android builds in CI |
+| M1 | Core simulation | 2 wk | Endless rules (squares, rings) headless and fully tested |
+| M2 | Build & Break core | 1–2 wk | Piece queue, placement, Bumper + Mirror in the sim |
+| M3 | **First playable** | 2 wk | M3a: Endless with pieces playable over LAN · gate: $99? · M3b: TestFlight |
+| M4 | Specials, abilities, more pieces | 2 wk | All blocks/pickups, abilities, Booster/Portal/Splitter, Golden Core |
+| M5 | Target Core levels | 2–3 wk | Core, level format, tutorial 1–24, levelgen + bot, 100 levels, map |
+| M6 | Meta & shop | 1–2 wk | Coins, cosmetics, settings, save export/import |
+| M7 | Polish | 1–2 wk | Juice, audio, accessibility, perf on device |
+| M8 | Store release | 1 wk (+14 days if Play) | App Store submission; optional Google Play |
+| M9 | Google TV (post-v1) | 2 wk | `tv` flavor, landscape layout, D-pad/gamepad, sideload + optional Play TV |
+
+---
+
+## M0 — Foundations
+1. Public repo `bounceback`; these docs, MIT LICENSE, `PRIVACY.md` draft, `.nvmrc` (22).
+2. Vite + TypeScript strict (`noUncheckedIndexedAccess`), path aliases, DOM-less `tsconfig.core.json`.
+3. ESLint, Prettier, dependency-cruiser rules, Vitest + coverage, fast-check, Playwright, commitlint, release-please, Dependabot, actionlint, PR template, `tests-first` script.
+4. Capacitor 8 init; `ios-bootstrap.yml` generates and commits `ios/`; Android project with the `phone` flavor (and an empty `tv` flavor stub).
+5. `ci.yml`, `android.yml` (debug APK), `ios.yml` build-only (simulator).
+6. `tools/gen-constants.ts` → `aimTable.generated.ts` (tests first: AIMT-*).
+
+**DoD:** CI green; a "hello" screen runs in the desktop browser, in iPhone Safari over LAN, and as a sideloaded APK; the iOS simulator build passes in CI.
+
+## M1 — Core simulation (headless)
+Test utilities → RNG (two streams) → vec/geometry → square contacts + seam smoothing → launch and aim validation → substep physics → landing → turn engine (squares, rings) → auto speed + recall → endless spawner (squares, heavy, rings) → snapshot/hash → GLD-01 → benchmark baseline → `pnpm sim` CLI.
+
+**DoD:** all M1 tests green; coverage gates met; PRF-01..03 within budget.
+
+## M2 — Build & Break core
+Piece queue + bag (`rngPieces`) → placement API and validation → overlay view → bumper contact → mirror contact → aim preview through tentative pieces → commit-on-fire → pieces advancing/leaving → GLD-05 (pieces replay).
+
+**DoD:** PCE-01..12 green; property tests show no tunneling or speed drift with pieces present; aim preview matches the real shot with pieces (AIM-06 extended).
+
+## M3 — First playable
+### M3a — Playable over LAN ($0)
+Platform adapters (native + web + fake) → save basics → layout (phone) → input devices → intents → aim + placement controllers → app FSM + loop → Pixi renderer (blocks, labels, balls, pieces, ghost placement, guide) → Preact screens (Home, Game HUD + piece tray, Pause, Endless results, Settings basics) → resume flow.
+
+**DoD:** In iPhone Safari over the LAN dev server: Endless with Bumper/Mirror from start to loss; pause/resume; 60 fps with 100+ balls; E2E-01..04/06/08/10/11 green. **Play it for a week** and log feel issues in `docs/playtest-notes.md`.
+
+### 💰 Decision gate: enroll in the Apple Developer Program ($99/yr)?
+Yes if the LAN playtest week made you want it on your home screen. No → keep building M4+ over LAN and revisit later.
+
+### M3b — TestFlight (after enrolling)
+App Store Connect setup → certs repo + `match` → `ios.yml` release lane → first TestFlight build → native smoke checklist.
+
+**DoD:** tagging produces a TestFlight build that runs on your iPhone; native smoke checklist passes.
+
+## M4 — Specials, abilities, more pieces
+Triangles → coins → lasers → bomb + chain → steel → cluster → moving → Booster → Portal pair → Splitter → Golden Core → abilities + meter + pre-run sheet → turbo → generator specials → bot v1 → FX for each.
+
+**DoD:** M4 tests green; BAL-01 within band (tune via the GDD first); GLD-02/04 committed.
+
+## M5 — Target Core levels
+Core entity + sink/lose rules → level format + parser (incl. `K`, pieces, portals) → off-board rows → stars → fixed level queues → tutorial levels 1–24 by hand → levelgen + bot (placement-aware) → generate 25–100 → level map UI → level results screen → unlocks.
+
+**DoD:** 100 levels validated (BAL-02/03); E2E-05; tutorial playtested on device.
+
+## M6 — Meta & shop
+Economy + progression → cosmetics content → shop UI → full settings → export/import → reset → migrations framework + fixtures → privacy & credits screens.
+
+**DoD:** SAV/ECO/UI tests green; theme switch updates DOM + Pixi live.
+
+## M7 — Polish
+Juice (GDD §11) with reduced-motion variants → SFX + ambient session → accessibility pass (VoiceOver labels, D-pad focus order on all menus) → device perf pass → visual baselines → icon + launch screen → bundle audit.
+
+**DoD:** PRF-04 logged; E2E-07 baselines; every NFR verified; two weeks of daily personal use with no blocking bugs.
+
+## M8 — Store release
+Screenshots via Playwright → fastlane metadata → final name/subtitle → `fastlane deliver` → review. Optional: Play Console + 14-day closed test → production.
+
+**DoD:** App Store approved (or a documented decision to stay on TestFlight).
+
+## M9 — Google TV (post-v1)
+Spike first: run the phone APK on a Google TV emulator and a real device if available; measure fps → TV layout (landscape panels, overscan) → key and gamepad devices (already behind intents) → TV focus styles → performance mode tuning → `tv` flavor manifest + banner → sideload → optional Play TV submission.
+
+**DoD:** TV-01..08 green; NFR-14 met on target hardware; full game playable with only a D-pad remote.
+
+---
+
+## Backlog (P2; update the PRD before starting)
+Levels 101–500 · Daily challenge seed · Hold slot for pieces · Game Center achievements · Shareable replay codes (seed + placements + aims) · iPad layout

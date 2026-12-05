@@ -1,0 +1,72 @@
+# Bounceback — CI/CD & Build Infrastructure
+
+No servers and no hosting. The app ships as native packages built by GitHub Actions. The only "infrastructure" is the pipeline and its secrets.
+
+## 1. Pipeline overview
+```mermaid
+flowchart LR
+  PR["Pull request"] --> CI["ci.yml (ubuntu)<br/>lint · typecheck · boundaries · unit/property/golden<br/>coverage gates · build · Playwright · bundle size · tests-first"]
+  MAIN["Push to main"] --> CI
+  MAIN --> AND["android.yml (ubuntu)<br/>debug APK artifact (phone flavor)"]
+  MAIN --> IOSB["ios.yml build-only (macos-26)<br/>simulator build smoke"]
+  TAG["Tag vX.Y.Z<br/>(release-please)"] --> IOS["ios.yml release (macos-26)<br/>fastlane: match → build → TestFlight"]
+  TAG --> ANDR["android.yml release<br/>signed AAB (+ Play internal track, optional)"]
+  NIGHT["nightly.yml (cron)"] --> N1["balance sim · level pack bot validation<br/>levelgen determinism · mutation tests<br/>iOS simulator + Android emulator smoke screenshots"]
+```
+
+## 2. Workflows
+| Workflow | Trigger | Runner | Steps |
+|---|---|---|---|
+| `ci.yml` | PR, push | `ubuntu-latest` | pnpm install (frozen, cached) → ESLint → `tsc -b` (incl. DOM-less `tsconfig.core.json`) → dependency-cruiser → Vitest (unit + property + golden) with coverage gates → `vite build` (phone and tv form factors) → bundle-size check → Playwright (WebKit iPhone profile + Chromium; TV landscape profile from M9) → `tests-first` check → upload reports |
+| `android.yml` | push to main | `ubuntu-latest` | build web → `cap sync android` → `./gradlew assemblePhoneDebug` → upload `bounceback-phone-debug.apk` as an artifact (sideload on any Android device for free) |
+| `android.yml` (release) | tag `v*` | `ubuntu-latest` | `bundlePhoneRelease` (and `bundleTvRelease` from M9) signed with the upload key → attach AABs to the GitHub Release; optional fastlane `supply` to the Play internal track |
+| `ios.yml` (build-only) | push to main | `macos-26` | build web → `cap sync ios` → `xcodebuild` for the iOS Simulator (unsigned) → proves the native project compiles |
+| `ios.yml` (release) | tag `v*`, manual | `macos-26` | build web → `cap sync ios` → `fastlane ios beta`: `setup_ci`, `app_store_connect_api_key`, `match(type: "appstore", readonly: true)`, `increment_build_number(GITHUB_RUN_NUMBER)`, `build_app`, `upload_to_testflight` |
+| `ios-bootstrap.yml` | manual, once | `macos-26` | `npx cap add ios` → commit `ios/` via PR; later, `match` in write mode to create certs (M3) |
+| `nightly.yml` | cron 03:17 ET | ubuntu + macos | BAL-01..03 (balance bot, level pack, levelgen determinism); Stryker mutation (core, report only); NAT-01 iOS simulator launch + screenshot; NAT-02 Android emulator launch + screenshot |
+| `release-please.yml` | push to main | `ubuntu-latest` | Maintains the release PR and changelog; merging it tags `vX.Y.Z` |
+
+Standard GitHub-hosted runners, including macOS, are free and unlimited on **public** repositories, which is why the repo is public from day one.
+
+## 3. Quality gates (block merge)
+| Gate | Threshold |
+|---|---|
+| Unit/property/golden tests | 100% pass |
+| Coverage | `core` ≥ 95% lines / 90% branches; `meta`, `input` ≥ 90% lines; global ≥ 85% lines |
+| Boundaries | dependency-cruiser zero violations |
+| Bundle size | JS ≤ 400 KB gz; total ≤ 1.5 MB gz |
+| Benchmarks | `tick()` ≤ 0.6 ms median and ≤ 20% regression vs baseline |
+| E2E + visual | 100% pass (visual diffs require an explicit baseline update commit) |
+| tests-first | Source changes under `src/**` include test changes (or label `no-test-needed` + reason) |
+| Workflow lint | `actionlint` clean |
+
+## 4. Supply chain & secrets
+- Actions pinned by commit SHA; Dependabot for npm, GitHub Actions, Gradle, and Bundler.
+- `permissions:` minimal per job (`contents: read` by default).
+- Secrets in GitHub encrypted secrets, scoped to a `release` environment that requires your approval.
+
+| Secret | Purpose | Added at |
+|---|---|---|
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | App Store Connect API key (no Apple password or 2FA in CI) | M3 |
+| `MATCH_GIT_URL`, `MATCH_PASSWORD`, `MATCH_GIT_BASIC_AUTHORIZATION` | fastlane match certs repo (**private** `bounceback-certs`) | M3 |
+| `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Android upload key | M3 |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Google Play uploads (optional) | M8 |
+
+## 5. Public URLs the stores need (no hosting)
+| Need | Where |
+|---|---|
+| Privacy policy | `https://github.com/<you>/bounceback/blob/main/PRIVACY.md` |
+| Support URL | `https://github.com/<you>/bounceback/issues` |
+| Marketing URL (optional) | Repo README |
+
+## 6. Local development (no deployment involved)
+| Loop | How | Cost |
+|---|---|---|
+| Desktop | `pnpm dev` → browser with mobile emulation (and `?debug=1`) | $0 |
+| Real iPhone feel, before paying Apple | `pnpm dev --host` on the Windows PC → open `http://<PC-LAN-IP>:5173` in iPhone Safari on the same Wi-Fi (allow Node in Windows Firewall, Private network). Local only, nothing hosted | $0 |
+| Real native app on iPhone | Tag → TestFlight (from M3b, after enrolling) | $99/yr |
+| Android phone / Google TV | Download the debug APK artifact → sideload (phone: allow unknown apps; TV: Developer options → `adb connect <tv-ip>` → `adb install`) | $0 |
+| TV without a TV | Android Studio emulator with a Google TV system image, or the CI emulator screenshots | $0 |
+
+## 7. Superseded
+The earlier AWS S3 + CloudFront + Terraform hosting design was dropped when the web version was removed (see [ADR 0004](adr/0004-aws-s3-cloudfront-terraform.md), superseded by [ADR 0007](adr/0007-native-only-no-hosting.md)).

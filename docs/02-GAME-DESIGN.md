@@ -1,0 +1,320 @@
+# Bounceback — Game Design Document (GDD)
+
+This is the **single source of truth for rules and numbers**. Every constant in §12 maps 1:1 to `src/core/balance.ts`. Tests in the [Test Plan](06-TEST-PLAN.md) reference rule IDs (e.g., `RULE-TURN-03`).
+
+**The hook:** every turn you **build** first, then **break**. Before you shoot, you place one piece (a bumper, mirror, portal, booster, or splitter) on the board to shape where the balls go. In Levels you aren't clearing the board: you're threading a ball into a hidden **Core** before the board crushes you. It's a ricochet game that plays like a puzzle.
+
+---
+
+## 1. Pillars
+1. **Design the shot, then take it.** Two decisions per turn: where to place your piece, then which angle to fire. Both are visible and previewable before you commit.
+2. **Light pressure, never rushed.** Blocks advance every turn, but no clock forces your hand.
+3. **Interruptible.** Every turn is a checkpoint.
+4. **Clean and readable.** Flat shapes, big numbers, calm colors.
+5. **Fair and deterministic.** No hidden randomness during a shot. The same placement and angle from the same state always give the same result.
+
+## 2. Core loop
+```
+        ┌──────────── PLAN (AIMING phase) ────────────┐
+        │  place / move / rotate this turn's piece     │
+        │  drag to aim (guide shows the real path)     │
+        └───────────────────┬─────────────────────────┘
+                            │ release = fire (placement commits)
+                            ▼
+                 RESOLVE (balls bounce, break blocks, use pieces,
+                          collect pickups, maybe sink the Core)
+                            │
+                            ▼
+                 END TURN (advance rows, spawn, win/lose) ──▶ next PLAN
+```
+
+## 3. The board
+| Property | Value | Rule ID |
+|---|---|---|
+| Columns | 7 | RULE-BOARD-01 |
+| Rows (visible, playable) | 10, indexed 0 (top) … 9 (bottom, **danger row**) | RULE-BOARD-02 |
+| World units | 1 cell = 100 units; board = 700 × 1000 units; y increases downward | RULE-BOARD-03 |
+| Block collision shape | Cell inset by 4 units per side (92 × 92 square, or right triangle within that square) | RULE-BOARD-04 |
+| Walls | Left (x = 0), right (x = 700), ceiling (y = 0) reflect balls | RULE-BOARD-05 |
+| Floor / launch line | y = 1000. A ball moving downward whose bottom reaches the floor **lands** | RULE-BOARD-06 |
+| Off-board rows | Level mode may hold rows at negative indices (above the ceiling). They are hidden and inert (no collisions, no triggers) and enter the board as rows advance | RULE-BOARD-07 |
+| One entity per cell | Every cell holds at most one entity: block, pickup, piece, or Core | RULE-BOARD-08 |
+
+## 4. Balls and shooting
+### 4.1 Aiming
+- **Touch:** touch down anywhere in the board region (outside the piece tray) starts aiming. The aim vector is `finger − launchPoint`. (RULE-AIM-01)
+- The aim is **valid** only if it points upward at ≥ 8° above horizontal (`−dy/|d| ≥ sin 8°`). Invalid aims show no guide, and releasing cancels. (RULE-AIM-02)
+- Dragging back below the launch line cancels: the guide hides and releasing does nothing. (RULE-AIM-03)
+- **Aim guide:** a dotted line from the launch point to the first contact with a wall, ceiling, block, bumper, or mirror, plus a reflected stub of 120 units ("Short") or a full second segment to the next contact ("Long"). Portals are followed: the guide continues from the exit portal. Pickups, boosters, splitters, and the Core do not stop the guide. The guide uses the simulation's own collision code, so it never lies. (RULE-AIM-04)
+- Releasing with a valid aim fires. (RULE-AIM-05)
+- **Remote/controller (TV):** the aim is chosen from a fixed table of 329 directions, 8.0° to 172.0° in 0.5° steps (see §10.3). (RULE-AIM-06)
+
+### 4.2 Launch
+- All `ballCount` balls launch from `launchX` on the floor, one every **6 ticks** (20 balls/s at 1×), all in the same direction. (RULE-LAUNCH-01)
+- Speed is constant: **1440 units/s**. (RULE-LAUNCH-02)
+- Each ball starts at `(launchX, 1000 − r)` with r = 12. (RULE-LAUNCH-03)
+
+### 4.3 Flight
+- Balls bounce perfectly (angle in = angle out) off walls, the ceiling, blocks, bumpers, and mirrors. Speed never changes. (RULE-FLIGHT-01)
+- **Anti-loop:** after any bounce, if `|vy| < speed × sin 3°`, vy is pushed to exactly that minimum, keeping its sign (or downward if it was 0), and the velocity is renormalized. (RULE-FLIGHT-02)
+- Balls do **not** collide with each other. (RULE-FLIGHT-03)
+- A ball hitting a block deals its **damage** (base 1; +1 with Power Shot; + its booster bonus) and reflects, even if the hit destroys the block. (RULE-FLIGHT-04)
+- Adjacent square-shaped blocks behave like one flat surface: a ball hitting the seam between them bounces as if off a wall. If a ball touches two blocks at once, the deeper contact resolves first (tie → lower row, then lower column). A ball damages a given block at most once per substep. (RULE-FLIGHT-05)
+
+### 4.4 Landing and the next launch point
+- The first **regular** ball to land sets `nextLaunchX` to its x, clamped to [12, 688]. (RULE-LAND-01)
+- Landed balls leave play (the renderer slides them to `nextLaunchX`). (RULE-LAND-02)
+- Bonus balls (from Cluster blocks and Splitters) never set `nextLaunchX`. (RULE-LAND-03)
+- If no regular ball landed this turn (all recalled), `launchX` stays the same. (RULE-LAND-04)
+
+## 5. Turn flow and speed controls
+| Rule ID | Rule |
+|---|---|
+| RULE-TURN-01 | Phases: `AIMING → RESOLVING → END_TURN → (AIMING \| WON \| LOST)`. Piece placement happens inside AIMING. Launching overlaps with resolving |
+| RULE-TURN-02 | RESOLVING ends when every launched ball has landed or been recalled and none remain to launch |
+| RULE-TURN-03 | END_TURN order: (1) remove used lasers, (2) move Moving blocks sideways, (3) advance everything one row; resolve entities leaving row 9 (§5.1), (4) lose check, (5) spawn a new row (Endless only), (6) `ballCount += ballsGainedThisTurn`, (7) `launchX = nextLaunchX` (if set), (8) `turn++`, (9) snapshot for resume |
+| RULE-TURN-04 | **Lose:** a lethal block (any block except Steel) advances past row 9, **or** the Core advances past row 9 |
+| RULE-TURN-05 | **Win (Levels):** a ball sinks the Core (§6.3). This ends the turn immediately; there is no END_TURN |
+| RULE-TURN-06 | Clearing every block does **not** win a level. Only the Core does |
+
+### 5.1 Entities leaving the bottom (END_TURN step 3)
+| Entity | Result |
+|---|---|
+| Lethal block | Lose |
+| Core | Lose ("Core lost") |
+| Steel, any piece, Golden Core, unused laser | Removed silently |
+| +1 ring, coin | Auto-collected |
+| One portal of a pair | Both portals of that pair are removed |
+
+### 5.2 Speed controls
+These change how many simulation ticks run per real second. The simulation itself is unchanged, so outcomes are identical at any speed.
+
+| Rule ID | Control | Behavior |
+|---|---|---|
+| RULE-SPEED-01 | Auto speed-up | Turn tick counter `t`: 1× for t < 360 (3 s), 2× for 360 ≤ t < 960, 3× for t ≥ 960 |
+| RULE-SPEED-02 | Fast-forward button | Visible while resolving. Tapping toggles Turbo for the rest of the turn. Effective speed = max(auto, Turbo ? 4 : 1) |
+| RULE-SPEED-03 | Recall button | Appears once t ≥ 240 (2 s). Tapping removes all in-flight balls, skips unlaunched balls, and goes straight to END_TURN. Pickups already collected stay collected |
+| RULE-SPEED-04 | Hard cap | At t = 10 800 (90 s of simulated time), recall happens automatically |
+
+## 6. Board entities
+**Blocks** collide and take damage. **Pickups** trigger when a ball overlaps them and never collide. The **Core** is a special trigger. **Pieces** are covered in §7.
+
+Trigger test (pickups, Core, trigger pieces): a trigger fires when a ball's center **enters** the trigger circle, i.e. it was outside on the previous substep. Ball/trigger overlap means distance(ball center, cell center) < trigger radius + 12.
+
+### 6.1 Blocks
+| Type | Code | Shape | HP | Lethal | Behavior | Rule ID |
+|---|---|---|---|---|---|---|
+| Square | `S` | 92×92 square | n | Yes | Standard | RULE-BLK-01 |
+| Triangle | `T` + `NE/NW/SE/SW` | Right triangle; the named corner is the right angle | n | Yes | The hypotenuse deflects at 45° | RULE-BLK-02 |
+| Bomb | `B` | Square + icon | n | Yes | When destroyed, destroys all blocks in the 8 surrounding cells (Steel included; pickups, pieces, and the Core untouched). Neighbor Bombs chain, processed breadth-first, row-major within each wave | RULE-BLK-03 |
+| Steel | `X` | Square, metallic | ∞ | **No** | Balls bounce off it. Lasers don't affect it. Only Bomb blasts and Shockwave destroy it. Removed when it leaves the bottom | RULE-BLK-04 |
+| Cluster | `C` | Square + dots | n | Yes | When destroyed, releases 2 **bonus balls** from its center, moving (−0.6, −0.8) and (0.6, −0.8) | RULE-BLK-05 |
+| Moving | `M<` / `M>` | Square + arrows | n | Yes | At END_TURN step 2, shifts one column in its direction if that cell is empty; otherwise reverses direction and tries once more; otherwise stays (direction stays reversed). Pieces and the Core count as occupied | RULE-BLK-06 |
+
+HP is always shown as an integer. A block at HP ≤ 0 is destroyed immediately.
+
+### 6.2 Pickups (trigger radius 28)
+| Type | Code | Effect | Lifetime | Rule ID |
+|---|---|---|---|---|
+| +1 ring | `+` | `ballsGainedThisTurn += 1` | Removed when triggered | RULE-PU-01 |
+| Coin | `$` | `coinsThisRun += 1` | Removed when triggered | RULE-PU-02 |
+| Laser H | `LH` | Deals the triggering ball's damage to every non-Steel block in its row (on-board only) | Fires on every entry this turn; removed at END_TURN if it fired | RULE-PU-03 |
+| Laser V | `LV` | Same for its column | Same | RULE-PU-04 |
+| Laser X | `LX` | Row and column | Same | RULE-PU-05 |
+
+### 6.3 The Core (trigger radius 30)
+| Rule ID | Rule |
+|---|---|
+| RULE-CORE-01 | The **Core** (`K`) exists only in Levels, exactly one per level. It doesn't collide, so balls pass over it. It is usually walled in by blocks and Steel |
+| RULE-CORE-02 | When any ball (regular or bonus) enters the Core's trigger, the Core is **sunk**: every in-flight ball is removed, no more balls launch, and the level is **won** right then. Turns used = the current turn number |
+| RULE-CORE-03 | The Core advances with the board. If it would leave the bottom, the level is lost |
+| RULE-CORE-04 | Nothing destroys the Core. Bombs, Shockwave, and lasers ignore it |
+| RULE-CORE-05 | The Core inside an off-board row is inert until it scrolls onto the board |
+
+**Golden Core (Endless only, P1).** `G`, trigger radius 30. When the spawned row's turn is a multiple of 10, a Golden Core is placed in a random empty column of that row (after the ring). When a ball sinks it, it destroys every block in the lowest row that contains a block (Steel included; Bombs explode), grants 3 coins, and disappears. The turn continues. It is non-lethal and leaves the bottom silently. (RULE-CORE-10)
+
+## 7. Pieces — Build & Break
+### 7.1 Placement rules
+| Rule ID | Rule |
+|---|---|
+| RULE-PC-01 | A **piece queue** is visible during AIMING: the **active** piece plus the next 2 |
+| RULE-PC-02 | The active piece can be placed on any **empty, on-board** cell in rows 0–8 (not the danger row). A portal needs two distinct empty cells: entry first, then exit |
+| RULE-PC-03 | Placement is **tentative** until you fire: you can move it, rotate it (mirrors), or take it back as often as you want. The aim guide updates live |
+| RULE-PC-04 | Firing commits the placement and the queue advances. If you fire without placing, the active piece stays active for the next turn. Placing is never forced |
+| RULE-PC-05 | Committed pieces stay where they are and advance with the board. Balls can't damage them, and Bombs, Shockwave, and lasers don't affect them. They are non-lethal and leave the bottom silently |
+| RULE-PC-06 | Pieces count as occupied cells for Moving blocks, spawning, and further placement |
+
+### 7.2 Piece types
+| Piece | Code | Kind | Shape / trigger | Effect | Rule ID |
+|---|---|---|---|---|---|
+| Bumper | `PB` | Collider | Circle, radius 30, at the cell center | Balls reflect off it like a round wall. No damage | RULE-PC-10 |
+| Mirror | `PM/` or `PM\` | Collider | Two-sided segment across the cell diagonal, inset 10 from the corners. `/` runs bottom-left to top-right | Balls reflect off either side. Tap to rotate between `/` and `\` before firing | RULE-PC-11 |
+| Booster | `PD` | Trigger r = 28 | Cell center | The ball gains +1 damage for the rest of its flight (max +2 per ball from boosters) | RULE-PC-12 |
+| Portal pair | `PA<n>` (entry) + `PZ<n>` (exit) | Trigger r = 28 | Two cells | A ball entering the **entry** jumps to the exit center keeping its velocity. Exits are one-way (entering an exit does nothing). A ball arriving at an exit can't trigger anything at that cell until it leaves the trigger | RULE-PC-13 |
+| Splitter | `PS` | Trigger r = 28 | Cell center | A **regular** ball entering it spawns one bonus ball at its center with velocity (−vx, vy). Bonus balls never trigger Splitters | RULE-PC-14 |
+
+### 7.3 Where pieces come from
+- **Endless:** a seeded "bag": shuffle the multiset `[Bumper, Mirror, Mirror, Booster, Portal, Splitter]`, deal it in order, reshuffle when empty. Locked types are left out of the bag. Unlocks by turn: Bumper and Mirror from turn 1, Booster from turn 8, Portal from 15, Splitter from 25. (RULE-PC-20)
+- **Levels:** each level lists its exact queue (e.g. `["PB", "PM", "PA"]`). When the list runs out, there are no more pieces. Levels may also start with pre-placed pieces in their layout. Designing levels around a fixed piece list is what makes them puzzles. (RULE-PC-21)
+- Mirrors are dealt as `/`. The player rotates them. (RULE-PC-22)
+
+## 8. Abilities
+- One ability is **equipped per run**, chosen on the pre-run sheet (default Power Shot). (RULE-ABL-01)
+- The **meter** fills by 1 per point of damage balls deal directly to blocks. Laser, bomb, ability, and Golden Core damage don't count. (RULE-ABL-02)
+- The meter is full at `charge ≥ 20 × ballCount` and caps there. It's shown as a progress ring around the ability button. (RULE-ABL-03)
+- Activation is allowed only in AIMING with a full meter, and resets the charge to 0. (RULE-ABL-04)
+
+| Ability | Unlock | Effect | Rule ID |
+|---|---|---|---|
+| Power Shot | Start | Next shot: +1 damage per hit, also for lasers those balls trigger | RULE-ABL-10 |
+| Shockwave | Clear level 10 | Immediately destroys every block (Steel included) in the lowest row that contains a block. Bombs explode. Pickups, pieces, and the Core are untouched | RULE-ABL-11 |
+| Pierce | Clear level 30 | Next shot: balls pass through non-Steel blocks without bouncing, damaging each block once per entry. They still bounce off walls, the ceiling, Steel, bumpers, and mirrors | RULE-ABL-12 |
+
+## 9. Modes
+### 9.1 Endless — survive
+- Start: turn 1, 1 ball, `launchX = 350`, meter 0, one generated row placed at row 0, and a fresh piece bag. (RULE-END-01)
+- Each END_TURN spawns a new row at row 0 for turn `turn + 1`. (RULE-END-02)
+- **Score = the turn number on which you lost.** The personal best is saved. (RULE-END-03)
+- End-of-run coins = `floor(score / 10)` + coins collected. (RULE-END-04)
+
+**Row generator** (`spawnRow(turn, rng)`). All randomness comes from the run's seeded RNG, drawn in exactly this order:
+
+| Rule ID | Rule |
+|---|---|
+| RULE-GEN-01 | Block count k = clamp(randInt(2, 4) + floor(turn / 20), 2, 6) |
+| RULE-GEN-02 | Choose k distinct columns (Fisher–Yates over [0..6], take the first k) |
+| RULE-GEN-03 | Base HP = turn. Each block independently has probability p = min(0.10 + turn/400, 0.35) of being "heavy" (HP = 2 × turn) |
+| RULE-GEN-04 | Exactly one +1 ring in a random empty column |
+| RULE-GEN-05 | If the turn is a multiple of 10: a Golden Core in a random empty column (if any) |
+| RULE-GEN-06 | With probability 0.25, a coin in a random empty column (if any) |
+| RULE-GEN-07 | From turn 10, with probability 0.15, a laser (H/V/X equally likely) in a random empty column (if any) |
+| RULE-GEN-08 | Per-block type roll, first match wins: Steel 4% if turn ≥ 25 and no Steel in this row yet; Bomb 6% if turn ≥ 15; Cluster 5% if turn ≥ 20; Moving 5% if turn ≥ 35 (direction 50/50); Triangle 15% if turn ≥ 5 (orientation uniform); otherwise Square |
+| RULE-GEN-09 | "HP" means the value rolled in RULE-GEN-03. Bomb HP = `ceil(1.5 × HP)`. Triangle, Cluster, and Moving use HP unchanged |
+
+Difficulty targets (checked by the bot nightly): median bot survival 60–140 turns; under 5% of runs end before turn 15.
+
+### 9.2 Levels — Target Core
+- Each level is data: starting ball count, rows (top to bottom), `startRow` (the board row where the **bottom** level row starts; default 4), the piece queue, and star thresholds. (RULE-LVL-01)
+- No new rows spawn. All rows advance each turn, so hidden rows scroll in. (RULE-LVL-02)
+- You win by sinking the Core (RULE-CORE-02) and lose by RULE-TURN-04. (RULE-LVL-03)
+- **Stars** by turns used: ≤ `par3` ⇒ ★★★, ≤ `par2` ⇒ ★★, otherwise ★. (RULE-LVL-04)
+- Best stars and best turns only ever improve. (RULE-LVL-05)
+- Level n+1 unlocks when level n is cleared. (RULE-LVL-06)
+- First-time coins per star tier: 1★ = 5, 2★ = +5, 3★ = +10 (max 20 per level), plus coins collected. (RULE-LVL-07)
+- Failing costs nothing, and Retry is one tap. (RULE-LVL-08)
+
+**Cell codes** (one string per cell, 7 per row):
+
+| Code | Meaning |
+|---|---|
+| `.` | Empty |
+| `S12`, `TNE12`/`TNW12`/`TSE12`/`TSW12`, `B12`, `X`, `C12`, `M>12`/`M<12` | Blocks (number = HP) |
+| `+`, `$`, `LH`, `LV`, `LX` | Pickups |
+| `K` | Core |
+| `G` | Golden Core (Endless only; never in level files) |
+| `PB`, `PM/`, `PM\`, `PD`, `PS`, `PA1`…`PA9`, `PZ1`…`PZ9` | Pre-placed pieces (portal pairs share a digit) |
+
+**Tutorial path (hand-authored, levels 1–24):** L1 open shot at the Core · L2 bank shot past Steel · L3 Bumper · L5 rings · L6 Mirror · L8 Triangles · L10 Shockwave unlock · L12 Booster + lasers · L15 Bombs · L16 Portals · L18 Steel maze · L20 Cluster · L24 Splitter. Levels 25+ are generated by `tools/levelgen` (Tech Spec §9).
+
+## 10. Screens, UX, and TV
+### 10.1 Phone (portrait)
+Designed at **440 × 956 pt** (iPhone 16 Pro Max), scaling down to 375 × 667 (iPhone SE).
+
+| Screen | Contents |
+|---|---|
+| Boot | Logo, ~300 ms max |
+| Home | **Play** (level map), **Endless**, **Shop**, **Settings**. "Resume run" banner when a snapshot exists. Coins top-right |
+| Level Map | Vertical winding path of nodes, scrolled to the newest unlocked level. Nodes show stars |
+| Pre-run sheet | Ability picker (unlocked only), Start |
+| Game | **Top HUD:** pause, mode + turn/level, coins. **Board.** **Piece tray** (above the bottom bar): active piece card + next 2. Drag the active piece onto the board; tap a placed mirror to rotate it; drag a placed piece back to the tray to take it back. **Bottom bar:** ball count at the launch point, ability button with meter ring (left), fast-forward + recall (right, while resolving). Left-handed setting mirrors the bars |
+| Pause | Resume, Restart (confirm), Settings, Quit (Endless keeps its snapshot) |
+| Results | Win: stars, coins, Next / Retry / Map. Lose (Level): reason ("Crushed" or "Core lost"), Retry / Map. Lose (Endless): score, best, "New best!", coins, Play again / Home |
+| Shop | Tabs: Balls, Trails, Themes. Preview, price, Buy/Equip |
+| Settings | Sound (default **off**), Haptics (default on), Aim guide (Short/Long), Reduced motion, Theme (System/Light/Dark), Left-handed HUD, Export/Import save, Reset progress, Privacy, Credits, version |
+
+Placement feedback: valid cells highlight while dragging; invalid drops snap back. The aim guide always reflects the tentative placement.
+
+**Interruptions:** backgrounding pauses and saves. Returning shows the Pause overlay; it never auto-resumes into a moving turn.
+
+### 10.2 TV layout (Google TV, landscape — post-v1, designed now)
+- 1920×1080 reference. The board is centered and fills the height inside a 5% overscan-safe margin. The **left panel** shows mode, turn, balls, coins, and the ability meter. The **right panel** shows the piece queue and a controls legend. The theme background fills the whole screen, with no black bars.
+- Text at least 24 px at 1080p. Every focusable control has a visible focus ring.
+
+### 10.3 Remote and controller input (TV; also works on phones with a controller)
+| Context | D-pad remote | Game controller |
+|---|---|---|
+| Aim (default focus during AIMING) | ◀ ▶ rotate aim 0.5° per press; hold = repeats, accelerating to 3° steps after 400 ms | Left stick sets the aim directly (snapped to the table); bumpers fine-tune |
+| Fire | Select (OK) | A |
+| Place a piece | ▲ enters **place mode**: a cursor appears on the board; D-pad moves it, Select places, Select on a placed mirror rotates it, Back leaves place mode | X enters place mode; left stick/D-pad moves; A places; Y rotates |
+| While resolving | Select toggles fast-forward; ▼ (held 0.5 s) recalls | RT = fast-forward, B (held) = recall |
+| Ability | ▲ ▲ (double press) on the ability button, or focus it from the left panel | Y |
+| Pause / back | Back | Start / B |
+| Menus | Standard focus navigation; every control is reachable by D-pad | Same |
+
+## 11. Feel ("juice") — reduced or disabled by Reduced motion
+| Event | Feedback |
+|---|---|
+| Ball hits block | Block scale pulse 1.0→1.06→1.0 (80 ms), tick SFX |
+| Block destroyed | 6–10 square particles (300 ms), pop SFX, light haptic |
+| Bumper hit | Bumper squash (60 ms), boing SFX |
+| Portal travel | Quick fade-out at the entry, fade-in at the exit, with a short trail |
+| Booster | Ball tints brighter and grows slightly per bonus level |
+| **Core sunk** | All balls freeze, the Core implodes into a ring flash, 300 ms slow-mo, triumphant SFX, medium haptic |
+| Danger row | Blocks in row 9, and the Core if it's in row 9, pulse red at turn start |
+| Lose | Board desaturates, 400 ms slowdown, results slide up |
+
+**Visual style:** clean, flat, minimal. Rounded rects (radius 14), no gradients. Block color comes from a 5-stop theme ramp by HP relative to the board's max HP, and the HP number is always shown. Pieces use one accent color per type with distinct shapes, so color is never the only signal. The Core is a concentric ring with a slow pulse. System UI font only.
+
+## 12. Balance constants (`src/core/balance.ts`)
+| Constant | Value |
+|---|---|
+| `COLS` / `ROWS` | 7 / 10 |
+| `CELL` / `BLOCK_INSET` | 100 / 4 |
+| `BALL_RADIUS` / `BALL_SPEED` | 12 / 1440 units/s |
+| `TICK_HZ` / `SUBSTEPS` | 120 / 2 |
+| `LAUNCH_INTERVAL_TICKS` | 6 |
+| `MIN_LAUNCH_SIN` | 0.13917310096006544 (sin 8°) |
+| `MIN_VY_SIN` | 0.052335956242943835 (sin 3°) |
+| `PICKUP_RADIUS` | 28 (pickups, booster, portal, splitter) |
+| `CORE_RADIUS` | 30 (Core and Golden Core) |
+| `BUMPER_RADIUS` | 30 |
+| `MIRROR_INSET` | 10 |
+| `BOOSTER_MAX_BONUS` | 2 |
+| `PIECE_QUEUE_VISIBLE` | 3 |
+| `PIECE_UNLOCK_TURN` | Bumper 1, Mirror 1, Booster 8, Portal 15, Splitter 25 |
+| `GOLDEN_CORE_EVERY` / `GOLDEN_CORE_COINS` | 10 / 3 |
+| `AUTO_SPEED_2X_TICK` / `AUTO_SPEED_3X_TICK` | 360 / 960 |
+| `TURBO_SPEED` | 4 |
+| `RECALL_AVAILABLE_TICK` / `TURN_HARD_CAP_TICK` | 240 / 10 800 |
+| `MAX_STEPS_PER_FRAME` | 16 |
+| `ABILITY_CHARGE_PER_BALL` | 20 |
+| `ENDLESS_START_LAUNCH_X` | 350 |
+| `LEVEL_DEFAULT_START_ROW` | 4 |
+| `CLUSTER_DIRS` | (−0.6, −0.8), (0.6, −0.8) |
+| `AIM_GUIDE_STUB` | 120 |
+| `AIM_TABLE` | 329 unit vectors, 8.0°…172.0° step 0.5°, precomputed literals |
+
+## 13. Economy and cosmetics
+| Source | Coins |
+|---|---|
+| Coin pickup | 1 |
+| Golden Core | 3 |
+| Level stars (first time per tier) | 5 / +5 / +10 |
+| Endless | floor(score / 10) at run end |
+
+| Shop item | Count at launch | Price range |
+|---|---|---|
+| Ball skins | 20 | 50–500 |
+| Trails | 10 | 100–400 |
+| Themes (light + dark variants) | 6 | 300 each |
+
+Cosmetics only, and nothing affects gameplay. Defaults: "Classic" ball, no trail, "Mist" theme.
+
+## 14. Audio
+SFX only, at most 14 sounds and 150 KB total, made with jsfxr or taken from Kenney CC0 packs. Muted by default. On iOS the audio session is set to *ambient*, so the silent switch mutes the game.
+
+## 15. Design changelog
+| Date | Change |
+|---|---|
+| 2026-12-05 | v1: ricochet breaker, levels won by clearing blocks |
+| 2026-12-05 | v2: **Build & Break** pieces (§7) and **Target Core** levels (§6.3, §9.2) to differentiate from Bricks N Balls. Golden Core added to Endless. TV input and layout designed (§10.2–10.3) |
