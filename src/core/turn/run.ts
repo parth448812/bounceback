@@ -1,0 +1,474 @@
+// The Run: planning, firing, ticking (Tech Spec §2, §4.5, §5).
+import {
+  AIM_GUIDE_STUB,
+  BALL_POOL_CHUNK,
+  BALL_SPEED_PER_TICK as SPEED,
+  COLS,
+  ENDLESS_START_LAUNCH_X,
+  LAUNCH_INTERVAL_TICKS,
+  LAUNCH_Y,
+  RECALL_AVAILABLE_TICK,
+  ROWS,
+  SUBSTEPS,
+  TURN_HARD_CAP_TICK,
+} from '../balance';
+import { parseCell, snapshotCode } from '../board/codes';
+import { EMPTY } from '../board/grid';
+import { spawnRow } from '../board/spawn';
+import { EventBuffer } from '../events';
+import { hashState } from '../hash';
+import { normalize, type Vec2 } from '../math/vec2';
+import { isValidAim } from '../physics/launch';
+import { newStepInfo, substep, type PhysicsHost } from '../physics/substep';
+import { seedRng, type RngState } from '../rng';
+import {
+  SnapshotError,
+  type AimPreview,
+  type Ball,
+  type Cell,
+  type FireError,
+  type GameEvent,
+  type Result,
+  type Run,
+  type RunConfig,
+  type RunSnapshot,
+  type RunState,
+} from '../types';
+import { endTurn } from './endTurn';
+import { speedFor } from './speed';
+
+const AIM_PREVIEW_CAP = 2000;
+const OK: Result<void, never> = Object.freeze({ ok: true, value: undefined });
+
+function err<E>(error: E): Result<void, E> {
+  return { ok: false, error };
+}
+
+function newBall(): Ball {
+  return {
+    id: 0,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    bonus: false,
+    alive: false,
+    damageBonus: 0,
+    insideTriggers: [],
+    insidePierce: [],
+    splitUsed: [],
+  };
+}
+
+interface InitialBoard {
+  grid: Cell[];
+  offRows: number;
+  turn: number;
+  ballCount: number;
+  launchX: number;
+  rngBoard: RngState;
+  rngPieces: RngState;
+  nextEntityId: number;
+}
+
+function initialState(b: InitialBoard): RunState {
+  return {
+    phase: 'AIMING',
+    loseReason: null,
+    turn: b.turn,
+    ballCount: b.ballCount,
+    ballsGainedThisTurn: 0,
+    launchX: b.launchX,
+    nextLaunchX: null,
+    turnTick: 0,
+    ballsToLaunch: 0,
+    launchCooldown: 0,
+    aimDir: null,
+    balls: [],
+    grid: b.grid,
+    offRows: b.offRows,
+    meter: { charge: 0 },
+    meterFullEmitted: false,
+    pendingAbility: null,
+    activeShot: { damage: 1, pierce: false },
+    turbo: false,
+    pieces: {
+      queue: [],
+      bag: [],
+      bagPos: 0,
+      levelRemaining: [],
+      tentative: null,
+      nextPortalPair: 1,
+    },
+    rngBoard: b.rngBoard,
+    rngPieces: b.rngPieces,
+    coinsThisRun: 0,
+    stats: { blocksDestroyed: 0, damageDealt: 0, piecesPlaced: 0 },
+    nextEntityId: b.nextEntityId,
+  };
+}
+
+/** rngPieces seed (DET-07, Tech Spec §3). */
+function piecesSeed(seed: number): number {
+  return (seed ^ 0x9e3779b9) >>> 0;
+}
+
+class RunImpl implements Run, PhysicsHost {
+  readonly events = new EventBuffer();
+  /** Pool slots handed out this turn (slot order = id order, Tech Spec §6.4). */
+  private slotsUsed = 0;
+  private aliveCount = 0;
+  private readonly info = newStepInfo();
+  private readonly ghost = newBall();
+
+  constructor(
+    readonly config: RunConfig,
+    readonly state: RunState,
+  ) {}
+
+  onBallGone(): void {
+    this.aliveCount--;
+  }
+
+  // ---- pool -------------------------------------------------------------------------------
+
+  private resetPool(): void {
+    const balls = this.state.balls;
+    for (let i = 0; i < this.slotsUsed; i++) (balls[i] as Ball).alive = false;
+    this.slotsUsed = 0;
+    this.aliveCount = 0;
+  }
+
+  /** Grow the pool (chunks of 64) to hold `n` balls. Only outside tick(). */
+  ensureCapacity(n: number): void {
+    const balls = this.state.balls;
+    while (balls.length < n) for (let i = 0; i < BALL_POOL_CHUNK; i++) balls.push(newBall());
+  }
+
+  spawnBall(x: number, y: number, vx: number, vy: number, bonus: boolean): Ball {
+    const b = this.state.balls[this.slotsUsed];
+    if (b === undefined) throw new Error('ball pool exhausted inside a turn');
+    this.slotsUsed++;
+    this.aliveCount++;
+    b.id = this.state.nextEntityId++;
+    b.x = x;
+    b.y = y;
+    b.vx = vx;
+    b.vy = vy;
+    b.bonus = bonus;
+    b.alive = true;
+    b.damageBonus = 0;
+    b.insideTriggers.length = 0;
+    b.insidePierce.length = 0;
+    b.splitUsed.length = 0;
+    return b;
+  }
+
+  /** Enter RESOLVING with nothing to launch (test hooks). */
+  beginResolving(): void {
+    const s = this.state;
+    if (s.phase !== 'AIMING') return;
+    this.resetPool();
+    s.ballsToLaunch = 0;
+    s.launchCooldown = 0;
+    s.turnTick = 0;
+    s.nextLaunchX = null;
+    s.phase = 'RESOLVING';
+  }
+
+  // ---- planning ------------------------------------------------------------------------------
+
+  aimPreview(dir: Vec2, mode: 'short' | 'long'): AimPreview | null {
+    const s = this.state;
+    if (s.phase !== 'AIMING' || !isValidAim(dir)) return null;
+    const n = normalize(dir) as Vec2;
+    const g = this.ghost;
+    g.x = s.launchX;
+    g.y = LAUNCH_Y;
+    g.vx = n.x * SPEED;
+    g.vy = n.y * SPEED;
+    g.alive = true;
+    const points: Vec2[] = [{ x: g.x, y: g.y }];
+    const info = this.info;
+    let contacts = 0;
+    for (let i = 0; i < AIM_PREVIEW_CAP; i++) {
+      substep(this, g, true, info);
+      if (info.bounced) {
+        points.push({ x: info.bx, y: info.by });
+        contacts++;
+        if (mode === 'short') {
+          const k = AIM_GUIDE_STUB / SPEED;
+          points.push({ x: info.bx + g.vx * k, y: info.by + g.vy * k });
+          break;
+        }
+        if (contacts === 2) break;
+      }
+      if (info.landed) {
+        points.push({ x: g.x, y: g.y });
+        break;
+      }
+    }
+    return { points, portalJumps: [] };
+  }
+
+  fire(dir: Vec2): Result<void, FireError> {
+    const s = this.state;
+    if (s.phase !== 'AIMING') return err('WRONG_PHASE');
+    if (!isValidAim(dir)) return err('INVALID_AIM');
+    const n = normalize(dir) as Vec2;
+    this.resetPool();
+    this.ensureCapacity(s.ballCount);
+    s.aimDir = n;
+    s.ballsToLaunch = s.ballCount;
+    s.launchCooldown = 0;
+    s.turnTick = 0;
+    s.nextLaunchX = null;
+    s.activeShot.damage = 1;
+    s.activeShot.pierce = false;
+    s.phase = 'RESOLVING';
+    return OK;
+  }
+
+  // ---- resolving -----------------------------------------------------------------------------
+
+  tick(): void {
+    const s = this.state;
+    if (s.phase !== 'RESOLVING') return;
+
+    if (s.ballsToLaunch > 0 && s.launchCooldown === 0 && s.aimDir !== null) {
+      const b = this.spawnBall(s.launchX, LAUNCH_Y, s.aimDir.x * SPEED, s.aimDir.y * SPEED, false);
+      this.events.ballLaunched(b.id);
+      s.ballsToLaunch--;
+      s.launchCooldown = LAUNCH_INTERVAL_TICKS;
+    }
+    if (s.launchCooldown > 0) s.launchCooldown--;
+
+    const balls = s.balls;
+    const info = this.info;
+    for (let step = 0; step < SUBSTEPS; step++) {
+      const n = this.slotsUsed;
+      for (let i = 0; i < n; i++) {
+        const b = balls[i] as Ball;
+        if (b.alive) substep(this, b, false, info);
+      }
+    }
+
+    s.turnTick++;
+    if (s.turnTick >= TURN_HARD_CAP_TICK) {
+      this.recallInternal();
+      return;
+    }
+    if (s.ballsToLaunch === 0 && this.aliveCount === 0) endTurn(this, false);
+  }
+
+  private recallInternal(): void {
+    const balls = this.state.balls;
+    for (let i = 0; i < this.slotsUsed; i++) (balls[i] as Ball).alive = false;
+    this.aliveCount = 0;
+    this.state.ballsToLaunch = 0;
+    endTurn(this, true);
+  }
+
+  recall(): Result<void, 'NOT_AVAILABLE'> {
+    const s = this.state;
+    if (s.phase !== 'RESOLVING' || s.turnTick < RECALL_AVAILABLE_TICK) return err('NOT_AVAILABLE');
+    this.recallInternal();
+    return OK;
+  }
+
+  setTurbo(on: boolean): void {
+    if (this.state.phase === 'RESOLVING') this.state.turbo = on;
+  }
+
+  speedMultiplier(): 1 | 2 | 3 | 4 {
+    return speedFor(this.state.turnTick, this.state.turbo);
+  }
+
+  // ---- plumbing ------------------------------------------------------------------------------
+
+  drainEvents(out: GameEvent[]): number {
+    return this.events.drain(out);
+  }
+
+  snapshot(): RunSnapshot {
+    const s = this.state;
+    if (s.phase !== 'AIMING') throw new SnapshotError('WRONG_PHASE');
+    const p = s.pieces;
+    return {
+      v: 2,
+      config: { mode: 'endless' },
+      seed: this.config.seed,
+      ability: this.config.ability,
+      turn: s.turn,
+      ballCount: s.ballCount,
+      launchX: s.launchX,
+      offRows: s.offRows,
+      grid: s.grid.map(snapshotCode),
+      meter: s.meter.charge,
+      pendingAbility: s.pendingAbility,
+      pieces: {
+        queue: p.queue.slice(),
+        bag: p.bag.slice(),
+        bagPos: p.bagPos,
+        levelRemaining: p.levelRemaining.slice(),
+        nextPortalPair: p.nextPortalPair,
+      },
+      rngBoard: [...s.rngBoard],
+      rngPieces: [...s.rngPieces],
+      coinsThisRun: s.coinsThisRun,
+      stats: { ...s.stats },
+      nextEntityId: s.nextEntityId,
+      hash: hashState(this.config, s, false),
+    };
+  }
+}
+
+/** Start a run (RULE-END-01). Level runs arrive with level content in M5. */
+export function createRun(cfg: RunConfig): Run {
+  if (cfg.mode.kind !== 'endless') throw new Error('level runs arrive in M5');
+  const rngBoard = seedRng(cfg.seed);
+  const grid: Cell[] = Array.from({ length: ROWS * COLS }, () => EMPTY);
+  const nextEntityId = spawnRow(1, rngBoard, grid, 0, 1);
+  return new RunImpl(
+    { ...cfg },
+    initialState({
+      grid,
+      offRows: 0,
+      turn: 1,
+      ballCount: 1,
+      launchX: ENDLESS_START_LAUNCH_X,
+      rngBoard,
+      rngPieces: seedRng(piecesSeed(cfg.seed)),
+      nextEntityId,
+    }),
+  );
+}
+
+/** Parse grid codes; codes without "#id" get ids row-major from `firstId`. */
+function parseGrid(codes: readonly string[], firstId: number): { grid: Cell[]; nextId: number } {
+  const grid: Cell[] = [];
+  let maxId = firstId - 1;
+  let auto = firstId;
+  for (const code of codes) {
+    const { cell, hasId } = parseCell(code);
+    if (cell.kind !== 'empty') {
+      if (!hasId) cell.id = auto++;
+      if (cell.id > maxId) maxId = cell.id;
+    }
+    grid.push(cell);
+  }
+  return { grid, nextId: Math.max(auto, maxId + 1) };
+}
+
+export function restoreRun(snap: RunSnapshot): Run {
+  if ((snap.v as number) !== 2) throw new SnapshotError('VERSION');
+  if (snap.config.mode !== 'endless') throw new SnapshotError('UNKNOWN_LEVEL');
+  const { grid } = parseGrid(snap.grid, 1);
+  const state = initialState({
+    grid,
+    offRows: snap.offRows,
+    turn: snap.turn,
+    ballCount: snap.ballCount,
+    launchX: snap.launchX,
+    rngBoard: [...snap.rngBoard],
+    rngPieces: [...snap.rngPieces],
+    nextEntityId: snap.nextEntityId,
+  });
+  state.meter.charge = snap.meter;
+  state.meterFullEmitted = snap.meter >= 20 * snap.ballCount;
+  state.pendingAbility = snap.pendingAbility;
+  state.pieces.queue = snap.pieces.queue.slice();
+  state.pieces.bag = snap.pieces.bag.slice();
+  state.pieces.bagPos = snap.pieces.bagPos;
+  state.pieces.levelRemaining = snap.pieces.levelRemaining.slice();
+  state.pieces.nextPortalPair = snap.pieces.nextPortalPair;
+  state.coinsThisRun = snap.coinsThisRun;
+  state.stats = { ...snap.stats };
+  const run = new RunImpl(
+    { mode: { kind: 'endless' }, seed: snap.seed, ability: snap.ability },
+    state,
+  );
+  if (hashState(run.config, run.state, false) !== snap.hash)
+    throw new SnapshotError('HASH_MISMATCH');
+  return run;
+}
+
+// ---- test hooks (Test Plan §3; tree-shaken from the app, E2E-09) --------------------------------
+
+export interface BallInit {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  bonus?: boolean;
+}
+
+function impl(run: Run): RunImpl {
+  if (!(run instanceof RunImpl)) throw new Error('not a core Run');
+  return run;
+}
+
+export const __testing = {
+  /** Build a run from cell-code rows (top row = logical row −offRows). */
+  fromRows(
+    cfg: RunConfig,
+    o: {
+      rows: readonly (readonly string[])[];
+      offRows: number;
+      ballCount: number;
+      launchX: number;
+      turn: number;
+    },
+  ): Run {
+    const total = ROWS + o.offRows;
+    if (o.rows.length > total) throw new Error(`at most ${total} rows`);
+    const codes: string[] = [];
+    for (let r = 0; r < total; r++) {
+      const row = o.rows[r];
+      if (row === undefined) {
+        for (let c = 0; c < COLS; c++) codes.push('.');
+        continue;
+      }
+      if (row.length !== COLS) throw new Error(`row ${r - o.offRows} must have ${COLS} cells`);
+      codes.push(...row);
+    }
+    const { grid, nextId } = parseGrid(codes, 1);
+    return new RunImpl(
+      { ...cfg },
+      initialState({
+        grid,
+        offRows: o.offRows,
+        turn: o.turn,
+        ballCount: o.ballCount,
+        launchX: o.launchX,
+        rngBoard: seedRng(cfg.seed),
+        rngPieces: seedRng(piecesSeed(cfg.seed)),
+        nextEntityId: nextId,
+      }),
+    );
+  },
+
+  /** Put a ball in flight with exact state; enters RESOLVING (nothing left to launch) if AIMING. */
+  placeBall(run: Run, b: BallInit): Ball {
+    const r = impl(run);
+    r.beginResolving();
+    let used = 0;
+    for (const x of r.state.balls) if (x.id !== 0 || x.alive) used++;
+    r.ensureCapacity(used + 1);
+    return r.spawnBall(b.x, b.y, b.vx, b.vy, b.bonus === true);
+  },
+
+  /** Jump the turn clock. */
+  setTurnTick(run: Run, t: number): void {
+    impl(run).state.turnTick = t;
+  },
+
+  /** Restart the turn with exactly these balls in flight (benchmarks). */
+  resetBalls(run: Run, init: readonly BallInit[]): void {
+    const r = impl(run);
+    r.state.phase = 'AIMING';
+    r.beginResolving();
+    r.ensureCapacity(init.length);
+    for (const b of init) r.spawnBall(b.x, b.y, b.vx, b.vy, b.bonus === true);
+  },
+};

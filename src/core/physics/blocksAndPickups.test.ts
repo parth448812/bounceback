@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { __testing, events, fireAndResolve, scenario, STRAIGHT_UP } from '../../../tests/support/index';
+import {
+  __testing,
+  events,
+  fireAndResolve,
+  scenario,
+  STRAIGHT_UP,
+} from '../../../tests/support/index';
 import type { GameEvent } from '../index';
 
 const E = '. . . . . . .';
@@ -12,7 +18,9 @@ describe('blocks and pickups (GDD §6)', () => {
   it('BLK-01 an S5 hit → hp 4 and blockHit{hpAfter:4}', () => {
     const run = scenario({ rows: rows({ 2: '. . . S5 . . .' }) });
     fireAndResolve(run, STRAIGHT_UP);
-    expect(of(events(run), 'blockHit')).toEqual([{ t: 'blockHit', blockId: 1, hpAfter: 4, by: 'ball' }]);
+    expect(of(events(run), 'blockHit')).toEqual([
+      { t: 'blockHit', blockId: 1, hpAfter: 4, by: 'ball' },
+    ]);
     const cell = run.state.grid[3 * 7 + 3];
     expect(cell?.kind === 'block' && cell.hp).toBe(4);
     expect(run.state.stats).toMatchObject({ damageDealt: 1, blocksDestroyed: 0 });
@@ -24,7 +32,8 @@ describe('blocks and pickups (GDD §6)', () => {
     expect(of(events(run), 'pickupCollected')).toEqual([
       { t: 'pickupCollected', pickupId: 1, type: 'ring', auto: false },
     ]);
-    expect(run.state.grid.every((c) => c.kind !== 'pickup')).toBe(true);
+    expect(run.state.grid[6 * 7 + 3]?.kind).toBe('empty'); // advanced one row after the turn
+    expect(run.state.ballCount).toBe(3);
   });
 
   it('PU-06 off-board pickups never trigger', () => {

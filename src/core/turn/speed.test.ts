@@ -34,9 +34,10 @@ describe('speed controls (GDD §5.2)', () => {
         run.fire(AIM_TABLE[i] ?? STRAIGHT_UP);
         if (turbo) run.setTurbo(true);
         // A frame runs `speedMultiplier()` ticks, like the app loop at 1/120 s per frame.
-        while (run.state.phase === 'RESOLVING') {
+        const resolving = (): boolean => run.state.phase === 'RESOLVING';
+        while (resolving()) {
           const n = run.speedMultiplier();
-          for (let k = 0; k < n && run.state.phase === 'RESOLVING'; k++) run.tick();
+          for (let k = 0; k < n && resolving(); k++) run.tick();
         }
         hashes.push(stateHash(run));
       }
@@ -63,7 +64,16 @@ describe('speed controls (GDD §5.2)', () => {
   });
 
   it('SPD-05 rings collected before a recall still count', () => {
-    const run: Run = scenario({ rows: ['. . . . . . .', '. . . . . . .', '. . . . . . .', '. . . . . . .', '. . . . . . .', '. . . + . . .'] });
+    const run: Run = scenario({
+      rows: [
+        '. . . . . . .',
+        '. . . . . . .',
+        '. . . . . . .',
+        '. . . . . . .',
+        '. . . . . . .',
+        '. . . + . . .',
+      ],
+    });
     run.fire(STRAIGHT_UP);
     ticksUntil(run, (r) => r.state.ballsGainedThisTurn === 1, 100);
     __testing.setTurnTick(run, 240);

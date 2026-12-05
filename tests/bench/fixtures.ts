@@ -6,14 +6,20 @@ import { __testing, scenario } from '../support/index';
 
 export const PERF_BALLS = 300;
 
-export function perfRun(): { run: Run; reset: () => void } {
+/** `step()` = one frame's worth of work: tick, then drain events like the app loop does. */
+export function perfRun(): { run: Run; reset: () => void; step: () => void } {
   const full = 'S999999 S999999 S999999 S999999 S999999 S999999 S999999';
   const run = scenario({ rows: [full, full, full, full, full, full, full, full] });
   const rng = seedRng(2024);
   const init: { x: number; y: number; vx: number; vy: number }[] = [];
   for (let i = 0; i < PERF_BALLS; i++) {
     const dir = AIM_TABLE[Math.floor(nextFloat(rng) * AIM_TABLE.length)] ?? { x: 0, y: -1 };
-    init.push({ x: 20 + nextFloat(rng) * 660, y: 810 + nextFloat(rng) * 160, vx: dir.x * 12, vy: dir.y * 12 });
+    init.push({
+      x: 20 + nextFloat(rng) * 660,
+      y: 810 + nextFloat(rng) * 160,
+      vx: dir.x * 12,
+      vy: dir.y * 12,
+    });
   }
   for (const b of init) __testing.placeBall(run, b);
   const sink: GameEvent[] = [];
@@ -21,7 +27,11 @@ export function perfRun(): { run: Run; reset: () => void } {
     run.drainEvents(sink); // the app loop drains every frame
     __testing.resetBalls(run, init);
   };
-  return { run, reset };
+  const step = (): void => {
+    run.tick();
+    run.drainEvents(sink);
+  };
+  return { run, reset, step };
 }
 
 /** Median of `samples` runs of `fn`, in ms. */

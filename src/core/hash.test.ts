@@ -17,6 +17,15 @@ describe('state hash (Tech Spec §6.2)', () => {
     expect(fnv1a64('foobar')).toBe('85944171f73967e8');
   });
 
+  it('HSH-01 non-ASCII char codes hash as high byte then low byte', () => {
+    let h = 0xcbf29ce484222325n;
+    for (const byte of [0x01, 0x00]) {
+      h ^= BigInt(byte);
+      h = (h * 0x100000001b3n) & 0xffffffffffffffffn;
+    }
+    expect(fnv1a64('\u0100')).toBe(h.toString(16).padStart(16, '0'));
+  });
+
   it('HSH-01 stateHash is a 16-hex-digit hash that depends on the seed', () => {
     const a = createRun({ mode: { kind: 'endless' }, seed: 1, ability: 'powerShot' });
     const b = createRun({ mode: { kind: 'endless' }, seed: 1, ability: 'powerShot' });

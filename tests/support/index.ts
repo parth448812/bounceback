@@ -131,7 +131,10 @@ export const arb = {
       return v;
     }),
     fc
-      .tuple(fc.double({ min: 8.01, max: 171.99, noNaN: true }), fc.double({ min: 0.5, max: 500, noNaN: true }))
+      .tuple(
+        fc.double({ min: 8.01, max: 171.99, noNaN: true }),
+        fc.double({ min: 0.5, max: 500, noNaN: true }),
+      )
       .map(([deg, len]) => {
         const d = dirFromDegrees(deg);
         return { x: d.x * len, y: d.y * len };

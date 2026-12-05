@@ -138,7 +138,13 @@ describe('turn engine (Tech Spec §5)', () => {
     run.fire(dirFromDegrees(45));
     ticksUntil(run, (r) => r.state.phase !== 'RESOLVING');
     const s = run.state;
-    expect([s.turnTick, s.ballsToLaunch, s.launchCooldown, s.aimDir, s.nextLaunchX]).toEqual([0, 0, 0, null, null]);
+    expect([s.turnTick, s.ballsToLaunch, s.launchCooldown, s.aimDir, s.nextLaunchX]).toEqual([
+      0,
+      0,
+      0,
+      null,
+      null,
+    ]);
     expect(s.balls.every((b) => !b.alive)).toBe(true);
   });
 });

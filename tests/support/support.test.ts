@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  __testing,
   dirFromDegrees,
   events,
   fireAndResolve,
@@ -12,7 +13,12 @@ import {
 
 describe('test utilities', () => {
   it('UTL-01 scenario places codes at their logical rows with row-major ids from 1', () => {
-    const run = scenario({ rows: ['. S5 . . . . +', 'S2 . . . . . .'], offRows: 1, balls: 3, launchX: 120 });
+    const run = scenario({
+      rows: ['. S5 . . . . +', 'S2 . . . . . .'],
+      offRows: 1,
+      balls: 3,
+      launchX: 120,
+    });
     const s = run.state;
     expect(s.offRows).toBe(1);
     expect(s.grid).toHaveLength((10 + 1) * 7);
@@ -48,6 +54,20 @@ describe('test utilities', () => {
 
   it('UTL-02 fireAndResolve surfaces fire errors', () => {
     expect(() => fireAndResolve(scenario(), { x: 1, y: 0 })).toThrow(/INVALID_AIM/);
+  });
+
+  it('UTL-02 resetBalls restarts the turn with exactly the given balls in flight', () => {
+    const run = scenario();
+    __testing.resetBalls(run, [
+      { x: 100, y: 500, vx: 0, vy: -12 },
+      { x: 200, y: 500, vx: 0, vy: 12, bonus: true },
+    ]);
+    expect(run.state.phase).toBe('RESOLVING');
+    expect(run.state.balls.filter((b) => b.alive).map((b) => [b.x, b.bonus])).toEqual([
+      [100, false],
+      [200, true],
+    ]);
+    expect(resolve(run)).toBeGreaterThan(0);
   });
 
   it('UTL-03 events() returns stable copies of drained events', () => {

@@ -23,7 +23,9 @@ describe('launching and firing (Tech Spec §4.5, §5.2)', () => {
       for (const e of events(run)) {
         if (e.t !== 'ballLaunched') continue;
         const b = run.state.balls.find((x) => x.id === e.ballId);
-        expect(b).toMatchObject({ vx: 7.2, vy: -9.6, bonus: false, damageBonus: 0 });
+        expect(b).toMatchObject({ bonus: false, damageBonus: 0 });
+        expect(b?.vx).toBeCloseTo(7.2, 12);
+        expect(b?.vy).toBeCloseTo(-9.6, 12);
       }
     }
   });

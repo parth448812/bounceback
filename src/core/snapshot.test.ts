@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { fireAndResolve, scenario } from '../../tests/support/index';
-import { AIM_TABLE, createRun, restoreRun, SnapshotError, stateHash, type Run, type RunSnapshot } from './index';
+import {
+  AIM_TABLE,
+  createRun,
+  restoreRun,
+  SnapshotError,
+  stateHash,
+  type Run,
+  type RunSnapshot,
+} from './index';
 
 const AIMS = [164, 30, 290, 120, 210, 60, 250, 164, 5, 323, 99, 180];
 
@@ -55,7 +63,9 @@ describe('snapshots (Tech Spec §6.1)', () => {
   it('SNP-03 a tampered snapshot → HASH_MISMATCH', () => {
     const run = createRun({ mode: { kind: 'endless' }, seed: 3, ability: 'powerShot' });
     const snap = run.snapshot();
-    expect(code(() => restoreRun({ ...snap, ballCount: snap.ballCount + 1 }))).toBe('HASH_MISMATCH');
+    expect(code(() => restoreRun({ ...snap, ballCount: snap.ballCount + 1 }))).toBe(
+      'HASH_MISMATCH',
+    );
     expect(code(() => restoreRun({ ...snap, rngBoard: [1, 2, 3, 4] }))).toBe('HASH_MISMATCH');
     const grid = snap.grid.slice();
     const i = grid.findIndex((c) => c.startsWith('S'));
@@ -66,11 +76,18 @@ describe('snapshots (Tech Spec §6.1)', () => {
   it('SNP-04 an unknown version → VERSION; a level snapshot without its level → UNKNOWN_LEVEL', () => {
     const snap = createRun({ mode: { kind: 'endless' }, seed: 3, ability: 'pierce' }).snapshot();
     expect(code(() => restoreRun({ ...snap, v: 3 } as unknown as RunSnapshot))).toBe('VERSION');
-    expect(code(() => restoreRun({ ...snap, config: { mode: 'level', levelId: 4 } }))).toBe('UNKNOWN_LEVEL');
+    expect(code(() => restoreRun({ ...snap, config: { mode: 'level', levelId: 4 } }))).toBe(
+      'UNKNOWN_LEVEL',
+    );
   });
 
   it('SNP-01 a scenario board with hidden rows round-trips', () => {
-    const run = scenario({ offRows: 2, rows: ['S3 . . . . . .', '. + . . . . .', '. . S7 . . . .'], balls: 4, launchX: 99 });
+    const run = scenario({
+      offRows: 2,
+      rows: ['S3 . . . . . .', '. + . . . . .', '. . S7 . . . .'],
+      balls: 4,
+      launchX: 99,
+    });
     const back = restoreRun(run.snapshot());
     expect(stateHash(back)).toBe(stateHash(run));
     expect(back.state.offRows).toBe(2);
@@ -78,7 +95,20 @@ describe('snapshots (Tech Spec §6.1)', () => {
   });
 
   it('SNP-04 snapshot() outside AIMING throws WRONG_PHASE', () => {
-    const run = scenario({ rows: ['. . . . . . .', '. . . . . . .', '. . . . . . .', '. . . . . . .', '. . . . . . .', '. . . . . . .', '. . . . . . .', '. . . . . . .', '. . . . . . .', 'S1 . . . . . .'] });
+    const run = scenario({
+      rows: [
+        '. . . . . . .',
+        '. . . . . . .',
+        '. . . . . . .',
+        '. . . . . . .',
+        '. . . . . . .',
+        '. . . . . . .',
+        '. . . . . . .',
+        '. . . . . . .',
+        '. . . . . . .',
+        'S1 . . . . . .',
+      ],
+    });
     fireAndResolve(run, { x: 0, y: -1 });
     expect(run.state.phase).toBe('LOST');
     expect(code(() => run.snapshot())).toBe('WRONG_PHASE');

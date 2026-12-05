@@ -53,41 +53,49 @@ describe('substep physics (Tech Spec §4.2)', () => {
 
   it('PHY-03/04/05/13 (property) speed, bounds, no penetration, finite state on block boards', () => {
     fc.assert(
-      fc.property(arb.boardRows, arb.aim, fc.integer({ min: 1, max: 4 }), fc.integer({ min: 12, max: 688 }), (rows, aim, balls, launchX) => {
-        const run = scenario({ rows, balls, launchX });
-        expect(run.fire(aim).ok).toBe(true);
-        let ticks = 0;
-        while (run.state.phase === 'RESOLVING' && ticks < 3000) {
-          run.tick();
-          ticks++;
-          for (const b of alive(run)) {
-            expect(Number.isFinite(b.x) && Number.isFinite(b.y)).toBe(true);
-            expect(Number.isFinite(b.vx) && Number.isFinite(b.vy)).toBe(true);
-            expect(Math.abs(speed(b) - 12)).toBeLessThanOrEqual(1e-9);
-            expect(b.x).toBeGreaterThanOrEqual(12 - 1e-9);
-            expect(b.x).toBeLessThanOrEqual(688 + 1e-9);
-            expect(b.y).toBeGreaterThanOrEqual(12 - 1e-9);
-            expect(b.y).toBeLessThanOrEqual(1000);
-            const s = run.state;
-            for (let i = 0; i < s.grid.length; i++) {
-              const c = s.grid[i];
-              if (c?.kind !== 'block') continue;
-              const row = Math.floor(i / 7) - s.offRows;
-              const col = i % 7;
-              const x0 = col * 100 + 4;
-              const y0 = row * 100 + 4;
-              const inside = b.x > x0 && b.x < x0 + 92 && b.y > y0 && b.y < y0 + 92;
-              expect(inside, `ball ${b.id} inside block at (${row},${col})`).toBe(false);
+      fc.property(
+        arb.boardRows,
+        arb.aim,
+        fc.integer({ min: 1, max: 4 }),
+        fc.integer({ min: 12, max: 688 }),
+        (rows, aim, balls, launchX) => {
+          const run = scenario({ rows, balls, launchX });
+          expect(run.fire(aim).ok).toBe(true);
+          let ticks = 0;
+          while (run.state.phase === 'RESOLVING' && ticks < 3000) {
+            run.tick();
+            ticks++;
+            for (const b of alive(run)) {
+              expect(Number.isFinite(b.x) && Number.isFinite(b.y)).toBe(true);
+              expect(Number.isFinite(b.vx) && Number.isFinite(b.vy)).toBe(true);
+              expect(Math.abs(speed(b) - 12)).toBeLessThanOrEqual(1e-9);
+              expect(b.x).toBeGreaterThanOrEqual(12 - 1e-9);
+              expect(b.x).toBeLessThanOrEqual(688 + 1e-9);
+              expect(b.y).toBeGreaterThanOrEqual(12 - 1e-9);
+              expect(b.y).toBeLessThanOrEqual(1000);
+              const s = run.state;
+              for (let i = 0; i < s.grid.length; i++) {
+                const c = s.grid[i];
+                if (c?.kind !== 'block') continue;
+                const row = Math.floor(i / 7) - s.offRows;
+                const col = i % 7;
+                const x0 = col * 100 + 4;
+                const y0 = row * 100 + 4;
+                const inside = b.x > x0 && b.x < x0 + 92 && b.y > y0 && b.y < y0 + 92;
+                expect(inside, `ball ${b.id} inside block at (${row},${col})`).toBe(false);
+              }
             }
           }
-        }
-      }),
+        },
+      ),
       { numRuns: 60 },
     );
   });
 
   it('PHY-06 a bounce that leaves |vy| below the minimum is pushed to exactly the minimum', () => {
-    const run = scenario({ rows: ['', '', '', '', '', '. . . S9 . . .'].map((r) => r || '. . . . . . .') });
+    const run = scenario({
+      rows: ['', '', '', '', '', '. . . S9 . . .'].map((r) => r || '. . . . . . .'),
+    });
     const vy = -0.2;
     const b = __testing.placeBall(run, { x: 280, y: 550, vx: Math.sqrt(144 - vy * vy), vy });
     ticksUntil(run, () => b.vx < 0, 20);
@@ -96,7 +104,10 @@ describe('substep physics (Tech Spec §4.2)', () => {
   });
 
   it('PHY-07 seam smoothing: two adjacent squares act as one flat surface', () => {
-    const run = scenario({ rows: ['. . . . . . .', '. . . . . . .', '. S5 S5 . . . .'], launchX: 200 });
+    const run = scenario({
+      rows: ['. . . . . . .', '. . . . . . .', '. S5 S5 . . . .'],
+      launchX: 200,
+    });
     run.fire(STRAIGHT_UP);
     const b = ballAt(run);
     ticksUntil(run, () => b.vy > 0, 200);
@@ -115,7 +126,13 @@ describe('substep physics (Tech Spec §4.2)', () => {
     const b = ballAt(run);
     ticksUntil(run, () => b.vy > 0, 200);
     const evs = events(run);
-    expect(of(evs, 'blockDestroyed')[0]).toMatchObject({ blockId: 1, row: 2, col: 3, type: 'square', cause: 'ball' });
+    expect(of(evs, 'blockDestroyed')[0]).toMatchObject({
+      blockId: 1,
+      row: 2,
+      col: 3,
+      type: 'square',
+      cause: 'ball',
+    });
     expect(run.state.grid[2 * 7 + 3]?.kind).toBe('empty');
     expect(b.y).toBeGreaterThan(296);
   });

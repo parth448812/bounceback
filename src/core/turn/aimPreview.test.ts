@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { arb, dirFromDegrees, events, scenario, STRAIGHT_UP } from '../../../tests/support/index';
-import { stateHash, type GameEvent, type Run, type Vec2 } from '../index';
+import { stateHash, type Run, type Vec2 } from '../index';
 
 const EMPTY_ROW = '. . . . . . .';
 
@@ -11,7 +11,7 @@ function bouncesOfFirstBall(run: Run, dir: Vec2, want: number): Vec2[] {
   let firstId = -1;
   for (let t = 0; t < 5000 && out.length < want && run.state.phase === 'RESOLVING'; t++) {
     run.tick();
-    for (const e of events(run) as GameEvent[]) {
+    for (const e of events(run)) {
       if (e.t === 'ballLaunched' && firstId < 0) firstId = e.ballId;
       if (e.t === 'ballBounced' && e.ballId === firstId) out.push({ x: e.x, y: e.y });
     }
@@ -31,19 +31,24 @@ describe('aim preview (Tech Spec §5.9)', () => {
 
   it('AIM-06 (property) the first preview contact matches the first ball’s first bounce', () => {
     fc.assert(
-      fc.property(arb.boardRows, arb.aim, fc.integer({ min: 12, max: 688 }), (rows, aim, launchX) => {
-        const run = scenario({ rows, launchX });
-        const p = run.aimPreview(aim, 'long');
-        expect(p).not.toBeNull();
-        if (p === null) return;
-        const real = bouncesOfFirstBall(run, aim, 2);
-        expect(p.points[0]).toEqual({ x: launchX, y: 988 });
-        const c1 = p.points[1];
-        const r1 = real[0];
-        if (c1 === undefined || r1 === undefined) throw new Error('missing contact');
-        expect(Math.abs(c1.x - r1.x)).toBeLessThanOrEqual(1e-9);
-        expect(Math.abs(c1.y - r1.y)).toBeLessThanOrEqual(1e-9);
-      }),
+      fc.property(
+        arb.boardRows,
+        arb.aim,
+        fc.integer({ min: 12, max: 688 }),
+        (rows, aim, launchX) => {
+          const run = scenario({ rows, launchX });
+          const p = run.aimPreview(aim, 'long');
+          expect(p).not.toBeNull();
+          if (p === null) return;
+          const real = bouncesOfFirstBall(run, aim, 2);
+          expect(p.points[0]).toEqual({ x: launchX, y: 988 });
+          const c1 = p.points[1];
+          const r1 = real[0];
+          if (c1 === undefined || r1 === undefined) throw new Error('missing contact');
+          expect(Math.abs(c1.x - r1.x)).toBeLessThanOrEqual(1e-9);
+          expect(Math.abs(c1.y - r1.y)).toBeLessThanOrEqual(1e-9);
+        },
+      ),
       { numRuns: 100 },
     );
   });

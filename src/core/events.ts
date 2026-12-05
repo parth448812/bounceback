@@ -1,0 +1,212 @@
+// Event buffer (Tech Spec §2.3): fixed capacity, recycled objects, cosmetic-first overflow.
+import { EVENT_CAPACITY } from './balance';
+import type {
+  BlockType,
+  BounceSurface,
+  DestroyCause,
+  GameEvent,
+  LoseReason,
+  PickupType,
+} from './types';
+
+type Key = GameEvent['t'] | 'ballBouncedE';
+type Ev<T extends GameEvent['t']> = Extract<GameEvent, { t: T }>;
+type Pool = Partial<Record<Key, GameEvent>>;
+
+export class EventBuffer {
+  private readonly queue: GameEvent[] = [];
+  private readonly cosmetic: boolean[] = [];
+  /** One lazily created object per (position, event shape); never freed. */
+  private readonly pools: Pool[] = [];
+  private count = 0;
+
+  constructor(private readonly capacity: number = EVENT_CAPACITY) {}
+
+  drain(out: GameEvent[]): number {
+    out.length = 0;
+    const n = this.count;
+    for (let i = 0; i < n; i++) out.push(this.queue[i] as GameEvent);
+    this.count = 0;
+    return n;
+  }
+
+  /** Position for a new event, or -1 if it must be dropped. */
+  private slot(isCosmetic: boolean): number {
+    if (this.count >= this.capacity) {
+      if (isCosmetic) return -1;
+      const j = this.cosmetic.indexOf(true);
+      if (j >= 0 && j < this.count) this.evict(j);
+    }
+    const i = this.count++;
+    this.cosmetic[i] = isCosmetic;
+    if (this.pools.length <= i) this.pools.push({});
+    return i;
+  }
+
+  /** Remove entry j, keeping order; its pool rotates to the end so objects stay owned once. */
+  private evict(j: number): void {
+    const pool = this.pools[j] as Pool;
+    for (let k = j; k < this.count - 1; k++) {
+      this.queue[k] = this.queue[k + 1] as GameEvent;
+      this.cosmetic[k] = this.cosmetic[k + 1] === true;
+      this.pools[k] = this.pools[k + 1] as Pool;
+    }
+    this.pools[this.count - 1] = pool;
+    this.count--;
+  }
+
+  private put<E extends GameEvent>(i: number, key: Key, make: () => E): E {
+    const pool = this.pools[i] as Pool;
+    let e = pool[key] as E | undefined;
+    if (e === undefined) {
+      e = make();
+      pool[key] = e;
+    }
+    this.queue[i] = e;
+    return e;
+  }
+
+  ballLaunched(ballId: number): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'ballLaunched', (): Ev<'ballLaunched'> => ({
+      t: 'ballLaunched',
+      ballId: 0,
+    }));
+    e.ballId = ballId;
+  }
+
+  /** `entityId < 0` means none (walls, ceiling). */
+  ballBounced(
+    ballId: number,
+    surface: BounceSurface,
+    x: number,
+    y: number,
+    entityId: number,
+  ): void {
+    const i = this.slot(true);
+    if (i < 0) return;
+    if (entityId < 0) {
+      const e = this.put(i, 'ballBounced', (): Ev<'ballBounced'> => ({
+        t: 'ballBounced',
+        ballId: 0,
+        surface: 'wall',
+        x: 0,
+        y: 0,
+      }));
+      e.ballId = ballId;
+      e.surface = surface;
+      e.x = x;
+      e.y = y;
+    } else {
+      const e = this.put(i, 'ballBouncedE', (): Ev<'ballBounced'> & { entityId: number } => ({
+        t: 'ballBounced',
+        ballId: 0,
+        surface: 'block',
+        x: 0,
+        y: 0,
+        entityId: 0,
+      }));
+      e.ballId = ballId;
+      e.surface = surface;
+      e.x = x;
+      e.y = y;
+      e.entityId = entityId;
+    }
+  }
+
+  blockHit(blockId: number, hpAfter: number, by: 'ball' | 'laser'): void {
+    const i = this.slot(true);
+    if (i < 0) return;
+    const e = this.put(i, 'blockHit', (): Ev<'blockHit'> => ({
+      t: 'blockHit',
+      blockId: 0,
+      hpAfter: 0,
+      by: 'ball',
+    }));
+    e.blockId = blockId;
+    e.hpAfter = hpAfter;
+    e.by = by;
+  }
+
+  blockDestroyed(
+    blockId: number,
+    row: number,
+    col: number,
+    type: BlockType,
+    cause: DestroyCause,
+  ): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'blockDestroyed', (): Ev<'blockDestroyed'> => ({
+      t: 'blockDestroyed',
+      blockId: 0,
+      row: 0,
+      col: 0,
+      type: 'square',
+      cause: 'ball',
+    }));
+    e.blockId = blockId;
+    e.row = row;
+    e.col = col;
+    e.type = type;
+    e.cause = cause;
+  }
+
+  pickupCollected(pickupId: number, type: PickupType, auto: boolean): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'pickupCollected', (): Ev<'pickupCollected'> => ({
+      t: 'pickupCollected',
+      pickupId: 0,
+      type: 'ring',
+      auto: false,
+    }));
+    e.pickupId = pickupId;
+    e.type = type;
+    e.auto = auto;
+  }
+
+  ballLanded(ballId: number, x: number, setsLaunch: boolean): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'ballLanded', (): Ev<'ballLanded'> => ({
+      t: 'ballLanded',
+      ballId: 0,
+      x: 0,
+      setsLaunch: false,
+    }));
+    e.ballId = ballId;
+    e.x = x;
+    e.setsLaunch = setsLaunch;
+  }
+
+  turnEnded(turn: number, recalled: boolean): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'turnEnded', (): Ev<'turnEnded'> => ({
+      t: 'turnEnded',
+      turn: 0,
+      recalled: false,
+    }));
+    e.turn = turn;
+    e.recalled = recalled;
+  }
+
+  rowsAdvanced(): void {
+    const i = this.slot(false);
+    this.put(i, 'rowsAdvanced', (): Ev<'rowsAdvanced'> => ({ t: 'rowsAdvanced' }));
+  }
+
+  rowSpawned(turn: number): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'rowSpawned', (): Ev<'rowSpawned'> => ({ t: 'rowSpawned', turn: 0 }));
+    e.turn = turn;
+  }
+
+  lost(turn: number, reason: LoseReason): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'lost', (): Ev<'lost'> => ({
+      t: 'lost',
+      turn: 0,
+      reason: 'crushed',
+    }));
+    e.turn = turn;
+    e.reason = reason;
+  }
+}

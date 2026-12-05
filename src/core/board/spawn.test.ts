@@ -23,44 +23,52 @@ describe('row generator (GDD RULE-GEN-01..04, square-only until M4)', () => {
     expect(golden.turns).toEqual([1, 10, 50, 120]);
     for (const seed of golden.seeds) {
       for (const turn of golden.turns) {
-        expect(spawnRowCodes(turn, seed), `seed ${seed} turn ${turn}`).toEqual(golden.rows[`${seed}:${turn}`]);
+        expect(spawnRowCodes(turn, seed), `seed ${seed} turn ${turn}`).toEqual(
+          golden.rows[`${seed}:${turn}`],
+        );
       }
     }
   });
 
   it('GEN-02 block count within the clamp formula, exactly one ring, ≤ 7 entities, ids sequential', () => {
     fc.assert(
-      fc.property(fc.integer({ min: 0, max: 0xffffffff }), fc.integer({ min: 1, max: 400 }), (seed, turn) => {
-        const row: Cell[] = Array.from({ length: 7 }, () => EMPTY);
-        const next = spawnRow(turn, seedRng(seed), row, 0, 100);
-        const blocks = row.filter((c) => c.kind === 'block').length;
-        const rings = row.filter((c) => c.kind === 'pickup' && c.type === 'ring').length;
-        const bonus = Math.floor(turn / 20);
-        expect(blocks).toBeGreaterThanOrEqual(Math.min(Math.max(2 + bonus, 2), 6));
-        expect(blocks).toBeLessThanOrEqual(Math.min(Math.max(4 + bonus, 2), 6));
-        expect(rings).toBe(1);
-        const ents = row.filter((c) => c.kind !== 'empty');
-        expect(ents.length).toBeLessThanOrEqual(7);
-        expect(next).toBe(100 + ents.length);
-        expect(ents.map((c) => (c.kind === 'empty' ? 0 : c.id)).sort((a, b) => a - b)).toEqual(
-          ents.map((_, i) => 100 + i),
-        );
-      }),
+      fc.property(
+        fc.integer({ min: 0, max: 0xffffffff }),
+        fc.integer({ min: 1, max: 400 }),
+        (seed, turn) => {
+          const row: Cell[] = Array.from({ length: 7 }, () => EMPTY);
+          const next = spawnRow(turn, seedRng(seed), row, 0, 100);
+          const blocks = row.filter((c) => c.kind === 'block').length;
+          const rings = row.filter((c) => c.kind === 'pickup' && c.type === 'ring').length;
+          const bonus = Math.floor(turn / 20);
+          expect(blocks).toBeGreaterThanOrEqual(Math.min(Math.max(2 + bonus, 2), 6));
+          expect(blocks).toBeLessThanOrEqual(Math.min(Math.max(4 + bonus, 2), 6));
+          expect(rings).toBe(1);
+          const ents = row.filter((c) => c.kind !== 'empty');
+          expect(ents.length).toBeLessThanOrEqual(7);
+          expect(next).toBe(100 + ents.length);
+          expect(ents.map((c) => c.id).sort((a, b) => a - b)).toEqual(ents.map((_, i) => 100 + i));
+        },
+      ),
       { numRuns: 200 },
     );
   });
 
   it('GEN-03 every block is a square with HP turn or 2·turn and maxHp = hp', () => {
     fc.assert(
-      fc.property(fc.integer({ min: 0, max: 0xffffffff }), fc.integer({ min: 1, max: 400 }), (seed, turn) => {
-        for (const c of spawnAt(turn, seed)) {
-          if (c.kind !== 'block') continue;
-          expect(c.type).toBe('square');
-          expect(c.shape).toBe('square');
-          expect([turn, 2 * turn]).toContain(c.hp);
-          expect(c.maxHp).toBe(c.hp);
-        }
-      }),
+      fc.property(
+        fc.integer({ min: 0, max: 0xffffffff }),
+        fc.integer({ min: 1, max: 400 }),
+        (seed, turn) => {
+          for (const c of spawnAt(turn, seed)) {
+            if (c.kind !== 'block') continue;
+            expect(c.type).toBe('square');
+            expect(c.shape).toBe('square');
+            expect([turn, 2 * turn]).toContain(c.hp);
+            expect(c.maxHp).toBe(c.hp);
+          }
+        },
+      ),
       { numRuns: 200 },
     );
   });
