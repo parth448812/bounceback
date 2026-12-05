@@ -1,6 +1,6 @@
 # ADR 0005 — Build and sign iOS in GitHub Actions macOS runners with fastlane
 
-- **Status:** Accepted, to be validated by a spike at the start of M7 (2026-12-05)
+- **Status:** Accepted, to be validated in two steps (2026-12-05): the unsigned simulator build in M0 (`ios.yml` build-only), and the signed TestFlight upload at the start of M3b (after enrolling)
 
 ## Context
 No Mac available. iOS builds require Xcode (macOS only); signing normally happens in Xcode.
@@ -17,4 +17,4 @@ Option 3. The repo is public; signing material lives encrypted in a separate pri
 - ✅ $0 build infrastructure; reproducible builds.
 - ⚠️ Generating the `ios/` project (`npx cap add ios`) also runs on the runner, then is committed.
 - ⚠️ Debugging native-only issues without a Mac is slower → keep native code minimal (plugins only), and do most debugging in the desktop browser or iPhone Safari over the LAN dev server with Eruda.
-- Spike exit criteria: an unsigned simulator build and a signed TestFlight upload both succeed from CI.
+- Exit criteria: an unsigned simulator build succeeds from CI (M0), and a signed TestFlight upload succeeds from CI (M3b).

@@ -22,7 +22,7 @@ flowchart LR
 | `android.yml` (release) | tag `v*` | `ubuntu-latest` | `bundlePhoneRelease` (and `bundleTvRelease` from M9) signed with the upload key → attach AABs to the GitHub Release; optional fastlane `supply` to the Play internal track |
 | `ios.yml` (build-only) | push to main | `macos-26` | build web → `cap sync ios` → `xcodebuild` for the iOS Simulator (unsigned) → proves the native project compiles |
 | `ios.yml` (release) | tag `v*`, manual | `macos-26` | build web → `cap sync ios` → `fastlane ios beta`: `setup_ci`, `app_store_connect_api_key`, `match(type: "appstore", readonly: true)`, `increment_build_number(GITHUB_RUN_NUMBER)`, `build_app`, `upload_to_testflight` |
-| `ios-bootstrap.yml` | manual, once | `macos-26` | `npx cap add ios` → commit `ios/` via PR; later, `match` in write mode to create certs (M3) |
+| `ios-bootstrap.yml` | manual, once | `macos-26` | `npx cap add ios` → commit `ios/` via PR; later, `match` in write mode to create certs (M3b) |
 | `nightly.yml` | cron 03:17 ET | ubuntu + macos | BAL-01..03 (balance bot, level pack, levelgen determinism); Stryker mutation (core, report only); NAT-01 iOS simulator launch + screenshot; NAT-02 Android emulator launch + screenshot |
 | `release-please.yml` | push to main | `ubuntu-latest` | Maintains the release PR and changelog; merging it tags `vX.Y.Z` |
 
@@ -47,16 +47,16 @@ Standard GitHub-hosted runners, including macOS, are free and unlimited on **pub
 
 | Secret | Purpose | Added at |
 |---|---|---|
-| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | App Store Connect API key (no Apple password or 2FA in CI) | M3 |
-| `MATCH_GIT_URL`, `MATCH_PASSWORD`, `MATCH_GIT_BASIC_AUTHORIZATION` | fastlane match certs repo (**private** `bounceback-certs`) | M3 |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | App Store Connect API key (no Apple password or 2FA in CI) | M3b |
+| `MATCH_GIT_URL`, `MATCH_PASSWORD`, `MATCH_GIT_BASIC_AUTHORIZATION` | fastlane match certs repo (**private** `bounceback-certs`) | M3b |
 | `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Android upload key | M3 |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Google Play uploads (optional) | M8 |
 
 ## 5. Public URLs the stores need (no hosting)
 | Need | Where |
 |---|---|
-| Privacy policy | `https://github.com/<you>/bounceback/blob/main/PRIVACY.md` |
-| Support URL | `https://github.com/<you>/bounceback/issues` |
+| Privacy policy | `https://github.com/parth448812/bounceback/blob/main/PRIVACY.md` |
+| Support URL | `https://github.com/parth448812/bounceback/issues` |
 | Marketing URL (optional) | Repo README |
 
 ## 6. Local development (no deployment involved)

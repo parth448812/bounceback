@@ -33,9 +33,9 @@ Test utilities → RNG (two streams) → vec/geometry → square contacts + seam
 **DoD:** all M1 tests green; coverage gates met; PRF-01..03 within budget.
 
 ## M2 — Build & Break core
-Piece queue + bag (`rngPieces`) → placement API and validation → overlay view → bumper contact → mirror contact → aim preview through tentative pieces → commit-on-fire → pieces advancing/leaving → GLD-05 (pieces replay).
+Piece queue + bag (`rngPieces`) → placement API and validation → overlay view → bumper contact → mirror contact → aim preview through tentative pieces → commit-on-fire → pieces advancing/leaving.
 
-**DoD:** PCE-01..12 green; property tests show no tunneling or speed drift with pieces present; aim preview matches the real shot with pieces (AIM-06 extended).
+**DoD:** the M2 tests in Test Plan §6 green (PCE-01..05/11/13; PCE-06..10 come with M4 content, PCE-12 with M5 levels); property tests show no tunneling or speed drift with pieces present; aim preview matches the real shot with pieces (AIM-06 extended).
 
 ## M3 — First playable
 ### M3a — Playable over LAN ($0)
@@ -52,7 +52,7 @@ App Store Connect setup → certs repo + `match` → `ios.yml` release lane → 
 **DoD:** tagging produces a TestFlight build that runs on your iPhone; native smoke checklist passes.
 
 ## M4 — Specials, abilities, more pieces
-Triangles → coins → lasers → bomb + chain → steel → cluster → moving → Booster → Portal pair → Splitter → Golden Core → abilities + meter + pre-run sheet → turbo → generator specials → bot v1 → FX for each.
+Triangles → coins → lasers → bomb + chain → steel → cluster → moving → Booster → Portal pair → Splitter → Golden Core → abilities + meter + pre-run sheet → turbo → generator specials → bot v1 → GLD-05 (pieces replay, all piece types) → FX for each.
 
 **DoD:** M4 tests green; BAL-01 within band (tune via the GDD first); GLD-02/04 committed.
 

@@ -35,7 +35,7 @@ Windows notes:
    git commit -m "docs: initial planning set (PRD, GDD, tech spec, test plan, ADRs)"
    gh repo create bounceback --public --source . --push
    ```
-3. Replace `<you>` / `<your-username>` placeholders in `PRIVACY.md` and `docs/05-CI-CD.md` with your GitHub username (Claude Code can do this in its first session).
+3. ~~Replace `<you>` / `<your-username>` placeholders in `PRIVACY.md` and `docs/05-CI-CD.md` with your GitHub username.~~ Done: the repo is `parth448812/bounceback`.
 4. After CI exists (end of M0): Settings → Branches → protect `main` (require PR + passing `ci` checks; no force pushes).
 
 ## Step 4 — Claude Code

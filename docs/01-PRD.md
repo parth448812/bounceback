@@ -50,7 +50,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 ## 5. Platforms
 | Platform | Priority | Delivery |
 |---|---|---|
-| iPhone (iOS 17+), best on Pro models | P0 | Capacitor app → TestFlight (M3) → App Store (M8) |
+| iPhone (iOS 17+), best on Pro models | P0 | Capacitor app → TestFlight (M3b, if enrolled) → App Store (M8) |
 | Android phones | P1 | Same app, Android `phone` flavor. Free APK sideload for testing; Google Play optional (M8) |
 | Google TV / Android TV | P2 (post-v1, M9) | Android `tv` flavor: landscape, D-pad and gamepad |
 | Desktop browser | Dev/test only | `pnpm dev` and Playwright; never deployed |

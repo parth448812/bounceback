@@ -13,6 +13,6 @@ The game was originally going to be played as a home-screen PWA before paying fo
 ## Consequences
 - ✅ No infrastructure to run, secure, or pay for; no service worker or PWA edge cases.
 - ✅ One product surface to polish.
-- ⚠️ Apple's $99/yr is needed from the first playable milestone (M3) to install the real app on iPhone (TestFlight), since there's no Mac for free on-device provisioning.
+- ⚠️ Apple's $99/yr is needed to install the real app on iPhone (TestFlight), since there's no Mac for free on-device provisioning. It is paid only if the M3a LAN playtest says yes (decision gate before M3b); until then iPhone playtesting uses Safari over the LAN dev server.
 - ⚠️ No AWS/Terraform showcase in this repo; recorded in ADR 0004 if revived.
 - Android phones and Google TV can still run free sideloaded debug APKs.

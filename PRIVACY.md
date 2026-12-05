@@ -9,4 +9,4 @@ Bounceback does not collect, store, transmit, or share any personal data.
 - **No analytics, tracking, or advertising.** No third-party SDKs that collect data are included.
 - **Local data only.** Your progress and settings are stored on your device only. Deleting the app deletes them. The optional "Export save" feature produces a text code that stays wherever you choose to paste it.
 
-Questions: open an issue at https://github.com/&lt;your-username&gt;/bounceback/issues.
+Questions: open an issue at https://github.com/parth448812/bounceback/issues.
