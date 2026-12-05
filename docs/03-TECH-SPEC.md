@@ -59,7 +59,7 @@ export interface Run {
 export function createRun(cfg: RunConfig): Run;
 export function restoreRun(s: RunSnapshot): Run;            // throws SnapshotError
 export function stateHash(r: Run): string;                  // FNV-1a 64 hex
-export function isValidAim(dir: Vec2): boolean;             // RULE-AIM-02
+export function isValidAim(dir: Vec2): boolean;             // RULE-AIM-02, see §5.10
 export const AIM_TABLE: readonly Vec2[];                    // 329 entries, RULE-AIM-06
 
 export type PlaceError = 'WRONG_PHASE' | 'NO_PIECE' | 'TYPE_MISMATCH' | 'OUT_OF_RANGE'
@@ -298,6 +298,8 @@ Exactly GDD RULE-GEN-01…09, drawing from `rngBoard` in the listed order. Empty
 
 ### 5.10 `AIM_TABLE`
 329 unit vectors for angles 8.0°, 8.5°, …, 172.0°, measured from +x, upward = −y: `(cos θ, −sin θ)`. Generated once by `tools/gen-constants.ts`: entries 0–163 from Node `Math.cos/sin`, entry 164 set to exactly `(0, −1)`, entries 165–328 mirrored as `T[328−i] = (−T[i].x, T[i].y)` so symmetry is exact. Committed as `src/core/aimTable.generated.ts`, and validated by tests (unit length within 1e-15, strictly increasing angle, symmetry `T[i].x = −T[328−i].x`).
+
+`isValidAim(dir)` is true when `dir` is finite and non-zero and `−dir.y ≥ (MIN_LAUNCH_SIN − 1e-9) · |dir|` (the DET-06 epsilon). Without the epsilon, `AIM_TABLE[0]` could fail on an engine where its length rounds to 1 + 1 ulp, because `−y` equals `MIN_LAUNCH_SIN` exactly. `tools/gen-constants.ts --check` fails CI if the committed table drifts from the generator.
 
 ## 6. Snapshots, hashing, save data
 ### 6.1 RunSnapshot
