@@ -75,6 +75,22 @@ describe('turn engine (Tech Spec §5)', () => {
     expect(run.fire(STRAIGHT_UP)).toEqual({ ok: false, error: 'WRONG_PHASE' });
   });
 
+  it('TRN-12 pieces in row 9 are removed silently on advance', () => {
+    const run = scenario({ rows: rows({ 8: '. PM/ . . . . .', 9: 'PB . . . . . PM\\' }) });
+    fireAndResolve(run, STRAIGHT_UP);
+    expect(run.state.phase).toBe('AIMING');
+    expect(rowCodes(run, 9)).toEqual(['.', 'PM/', '.', '.', '.', '.', '.']);
+    const evs = events(run);
+    expect(evs.map((e) => e.t)).toEqual([
+      'ballLaunched',
+      'ballBounced',
+      'ballLanded',
+      'turnEnded',
+      'rowsAdvanced',
+      'rowSpawned',
+    ]);
+  });
+
   it('TRN-06 a ring in row 9 is auto-collected on advance (+1 ball next turn)', () => {
     const run = scenario({ rows: rows({ 9: '+ . . . . . .' }) });
     fireAndResolve(run, STRAIGHT_UP);

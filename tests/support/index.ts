@@ -114,6 +114,8 @@ export function rowCodes(run: Run, row: number): string[] {
     if (cell.kind === 'empty') out.push('.');
     else if (cell.kind === 'block') out.push(`S${cell.hp}`);
     else if (cell.kind === 'pickup') out.push('+');
+    else if (cell.kind === 'piece' && cell.type === 'bumper') out.push('PB');
+    else if (cell.kind === 'piece' && cell.type === 'mirror') out.push(`PM${cell.dir}`);
     else out.push('?');
   }
   return out;
@@ -147,6 +149,20 @@ export const arb = {
         { weight: 6, arbitrary: fc.constant('.') },
         { weight: 3, arbitrary: fc.integer({ min: 1, max: 9 }).map((n) => `S${n}`) },
         { weight: 1, arbitrary: fc.constant('+') },
+      ),
+      { minLength: 7, maxLength: 7 },
+    ),
+    { minLength: 9, maxLength: 9 },
+  ),
+  /** Board rows 0–8 of squares, rings, bumpers and mirrors; row 9 left empty. */
+  pieceBoardRows: fc.array(
+    fc.array(
+      fc.oneof(
+        { weight: 6, arbitrary: fc.constant('.') },
+        { weight: 3, arbitrary: fc.integer({ min: 1, max: 9 }).map((n) => `S${n}`) },
+        { weight: 1, arbitrary: fc.constant('+') },
+        { weight: 1, arbitrary: fc.constant('PB') },
+        { weight: 1, arbitrary: fc.constantFrom('PM/', 'PM\\') },
       ),
       { minLength: 7, maxLength: 7 },
     ),

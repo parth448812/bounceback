@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { newContact, SEAM_D, SEAM_L, SEAM_R, SEAM_U, squareContact } from './contact';
+import {
+  bumperContact,
+  mirrorContact,
+  mirrorSegment,
+  newContact,
+  SEAM_D,
+  SEAM_L,
+  SEAM_R,
+  SEAM_U,
+  squareContact,
+} from './contact';
 
 // Block at (row 0, col 1) ⇒ box (104,4)–(196,96) (Test Plan §4.3).
 const X0 = 104;
@@ -101,5 +111,74 @@ describe('seam smoothing (RULE-FLIGHT-05)', () => {
     expect(c?.depth).toBeCloseTo(9, 9);
     const d = hit(199, 103, SEAM_R | SEAM_D);
     expect(d).toMatchObject({ nx: 1, ny: 0 });
+  });
+});
+
+describe('piece contacts (M2)', () => {
+  it('CON-10 bumper in (0,1): (150,90) → n = (0,1), depth 2; (150,93) → null', () => {
+    const c = newContact();
+    expect(bumperContact(150, 90, 150, 50, 30, R, c)).toBe(true);
+    expect(c.nx).toBe(0);
+    expect(c.ny).toBe(1);
+    expect(c.depth).toBeCloseTo(2, 12);
+    expect(bumperContact(150, 93, 150, 50, 30, R, newContact())).toBe(false);
+  });
+
+  it('CON-10 bumper: a ball exactly at the center gets n = (0,1)', () => {
+    const c = newContact();
+    expect(bumperContact(150, 50, 150, 50, 30, R, c)).toBe(true);
+    expect([c.nx, c.ny, c.depth]).toEqual([0, 1, 42]);
+  });
+
+  it('CON-11 mirror / in (0,1) is two-sided', () => {
+    const seg = [0, 0, 0, 0];
+    mirrorSegment(0, 1, '/', seg);
+    const [ax, ay, bx, by] = seg as [number, number, number, number];
+    const c = newContact();
+    expect(mirrorContact(160, 50, ax, ay, bx, by, R, 170, 60, c)).toBe(true);
+    expect(c.nx).toBeCloseTo(Math.SQRT1_2, 8);
+    expect(c.ny).toBeCloseTo(Math.SQRT1_2, 8);
+    expect(c.depth).toBeCloseTo(4.92893, 5);
+    expect(mirrorContact(140, 50, ax, ay, bx, by, R, 130, 40, c)).toBe(true);
+    expect(c.nx).toBeCloseTo(-Math.SQRT1_2, 8);
+    expect(c.ny).toBeCloseTo(-Math.SQRT1_2, 8);
+    expect(c.depth).toBeCloseTo(4.92893, 5);
+    expect(mirrorContact(300, 300, ax, ay, bx, by, R, 300, 300, c)).toBe(false);
+  });
+
+  it('CON-11 mirror: a ball centered on the segment takes the normal facing its previous position', () => {
+    const seg = [0, 0, 0, 0];
+    mirrorSegment(0, 1, '/', seg);
+    const [ax, ay, bx, by] = seg as [number, number, number, number];
+    const c = newContact();
+    expect(mirrorContact(150, 50, ax, ay, bx, by, R, 140, 40, c)).toBe(true);
+    expect(c.nx).toBeLessThan(0);
+    expect(c.ny).toBeLessThan(0);
+    expect(Math.hypot(c.nx, c.ny)).toBeCloseTo(1, 12);
+    expect(c.depth).toBe(12);
+    expect(mirrorContact(150, 50, ax, ay, bx, by, R, 160, 60, c)).toBe(true);
+    expect(c.nx).toBeGreaterThan(0);
+    expect(c.ny).toBeGreaterThan(0);
+  });
+
+  it('CON-12 mirror endpoint cap: (102,96) beyond (110,90) → n = (-0.8, 0.6), depth 2', () => {
+    const seg = [0, 0, 0, 0];
+    mirrorSegment(0, 1, '/', seg);
+    const [ax, ay, bx, by] = seg as [number, number, number, number];
+    const c = newContact();
+    expect(mirrorContact(102, 96, ax, ay, bx, by, R, 100, 98, c)).toBe(true);
+    expect(c.nx).toBeCloseTo(-0.8, 12);
+    expect(c.ny).toBeCloseTo(0.6, 12);
+    expect(c.depth).toBeCloseTo(2, 12);
+  });
+
+  it('CON-13 mirror segments: / = (110,90)–(190,10), \\ = (110,10)–(190,90)', () => {
+    const seg = [0, 0, 0, 0];
+    mirrorSegment(0, 1, '/', seg);
+    expect(seg).toEqual([110, 90, 190, 10]);
+    mirrorSegment(0, 1, '\\', seg);
+    expect(seg).toEqual([110, 10, 190, 90]);
+    mirrorSegment(3, 5, '\\', seg);
+    expect(seg).toEqual([510, 310, 590, 390]);
   });
 });

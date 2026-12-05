@@ -1,6 +1,13 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { arb, dirFromDegrees, events, scenario, STRAIGHT_UP } from '../../../tests/support/index';
+import {
+  __testing,
+  arb,
+  dirFromDegrees,
+  events,
+  scenario,
+  STRAIGHT_UP,
+} from '../../../tests/support/index';
 import { stateHash, type Run, type Vec2 } from '../index';
 
 const EMPTY_ROW = '. . . . . . .';
@@ -51,6 +58,57 @@ describe('aim preview (Tech Spec §5.9)', () => {
       ),
       { numRuns: 100 },
     );
+  });
+
+  it('AIM-06 (property, pieces) preview through bumpers, mirrors and a tentative piece matches the shot', () => {
+    fc.assert(
+      fc.property(
+        arb.pieceBoardRows,
+        arb.aim,
+        fc.integer({ min: 12, max: 688 }),
+        fc.integer({ min: 0, max: 8 }),
+        fc.integer({ min: 0, max: 6 }),
+        fc.constantFrom('bumper', '/', '\\'),
+        (rows, aim, launchX, row, col, kind) => {
+          const run = scenario({ rows, launchX });
+          if (kind === 'bumper') {
+            __testing.setQueue(run, ['bumper']);
+            run.setPlacement({ type: 'bumper', at: { row, col } });
+          } else {
+            __testing.setQueue(run, ['mirror']);
+            run.setPlacement({ type: 'mirror', at: { row, col }, dir: kind as '/' | '\\' });
+          }
+          const p = run.aimPreview(aim, 'long');
+          expect(p).not.toBeNull();
+          if (p === null) return;
+          const real = bouncesOfFirstBall(run, aim, 2);
+          const c1 = p.points[1];
+          const r1 = real[0];
+          if (c1 === undefined || r1 === undefined) throw new Error('missing contact');
+          expect(Math.abs(c1.x - r1.x)).toBeLessThanOrEqual(1e-9);
+          expect(Math.abs(c1.y - r1.y)).toBeLessThanOrEqual(1e-9);
+        },
+      ),
+      { numRuns: 150 },
+    );
+  });
+
+  it('AIM-11 setting, moving or clearing a tentative piece changes the preview and nothing else', () => {
+    const run = scenario({ rows: [EMPTY_ROW] });
+    __testing.setQueue(run, ['bumper']);
+    const before = stateHash(run);
+    const first = (): Vec2 | undefined => run.aimPreview(STRAIGHT_UP, 'short')?.points[1];
+    expect(first()).toEqual({ x: 350, y: 12 });
+    run.setPlacement({ type: 'bumper', at: { row: 4, col: 3 } });
+    expect(first()?.y).toBeCloseTo(492, 6);
+    run.setPlacement({ type: 'bumper', at: { row: 2, col: 3 } });
+    expect(first()?.y).toBeCloseTo(292, 6);
+    expect(run.state.pieces.tentative).toEqual({ type: 'bumper', at: { row: 2, col: 3 } });
+    expect(run.state.grid.every((c) => c.kind === 'empty')).toBe(true);
+    expect(events(run)).toEqual([]);
+    run.clearPlacement();
+    expect(first()).toEqual({ x: 350, y: 12 });
+    expect(stateHash(run)).toBe(before);
   });
 
   it('AIM-07 the short stub is 120 units; long reaches the second contact', () => {

@@ -7,6 +7,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 interface PerfResult {
   tickMedianMs: number;
   aliveBalls: number;
+  blocks: number;
+  pieces: number;
   previewMedianMs: number;
   heapGrowthBytes: number;
   gcExposed: boolean;
@@ -25,8 +27,10 @@ beforeAll(() => {
 }, 120_000);
 
 describe('performance budgets', () => {
-  it('PRF-01 tick() with 300 balls and a full block field: median ≤ 0.6 ms', () => {
+  it('PRF-01 tick() with 300 balls, a full block field and 9 pieces: median ≤ 0.6 ms', () => {
     expect(perf.aliveBalls).toBeGreaterThan(250);
+    expect(perf.pieces).toBe(9);
+    expect(perf.blocks).toBe(47);
     expect(perf.tickMedianMs).toBeLessThanOrEqual(0.6);
   });
 

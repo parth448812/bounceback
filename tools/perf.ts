@@ -7,7 +7,7 @@ import { scenario } from '../tests/support/index.ts';
 
 const now = (): number => performance.now();
 
-function tickMedian(): { ms: number; alive: number } {
+function tickMedian(): { ms: number; alive: number; blocks: number; pieces: number } {
   const { run, reset, step } = perfRun();
   for (let i = 0; i < 3000; i++) {
     if (i % 20 === 0) reset();
@@ -22,7 +22,13 @@ function tickMedian(): { ms: number; alive: number } {
       },
       now,
     ) / 19;
-  return { ms, alive: run.state.balls.filter((b) => b.alive).length };
+  const g = run.state.grid;
+  return {
+    ms,
+    alive: run.state.balls.filter((b) => b.alive).length,
+    blocks: g.filter((c) => c.kind === 'block').length,
+    pieces: g.filter((c) => c.kind === 'piece').length,
+  };
 }
 
 function previewMedian(): number {
@@ -52,6 +58,8 @@ const tick = tickMedian();
 const result = {
   tickMedianMs: tick.ms,
   aliveBalls: tick.alive,
+  blocks: tick.blocks,
+  pieces: tick.pieces,
   previewMedianMs: previewMedian(),
   heapGrowthBytes: heapGrowth().bytes,
   gcExposed: typeof (globalThis as { gc?: unknown }).gc === 'function',
@@ -61,7 +69,7 @@ if (process.argv.includes('--json')) {
   console.log(JSON.stringify(result));
 } else {
   console.log(
-    `PRF-01 tick() median: ${result.tickMedianMs.toFixed(4)} ms (${result.aliveBalls} balls alive)`,
+    `PRF-01 tick() median: ${result.tickMedianMs.toFixed(4)} ms (${result.aliveBalls} balls, ${result.blocks} blocks, ${result.pieces} pieces)`,
   );
   console.log(`PRF-02 aimPreview median: ${result.previewMedianMs.toFixed(4)} ms`);
   console.log(

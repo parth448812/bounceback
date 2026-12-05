@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireAndResolve, scenario } from '../../tests/support/index';
+import { fireAndResolve, scenario, __testing } from '../../tests/support/index';
 import {
   AIM_TABLE,
   createRun,
@@ -16,6 +16,29 @@ function play(run: Run, aims: number[]): string[] {
   const out: string[] = [];
   for (const i of aims) {
     if (run.state.phase !== 'AIMING') break;
+    fireAndResolve(run, AIM_TABLE[i] ?? { x: 0, y: -1 });
+    out.push(stateHash(run));
+  }
+  return out;
+}
+
+/** Place the active piece on the first empty cell of `row` (if any), then fire. */
+function playWithPieces(run: Run, aims: number[], row = 7): string[] {
+  const out: string[] = [];
+  for (const i of aims) {
+    if (run.state.phase !== 'AIMING') break;
+    const active = run.pieceQueue()[0];
+    for (let col = 0; col < 7; col++) {
+      const c = run.state.grid[(row + run.state.offRows) * 7 + col];
+      if (c?.kind !== 'empty') continue;
+      const at = { row, col };
+      run.setPlacement(
+        active === 'mirror'
+          ? { type: 'mirror', at, dir: i % 2 === 0 ? '/' : '\\' }
+          : { type: 'bumper', at },
+      );
+      break;
+    }
     fireAndResolve(run, AIM_TABLE[i] ?? { x: 0, y: -1 });
     out.push(stateHash(run));
   }
@@ -58,6 +81,30 @@ describe('snapshots (Tech Spec §6.1)', () => {
     expect(a.state.turn).toBe(5);
     const b = restoreRun(a.snapshot());
     expect(play(b, AIMS.slice(4))).toEqual(play(a, AIMS.slice(4)));
+  });
+
+  it('SNP-02 with pieces: queue/bag continuity and committed pieces survive restore', () => {
+    const a = createRun({ mode: { kind: 'endless' }, seed: 8, ability: 'powerShot' });
+    playWithPieces(a, AIMS.slice(0, 4));
+    expect(a.state.stats.piecesPlaced).toBe(4);
+    const snap = a.snapshot();
+    expect(snap.grid.some((c) => /^P(B|M[/\\\\])#\d+$/.test(c))).toBe(true);
+    const b = restoreRun(JSON.parse(JSON.stringify(snap)) as RunSnapshot);
+    expect(b.pieceQueue()).toEqual(a.pieceQueue());
+    expect(playWithPieces(b, AIMS.slice(4))).toEqual(playWithPieces(a, AIMS.slice(4)));
+  });
+
+  it('SNP-05 a tentative placement is not in the snapshot; after restore tentative = null', () => {
+    const run = scenario({ seed: 3 });
+    __testing.setQueue(run, ['bumper', 'mirror']);
+    const plain = run.snapshot();
+    expect(run.setPlacement({ type: 'bumper', at: { row: 4, col: 4 } }).ok).toBe(true);
+    const withTentative = run.snapshot();
+    expect(withTentative).toEqual(plain);
+    expect(JSON.stringify(withTentative)).not.toContain('tentative');
+    const back = restoreRun(withTentative);
+    expect(back.state.pieces.tentative).toBeNull();
+    expect(back.pieceQueue()).toEqual(['bumper', 'mirror']);
   });
 
   it('SNP-03 a tampered snapshot → HASH_MISMATCH', () => {

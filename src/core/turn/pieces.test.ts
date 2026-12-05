@@ -1,0 +1,237 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import {
+  __testing,
+  arb,
+  events,
+  fireAndResolve,
+  rowCodes,
+  scenario,
+  STRAIGHT_UP,
+} from '../../../tests/support/index';
+import { seedRng } from '../rng';
+import {
+  createRun,
+  PIECE_CODE,
+  type Cell,
+  type GameEvent,
+  type PieceType,
+  type Run,
+  type RunState,
+} from '../index';
+import { drawPiece } from './pieces';
+
+const E = '. . . . . . .';
+const endless = (seed = 1): Run =>
+  createRun({ mode: { kind: 'endless' }, seed, ability: 'powerShot' });
+const cell = (r: Run, row: number, col: number): Cell => {
+  const c = r.state.grid[(row + r.state.offRows) * 7 + col];
+  if (c === undefined) throw new Error('out of range');
+  return c;
+};
+const of = <T extends GameEvent['t']>(evs: GameEvent[], t: T) =>
+  evs.filter((e): e is Extract<GameEvent, { t: T }> => e.t === t);
+
+/** Run with a known active piece. */
+function withQueue(queue: PieceType[], rows: string[] = []): Run {
+  const run = scenario({ rows });
+  __testing.setQueue(run, queue);
+  return run;
+}
+
+describe('piece queue and placement (GDD §7, Tech Spec §5.1, §5.6)', () => {
+  it('PCE-01 endless start: pieceQueue() has 3 entries, only Bumper/Mirror', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const q = endless(seed).pieceQueue();
+      expect(q).toHaveLength(3);
+      for (const t of q) expect(['bumper', 'mirror']).toContain(t);
+    }
+    expect(PIECE_CODE).toEqual({
+      PB: 'bumper',
+      PM: 'mirror',
+      PD: 'booster',
+      PA: 'portal',
+      PS: 'splitter',
+    });
+  });
+
+  it('PCE-02 setPlacement validation errors', () => {
+    const run = withQueue(['bumper', 'mirror'], [E, '. S3 . . . . .']);
+    expect(run.setPlacement({ type: 'mirror', at: { row: 2, col: 2 }, dir: '/' })).toEqual({
+      ok: false,
+      error: 'TYPE_MISMATCH',
+    });
+    for (const at of [
+      { row: 9, col: 2 },
+      { row: -1, col: 2 },
+      { row: 3, col: 7 },
+      { row: 3, col: -1 },
+    ]) {
+      expect(run.setPlacement({ type: 'bumper', at })).toEqual({
+        ok: false,
+        error: 'OUT_OF_RANGE',
+      });
+    }
+    expect(run.setPlacement({ type: 'bumper', at: { row: 1, col: 1 } })).toEqual({
+      ok: false,
+      error: 'CELL_OCCUPIED',
+    });
+    expect(run.state.pieces.tentative).toBeNull();
+
+    const portal = withQueue(['portal']);
+    expect(
+      portal.setPlacement({ type: 'portal', entry: { row: 2, col: 2 }, exit: { row: 2, col: 2 } }),
+    ).toEqual({ ok: false, error: 'SAME_CELL' });
+
+    const none = withQueue([]);
+    expect(none.setPlacement({ type: 'bumper', at: { row: 2, col: 2 } })).toEqual({
+      ok: false,
+      error: 'NO_PIECE',
+    });
+
+    const resolving = withQueue(['bumper']);
+    resolving.fire(STRAIGHT_UP);
+    expect(resolving.setPlacement({ type: 'bumper', at: { row: 2, col: 2 } })).toEqual({
+      ok: false,
+      error: 'WRONG_PHASE',
+    });
+  });
+
+  it('PCE-03 a tentative placement is not in grid; clear removes it; a second one replaces the first', () => {
+    const run = withQueue(['mirror']);
+    expect(run.setPlacement({ type: 'mirror', at: { row: 3, col: 3 }, dir: '/' })).toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(cell(run, 3, 3).kind).toBe('empty');
+    expect(run.state.pieces.tentative).toEqual({
+      type: 'mirror',
+      at: { row: 3, col: 3 },
+      dir: '/',
+    });
+    run.setPlacement({ type: 'mirror', at: { row: 4, col: 1 }, dir: '\\' });
+    expect(run.state.pieces.tentative).toEqual({
+      type: 'mirror',
+      at: { row: 4, col: 1 },
+      dir: '\\',
+    });
+    run.clearPlacement();
+    expect(run.state.pieces.tentative).toBeNull();
+    expect(run.state.grid.every((c) => c.kind === 'empty')).toBe(true);
+  });
+
+  it('PCE-03 the tentative placement is a copy of the caller’s object', () => {
+    const run = withQueue(['bumper']);
+    const p = { type: 'bumper' as const, at: { row: 3, col: 3 } };
+    run.setPlacement(p);
+    p.at.row = 9;
+    expect(run.state.pieces.tentative).toEqual({ type: 'bumper', at: { row: 3, col: 3 } });
+  });
+
+  it('PCE-04 fire with a tentative placement commits it and advances the queue by one', () => {
+    const run = endless(3);
+    const q = run.pieceQueue().slice();
+    const active = q[0];
+    const at = { row: 6, col: 3 };
+    const p =
+      active === 'mirror'
+        ? { type: 'mirror' as const, at, dir: '\\' as const }
+        : { type: 'bumper' as const, at };
+    expect(run.setPlacement(p).ok).toBe(true);
+    const id = run.state.nextEntityId;
+    expect(run.fire({ x: 0.2, y: -1 }).ok).toBe(true);
+    const c = cell(run, 6, 3);
+    expect(c).toEqual(
+      active === 'mirror'
+        ? { kind: 'piece', id, type: 'mirror', dir: '\\' }
+        : { kind: 'piece', id, type: 'bumper' },
+    );
+    expect(run.state.pieces.tentative).toBeNull();
+    const committed = of(events(run), 'pieceCommitted');
+    expect(committed).toHaveLength(1);
+    expect(committed[0]).toMatchObject({ placement: p, ids: [id] });
+    expect(run.pieceQueue().slice(0, 2)).toEqual(q.slice(1));
+    expect(run.pieceQueue()).toHaveLength(3);
+    expect(run.state.stats.piecesPlaced).toBe(1);
+  });
+
+  it('PCE-05 fire without a placement leaves the queue unchanged', () => {
+    const run = endless(4);
+    const q = run.pieceQueue().slice();
+    const bag = run.state.pieces.bag.slice();
+    fireAndResolve(run, STRAIGHT_UP);
+    expect(run.pieceQueue()).toEqual(q);
+    expect(run.state.pieces.bag).toEqual(bag);
+    expect(run.state.stats.piecesPlaced).toBe(0);
+    expect(of(events(run), 'pieceCommitted')).toEqual([]);
+  });
+
+  it('PCE-11 (property, M2 Bumper/Mirror only) every refill of 3 draws holds 1 Bumper + 2 Mirrors', () => {
+    fc.assert(
+      fc.property(arb.seed, fc.integer({ min: 1, max: 200 }), (seed, turn) => {
+        const rng = seedRng(seed);
+        const pieces: RunState['pieces'] = {
+          queue: [],
+          bag: [],
+          bagPos: 0,
+          levelRemaining: [],
+          tentative: null,
+          nextPortalPair: 1,
+        };
+        for (let refill = 0; refill < 10; refill++) {
+          const drawn: PieceType[] = [];
+          for (let i = 0; i < 3; i++) drawn.push(drawPiece(pieces, turn, rng));
+          expect(drawn.filter((t) => t === 'bumper')).toHaveLength(1);
+          expect(drawn.filter((t) => t === 'mirror')).toHaveLength(2);
+        }
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it('PCE-11 the queue keeps 3 entries and deals the bag in order across commits', () => {
+    const run = endless(9);
+    const dealt: PieceType[] = [...run.pieceQueue()];
+    for (let t = 0; t < 8 && run.state.phase === 'AIMING'; t++) {
+      const active = run.pieceQueue()[0];
+      const at = { row: 8, col: t % 7 };
+      if (cell(run, 8, t % 7).kind !== 'empty') continue;
+      run.setPlacement(
+        active === 'mirror' ? { type: 'mirror', at, dir: '/' } : { type: 'bumper', at },
+      );
+      fireAndResolve(run, STRAIGHT_UP);
+      const q = run.pieceQueue();
+      expect(q).toHaveLength(3);
+      dealt.push(q[2] as PieceType);
+    }
+    for (let i = 0; i + 3 <= dealt.length; i += 3) {
+      const chunk = dealt.slice(i, i + 3).sort();
+      expect(chunk).toEqual(['bumper', 'mirror', 'mirror']);
+    }
+  });
+
+  it('PCE-13 placing pieces never changes the rows that spawn', () => {
+    const a = endless(21);
+    const b = endless(21);
+    let compared = 0;
+    for (let t = 0; t < 12; t++) {
+      if (a.state.phase !== 'AIMING' || b.state.phase !== 'AIMING') break;
+      const active = a.pieceQueue()[0];
+      for (let col = 0; col < 7; col++) {
+        if (cell(a, 7, col).kind !== 'empty') continue;
+        const at = { row: 7, col };
+        a.setPlacement(
+          active === 'mirror' ? { type: 'mirror', at, dir: '\\' } : { type: 'bumper', at },
+        );
+        break;
+      }
+      fireAndResolve(a, { x: 0.35, y: -1 });
+      fireAndResolve(b, { x: 0.35, y: -1 });
+      if (a.state.phase !== 'AIMING' || b.state.phase !== 'AIMING') break;
+      expect(rowCodes(a, 0)).toEqual(rowCodes(b, 0));
+      compared++;
+    }
+    expect(a.state.stats.piecesPlaced).toBeGreaterThan(0);
+    expect(compared).toBeGreaterThanOrEqual(3);
+  });
+});
