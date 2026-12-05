@@ -285,7 +285,7 @@ Bonus balls spawned during a substep take the next free pool slot and first move
 8. `turn++`; `turbo = false`; `meterFullEmitted` reset if not full; reset the per-turn fields (`turnTick = 0`, `ballsToLaunch = 0`, `launchCooldown = 0`, `aimDir = null`, `nextLaunchX = null`, `activeShot = {damage: 1, pierce: false}`) so the AIMING state is fully described by the snapshot; phase AIMING; emit `turnEnded{turn: the turn that ended}`, `rowsAdvanced` (+`rowSpawned{turn: the new turn}`).
 
 ### 5.6 Piece queue
-- **Endless:** `refillBag()` builds the multiset `[bumper, mirror, mirror, booster, portal, splitter]` minus types whose unlock turn > current `turn`, shuffles with `rngPieces`, and sets `bagPos = 0`. The visible `queue` is kept at length 3 by drawing `bag[bagPos++]`, refilling when exhausted. A newly unlocked type appears from the next refill on.
+- **Endless:** `refillBag()` builds the multiset `[bumper, mirror, mirror, booster, portal, splitter]` minus types whose unlock turn > current `turn`, shuffles with `rngPieces`, and sets `bagPos = 0`. The visible `queue` is kept at length 3 by drawing `bag[bagPos++]`, refilling when exhausted. A newly unlocked type appears from the next refill on. Until M4 turns the turn unlocks on, Booster/Portal/Splitter stay locked at every turn, so the M2 bag is `[bumper, mirror, mirror]` (Roadmap M2).
 - **Levels:** `queue` = first 3 of `level.pieces`; `levelRemaining` = the rest. Advancing shifts `queue` and pulls from `levelRemaining`.
 - Advancing happens only when a placement is committed (RULE-PC-04).
 

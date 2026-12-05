@@ -388,7 +388,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 ### 4.25 Performance (M1; device M7)
 | ID | Spec |
 |---|---|
-| PRF-01 | `tick()` 300 balls / 70 blocks / 9 pieces: median ≤ 0.6 ms; ≤ 20% regression vs baseline (M1 has no pieces and uses 56 blocks: a 7×10 board can't hold 70 blocks plus 300 balls in flight) |
+| PRF-01 | `tick()` 300 balls / 70 blocks / 9 pieces: median ≤ 0.6 ms; ≤ 20% regression vs baseline (a 7×10 board can't hold 70 blocks plus 300 balls in flight, so rows 0–7 are used: M1 had 56 blocks and no pieces; from M2 47 blocks + 9 bumpers/mirrors) |
 | PRF-02 | `aimPreview` ≤ 0.2 ms median |
 | PRF-03 | Heap growth < 1 MB over 10 000 ticks after warm-up |
 
@@ -420,7 +420,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 |---|---|
 | M0 | AIMT-01..04, AIM-01/02 (pulled forward: AIMT-04 needs `isValidAim`), a smoke unit test, NAT-01/02, E2E-01 (hello screen), E2E-09 skeleton |
 | M1 | UTL, EVT-01, RNG, VEC/GEO, CON-01..04/08, LCH, AIM-03..09, PHY-01..07/09..14, TRN-01/03/04/06 (ring only)/07/08/09/10, SPD-01..06, BLK-01, PU-01/06/07, GEN-01..03 (square-only), SNP-01..04, HSH-01, GLD-01, PRF-01..03 (no pieces) |
-| M2 | CON-10..13, AIM-06 (pieces)/11, PHY-15..16, PCE-01..05/11 (Bumper/Mirror only)/13, TRN-12, SNP-05, PRF-01 (with 9 pieces) |
+| M2 | CON-10..13, AIM-06 (pieces)/11, PHY-15..16, PCE-01..05/11 (Bumper/Mirror only: every 3-draw refill holds 1 Bumper + 2 Mirrors)/13, TRN-12, SNP-02 (pieces)/05, PRF-01 (with 9 pieces) |
 | M3 | INT, INP, LAY-01..03, FSM, LOOP, ERR, SAV-01..04/06/08/09, UI-01..03/08/09, E2E-01..04/06/08/10/11 |
 | M4 | CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, GLD-03, BAL-02..04, E2E-05, UI-05/10 |
