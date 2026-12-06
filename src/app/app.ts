@@ -1,6 +1,15 @@
 // App controller: screens (FSM), save, lifecycle, and the current game session.
-import { createRun, restoreRun, type AbilityId, type RunSnapshot } from '../core/index';
+import {
+  createRun,
+  restoreRun,
+  type AbilityId,
+  type LoseReason,
+  type RunSnapshot,
+} from '../core/index';
+import { LEVEL_COUNT, levelById, levelTitle } from '../content/levels/index';
+import { recordLevelWin } from '../meta/progression';
 import type { SaveStore, Settings } from '../meta/save';
+import { ABILITY_NAME } from '../ui/abilities';
 import type { Platform } from '../platform/types';
 import { Fsm, type Screen } from './fsm';
 import { GameSession, type SessionHooks } from './session';
@@ -18,6 +27,28 @@ export interface EndlessResult {
   newBest: boolean;
 }
 
+/** One node of the level map (GDD §10.1). */
+export interface LevelNode {
+  id: number;
+  title: string;
+  stars: 0 | 1 | 2 | 3;
+  unlocked: boolean;
+}
+
+/** Level results (GDD §10.1): win with stars and coins, or the loss reason. */
+export interface LevelResultView {
+  level: number;
+  title: string;
+  won: boolean;
+  stars: 0 | 1 | 2 | 3;
+  turns: number;
+  coins: number;
+  reason: LoseReason | null;
+  hasNext: boolean;
+  /** "Shockwave unlocked!" and the like. */
+  unlocked: string | null;
+}
+
 export interface AppView {
   screen: Screen;
   hasActiveRun: boolean;
@@ -26,6 +57,10 @@ export interface AppView {
   coins: number;
   settings: Settings;
   results: EndlessResult | null;
+  levelResults: LevelResultView | null;
+  levelMap: { levels: LevelNode[] };
+  /** The level being played (null in Endless or outside a run). */
+  level: number | null;
   toast: string | null;
   /** Unlocked abilities (pre-run sheet) and the last one used. */
   abilities: AbilityId[];
@@ -36,6 +71,11 @@ export class AppController {
   readonly fsm: Fsm;
   session: GameSession | null = null;
   private results: EndlessResult | null = null;
+  private levelResults: LevelResultView | null = null;
+  /** Level chosen on the map while the pre-run sheet is open. */
+  private pendingLevel: number | null = null;
+  /** The level of the current (or last finished) level run. */
+  private currentLevel: number | null = null;
   private toast: string | null = null;
   private listeners: (() => void)[] = [];
   private settingsReturn: 'HOME' | 'PAUSED' = 'HOME';
@@ -71,6 +111,9 @@ export class AppController {
       coins: s.coins,
       settings: s.settings,
       results: this.results,
+      levelResults: this.levelResults,
+      levelMap: { levels: this.levelNodes() },
+      level: this.levelId(),
       toast: this.toast,
       abilities: s.abilitiesUnlocked.slice(),
       lastAbility: this.lastAbility(),
@@ -113,7 +156,90 @@ export class AppController {
   }
 
   preRunBack(): void {
-    if (this.fsm.state === 'PRE_RUN') this.fsm.go('HOME');
+    if (this.fsm.state !== 'PRE_RUN') return;
+    const toMap = this.pendingLevel !== null;
+    this.pendingLevel = null;
+    this.fsm.go(toMap ? 'LEVEL_MAP' : 'HOME');
+  }
+
+  /** Pre-run sheet › Start: the chosen level, or Endless. */
+  preRunStart(ability: AbilityId): void {
+    const level = this.pendingLevel;
+    this.pendingLevel = null;
+    if (level !== null) this.startLevel(level, ability);
+    else this.startEndless(ability);
+  }
+
+  // ---- levels (GDD §9.2) ---------------------------------------------------------------------
+
+  private levelNodes(): LevelNode[] {
+    const s = this.d.store.get();
+    const out: LevelNode[] = [];
+    for (let id = 1; id <= LEVEL_COUNT; id++)
+      out.push({
+        id,
+        title: levelTitle(id),
+        stars: s.levels[String(id)]?.stars ?? 0,
+        unlocked: id <= s.highestUnlocked,
+      });
+    return out;
+  }
+
+  /** The level being played, or null (Endless or no run). Cheap: the HUD reads it every frame. */
+  levelId(): number | null {
+    return this.session ? this.currentLevel : null;
+  }
+
+  openLevels(): void {
+    if (this.fsm.state === 'HOME') this.fsm.go('LEVEL_MAP');
+  }
+
+  levelsBack(): void {
+    if (this.fsm.state === 'LEVEL_MAP') this.fsm.go('HOME');
+  }
+
+  /** Map › level node (or Results › Next): the pre-run sheet when there's a choice, else play. */
+  playLevel(id: number): boolean {
+    const from = this.fsm.state;
+    if (from !== 'LEVEL_MAP' && from !== 'RESULTS') return false;
+    if (levelById(id) === undefined || id > this.d.store.get().highestUnlocked) return false;
+    if (from === 'LEVEL_MAP' && this.d.store.get().abilitiesUnlocked.length > 1) {
+      this.pendingLevel = id;
+      this.fsm.go('PRE_RUN');
+      return true;
+    }
+    this.startLevel(id);
+    return true;
+  }
+
+  startLevel(id: number, ability: AbilityId = this.lastAbility()): void {
+    const level = levelById(id);
+    if (level === undefined) return;
+    if (ability !== this.d.store.get().settings.lastAbility)
+      this.d.store.update((s) => {
+        s.settings.lastAbility = ability;
+      });
+    this.currentLevel = id;
+    const run = createRun({ mode: { kind: 'level', level }, seed: level.seed, ability });
+    this.begin(new GameSession(run, this.hooks(id)), false);
+  }
+
+  nextLevel(): void {
+    const cur = this.levelResults;
+    if (this.fsm.state !== 'RESULTS' || !cur?.hasNext) return;
+    this.playLevel(cur.level + 1);
+  }
+
+  retryLevel(): void {
+    const cur = this.levelResults;
+    if (this.fsm.state === 'RESULTS' && cur)
+      this.startLevel(cur.level, this.session?.run.config.ability);
+  }
+
+  toMap(): void {
+    if (this.fsm.state !== 'RESULTS') return;
+    this.session = null;
+    this.fsm.go('LEVEL_MAP');
   }
 
   startEndless(ability: AbilityId = this.lastAbility()): void {
@@ -124,7 +250,8 @@ export class AppController {
         s.settings.lastAbility = ability;
       });
     const run = createRun({ mode: { kind: 'endless' }, seed, ability });
-    this.begin(new GameSession(run, this.hooks()));
+    this.currentLevel = null;
+    this.begin(new GameSession(run, this.hooks(null)));
   }
 
   /** Restore the saved active run; drops it if it can't be restored. */
@@ -132,7 +259,8 @@ export class AppController {
     const snap = this.d.store.get().activeRun;
     if (!snap) return false;
     try {
-      this.begin(new GameSession(restoreRun(snap), this.hooks()), false);
+      this.currentLevel = null;
+      this.begin(new GameSession(restoreRun(snap, levelById), this.hooks(null)), false);
       return true;
     } catch (e) {
       this.d.log(`resume failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -162,8 +290,11 @@ export class AppController {
 
   restart(): void {
     if (this.fsm.state !== 'PAUSED') return;
+    const level = this.currentLevel;
+    const ability = this.session?.run.config.ability;
     this.fsm.go('GAME');
-    this.startEndless();
+    if (level !== null) this.startLevel(level, ability);
+    else this.startEndless();
   }
 
   playAgain(): void {
@@ -201,6 +332,9 @@ export class AppController {
       case 'PRE_RUN':
         this.preRunBack();
         return;
+      case 'LEVEL_MAP':
+        this.levelsBack();
+        return;
       default:
         return;
     }
@@ -227,31 +361,82 @@ export class AppController {
 
   // ---- internals -----------------------------------------------------------------------------
 
+  private levelWon(id: number, turns: number, stars: 1 | 2 | 3): void {
+    let res = { coins: 0, unlockedLevel: null as number | null, ability: null as AbilityId | null };
+    const collected = this.session?.run.state.coinsThisRun ?? 0;
+    this.d.store.update((s) => {
+      const r = recordLevelWin(s, {
+        id,
+        turns,
+        stars,
+        coinsCollected: collected,
+        levelCount: LEVEL_COUNT,
+      });
+      res = { coins: r.coins, unlockedLevel: r.unlockedLevel, ability: r.unlockedAbility };
+    });
+    void this.d.store.flush();
+    this.levelResults = {
+      level: id,
+      title: levelTitle(id),
+      won: true,
+      stars,
+      turns,
+      coins: res.coins,
+      reason: null,
+      hasNext: id < LEVEL_COUNT,
+      unlocked: res.ability === null ? null : `${ABILITY_NAME[res.ability]} unlocked!`,
+    };
+    this.fsm.go('RESULTS');
+  }
+
   private begin(session: GameSession, saveNow = true): void {
     this.session = session;
     this.results = null;
+    this.levelResults = null;
     if (saveNow) {
       const snap = session.lastSnapshot;
       this.d.store.update((s) => {
         s.activeRun = snap;
       });
     }
-    if (this.fsm.state === 'RESULTS' || this.fsm.state === 'HOME' || this.fsm.state === 'PRE_RUN')
+    const from = this.fsm.state;
+    if (from === 'RESULTS' || from === 'HOME' || from === 'PRE_RUN' || from === 'LEVEL_MAP')
       this.fsm.go('GAME');
     else this.notify();
   }
 
-  private hooks(): SessionHooks {
+  /** Session hooks; `level` is the level id, or null for Endless. */
+  private hooks(level: number | null): SessionHooks {
     return {
       dev: this.d.dev,
       aimGuide: () => this.d.store.get().settings.aimGuide,
       onTurnStart: (snap: RunSnapshot) => {
-        this.d.store.update((s) => {
-          s.activeRun = snap;
-        });
+        // Only Endless is resumable; level runs never touch the saved active run.
+        if (level === null)
+          this.d.store.update((s) => {
+            s.activeRun = snap;
+          });
         this.notify();
       },
-      onLost: (score: number) => {
+      onWon: (turns, stars) => {
+        if (level !== null) this.levelWon(level, turns, stars);
+      },
+      onLost: (score: number, reason: LoseReason) => {
+        if (level !== null) {
+          this.levelResults = {
+            level,
+            title: levelTitle(level),
+            won: false,
+            stars: 0,
+            turns: score,
+            coins: 0,
+            reason,
+            hasNext: false,
+            unlocked: null,
+          };
+          this.fsm.go('RESULTS');
+          return;
+        }
         const prev = this.d.store.get().endless.best;
         const newBest = score > prev;
         this.d.store.update((s) => {

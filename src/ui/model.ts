@@ -1,5 +1,6 @@
 // What the UI needs from the app (implemented in app/; ui never imports app, render, or input).
 import type { AbilityId, PieceType } from '../core/index';
+import type { LoseReason } from '../core/index';
 import type { Settings } from '../meta/save';
 
 export type ScreenId =
@@ -13,6 +14,18 @@ export interface UiView {
   coins: number;
   settings: Settings;
   results: { score: number; best: number; newBest: boolean } | null;
+  levelResults: {
+    level: number;
+    title: string;
+    won: boolean;
+    stars: 0 | 1 | 2 | 3;
+    turns: number;
+    coins: number;
+    reason: LoseReason | null;
+    hasNext: boolean;
+    unlocked: string | null;
+  } | null;
+  levelMap: { levels: { id: number; title: string; stars: 0 | 1 | 2 | 3; unlocked: boolean }[] };
   toast: string | null;
   version: string;
   abilities: AbilityId[];
@@ -34,6 +47,8 @@ export interface HudView {
   ability: { id: AbilityId; charge: number; cap: number; armed: boolean };
   /** Something lethal is in row 10: the next advance loses (GDD §11 danger warning). */
   danger: boolean;
+  /** Level id in a level run; null in Endless. */
+  level: number | null;
 }
 
 export interface UiActions {
@@ -53,6 +68,12 @@ export interface UiActions {
   ability: () => void;
   preRunStart: (id: AbilityId) => void;
   preRunBack: () => void;
+  openLevels: () => void;
+  levelsBack: () => void;
+  playLevel: (id: number) => void;
+  nextLevel: () => void;
+  retryLevel: () => void;
+  toMap: () => void;
 }
 
 export interface UiModel {

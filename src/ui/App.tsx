@@ -4,6 +4,8 @@ import type { UiModel } from './model';
 import { runTransition } from './transition';
 import { Game } from './screens/Game';
 import { Home } from './screens/Home';
+import { LevelMap } from './screens/LevelMap';
+import { LevelResults } from './screens/LevelResults';
 import { Pause } from './screens/Pause';
 import { PreRun } from './screens/PreRun';
 import { Results } from './screens/Results';
@@ -54,7 +56,8 @@ export function App({ model }: { model: UiModel }) {
     html.classList.toggle('reduce-motion', v.settings.reducedMotion);
     html.classList.toggle('vt', 'startViewTransition' in document);
     const el = ref.current?.querySelector(`[data-screen="${v.screen}"]`);
-    if (el && v.screen !== 'GAME') focusFirst(el);
+    // A screen that placed focus itself (the level map) keeps it.
+    if (el && v.screen !== 'GAME' && !el.contains(document.activeElement)) focusFirst(el);
   }, [v.screen]);
   const hud = model.hud();
   return (
@@ -80,7 +83,11 @@ export function App({ model }: { model: UiModel }) {
           onResume={a.resume}
           onEndless={a.endless}
           onSettings={a.openSettings}
+          onLevels={a.openLevels}
         />
+      )}
+      {v.screen === 'LEVEL_MAP' && (
+        <LevelMap levels={v.levelMap.levels} onPlay={a.playLevel} onBack={a.levelsBack} />
       )}
       {v.screen === 'PRE_RUN' && (
         <PreRun
@@ -104,6 +111,14 @@ export function App({ model }: { model: UiModel }) {
           version={v.version}
           onChange={a.updateSettings}
           onBack={a.closeSettings}
+        />
+      )}
+      {v.screen === 'RESULTS' && v.levelResults && (
+        <LevelResults
+          {...v.levelResults}
+          onNext={a.nextLevel}
+          onRetry={a.retryLevel}
+          onMap={a.toMap}
         />
       )}
       {v.screen === 'RESULTS' && v.results && (

@@ -9,6 +9,7 @@ export interface HomeProps {
   onResume: () => void;
   onEndless: () => void;
   onSettings: () => void;
+  onLevels: () => void;
 }
 
 /** Decorative blocks floating around the Core: [left %, top %, ramp step 1–4, HP, tilt°]. */
@@ -115,6 +116,20 @@ export function Home(p: HomeProps) {
         </div>
       </div>
       <nav class="home-icons">
+        <button type="button" class="icon" aria-label="Levels" onClick={p.onLevels}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M5 19c3 0 3-4 7-4s4-4 7-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+            <circle cx="5" cy="19" r="2.4" />
+            <circle cx="12" cy="15" r="2.4" />
+            <circle cx="19" cy="11" r="2.4" />
+            <path d="M18 3l1 2.2 2.4.3-1.8 1.6.5 2.4L18 8.3l-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" />
+          </svg>
+        </button>
         <button type="button" class="icon" aria-label="Settings" onClick={p.onSettings}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path

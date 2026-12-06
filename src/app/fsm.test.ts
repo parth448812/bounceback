@@ -10,6 +10,7 @@ const LEGAL: readonly [Screen, Screen][] = [
   ['HOME', 'SETTINGS'],
   ['LEVEL_MAP', 'HOME'],
   ['LEVEL_MAP', 'PRE_RUN'],
+  ['LEVEL_MAP', 'GAME'],
   ['PRE_RUN', 'GAME'],
   ['PRE_RUN', 'HOME'],
   ['PRE_RUN', 'LEVEL_MAP'],

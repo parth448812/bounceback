@@ -83,7 +83,7 @@ export function Game({
           </svg>
         </button>
         <div class="hud-title" data-testid="turn">
-          Endless · Turn {hud.turn}
+          {hud.level === null ? 'Endless' : `Level ${hud.level}`} · Turn {hud.turn}
         </div>
         <div class="hud-coins" aria-label={`${hud.coins} coins`}>
           $&nbsp;{hud.coins}

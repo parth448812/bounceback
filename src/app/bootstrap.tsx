@@ -189,6 +189,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
         armed: st.pendingAbility !== null,
       },
       danger: inDanger(st),
+      level: app.levelId(),
     };
   };
   let loopAlpha = (): number => 0;
@@ -220,7 +221,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     );
     const h = hud();
     const sig = h
-      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}`
+      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}`
       : '';
     if (hudDirty || sig !== hudSig) {
       hudSig = sig;
@@ -274,7 +275,25 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
         app.endless();
       },
       preRunStart: (id) => {
-        app.startEndless(id);
+        app.preRunStart(id);
+      },
+      openLevels: () => {
+        app.openLevels();
+      },
+      levelsBack: () => {
+        app.levelsBack();
+      },
+      playLevel: (id) => {
+        app.playLevel(id);
+      },
+      nextLevel: () => {
+        app.nextLevel();
+      },
+      retryLevel: () => {
+        app.retryLevel();
+      },
+      toMap: () => {
+        app.toMap();
       },
       preRunBack: () => {
         app.preRunBack();

@@ -1,5 +1,13 @@
 // One game run on screen: the core Run plus its input controllers, turn snapshots and error recovery.
-import { restoreRun, type GameEvent, type Run, type RunSnapshot } from '../core/index';
+import {
+  restoreRun,
+  starsFor,
+  type GameEvent,
+  type LoseReason,
+  type Run,
+  type RunSnapshot,
+} from '../core/index';
+import { levelById } from '../content/levels/index';
 import { AimController } from '../input/aim';
 import { GameInput } from '../input/hud';
 import { PlacementController } from '../input/placement';
@@ -11,7 +19,9 @@ export interface SessionHooks {
   /** A new turn starts (AIMING): persist this snapshot as the active run. */
   onTurnStart(s: RunSnapshot): void;
   /** The run ended; `score` is the turn it was lost on (RULE-END-03). */
-  onLost(score: number): void;
+  onLost(score: number, reason: LoseReason): void;
+  /** A level was won by sinking the Core (RULE-CORE-02). */
+  onWon?: (turnsUsed: number, stars: 1 | 2 | 3) => void;
   onToast(msg: string): void;
   onPause?: () => void;
   log: (msg: string) => void;
@@ -65,15 +75,21 @@ export class GameSession {
         this.hooks.onTurnStart(this.lastSnapshot);
       }
     }
-    if (this.run.state.phase === 'LOST' && !this.ended) {
+    if (this.ended) return this.events;
+    const st = this.run.state;
+    if (st.phase === 'LOST') {
       this.ended = true;
-      this.hooks.onLost(this.run.state.turn);
+      this.hooks.onLost(st.turn, st.loseReason ?? 'crushed');
+    } else if (st.phase === 'WON') {
+      this.ended = true;
+      const mode = this.run.config.mode;
+      this.hooks.onWon?.(st.turn, mode.kind === 'level' ? starsFor(mode.level, st.turn) : 1);
     }
     return this.events;
   }
 
   private restore(s: RunSnapshot): void {
-    this.run = restoreRun(s);
+    this.run = restoreRun(s, levelById);
     this.runVersion++;
     this.placement.reset();
   }

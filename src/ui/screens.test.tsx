@@ -390,12 +390,13 @@ describe('UI screens (GDD §10.1)', () => {
     expect(node(6).getAttribute('aria-label')).toBe('Level 6, locked');
     expect((node(6) as HTMLButtonElement).disabled).toBe(true);
     expect(focusables(container).map((e) => e.dataset['testid'] ?? e.textContent)).toEqual([
+      // Top to bottom: the path climbs from level 1 at the bottom.
       'back',
-      'level-1',
-      'level-2',
-      'level-3',
-      'level-4',
       'level-5',
+      'level-4',
+      'level-3',
+      'level-2',
+      'level-1',
     ]);
     expect(scrolled).toEqual(['Level 5, not cleared']);
     expect(document.activeElement).toBe(node(5));
