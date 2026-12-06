@@ -11,3 +11,12 @@ test-results/
 Thumbs.db
 .env.local
 .env.*.local
+# fastlane (CI only)
+fastlane/report.xml
+fastlane/README.md
+fastlane/test_output/
+build/
+*.ipa
+*.dSYM.zip
+.bundle/
+vendor/bundle/

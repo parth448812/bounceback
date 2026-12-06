@@ -15,4 +15,7 @@ updates:
     directory: /android
     schedule:
       interval: weekly
-  # Bundler (fastlane) is added with the Gemfile in M3b.
+  - package-ecosystem: bundler
+    directory: /
+    schedule:
+      interval: weekly

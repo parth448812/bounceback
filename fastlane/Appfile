@@ -1,0 +1,2 @@
+# Bundle ID: keep in sync with capacitor.config.ts and the Xcode project (REL-01).
+app_identifier("com.parthpatel.bounceback")

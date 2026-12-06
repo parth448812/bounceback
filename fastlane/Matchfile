@@ -1,0 +1,7 @@
+# Signing material lives encrypted in the private bounceback-certs repo (ADR 0005, CI/CD §4).
+# MATCH_PASSWORD and MATCH_GIT_BASIC_AUTHORIZATION are read from the environment by match itself.
+git_url(ENV.fetch("MATCH_GIT_URL"))
+storage_mode("git")
+git_branch("main")
+type("appstore")
+app_identifier(["com.parthpatel.bounceback"])
