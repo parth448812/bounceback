@@ -87,10 +87,24 @@ describe('REL-02 iOS project', () => {
   const plist = read('ios/App/App/Info.plist');
   const key = (k: string): string => {
     const m = new RegExp(
-      `<key>${k}</key>\\s*(<array>[\\s\\S]*?</array>|<[^>]+>(?:[^<]*</[^>]+>)?)`,
+      `<key>${k}</key>\\s*(<array>[\\s\\S]*?</array>|<dict>[\\s\\S]*?</dict>\\s*</dict>|<[^>]+>(?:[^<]*</[^>]+>)?)`,
     ).exec(plist);
     return m?.[1] ?? '';
   };
+
+  it('REL-02 uses the UIScene life cycle (required by the iOS 27 SDK)', () => {
+    const manifest = key('UIApplicationSceneManifest');
+    expect(manifest).toContain('<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>');
+    expect(manifest).toMatch(/UIApplicationSupportsMultipleScenes<\/key>\s*<false\/>/);
+    // The scene delegate builds its window in code; a scene storyboard would add an unused bridge.
+    expect(manifest).not.toContain('UISceneStoryboardFile');
+    expect(read('ios/App/App/SceneDelegate.swift')).toMatch(
+      /class SceneDelegate[^{]*UIWindowSceneDelegate/,
+    );
+    expect(pbx).toMatch(/\/\* SceneDelegate\.swift in Sources \*\/,/);
+    expect(pbx).not.toMatch(/= undefined;/);
+    expect(read('ios/App/App/AppDelegate.swift')).toMatch(/configurationForConnecting/);
+  });
 
   it('REL-02 is iPhone-only with minimum iOS 17', () => {
     const families = [...pbx.matchAll(/TARGETED_DEVICE_FAMILY = ([^;]+);/g)].map((m) => m[1]);

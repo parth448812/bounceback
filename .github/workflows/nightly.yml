@@ -10,8 +10,12 @@ permissions:
 
 jobs:
   nat-01-ios-simulator:
-    name: NAT-01 iOS simulator launch
-    runs-on: xcode-27
+    name: NAT-01 iOS simulator launch (${{ matrix.image }})
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [xcode-27, macos-26]
+    runs-on: ${{ matrix.image }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,11 +46,26 @@ jobs:
           sleep 15
           xcrun simctl spawn "$UDID" launchctl list | grep -q com.parthpatel.bounceback
           xcrun simctl io "$UDID" screenshot nat-01-ios.png
+      - name: Collect crash reports
+        if: failure()
+        run: |
+          mkdir -p nat-01-crash
+          cp ~/Library/Logs/DiagnosticReports/*App* nat-01-crash/ 2>/dev/null || true
+          cp ~/Library/Logs/DiagnosticReports/*.ips nat-01-crash/ 2>/dev/null || true
+          UDID=$(xcrun simctl list devices booted -j | jq -r '[.devices[][]][0].udid')
+          xcrun simctl spawn "$UDID" log show --last 3m --style compact \
+            --predicate 'process == "App" OR eventMessage CONTAINS "bounceback" OR eventMessage CONTAINS "com.parthpatel"' > nat-01-crash/sim.log || true
+          ls -la nat-01-crash
+          # Artifacts can't always be fetched, so print the useful part into the job log too.
+          grep -iE 'terminat|crash|exception|fault|dyld|watchdog|jetsam|signal|abort|fatal' nat-01-crash/sim.log | tail -80 || true
+          for f in ~/Library/Logs/DiagnosticReports/App*.ips; do [ -f "$f" ] && head -c 6000 "$f"; done || true
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: nat-01-ios-screenshot
-          path: nat-01-ios.png
+          name: nat-01-ios-${{ matrix.image }}
+          path: |
+            nat-01-ios.png
+            nat-01-crash/
           if-no-files-found: ignore
 
   nat-02-android-emulator:
