@@ -642,7 +642,9 @@ function drawBlock(g: Graphics, cell: BlockCell): void {
       g.moveTo(BLOCK / 2 - 14 * d, y)
         .lineTo(BLOCK / 2 + 8 * d, y)
         .stroke({ ...mark, width: 4, cap: 'round' });
-      g.poly([BLOCK / 2 + 16 * d, y, BLOCK / 2 + 6 * d, y - 7, BLOCK / 2 + 6 * d, y + 7]).fill(mark);
+      g.poly([BLOCK / 2 + 16 * d, y, BLOCK / 2 + 6 * d, y - 7, BLOCK / 2 + 6 * d, y + 7]).fill(
+        mark,
+      );
       return;
     }
     default:
