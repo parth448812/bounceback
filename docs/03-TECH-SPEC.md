@@ -337,11 +337,12 @@ interface SaveV1 {
   abilitiesUnlocked: AbilityId[];
   cosmetics: { owned: string[]; equipped: { ball: string; trail: string; theme: string } };
   settings: { sound: boolean; haptics: boolean; aimGuide: 'short' | 'long'; reducedMotion: boolean;
-              theme: 'system' | 'light' | 'dark'; leftHanded: boolean; lastAbility: AbilityId };
+              theme: ThemeId; leftHanded: boolean; lastAbility: AbilityId };
   activeRun: RunSnapshot | null;
 }
 ```
 - Two keys: `bb.save` and `bb.save.bak`. Load order: primary → backup → defaults. Never throws to the UI.
+- `settings.theme` that isn't a known `ThemeId` (including the pre-themes values `'system' | 'light' | 'dark'`) loads as `'midnight'`; the rest of the save is kept.
 - Migrations: `migrations[n](old) → n+1`, applied sequentially, each with a fixture test. A snapshot with an unsupported `v` is dropped (and the user loses only the in-progress endless run).
 - Export code: `"BB1." + base64url(deflate(JSON))` + CRC32. Import validates CRC, prefix, version, and schema, and keeps the old save as `.bak`.
 
@@ -394,6 +395,7 @@ States: `BOOT, HOME, LEVEL_MAP, PRE_RUN, GAME, PAUSED, RESULTS, SHOP, SETTINGS`.
 - `consume(events)` drives tweens and particles; `draw(state)` syncs positions. The renderer never mutates state.
 - **Performance mode** (automatic on TV and when the average frame time > 20 ms over 3 s): particles ×0.3, no trails.
 - Debug overlay `?debug=1` in dev builds: FPS, ms/frame, ball count, Eruda console.
+- **Themes** (GDD §11.1): `src/content/themes.ts` holds the catalog (`ThemeId = 'midnight' | 'sage' | 'sand' | 'origami'`, default `'midnight'`). Each theme has a Pixi token set (numeric colors, 6-color block ramp, HP text colors, block style `'mono' | 'origami'`) and a CSS token set. The app applies the CSS tokens as custom properties on `<html>` (plus `data-theme`) and calls `Renderer.setTheme(id)`, which redraws the background and invalidates cached block, entity, guide and ghost graphics. HP labels are white `BitmapText` tinted per theme, so switching never regenerates a font.
 
 ### 7.6 Platform adapters (`src/platform/`)
 ```ts

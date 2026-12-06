@@ -230,7 +230,7 @@ Designed at **440 × 956 pt** (iPhone 16 Pro Max), scaling down to 375 × 667 (i
 | Pause | Resume, Restart (confirm), Settings, Quit (Endless keeps its snapshot) |
 | Results | Win: stars, coins, Next / Retry / Map. Lose (Level): reason ("Crushed" or "Core lost"), Retry / Map. Lose (Endless): score, best, "New best!", coins, Play again / Home |
 | Shop | Tabs: Balls, Trails, Themes. Preview, price, Buy/Equip |
-| Settings | Sound (default **off**), Haptics (default on), Aim guide (Short/Long), Reduced motion, Theme (System/Light/Dark), Left-handed HUD, Export/Import save, Reset progress, Privacy, Credits, version |
+| Settings | Sound (default **off**), Haptics (default on), Aim guide (Short/Long), Reduced motion, Theme (Midnight / Sage / Sand / Origami Dusk; default **Midnight**, see §11.1), Left-handed HUD, Export/Import save, Reset progress, Privacy, Credits, version |
 
 Placement feedback: valid cells highlight while dragging; invalid drops snap back. The aim guide always reflects the tentative placement.
 
@@ -263,7 +263,19 @@ Placement feedback: valid cells highlight while dragging; invalid drops snap bac
 | Danger row | Blocks in row 11, and the Core if it's in row 11, pulse red at turn start |
 | Lose | Board desaturates, 400 ms slowdown, results slide up |
 
-**Visual style:** clean, flat, minimal. Rounded rects (radius 14), no gradients. Block color comes from a 5-stop theme ramp by HP relative to the board's max HP, and the HP number is always shown. Pieces use one accent color per type with distinct shapes, so color is never the only signal. The Core is a concentric ring with a slow pulse. System UI font only.
+**Visual style:** clean and readable, with big numbers. Every color comes from the selected theme (§11.1). Block color comes from the theme's 6-step ramp by HP on a log scale (1, 2–3, 4–7, 8–15, 16–31, 32+), so a block's color never changes while its HP stays the same, and the HP number is always shown. Pieces have distinct shapes, so color is never the only signal. Each theme keeps one accent color for what matters most: the Core, the active piece, the combo badge, and the danger row. System UI font only.
+
+### 11.1 Themes
+Four built-in themes, all free and selectable in Settings. Switching updates the board and the DOM UI live, mid-run included. Themes are cosmetic only.
+
+| Theme | Look | Accent |
+|---|---|---|
+| **Midnight** (default) | Mono: dark navy board, blocks from deep to bright blue as HP rises, soft top highlight and drop shadow, rounded tiles | Amber |
+| Sage | Mono, light: pale green board, blocks from light to deep green | Coral |
+| Sand | Mono, light: warm cream board, blocks from sand to deep clay | Teal |
+| Origami Dusk | Folded-paper pyramids (four lit facets per block) on a dusk gradient, warm multi-color ramp | Gold |
+
+Every theme's HP text keeps at least 3:1 contrast against each ramp color (WCAG large text). Shop themes (§13) join the same catalog in M6.
 
 ## 12. Balance constants (`src/core/balance.ts`)
 | Constant | Value |
@@ -309,7 +321,7 @@ Placement feedback: valid cells highlight while dragging; invalid drops snap bac
 | Trails | 10 | 100–400 |
 | Themes (light + dark variants) | 6 | 300 each |
 
-Cosmetics only, and nothing affects gameplay. Defaults: "Classic" ball, no trail, "Mist" theme.
+Cosmetics only, and nothing affects gameplay. Defaults: "Classic" ball, no trail, "Midnight" theme. The four built-in themes (§11.1) are free; shop themes are extra.
 
 ## 14. Audio
 SFX only, at most 14 sounds and 150 KB total, made with jsfxr or taken from Kenney CC0 packs. Muted by default. On iOS the audio session is set to *ambient*, so the silent switch mutes the game.

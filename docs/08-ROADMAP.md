@@ -64,7 +64,7 @@ Core entity + sink/lose rules → level format + parser (incl. `K`, pieces, port
 ## M6 — Meta & shop
 Economy + progression → cosmetics content → shop UI → full settings → export/import → reset → migrations framework + fixtures → privacy & credits screens.
 
-**DoD:** SAV/ECO/UI tests green; theme switch updates DOM + Pixi live.
+**DoD:** SAV/ECO/UI tests green; shop themes join the theme catalog. (The four built-in themes and the Settings theme picker were pulled forward into M3 on 2026-12-06 at Parth's request.)
 
 ## M7 — Polish
 Juice (GDD §11) with reduced-motion variants → SFX + ambient session → accessibility pass (VoiceOver labels, D-pad focus order on all menus) → device perf pass → visual baselines → icon + launch screen → bundle audit.

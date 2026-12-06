@@ -133,6 +133,6 @@ bounceback/
 | Form factor | `VITE_FORM_FACTOR` (`phone` \| `tv`) selects layout, input defaults, and performance mode at build time |
 | Test hooks | `VITE_TEST_HOOKS=1` (set by `.env.e2e`; `pnpm build:e2e` → `dist-e2e/`, which Playwright serves) exposes `window.__bb` (`place`, `fireAt`, `setSeed`, `state`, `fastForward`, `cellCenter`; `loadLevel` arrives in M5) in E2E builds only. The E2E build also honors `?insets=top,right,bottom,left` to emulate safe areas (E2E-08). Release builds contain none of it (E2E-09 checks `dist/`) |
 | Logging | 500-entry in-memory ring buffer; never sent anywhere |
-| Theming | One `themes.ts` → CSS variables (DOM) + Pixi theme object |
+| Theming | One `content/themes.ts` catalog → CSS variables on `<html>` (DOM, via `ui/theme.ts`) + Pixi theme object (`Renderer.setTheme`) |
 | Focus navigation | All menus use a roving-tabindex focus manager from day one (TV-ready) |
 | Versioning | release-please; version shown in Settings |
