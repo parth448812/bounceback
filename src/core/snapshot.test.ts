@@ -128,6 +128,13 @@ describe('snapshots (Tech Spec §6.1)', () => {
     );
   });
 
+  it('SNP-04 a grid of the wrong length (older board size) → VERSION', () => {
+    const snap = createRun({ mode: { kind: 'endless' }, seed: 3, ability: 'pierce' }).snapshot();
+    const old = { ...snap, grid: snap.grid.slice(0, 70) };
+    expect(code(() => restoreRun(old))).toBe('VERSION');
+    expect(code(() => restoreRun({ ...snap, grid: [...snap.grid, '.'] }))).toBe('VERSION');
+  });
+
   it('SNP-01 a scenario board with hidden rows round-trips', () => {
     const run = scenario({
       offRows: 2,

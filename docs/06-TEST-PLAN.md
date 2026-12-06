@@ -264,7 +264,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | SNP-01 | `restoreRun(snapshot())` → identical hash; every entity keeps its id and `nextEntityId` is unchanged |
 | SNP-02 | Snapshot at turn 5 → restore → same inputs → identical per-turn hashes to the uninterrupted run (incl. piece queue/bag continuity) |
 | SNP-03 | Tampered snapshot → `HASH_MISMATCH` |
-| SNP-04 | Unknown `v` → `VERSION`; a level snapshot whose level id isn't known → `UNKNOWN_LEVEL`; `snapshot()` outside AIMING → `WRONG_PHASE` |
+| SNP-04 | Unknown `v` → `VERSION`; a grid of the wrong length (older board size) → `VERSION`; a level snapshot whose level id isn't known → `UNKNOWN_LEVEL`; `snapshot()` outside AIMING → `WRONG_PHASE` |
 | SNP-05 | A tentative placement is not in the snapshot; after restore `tentative` = null |
 | HSH-01 | Canonical serialization is insertion-order independent |
 
