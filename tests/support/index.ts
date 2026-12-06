@@ -9,6 +9,7 @@ import {
   stateHash,
   type AbilityId,
   type GameEvent,
+  type Placement,
   type Run,
   type Vec2,
 } from '../../src/core/index';
@@ -197,4 +198,46 @@ export function replay(file: Pick<GoldenReplay, 'seed' | 'aims'>): Omit<GoldenRe
     hashes.push(stateHash(run));
   }
   return { seed: file.seed, aims, hashes, final: { phase: run.state.phase, turn: run.state.turn } };
+}
+
+/** One scripted turn of a golden replay with pieces and abilities (GLD-02/04/05). */
+export interface GoldenMove {
+  /** AIM_TABLE index. */
+  aim: number;
+  placement: Placement | null;
+  ability: boolean;
+}
+
+export interface GoldenMovesReplay {
+  id: string;
+  seed: number;
+  ability: AbilityId;
+  moves: GoldenMove[];
+  /** stateHash after each resolved turn. */
+  hashes: string[];
+  final: { phase: string; turn: number };
+}
+
+/** Play scripted moves (ability, placement, aim) and collect per-turn hashes. */
+export function replayMoves(
+  file: Pick<GoldenMovesReplay, 'seed' | 'ability' | 'moves'>,
+): Pick<GoldenMovesReplay, 'hashes' | 'final'> {
+  const run = createRun({ mode: { kind: 'endless' }, seed: file.seed, ability: file.ability });
+  const hashes: string[] = [];
+  for (const m of file.moves) {
+    if (run.state.phase !== 'AIMING') break;
+    if (m.ability) {
+      const r = run.activateAbility();
+      if (!r.ok) throw new Error(`turn ${run.state.turn}: ability ${r.error}`);
+    }
+    if (m.placement) {
+      const r = run.setPlacement(m.placement);
+      if (!r.ok) throw new Error(`turn ${run.state.turn}: placement ${r.error}`);
+    }
+    const dir = AIM_TABLE[m.aim];
+    if (dir === undefined) throw new Error(`bad aim index ${m.aim}`);
+    fireAndResolve(run, dir);
+    hashes.push(stateHash(run));
+  }
+  return { hashes, final: { phase: run.state.phase, turn: run.state.turn } };
 }
