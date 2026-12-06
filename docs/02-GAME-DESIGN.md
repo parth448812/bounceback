@@ -32,7 +32,7 @@ This is the **single source of truth for rules and numbers**. Every constant in 
 | Property | Value | Rule ID |
 |---|---|---|
 | Columns | 9 | RULE-BOARD-01 |
-| Rows (visible, playable) | 12, indexed 0 (top) … 11 (bottom, **danger row**) | RULE-BOARD-02 |
+| Rows (visible, playable) | 12, indexed 0 (top) … 11 (bottom). Row 11 is the **kill row**: it is empty at the start of every turn, and a lethal block that reaches it ends the run. Row 10 is the **danger row** | RULE-BOARD-02 |
 | World units | 1 cell = 100 units; board = 900 × 1200 units; y increases downward | RULE-BOARD-03 |
 | Block collision shape | Cell inset by 4 units per side (92 × 92 square, or right triangle within that square) | RULE-BOARD-04 |
 | Walls | Left (x = 0), right (x = 900), ceiling (y = 0) reflect balls | RULE-BOARD-05 |
@@ -72,12 +72,14 @@ This is the **single source of truth for rules and numbers**. Every constant in 
 |---|---|
 | RULE-TURN-01 | Phases: `AIMING → RESOLVING → END_TURN → (AIMING \| WON \| LOST)`. Piece placement happens inside AIMING. Launching overlaps with resolving |
 | RULE-TURN-02 | RESOLVING ends when every launched ball has landed or been recalled and none remain to launch |
-| RULE-TURN-03 | END_TURN order: (1) remove used lasers, (2) move Moving blocks sideways, (3) advance everything one row; resolve entities leaving row 11 (§5.1), (4) lose check, (5) spawn a new row (Endless only), (6) `ballCount += ballsGainedThisTurn`, (7) `launchX = nextLaunchX` (if set), (8) `turn++`, (9) snapshot for resume |
-| RULE-TURN-04 | **Lose:** a lethal block (any block except Steel) advances past row 11, **or** the Core advances past row 11 |
+| RULE-TURN-03 | END_TURN order: (1) remove used lasers, (2) move Moving blocks sideways, (3) advance everything one row; resolve entities that reach row 11 (§5.1), so row 11 is empty again, (4) lose check, (5) spawn a new row (Endless only), (6) `ballCount += ballsGainedThisTurn`, (7) `launchX = nextLaunchX` (if set), (8) `turn++`, (9) snapshot for resume |
+| RULE-TURN-04 | **Lose:** a lethal block (any block except Steel) advances into row 11 (the bottom row), **or** the Core does |
 | RULE-TURN-05 | **Win (Levels):** a ball sinks the Core (§6.3). This ends the turn immediately; there is no END_TURN |
 | RULE-TURN-06 | Clearing every block does **not** win a level. Only the Core does |
 
-### 5.1 Entities leaving the bottom (END_TURN step 3)
+### 5.1 Entities reaching the bottom row (END_TURN step 3)
+An entity that advances into row 11 is resolved at once, so row 11 never holds anything when a turn starts. (A hand-built state with something already in row 11 resolves it the same way as it leaves.)
+
 | Entity | Result |
 |---|---|
 | Lethal block | Lose |
@@ -107,7 +109,7 @@ Trigger test (pickups, Core, trigger pieces): a trigger fires when a ball's cent
 | Square | `S` | 92×92 square | n | Yes | Standard | RULE-BLK-01 |
 | Triangle | `T` + `NE/NW/SE/SW` | Right triangle; the named corner is the right angle | n | Yes | The hypotenuse deflects at 45° | RULE-BLK-02 |
 | Bomb | `B` | Square + icon | n | Yes | When destroyed, destroys all blocks in the 8 surrounding cells (Steel included; pickups, pieces, and the Core untouched). Neighbor Bombs chain, processed breadth-first, row-major within each wave | RULE-BLK-03 |
-| Steel | `X` | Square, metallic | ∞ | **No** | Balls bounce off it. Lasers don't affect it. Only Bomb blasts and Shockwave destroy it. Removed when it leaves the bottom | RULE-BLK-04 |
+| Steel | `X` | Square, metallic | ∞ | **No** | Balls bounce off it. Lasers don't affect it. Only Bomb blasts and Shockwave destroy it. Removed when it reaches the bottom row | RULE-BLK-04 |
 | Cluster | `C` | Square + dots | n | Yes | When destroyed, releases 2 **bonus balls** from its center, moving (−0.6, −0.8) and (0.6, −0.8) | RULE-BLK-05 |
 | Moving | `M<` / `M>` | Square + arrows | n | Yes | At END_TURN step 2, shifts one column in its direction if that cell is empty; otherwise reverses direction and tries once more; otherwise stays (direction stays reversed). Pieces and the Core count as occupied | RULE-BLK-06 |
 
@@ -127,7 +129,7 @@ HP is always shown as an integer. A block at HP ≤ 0 is destroyed immediately.
 |---|---|
 | RULE-CORE-01 | The **Core** (`K`) exists only in Levels, exactly one per level. It doesn't collide, so balls pass over it. It is usually walled in by blocks and Steel |
 | RULE-CORE-02 | When any ball (regular or bonus) enters the Core's trigger, the Core is **sunk**: every in-flight ball is removed, no more balls launch, and the level is **won** right then. Turns used = the current turn number |
-| RULE-CORE-03 | The Core advances with the board. If it would leave the bottom, the level is lost |
+| RULE-CORE-03 | The Core advances with the board. If it reaches the bottom row (row 11), the level is lost |
 | RULE-CORE-04 | Nothing destroys the Core. Bombs, Shockwave, and lasers ignore it |
 | RULE-CORE-05 | The Core inside an off-board row is inert until it scrolls onto the board |
 
@@ -138,7 +140,7 @@ HP is always shown as an integer. A block at HP ≤ 0 is destroyed immediately.
 | Rule ID | Rule |
 |---|---|
 | RULE-PC-01 | A **piece queue** is visible during AIMING: the **active** piece plus the next 2 |
-| RULE-PC-02 | The active piece can be placed on any **empty, on-board** cell in rows 0–10 (not the danger row); in Endless rows 1–10, because row 0 stays empty (RULE-END-02). A portal needs two distinct empty cells: entry first, then exit |
+| RULE-PC-02 | The active piece can be placed on any **empty, on-board** cell in rows 0–10 (not the kill row); in Endless rows 1–10, because row 0 stays empty (RULE-END-02). A portal needs two distinct empty cells: entry first, then exit |
 | RULE-PC-03 | Placement is **tentative** until you fire: you can move it, rotate it (mirrors), or take it back as often as you want. The aim guide updates live |
 | RULE-PC-04 | Firing commits the placement and the queue advances. If you fire without placing, the active piece stays active for the next turn. Placing is never forced |
 | RULE-PC-05 | Committed pieces stay where they are and advance with the board. Balls can't damage them, and Bombs, Shockwave, and lasers don't affect them. They are non-lethal and leave the bottom silently |
@@ -260,7 +262,7 @@ Placement feedback: valid cells highlight while dragging; invalid drops snap bac
 | Portal travel | Quick fade-out at the entry, fade-in at the exit, with a short trail |
 | Booster | Ball tints brighter and grows slightly per bonus level |
 | **Core sunk** | All balls freeze, the Core implodes into a ring flash, 300 ms slow-mo, triumphant SFX, medium haptic |
-| Danger row | Blocks in row 11, and the Core if it's in row 11, pulse red at turn start |
+| Danger row | Blocks in row 10, and the Core if it's in row 10, pulse red at turn start: the next advance puts them in the kill row |
 | Lose | Board desaturates, 400 ms slowdown, results slide up |
 
 **Visual style:** clean and readable, with big numbers. Every color comes from the selected theme (§11.1). Block color comes from the theme's 6-step ramp by HP on a log scale (1, 2–3, 4–7, 8–15, 16–31, 32+), so a block's color never changes while its HP stays the same, and the HP number is always shown. Pieces have distinct shapes, so color is never the only signal. Each theme keeps one accent color for what matters most: the Core, the active piece, the combo badge, and the danger row. System UI font only.
@@ -332,4 +334,5 @@ SFX only, at most 14 sounds and 150 KB total, made with jsfxr or taken from Kenn
 | 2026-12-05 | v1: ricochet breaker, levels won by clearing blocks |
 | 2026-12-05 | v2: **Build & Break** pieces (§7) and **Target Core** levels (§6.3, §9.2) to differentiate from Bricks N Balls. Golden Core added to Endless. TV input and layout designed (§10.2–10.3) |
 | 2026-12-06 | Endless spawns at row 1 and row 0 stays empty (no pieces either), so there is always a lane over the top (LAN playtest feedback) |
+| 2026-12-06 | **Kill row:** a lethal block that reaches row 11 ends the run (it used to have to pass row 11), so the bottom row is never occupied; the danger pulse moves to row 10 (LAN playtest feedback) |
 | 2026-12-06 | Board grows from 7×10 to **9×12** (900 × 1200 units; danger row 11) so blocks are smaller and the board looks less toy-like. Row generation rules unchanged (LAN playtest feedback) |

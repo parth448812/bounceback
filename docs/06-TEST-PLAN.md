@@ -144,18 +144,18 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | ID | Spec |
 |---|---|
 | TRN-01 | AIMING → RESOLVING → AIMING; turn 1 → 2; one `turnEnded` |
-| TRN-02 | Used laser in row 3 removed; unused laser in row 11 discarded on advance; unused laser in row 5 → row 6 |
-| TRN-03 | Every entity moves down one row; Endless fills row 1 and leaves row 0 empty (also at run start), Levels don't spawn |
-| TRN-04 | `S5` in row 11 survives the turn → LOST, `lost{reason:'crushed'}` |
-| TRN-05 | Steel in row 11 → removed, no loss |
-| TRN-06 | Ring in row 11 auto-collected (+1 ball next turn); coin auto-collected |
+| TRN-02 | Used laser in row 3 removed; unused laser in row 10 discarded on advance into row 11; unused laser in row 5 → row 6 |
+| TRN-03 | Every entity moves down one row; Endless fills row 1 and leaves row 0 empty (also at run start), Levels don't spawn; row 11 is empty after every END_TURN |
+| TRN-04 | `S5` in row 10 survives the turn → advances into row 11 → LOST, `lost{reason:'crushed'}` (and one already in row 11 too) |
+| TRN-05 | Steel advancing into row 11 → removed, no loss |
+| TRN-06 | Ring advancing into row 11 auto-collected (+1 ball next turn); coin auto-collected |
 | TRN-07 | A ring collected mid-turn doesn't change balls fired this turn |
 | TRN-08 | `launchX` = `nextLaunchX`; unchanged after a full recall with no landing |
 | TRN-09 | Turbo resets after END_TURN |
 | TRN-10 | `snapshot()` while RESOLVING throws `SnapshotError('WRONG_PHASE')` |
 | TRN-11 | Clearing every block in a level does **not** win (RULE-TURN-06) |
-| TRN-12 | Pieces in row 11 are removed silently on advance |
-| TRN-13 | Portal entry in row 11 leaves → its exit (row 4) is removed too; vice versa |
+| TRN-12 | Pieces advancing into row 11 are removed silently |
+| TRN-13 | Portal entry advancing into row 11 → its exit (row 5) is removed too; vice versa |
 | TRN-14 | A crushed loss and a Core loss in the same advance → reason `crushed` |
 
 ### 4.7 Speed controls (M1; turbo M4)
@@ -217,7 +217,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | COR-01 | Ball entering the Core trigger → `coreSunk`, all balls removed, phase WON, `won{turnsUsed: turn}`; the tick returns immediately (no END_TURN, no advance) |
 | COR-02 | Remaining unlaunched balls never launch after the sink |
 | COR-03 | A bonus ball (cluster/splitter) can sink the Core |
-| COR-04 | Core in row 11 at END_TURN → LOST `coreLost` |
+| COR-04 | Core advancing into row 11 at END_TURN → LOST `coreLost` |
 | COR-05 | Balls pass over the Core (no collision) when they don't enter it from outside (e.g. a ball spawned inside: no trigger until it leaves and re-enters) |
 | COR-06 | Bomb blast, Shockwave, and lasers leave the Core intact |
 | COR-07 | A Core in an off-board row is inert; it becomes sinkable once on-board |

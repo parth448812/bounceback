@@ -67,7 +67,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | FR-004 | Balls launch in sequence and bounce off walls, ceiling, blocks | P0 |
 | FR-005 | First regular ball to land sets the next launch point | P0 |
 | FR-006 | After all balls return, everything advances one row; Endless spawns a new row | P0 |
-| FR-007 | Lose when a lethal block (or the Core) passes the bottom row | P0 |
+| FR-007 | Lose when a lethal block (or the Core) reaches the bottom row | P0 |
 | FR-008 | Danger-row highlighting | P0 |
 | FR-009 | Auto speed-up and Recall (P0); fast-forward (P1) | P0/P1 |
 | FR-010 | +1 ball rings | P0 |

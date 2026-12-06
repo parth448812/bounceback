@@ -48,6 +48,23 @@ describe('turn engine (Tech Spec §5)', () => {
     expect(row1.filter((c) => c.startsWith('S')).every((c) => c === 'S2' || c === 'S4')).toBe(true);
   });
 
+  it('TRN-03 an S5 already in row 11 (hand-built) still loses on advance', () => {
+    const run = scenario({ rows: rows({ 11: 'S5 . . . . . . . .' }) });
+    fireAndResolve(run, STRAIGHT_UP);
+    expect(run.state.loseReason).toBe('crushed');
+  });
+
+  it('TRN-03 row 11 is empty after every END_TURN of an Endless run', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const run = createRun({ mode: { kind: 'endless' }, seed, ability: 'powerShot' });
+      while (run.state.phase === 'AIMING') {
+        expect(rowCodes(run, 11)).toEqual(E.split(' '));
+        fireAndResolve(run, STRAIGHT_UP);
+      }
+      expect(run.state.phase).toBe('LOST');
+    }
+  });
+
   it('TRN-03 an Endless run starts with its first row at row 1 and row 0 empty', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const run = createRun({ mode: { kind: 'endless' }, seed, ability: 'powerShot' });
@@ -77,8 +94,8 @@ describe('turn engine (Tech Spec §5)', () => {
     expect(rowCodes(run, 0)).toEqual(['.', 'S2', '.', '.', '.', '.', '.', '.', '.']);
   });
 
-  it('TRN-04 an S5 in row 11 that survives the turn → LOST crushed', () => {
-    const run = scenario({ rows: rows({ 11: 'S5 . . . . . . . .' }) });
+  it('TRN-04 an S5 in row 10 that survives the turn reaches the bottom row → LOST crushed', () => {
+    const run = scenario({ rows: rows({ 10: 'S5 . . . . . . . .' }) });
     fireAndResolve(run, STRAIGHT_UP);
     expect(run.state.phase).toBe('LOST');
     expect(run.state.loseReason).toBe('crushed');
@@ -88,13 +105,14 @@ describe('turn engine (Tech Spec §5)', () => {
     expect(run.fire(STRAIGHT_UP)).toEqual({ ok: false, error: 'WRONG_PHASE' });
   });
 
-  it('TRN-12 pieces in row 11 are removed silently on advance', () => {
+  it('TRN-12 pieces advancing into row 11 are removed silently', () => {
     const run = scenario({
-      rows: rows({ 10: '. PM/ . . . . . . .', 11: 'PB . . . . . PM\\ . .' }),
+      rows: rows({ 9: '. PM/ . . . . . . .', 10: 'PB . . . . . PM\\ . .' }),
     });
     fireAndResolve(run, STRAIGHT_UP);
     expect(run.state.phase).toBe('AIMING');
-    expect(rowCodes(run, 11)).toEqual(['.', 'PM/', '.', '.', '.', '.', '.', '.', '.']);
+    expect(rowCodes(run, 10)).toEqual(['.', 'PM/', '.', '.', '.', '.', '.', '.', '.']);
+    expect(rowCodes(run, 11)).toEqual(E.split(' '));
     const evs = events(run);
     expect(evs.map((e) => e.t)).toEqual([
       'ballLaunched',
@@ -106,10 +124,11 @@ describe('turn engine (Tech Spec §5)', () => {
     ]);
   });
 
-  it('TRN-06 a ring in row 11 is auto-collected on advance (+1 ball next turn)', () => {
-    const run = scenario({ rows: rows({ 11: '+ . . . . . . . .' }) });
+  it('TRN-06 a ring advancing into row 11 is auto-collected (+1 ball next turn)', () => {
+    const run = scenario({ rows: rows({ 10: '+ . . . . . . . .' }) });
     fireAndResolve(run, STRAIGHT_UP);
     expect(run.state.ballCount).toBe(2);
+    expect(rowCodes(run, 11)).toEqual(E.split(' '));
     expect(of(events(run), 'pickupCollected')).toEqual([
       { t: 'pickupCollected', pickupId: 1, type: 'ring', auto: true },
     ]);

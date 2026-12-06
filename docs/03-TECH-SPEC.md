@@ -126,7 +126,7 @@ Steel uses `hp = Infinity` in memory and the code `X` when serialized. The **ten
 
 ### 2.2 Grid indexing
 - Logical row `r` ∈ [−offRows, ROWS−1], column `c` ∈ [0, COLS−1]; storage index `i = (r + offRows) * COLS + c`.
-- Advancing shifts storage by `COLS` and processes the cells that fall off the bottom (§5.5). With `offRows > 0`, advancing decrements `offRows` instead of growing the array.
+- Advancing shifts storage by `COLS` and processes the cells that land in the bottom row (and any that fall off it), then empties that row (§5.5). With `offRows > 0`, advancing decrements `offRows` instead of growing the array.
 - Cell box: `x0 = c*100`, `y0 = r*100`. Block shape box = `[x0+4, y0+4, x0+96, y0+96]`. Cell center = `(x0+50, y0+50)`.
 
 ### 2.3 Events (core → render / audio / haptics)
@@ -279,7 +279,7 @@ Bonus balls spawned during a substep take the next free pool slot and first move
 `endTurn` follows RULE-TURN-03 exactly:
 1. Remove lasers with `firedThisTurn`; reset the flag on the rest.
 2. Moving blocks: on-board rows only (off-board Moving blocks keep their direction and don't move), top→bottom. Within a row, right-movers are processed right→left and left-movers left→right. Any non-empty cell blocks a move.
-3. Advance. Row 9 cells first, left→right, per GDD §5.1 (lethal block → `lost='crushed'`; core → `lost='coreLost'`; portal leaving → mark its pair for removal). Then shift (or reveal a hidden row), then remove marked portal partners.
+3. Advance. Resolve any cells still in row 11 (only possible in hand-built states), then shift (or reveal a hidden row), then resolve the cells that just reached row 11, left→right, per GDD §5.1 (lethal block → `lost='crushed'`; core → `lost='coreLost'`; portal → mark its pair for removal) and empty row 11. Then remove marked portal partners. Row 11 is therefore empty at every turn start (kill row, RULE-BOARD-02).
 4. If lost: phase LOST, emit `lost{turn, reason}` (`crushed` takes precedence if both happen). Stop.
 5. Endless: `spawnRow(turn + 1, rngBoard)` into row 1 (`ENDLESS_SPAWN_ROW`, §5.7); row 0 stays empty (RULE-END-02).
 6. `ballCount += ballsGainedThisTurn`; reset.
