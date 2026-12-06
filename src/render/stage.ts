@@ -199,7 +199,7 @@ export class Renderer {
       if (v.hp !== cell.hp) {
         v.hp = cell.hp;
         v.g.clear();
-        v.g.roundRect(0, 0, BLOCK, BLOCK, 10).fill(blockColor(cell.hp, s.turn));
+        v.g.roundRect(0, 0, BLOCK, BLOCK, 10).fill(blockColor(cell.hp));
         v.label.text = Number.isFinite(cell.hp) ? String(cell.hp) : '';
       }
       v.g.position.set(x, y);
@@ -339,11 +339,11 @@ function dots(g: Graphics, a: Vec2, b: Vec2, carry: number): number {
   return (carry + len) % DOT_GAP;
 }
 
-function blockColor(hp: number, turn: number): number {
+/** Colour by HP on a log scale (1, 2–3, 4–7, 8–15, 16–31, 32+), so a block's colour is stable. */
+function blockColor(hp: number): number {
   if (!Number.isFinite(hp)) return THEME.steel;
-  const t = Math.min(1, hp / Math.max(2, 2 * turn));
   const ramp = THEME.blockRamp;
-  const idx = Math.min(ramp.length - 1, Math.floor(t * ramp.length));
+  const idx = Math.min(ramp.length - 1, Math.max(0, Math.floor(Math.log2(Math.max(1, hp)))));
   return ramp[idx] ?? THEME.steel;
 }
 
