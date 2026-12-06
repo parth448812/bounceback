@@ -82,6 +82,46 @@ describe('UI screens (GDD §10.1)', () => {
     expect(screen.getByText(/version 0\.0\.0/i)).toBeTruthy();
   });
 
+  it('UI-11 Settings lists the four themes, checks the current one, and persists a choice', async () => {
+    const storage = new FakeStorage();
+    const store = new SaveStore(storage, new FakeClock(0), defaultSave('2026-12-06T00:00:00.000Z'));
+    const view = () => (
+      <Settings
+        settings={store.get().settings}
+        version="0.0.0"
+        onChange={(patch) => {
+          store.update((s) => {
+            Object.assign(s.settings, patch);
+          });
+          rerender(view());
+        }}
+        onBack={noop}
+      />
+    );
+    const { rerender } = render(view());
+    const group = screen.getByRole('radiogroup', { name: /theme/i });
+    const radios = Array.from(group.querySelectorAll('[role="radio"]'));
+    expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Midnight',
+      'Sage',
+      'Sand',
+      'Origami Dusk',
+    ]);
+    const checked = () =>
+      screen
+        .getAllByRole('radio')
+        .filter((r) => r.getAttribute('aria-checked') === 'true')
+        .map((r) => r.getAttribute('aria-label'));
+    expect(checked()).toEqual(['Midnight']);
+    fireEvent.click(screen.getByRole('radio', { name: 'Origami Dusk' }));
+    expect(checked()).toEqual(['Origami Dusk']);
+    await store.flush();
+    const saved = JSON.parse(storage.data.get('bb.save') ?? 'null') as ReturnType<
+      typeof defaultSave
+    >;
+    expect(saved.settings.theme).toBe('origami');
+  });
+
   it('UI-03 "New best!" only when the score beats the best', () => {
     const { unmount } = render(
       <Results score={10} best={10} newBest={false} onPlayAgain={noop} onHome={noop} />,
@@ -114,7 +154,18 @@ describe('UI screens (GDD §10.1)', () => {
       [
         'settings',
         () => <Settings settings={settingsBase} version="0.0.0" onChange={noop} onBack={noop} />,
-        ['Sound', 'Haptics', 'Aim guide: Short', 'Reduced motion', 'Left-handed HUD', 'Back'],
+        [
+          'Sound',
+          'Haptics',
+          'Aim guide: Short',
+          'Reduced motion',
+          'Left-handed HUD',
+          'Midnight',
+          'Sage',
+          'Sand',
+          'Origami Dusk',
+          'Back',
+        ],
       ],
     ];
     for (const [name, el, order] of cases) {

@@ -26,6 +26,20 @@ describe('save basics (Tech Spec §6.3)', () => {
     expect(r.save.highestUnlocked).toBe(1);
   });
 
+  it('SAV-10 theme defaults to Midnight and unknown stored themes load as Midnight', async () => {
+    expect(valid().settings.theme).toBe('midnight');
+    for (const legacy of ['system', 'dark', 'bogus']) {
+      const storage = new FakeStorage();
+      const stored = valid({ coins: 7 }) as unknown as { settings: Record<string, unknown> };
+      stored.settings['theme'] = legacy;
+      await storage.set(SAVE_KEY, JSON.stringify(stored));
+      const r = await loadSave(storage, new FakeClock(NOW));
+      expect(r.recoveredFrom, legacy).toBe('primary');
+      expect(r.save.settings.theme).toBe('midnight');
+      expect(r.save.coins).toBe(7);
+    }
+  });
+
   it('SAV-02 save/load round-trip', async () => {
     const storage = new FakeStorage();
     const clock = new FakeClock(NOW);
