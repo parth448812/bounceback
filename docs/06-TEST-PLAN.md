@@ -381,6 +381,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | E2E-10 | Placement take-back: drag a placed piece back to the tray → it's back in the queue; the guide updates |
 | E2E-11 | Keyboard-only: start Endless, place a Mirror, aim with arrows, fire, pause via Escape, resume (TV readiness) |
 | E2E-12 | Fresh load uses Midnight; choosing Sage in Settings changes `data-theme` and the page background; it survives a reload |
+| E2E-13 | Safe-area insets that change after load with no `resize` event (the native WKWebView reports them late; seen on TestFlight build 1) re-lay out the game: the HUD, Pause, and tray move clear of the new insets |
 
 ### 4.23 Native smoke (nightly from M0)
 | ID | Spec |
@@ -447,7 +448,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M1 | UTL, EVT-01, RNG, VEC/GEO, CON-01..04/08, LCH, AIM-03..09, PHY-01..07/09..14, TRN-01/03/04/06 (ring only)/07/08/09/10, SPD-01..06, BLK-01, PU-01/06/07, GEN-01..03 (square-only), SNP-01..04, HSH-01, GLD-01, PRF-01..03 (no pieces) |
 | M2 | CON-10..13, AIM-06 (pieces)/11, PHY-15..16, PCE-01..05/11 (Bumper/Mirror only: every 3-draw refill holds 1 Bumper + 2 Mirrors)/13, TRN-12, SNP-02 (pieces)/05, PRF-01 (with 9 pieces) |
 | M3 | INT, INP, LAY-01..03, FX-01..06, FSM, LOOP, ERR, SAV-01..04/06/08/09/10, UI-01..03/08/09/11, THM-01..03, E2E-01..04/06/08/10/11/12 |
-| M3b | REL-01..04, then a signed TestFlight upload from CI (ADR 0005) and the native smoke checklist (Release doc §2.6) |
+| M3b | REL-01..04, E2E-13, then a signed TestFlight upload from CI (ADR 0005) and the native smoke checklist (Release doc §2.6) |
 | M4 | CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, GLD-03, BAL-02..04, E2E-05, UI-05/10 |
 | M6 | SAV-05/07, ECO, UI-04/06/07 |

@@ -64,3 +64,19 @@ test('E2E-08 emulated safe-area insets do not overlap any HUD or tray element', 
   const tray = await page.getByTestId('tray-active').boundingBox();
   expect((tray?.y ?? 0) + (tray?.height ?? 0)).toBeLessThanOrEqual(vp.height - 34);
 });
+
+test('E2E-13 safe-area insets that arrive after load re-lay out the game', async ({ page }) => {
+  // The native WKWebView reports env(safe-area-inset-*) after first layout with no resize event.
+  await open(page);
+  await page.getByRole('button', { name: 'Endless' }).click();
+  await expect(page.getByTestId('game')).toBeVisible();
+  await page.addStyleTag({ content: '.safe-probe { padding: 59px 0 34px 0 !important; }' });
+  const vp = page.viewportSize() ?? { width: 440, height: 956 };
+  await expect
+    .poll(async () => (await page.getByTestId('hud').boundingBox())?.y ?? 0)
+    .toBeGreaterThanOrEqual(59);
+  const pause = await page.getByRole('button', { name: 'Pause' }).boundingBox();
+  expect(pause?.y ?? 0).toBeGreaterThanOrEqual(59);
+  const bar = await page.getByTestId('bottom-bar').boundingBox();
+  expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeLessThanOrEqual(vp.height - 34);
+});

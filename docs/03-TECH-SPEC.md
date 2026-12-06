@@ -364,6 +364,7 @@ onFrame(now):
 
 ### 7.2 Layout and coordinate mapping (`src/render/layout.ts`)
 `layout(viewport, safeArea, formFactor)` returns `{ boardRect, scale, hudRects, trayRect, panels? }`:
+- **Safe area:** read from a hidden probe padded with `env(safe-area-inset-*)`, and re-read whenever the probe's size changes (ResizeObserver), not only on `resize`: the native WKWebView reports insets after first layout without a resize event.
 - **phone (portrait):** the board fits the width between the safe-area insets minus 12 pt. Height fits between the HUD (64 pt) and the piece tray (84 pt) plus bottom bar (96 pt).
 - **tv (landscape):** the board fits the height within the 5% overscan margin. The left and right panels split the remaining width.
 `screenToWorld(p) = (p − boardRect.origin) / scale`, plus its inverse. The board rect is also exported to CSS variables for the DOM HUD.
