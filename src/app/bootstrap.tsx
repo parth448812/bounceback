@@ -166,6 +166,14 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       turbo: st.turbo,
       queue: s.run.pieceQueue(),
       placing: s.placement.active(),
+      portalExit: s.placement.state === 'PLACING_EXIT',
+      coins: st.coinsThisRun,
+      ability: {
+        id: s.run.config.ability,
+        charge: st.meter.charge,
+        cap: 20 * st.ballCount,
+        armed: st.pendingAbility !== null,
+      },
     };
   };
   function drawNow(): void {
@@ -194,7 +202,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     );
     const h = hud();
     const sig = h
-      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}`
+      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.coins}|${h.ability.charge}|${h.ability.armed}`
       : '';
     if (hudDirty || sig !== hudSig) {
       hudSig = sig;
@@ -235,7 +243,18 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     subscribe: (fn) => app.subscribe(fn),
     actions: {
       endless: () => {
-        app.startEndless();
+        app.endless();
+      },
+      preRunStart: (id) => {
+        app.startEndless(id);
+      },
+      preRunBack: () => {
+        app.preRunBack();
+      },
+      ability: () => {
+        app.session?.input.handle({ t: 'Ability' });
+        hudDirty = true;
+        drawNow();
       },
       resume: () => {
         app.resumeRun();

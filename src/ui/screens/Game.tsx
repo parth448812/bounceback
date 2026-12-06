@@ -1,3 +1,4 @@
+import { ABILITY_NAME } from '../abilities';
 import type { HudView } from '../model';
 import { Tray } from '../components/Tray';
 
@@ -7,13 +8,52 @@ export interface GameProps {
   onPause: () => void;
   onTurbo: () => void;
   onRecall: () => void;
+  onAbility: () => void;
+}
+
+const RING_R = 21;
+const RING_LEN = 2 * Math.PI * RING_R;
+
+/** Ability button with its meter ring (GDD §10.1, RULE-ABL-03, UI-13). */
+function AbilityButton({ hud, onAbility }: { hud: HudView; onAbility: () => void }) {
+  const a = hud.ability;
+  const name = ABILITY_NAME[a.id];
+  const full = a.charge >= a.cap;
+  const pct = Math.floor((100 * Math.min(a.charge, a.cap)) / a.cap);
+  const label = a.armed ? `${name} armed` : full ? `${name} ready` : `${name}, ${pct}% charged`;
+  const state = a.armed ? ' armed' : full ? ' ready' : '';
+  return (
+    <button
+      type="button"
+      class={`ability-btn${state}`}
+      aria-label={label}
+      disabled={!full || a.armed || hud.resolving}
+      onClick={onAbility}
+    >
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r={RING_R} class="meter-track" />
+        <circle
+          cx="24"
+          cy="24"
+          r={RING_R}
+          class="meter-fill"
+          data-testid="meter-ring"
+          stroke-dasharray={`${(RING_LEN * (a.armed ? 1 : pct / 100)).toFixed(1)} ${RING_LEN.toFixed(1)}`}
+          transform="rotate(-90 24 24)"
+        />
+        <text x="24" y="29" text-anchor="middle" class="ability-glyph">
+          {a.id === 'powerShot' ? '+1' : a.id === 'shockwave' ? '≋' : '➶'}
+        </text>
+      </svg>
+    </button>
+  );
 }
 
 /**
  * The DOM layer over the board (ADR 0006): top HUD, piece tray, bottom bar. Positions come from
  * render/layout via CSS variables; the board itself is the Pixi canvas underneath.
  */
-export function Game({ hud, leftHanded, onPause, onTurbo, onRecall }: GameProps) {
+export function Game({ hud, leftHanded, onPause, onTurbo, onRecall, onAbility }: GameProps) {
   return (
     <div class={`game${leftHanded ? ' left-handed' : ''}`} data-screen="GAME" data-testid="game">
       <header class="hud" data-testid="hud">
@@ -26,15 +66,26 @@ export function Game({ hud, leftHanded, onPause, onTurbo, onRecall }: GameProps)
         <div class="hud-title" data-testid="turn">
           Endless · Turn {hud.turn}
         </div>
+        <div class="hud-coins" aria-label={`${hud.coins} coins`}>
+          $&nbsp;{hud.coins}
+        </div>
         <div class="hud-balls" aria-label={`${hud.balls} balls`}>
           ●&nbsp;{hud.balls}
         </div>
       </header>
       <div class="tray-area" data-testid="tray-area">
-        <Tray queue={hud.queue} active={!hud.resolving} />
+        {hud.placing && hud.portalExit ? (
+          <div class="tray-hint" role="status">
+            Now tap a cell for the exit
+          </div>
+        ) : (
+          <Tray queue={hud.queue} active={!hud.resolving} />
+        )}
       </div>
       <footer class="bottom-bar" data-testid="bottom-bar">
-        <div class="bar-side" />
+        <div class="bar-side">
+          <AbilityButton hud={hud} onAbility={onAbility} />
+        </div>
         <div class="bar-side bar-actions">
           {hud.resolving && (
             <button

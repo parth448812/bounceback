@@ -61,7 +61,7 @@ export class GameInput {
       case 'AimCancel':
         return this.aim.handle(i);
       case 'Ability':
-        return false; // M4
+        return run.activateAbility().ok;
       default:
         return this.placement.handle(i);
     }

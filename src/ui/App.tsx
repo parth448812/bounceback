@@ -4,6 +4,7 @@ import type { UiModel } from './model';
 import { Game } from './screens/Game';
 import { Home } from './screens/Home';
 import { Pause } from './screens/Pause';
+import { PreRun } from './screens/PreRun';
 import { Results } from './screens/Results';
 import { Settings } from './screens/Settings';
 
@@ -36,6 +37,7 @@ export function App({ model }: { model: UiModel }) {
           onPause={a.pause}
           onTurbo={a.turbo}
           onRecall={a.recall}
+          onAbility={a.ability}
         />
       )}
       {v.screen === 'HOME' && (
@@ -48,6 +50,14 @@ export function App({ model }: { model: UiModel }) {
           onResume={a.resume}
           onEndless={a.endless}
           onSettings={a.openSettings}
+        />
+      )}
+      {v.screen === 'PRE_RUN' && (
+        <PreRun
+          abilities={v.abilities}
+          selected={v.lastAbility}
+          onStart={a.preRunStart}
+          onBack={a.preRunBack}
         />
       )}
       {v.screen === 'PAUSED' && (

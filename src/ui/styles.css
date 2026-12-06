@@ -358,6 +358,80 @@ button:focus-visible {
 .pill {
   min-width: 64px;
 }
+.hud-coins {
+  min-width: 44px;
+  text-align: right;
+  color: var(--accent);
+  font-weight: 700;
+}
+.tray-hint {
+  font-weight: 700;
+  color: var(--accent);
+}
+.ability-btn {
+  width: 60px;
+  height: 60px;
+  padding: 4px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.ability-btn svg {
+  width: 100%;
+  height: 100%;
+}
+.ability-btn:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+.meter-track {
+  fill: none;
+  stroke: var(--muted);
+  stroke-opacity: 0.3;
+  stroke-width: 4;
+}
+.meter-fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.ability-glyph {
+  fill: var(--on-panel);
+  font-size: 15px;
+  font-weight: 800;
+}
+.ability-btn.ready {
+  background: var(--accent);
+}
+.ability-btn.ready .ability-glyph {
+  fill: var(--on-accent);
+}
+.ability-btn.ready .meter-fill {
+  stroke: var(--on-accent);
+}
+.ability-btn.armed {
+  border-color: var(--accent);
+}
+.ability-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 18px;
+  text-align: left;
+}
+.ability-option.on {
+  border-color: var(--accent);
+}
+.ability-name {
+  font-weight: 700;
+}
+.ability-blurb {
+  font-size: 0.85em;
+  color: var(--muted);
+}
 .pill.on {
   background: var(--accent);
   color: var(--on-accent);

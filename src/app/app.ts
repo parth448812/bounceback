@@ -1,5 +1,5 @@
 // App controller: screens (FSM), save, lifecycle, and the current game session.
-import { createRun, restoreRun, type RunSnapshot } from '../core/index';
+import { createRun, restoreRun, type AbilityId, type RunSnapshot } from '../core/index';
 import type { SaveStore, Settings } from '../meta/save';
 import type { Platform } from '../platform/types';
 import { Fsm, type Screen } from './fsm';
@@ -27,6 +27,9 @@ export interface AppView {
   settings: Settings;
   results: EndlessResult | null;
   toast: string | null;
+  /** Unlocked abilities (pre-run sheet) and the last one used. */
+  abilities: AbilityId[];
+  lastAbility: AbilityId;
 }
 
 export class AppController {
@@ -69,6 +72,8 @@ export class AppController {
       settings: s.settings,
       results: this.results,
       toast: this.toast,
+      abilities: s.abilitiesUnlocked.slice(),
+      lastAbility: this.lastAbility(),
     };
   }
 
@@ -90,10 +95,35 @@ export class AppController {
 
   // ---- runs ---------------------------------------------------------------------------------
 
-  startEndless(): void {
+  /** The last ability used, if still unlocked; otherwise the first unlocked (RULE-ABL-01). */
+  private lastAbility(): AbilityId {
+    const s = this.d.store.get();
+    return s.abilitiesUnlocked.includes(s.settings.lastAbility)
+      ? s.settings.lastAbility
+      : (s.abilitiesUnlocked[0] ?? 'powerShot');
+  }
+
+  /** Home › the Core: the pre-run sheet when there is a choice of ability, else straight in (UI-14). */
+  endless(): void {
+    if (this.d.store.get().abilitiesUnlocked.length > 1) {
+      if (this.fsm.state === 'HOME') this.fsm.go('PRE_RUN');
+      return;
+    }
+    this.startEndless();
+  }
+
+  preRunBack(): void {
+    if (this.fsm.state === 'PRE_RUN') this.fsm.go('HOME');
+  }
+
+  startEndless(ability: AbilityId = this.lastAbility()): void {
     const seed = this.nextSeed ?? this.d.platform.randomSeed();
     this.nextSeed = null;
-    const run = createRun({ mode: { kind: 'endless' }, seed, ability: 'powerShot' });
+    if (ability !== this.d.store.get().settings.lastAbility)
+      this.d.store.update((s) => {
+        s.settings.lastAbility = ability;
+      });
+    const run = createRun({ mode: { kind: 'endless' }, seed, ability });
     this.begin(new GameSession(run, this.hooks()));
   }
 
@@ -168,6 +198,9 @@ export class AppController {
       case 'RESULTS':
         this.home();
         return;
+      case 'PRE_RUN':
+        this.preRunBack();
+        return;
       default:
         return;
     }
@@ -203,7 +236,8 @@ export class AppController {
         s.activeRun = snap;
       });
     }
-    if (this.fsm.state === 'RESULTS' || this.fsm.state === 'HOME') this.fsm.go('GAME');
+    if (this.fsm.state === 'RESULTS' || this.fsm.state === 'HOME' || this.fsm.state === 'PRE_RUN')
+      this.fsm.go('GAME');
     else this.notify();
   }
 

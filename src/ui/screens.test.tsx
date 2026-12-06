@@ -279,7 +279,7 @@ describe('UI screens (GDD §10.1)', () => {
     r3.unmount();
     render(<Game {...gameProps} hud={{ ...full, resolving: true }} onAbility={onAbility} />);
     expect(
-      (screen.getByRole('button', { name: 'Power Shot ready' }) as HTMLButtonElement).disabled,
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Power Shot ready' }).disabled,
     ).toBe(true);
   });
 

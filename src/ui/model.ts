@@ -1,5 +1,5 @@
 // What the UI needs from the app (implemented in app/; ui never imports app, render, or input).
-import type { PieceType } from '../core/index';
+import type { AbilityId, PieceType } from '../core/index';
 import type { Settings } from '../meta/save';
 
 export type ScreenId =
@@ -15,16 +15,23 @@ export interface UiView {
   results: { score: number; best: number; newBest: boolean } | null;
   toast: string | null;
   version: string;
+  abilities: AbilityId[];
+  lastAbility: AbilityId;
 }
 
 export interface HudView {
   turn: number;
   balls: number;
+  /** Coins collected this run. */
+  coins: number;
   resolving: boolean;
   canRecall: boolean;
   turbo: boolean;
   queue: readonly PieceType[];
   placing: boolean;
+  /** A portal entry is down; the next cell chosen is its exit. */
+  portalExit: boolean;
+  ability: { id: AbilityId; charge: number; cap: number; armed: boolean };
 }
 
 export interface UiActions {
@@ -41,6 +48,9 @@ export interface UiActions {
   updateSettings: (patch: Partial<Settings>) => void;
   turbo: () => void;
   recall: () => void;
+  ability: () => void;
+  preRunStart: (id: AbilityId) => void;
+  preRunBack: () => void;
 }
 
 export interface UiModel {

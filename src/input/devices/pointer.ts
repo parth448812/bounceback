@@ -45,6 +45,12 @@ export class PointerDevice {
     }
     if (!inRect(l.boardRect, p)) return;
     const cell = cellAtScreen(l, p);
+    if (mode === 'place') {
+      // Still choosing a cell (e.g. a portal's exit): touch and drag the cursor, release places.
+      this.start(id, { kind: 'place' });
+      this.emit({ t: 'CursorTo', cell });
+      return;
+    }
     const piece = cell ? this.ctx.pieceAt(cell) : null;
     if (piece) {
       this.start(id, { kind: 'piece', start: p, mirror: piece === 'mirror', dragging: false });
