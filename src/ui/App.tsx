@@ -42,6 +42,9 @@ export function App({ model }: { model: UiModel }) {
         <Home
           hasActiveRun={v.hasActiveRun}
           best={v.best}
+          runs={v.runs}
+          coins={v.coins}
+          reducedMotion={v.settings.reducedMotion}
           onResume={a.resume}
           onEndless={a.endless}
           onSettings={a.openSettings}

@@ -16,6 +16,16 @@
   --piece-booster: #c9d5f5;
   --piece-portal: #c9d5f5;
   --piece-splitter: #c9d5f5;
+  --ball: #ffffff;
+  --font-display: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ramp-1: #2e3d66;
+  --ramp-2: #3b4e82;
+  --ramp-3: #5068a6;
+  --ramp-4: #6f88c7;
+  --ramp-ink-1: #f2f5ff;
+  --ramp-ink-2: #f2f5ff;
+  --ramp-ink-3: #f2f5ff;
+  --ramp-ink-4: #0f1420;
 }
 
 html,
@@ -365,4 +375,200 @@ button:focus-visible {
   border-radius: 4px;
   pointer-events: none;
   z-index: 10;
+}
+
+/* ---- home: the Core hero (GDD §10.1) ------------------------------------------------------ */
+.home {
+  gap: 0;
+  justify-content: space-evenly;
+  padding: calc(env(safe-area-inset-top) + 12px) 24px calc(env(safe-area-inset-bottom) + 12px);
+}
+.home .home-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 11vw, 3.2rem);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.core-stage {
+  position: relative;
+  width: min(84vw, 44vh, 380px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.core-orbits {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.core-orbits .ring {
+  position: absolute;
+  inset: 50%;
+  border-radius: 50%;
+  border: 1.5px dashed var(--accent);
+  translate: -50% -50%;
+}
+.core-orbits .r1 {
+  width: 52%;
+  height: 52%;
+  opacity: 0.45;
+}
+.core-orbits .r2 {
+  width: 72%;
+  height: 72%;
+  opacity: 0.3;
+}
+.core-orbits .r3 {
+  width: 92%;
+  height: 92%;
+  opacity: 0.16;
+}
+.orbit {
+  position: absolute;
+  inset: 0;
+  animation: orbit 18s linear infinite;
+}
+.orbit.o2 {
+  inset: 10%;
+  animation-duration: 11s;
+  animation-direction: reverse;
+}
+.orbit b {
+  position: absolute;
+  width: 3.2%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ball);
+  box-shadow: 0 0 10px var(--ball);
+}
+.orbit b:nth-child(1) {
+  left: 50%;
+  top: 4%;
+}
+.orbit b:nth-child(2) {
+  left: 8%;
+  top: 62%;
+  width: 2.4%;
+}
+.orbit b:nth-child(3) {
+  left: 84%;
+  top: 70%;
+  width: 2%;
+}
+.floater {
+  position: absolute;
+  width: 11%;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: clamp(0.7rem, 3.6vw, 1rem);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  rotate: var(--tilt);
+  animation: bob 4.2s ease-in-out infinite;
+}
+.core-button {
+  position: relative;
+  width: 44%;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: none;
+  display: grid;
+  place-items: center;
+}
+/* Children pulse, not the button, so its hit box stays still. */
+.core-button::before,
+.core-button i {
+  animation: pulse 2.4s ease-in-out infinite;
+}
+.core-button::before {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: max(5px, 1.6vw) solid var(--accent);
+}
+.core-button i {
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 28px var(--accent);
+}
+.core-button:focus-visible {
+  border: 3px solid var(--focus);
+}
+.core-hint {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.resume-pill {
+  min-width: 200px;
+}
+.home-stats {
+  display: flex;
+  justify-content: space-around;
+  width: min(340px, 100%);
+  background: var(--panel);
+  color: var(--on-panel);
+  border-radius: 20px;
+  padding: 12px 0;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+.home-stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.home-stats b {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.home-stats span {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.home-icons {
+  display: flex;
+  gap: 14px;
+}
+@keyframes orbit {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes pulse {
+  50% {
+    scale: 1.06;
+  }
+}
+@keyframes bob {
+  50% {
+    translate: 0 -6%;
+  }
+}
+.home.still *,
+.home.still *::before {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home *,
+  .home *::before {
+    animation: none !important;
+  }
 }

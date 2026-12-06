@@ -22,6 +22,8 @@ export interface AppView {
   screen: Screen;
   hasActiveRun: boolean;
   best: number;
+  runs: number;
+  coins: number;
   settings: Settings;
   results: EndlessResult | null;
   toast: string | null;
@@ -62,6 +64,8 @@ export class AppController {
       screen: this.fsm.state,
       hasActiveRun: s.activeRun !== null,
       best: s.endless.best,
+      runs: s.endless.runs,
+      coins: s.coins,
       settings: s.settings,
       results: this.results,
       toast: this.toast,

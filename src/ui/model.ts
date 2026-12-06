@@ -9,6 +9,8 @@ export interface UiView {
   screen: ScreenId;
   hasActiveRun: boolean;
   best: number;
+  runs: number;
+  coins: number;
   settings: Settings;
   results: { score: number; best: number; newBest: boolean } | null;
   toast: string | null;

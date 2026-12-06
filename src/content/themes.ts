@@ -59,6 +59,16 @@ export const CSS_TOKENS = [
   '--piece-booster',
   '--piece-portal',
   '--piece-splitter',
+  '--ball',
+  '--font-display',
+  '--ramp-1',
+  '--ramp-2',
+  '--ramp-3',
+  '--ramp-4',
+  '--ramp-ink-1',
+  '--ramp-ink-2',
+  '--ramp-ink-3',
+  '--ramp-ink-4',
 ] as const;
 export type CssToken = (typeof CSS_TOKENS)[number];
 
@@ -72,6 +82,40 @@ export interface Theme {
 }
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+const SERIF = "ui-serif, 'New York', Georgia, serif";
+const ORIGAMI_RAMP: PixiTheme['blockRamp'] = [
+  0x7fd6c4, 0xf4c46e, 0xf08c64, 0xe25c78, 0x9664be, 0x4660aa,
+];
+
+/** Ramp steps 1–4 and their readable text colours, for DOM decorations (Home). */
+function rampTokens(
+  ramp: PixiTheme['blockRamp'],
+  hpLight: number,
+  hpDark: number,
+): Record<
+  | '--ramp-1'
+  | '--ramp-2'
+  | '--ramp-3'
+  | '--ramp-4'
+  | '--ramp-ink-1'
+  | '--ramp-ink-2'
+  | '--ramp-ink-3'
+  | '--ramp-ink-4',
+  string
+> {
+  const ink = (i: number) => hex(pickText(ramp[i] ?? ramp[0], hpLight, hpDark));
+  return {
+    '--ramp-1': hex(ramp[1]),
+    '--ramp-2': hex(ramp[2]),
+    '--ramp-3': hex(ramp[3]),
+    '--ramp-4': hex(ramp[4]),
+    '--ramp-ink-1': ink(1),
+    '--ramp-ink-2': ink(2),
+    '--ramp-ink-3': ink(3),
+    '--ramp-ink-4': ink(4),
+  };
+}
 
 function mono(o: {
   id: ThemeId;
@@ -150,6 +194,9 @@ function mono(o: {
       '--piece-booster': hex(o.piece),
       '--piece-portal': hex(o.piece),
       '--piece-splitter': hex(o.piece),
+      '--ball': hex(o.ball),
+      '--font-display': SANS,
+      ...rampTokens(o.ramp, o.hpLight, o.hpDark),
     },
   };
 }
@@ -263,7 +310,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       hpLight: 0xfffaf0,
       hpDark: 0x241c4a,
       shadow: 0x0b0820,
-      blockRamp: [0x7fd6c4, 0xf4c46e, 0xf08c64, 0xe25c78, 0x9664be, 0x4660aa],
+      blockRamp: ORIGAMI_RAMP,
       blockStyle: 'origami',
       shadowAlpha: 0.5,
       highlightAlpha: 0,
@@ -284,6 +331,9 @@ export const THEMES: Record<ThemeId, Theme> = {
       '--piece-booster': '#f08c64',
       '--piece-portal': '#9a7be0',
       '--piece-splitter': '#3fae98',
+      '--ball': '#fff6e0',
+      '--font-display': SERIF,
+      ...rampTokens(ORIGAMI_RAMP, 0xfffaf0, 0x241c4a),
     },
   },
 };
@@ -303,10 +353,12 @@ function luminance(c: number): number {
 
 /** HP text colour for ramp step i: whichever of the theme's light or dark text reads better. */
 export function hpTextColor(p: PixiTheme, i: number): number {
-  const bg = luminance(p.blockRamp[Math.max(0, Math.min(5, i))] ?? p.blockRamp[0]);
-  const light = luminance(p.hpLight);
-  const dark = luminance(p.hpDark);
-  const cl = (light + 0.05) / (bg + 0.05);
-  const cd = (bg + 0.05) / (dark + 0.05);
-  return cl >= cd ? p.hpLight : p.hpDark;
+  return pickText(p.blockRamp[Math.max(0, Math.min(5, i))] ?? p.blockRamp[0], p.hpLight, p.hpDark);
+}
+
+function pickText(bgColor: number, lightColor: number, darkColor: number): number {
+  const bg = luminance(bgColor);
+  const cl = (luminance(lightColor) + 0.05) / (bg + 0.05);
+  const cd = (bg + 0.05) / (luminance(darkColor) + 0.05);
+  return cl >= cd ? lightColor : darkColor;
 }
