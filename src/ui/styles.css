@@ -857,34 +857,137 @@ html.reduce-motion .panel {
   }
 }
 
-/* ---- Level map (GDD §10.1, UI-05) ---- */
+/* ---- Level map (GDD §10.1, UI-05, UI-18) ---- */
 .level-map {
   justify-content: flex-start;
   padding: 0;
   gap: 0;
+  overflow: hidden;
+}
+/* Faint drifting particles and a soft accent glow behind the path. */
+.map-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--fg) 22%, transparent) 1.2px, transparent 1.6px)
+      0 0 / 46px 46px,
+    radial-gradient(
+        circle,
+        color-mix(in srgb, var(--accent) 30%, transparent) 1.6px,
+        transparent 2.2px
+      )
+      23px 17px / 92px 92px,
+    radial-gradient(
+      ellipse 80% 45% at 50% 55%,
+      color-mix(in srgb, var(--accent) 12%, transparent),
+      transparent 70%
+    );
+  animation: map-drift 40s linear infinite;
 }
 .map-header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
   box-sizing: border-box;
-  padding: calc(env(safe-area-inset-top) + 8px) 16px 8px;
-  background: var(--bg);
+  padding: calc(env(safe-area-inset-top) + 8px) 16px 10px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--fg) 10%, transparent);
+  animation: title-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
 }
 .map-header h2 {
   margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 900;
+}
+.map-stars {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--on-panel);
+  font-weight: 800;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.map-stars-count i {
+  font-style: normal;
+  color: #ffc53d;
+  text-shadow: 0 0 8px rgba(255, 197, 61, 0.6);
+}
+.map-progress {
+  display: block;
+  width: 84px;
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--on-panel) 15%, transparent);
+}
+.map-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), #ffc53d);
+  transform-origin: left;
+  animation: bar-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
+}
+.map-scroll {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.map-track {
+  position: relative;
+  width: min(420px, 100%);
+  margin: 16px auto calc(env(safe-area-inset-bottom) + 40px);
+}
+.map-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.map-trail path {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.trail-ahead {
+  stroke: color-mix(in srgb, var(--fg) 26%, transparent);
+  stroke-width: 4;
+  stroke-dasharray: 1 13;
+  animation: march 1.2s linear infinite;
+}
+.trail-glow {
+  stroke: var(--accent);
+  stroke-width: 18;
+  opacity: 0.18;
+}
+.trail-done {
+  stroke: var(--accent);
+  stroke-width: 6;
 }
 .map-path {
   list-style: none;
   margin: 0;
-  padding: 12px 0 calc(env(safe-area-inset-bottom) + 32px);
-  width: min(420px, 100%);
-  overflow-y: auto;
-  flex: 1;
+  padding: 0;
+  position: relative;
 }
 .map-path li {
   position: relative;
@@ -895,38 +998,307 @@ html.reduce-motion .panel {
   left: var(--x);
   top: 50%;
   translate: -50% -50%;
-  width: 64px;
-  height: 64px;
+  width: 62px;
+  height: 62px;
+  min-height: 0;
+  min-width: 0;
   padding: 0;
-  border-radius: 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  background: var(--panel);
+  border: none;
+  border-radius: 22%;
+  background: none;
+  box-shadow: none;
+  --nb: var(--ramp-1);
+  --ni: var(--ramp-ink-1);
+  --tilt: -6deg;
 }
-.map-node b {
+.map-node[data-tone='2'] {
+  --nb: var(--ramp-2);
+  --ni: var(--ramp-ink-2);
+  --tilt: 4deg;
+}
+.map-node[data-tone='3'] {
+  --nb: var(--ramp-3);
+  --ni: var(--ramp-ink-3);
+  --tilt: -3deg;
+}
+.map-node[data-tone='4'] {
+  --nb: var(--ramp-4);
+  --ni: var(--ramp-ink-4);
+  --tilt: 6deg;
+}
+.map-node:focus-visible .node-face {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+/* Children animate, never the button, so its hit box stays still. */
+.node-body {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  animation: node-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.35) calc(var(--i) * 45ms) both;
+}
+.node-face {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 22%;
+  rotate: var(--tilt);
+  background: var(--nb);
+  color: var(--ni);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -5px 0 rgba(0, 0, 0, 0.18),
+    0 8px 16px rgba(0, 0, 0, 0.28);
+  transition: scale 0.12s;
+}
+[data-theme='origami'] .map-node:not(.current, .locked) .node-face {
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 50%, rgba(0, 0, 0, 0.14) 50%);
+}
+.map-node:active .node-face {
+  scale: 0.9;
+}
+.node-face b {
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: 1.4rem;
+  font-weight: 900;
   line-height: 1;
 }
-.map-node .node-stars {
-  font-size: 0.62rem;
-  letter-spacing: 1px;
-  color: var(--accent);
+.node-stars {
+  position: absolute;
+  left: 50%;
+  bottom: -11px;
+  translate: -50% 0;
+  display: flex;
+  gap: 1px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  font-size: 0.72rem;
+  line-height: 1.2;
 }
-.map-node.current {
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent);
+.node-stars i {
+  font-style: normal;
+  color: color-mix(in srgb, var(--on-panel) 25%, transparent);
 }
-.map-node.current .node-stars {
-  color: var(--on-accent);
+.node-stars i.on {
+  color: #ffc53d;
+  text-shadow: 0 0 6px rgba(255, 197, 61, 0.7);
+  animation: stat-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.5) calc(var(--i) * 45ms + 0.3s + var(--d))
+    both;
+}
+.map-node.perfect .node-face {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -5px 0 rgba(0, 0, 0, 0.18),
+    0 0 0 2px rgba(255, 197, 61, 0.75),
+    0 0 18px rgba(255, 197, 61, 0.45);
+}
+.map-node.perfect .node-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      110deg,
+      transparent 35%,
+      rgba(255, 255, 255, 0.5) 50%,
+      transparent 65%
+    )
+    no-repeat;
+  background-size: 300% 100%;
+  animation: shine 3.6s ease-in-out calc(var(--i) * 0.3s) infinite;
 }
 .map-node.locked {
-  opacity: 0.4;
   cursor: default;
+}
+.map-node.locked .node-face {
+  scale: 0.78;
+  rotate: 0deg;
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--fg) 28%, transparent);
+  color: color-mix(in srgb, var(--fg) 38%, transparent);
+  box-shadow: none;
+}
+.node-lock {
+  width: 22px;
+  height: 22px;
+}
+/* The newest unlocked level is a mini Core. */
+.map-node.current .node-face {
+  border-radius: 50%;
+  rotate: 0deg;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--accent) 30%, transparent),
+    0 0 28px var(--accent);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+.map-node.current .node-face b {
+  font-size: 1.6rem;
+}
+.map-node.current .node-body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  animation: ripple 2.4s ease-out infinite;
+}
+.node-ring {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--accent);
+  opacity: 0.6;
+  animation: spin 14s linear infinite;
+}
+.node-orbit {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  animation: spin 2.8s linear infinite;
+}
+.node-orbit b {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 8px;
+  height: 8px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--ball);
+  box-shadow:
+    0 0 8px var(--ball),
+    0 0 16px color-mix(in srgb, var(--ball) 60%, transparent);
+}
+.map-callout {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  max-width: 44vw;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--on-panel);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  white-space: nowrap;
+  animation:
+    callout-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.35s both,
+    bob 2.4s ease-in-out 0.85s infinite;
+}
+.map-path li.left .map-callout {
+  left: calc(var(--x) + 58px);
+}
+.map-path li.right .map-callout {
+  right: calc(100% - var(--x) + 58px);
+}
+.map-callout::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  translate: 0 -50%;
+  rotate: 45deg;
+}
+.map-path li.left .map-callout::before {
+  left: -4px;
+}
+.map-path li.right .map-callout::before {
+  right: -4px;
+}
+.map-callout strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+.map-callout span {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+@keyframes map-drift {
+  to {
+    background-position:
+      0 -460px,
+      23px -903px,
+      0 0;
+  }
+}
+@keyframes march {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+@keyframes node-in {
+  from {
+    opacity: 0;
+    scale: 0.3;
+    translate: 0 24px;
+  }
+}
+@keyframes ripple {
+  from {
+    scale: 1;
+    opacity: 0.7;
+  }
+  to {
+    scale: 1.9;
+    opacity: 0;
+  }
+}
+@keyframes shine {
+  0%,
+  55% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes callout-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@keyframes bob {
+  50% {
+    translate: 0 calc(-50% - 4px);
+  }
+}
+.level-map.still *,
+.level-map.still *::before,
+.level-map.still *::after,
+.reduce-motion .level-map *,
+.reduce-motion .level-map *::before,
+.reduce-motion .level-map *::after {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .level-map *,
+  .level-map *::before,
+  .level-map *::after {
+    animation: none !important;
+  }
 }
 
 /* ---- Level results ---- */

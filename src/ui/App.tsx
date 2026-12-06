@@ -87,7 +87,12 @@ export function App({ model }: { model: UiModel }) {
         />
       )}
       {v.screen === 'LEVEL_MAP' && (
-        <LevelMap levels={v.levelMap.levels} onPlay={a.playLevel} onBack={a.levelsBack} />
+        <LevelMap
+          levels={v.levelMap.levels}
+          reducedMotion={v.settings.reducedMotion}
+          onPlay={a.playLevel}
+          onBack={a.levelsBack}
+        />
       )}
       {v.screen === 'PRE_RUN' && (
         <PreRun
