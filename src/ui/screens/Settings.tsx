@@ -271,27 +271,22 @@ export function Settings(p: SettingsProps) {
                 onChange({ haptics: !s.haptics });
               }}
             />
-            <div class="set-row static">
+            {/* One toggle for the whole row, like the switches (0.7.0 feedback). */}
+            <button
+              type="button"
+              class="set-row"
+              aria-label={`Aim guide: ${s.aimGuide === 'short' ? 'Short' : 'Long'}`}
+              onClick={() => {
+                onChange({ aimGuide: s.aimGuide === 'short' ? 'long' : 'short' });
+              }}
+            >
               <RowIcon icon="aim" tone={2} />
               <span class="set-label">Aim guide</span>
-              <div class="segmented" role="radiogroup" aria-label="Aim guide">
-                {(['short', 'long'] as const).map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    role="radio"
-                    aria-checked={s.aimGuide === g ? 'true' : 'false'}
-                    aria-label={g === 'short' ? 'Short' : 'Long'}
-                    class={s.aimGuide === g ? 'on' : ''}
-                    onClick={() => {
-                      onChange({ aimGuide: g });
-                    }}
-                  >
-                    {g === 'short' ? 'Short' : 'Long'}
-                  </button>
-                ))}
-              </div>
-            </div>
+              <span class="segmented" aria-hidden="true">
+                <span class={s.aimGuide === 'short' ? 'on' : ''}>Short</span>
+                <span class={s.aimGuide === 'long' ? 'on' : ''}>Long</span>
+              </span>
+            </button>
             <Switch
               label="Reduced motion"
               icon="motion"

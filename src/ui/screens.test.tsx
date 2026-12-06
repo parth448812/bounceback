@@ -196,7 +196,7 @@ describe('UI screens (GDD §10.1)', () => {
       'true',
     );
     fireEvent.click(screen.getByRole('switch', { name: /haptics/i }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Long' }));
+    fireEvent.click(screen.getByRole('button', { name: /aim guide/i }));
     fireEvent.click(screen.getByRole('switch', { name: /reduced motion/i }));
     fireEvent.click(screen.getByRole('switch', { name: /left-handed/i }));
     await store.flush();
@@ -274,12 +274,6 @@ describe('UI screens (GDD §10.1)', () => {
       expect(sw.getAttribute('aria-checked')).toMatch(/^(true|false)$/);
       expect(sw.querySelector('.switch-knob')).not.toBeNull();
     }
-    const aim = screen.getByRole('radiogroup', { name: 'Aim guide' });
-    const short = screen.getByRole('radio', { name: 'Short' });
-    expect(aim.contains(short)).toBe(true);
-    expect(short.getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(screen.getByRole('radio', { name: 'Long' }));
-    expect(onChange).toHaveBeenCalledWith({ aimGuide: 'long' });
     fireEvent.click(screen.getByRole('button', { name: 'Replay tour' }));
     expect(onReplayTour).toHaveBeenCalledOnce();
     const back = screen.getByRole('button', { name: 'Back' });
@@ -287,6 +281,28 @@ describe('UI screens (GDD §10.1)', () => {
     fireEvent.click(back);
     expect(onBack).toHaveBeenCalledOnce();
     expect(container.querySelectorAll('.settings-group').length).toBeGreaterThanOrEqual(4);
+    // The whole Aim guide row is one toggle: a tap anywhere on it (here the label) switches it.
+    const aim = screen.getByRole('button', { name: 'Aim guide: Short' });
+    expect(aim.classList.contains('set-row')).toBe(true);
+    expect(aim.querySelector('.segmented .on')?.textContent).toBe('Short');
+    const label = aim.querySelector('.set-label');
+    if (!label) throw new Error('no label');
+    fireEvent.click(label);
+    expect(onChange).toHaveBeenLastCalledWith({ aimGuide: 'long' });
+    cleanup();
+    render(
+      <Settings
+        settings={{ ...settingsBase, aimGuide: 'long' }}
+        version="0.0.0"
+        {...settingsExtra}
+        onChange={onChange}
+        onBack={onBack}
+      />,
+    );
+    const long = screen.getByRole('button', { name: 'Aim guide: Long' });
+    expect(long.querySelector('.segmented .on')?.textContent).toBe('Long');
+    fireEvent.click(long);
+    expect(onChange).toHaveBeenLastCalledWith({ aimGuide: 'short' });
   });
 
   it('UI-03 "New best!" only when the score beats the best', () => {
@@ -338,8 +354,7 @@ describe('UI screens (GDD §10.1)', () => {
         [
           'Sound',
           'Haptics',
-          'Short',
-          'Long',
+          'Aim guide: Short',
           'Reduced motion',
           'Left-handed HUD',
           'Midnight',
