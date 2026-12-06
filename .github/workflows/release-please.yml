@@ -24,11 +24,13 @@ jobs:
           manifest-file: .release-please-manifest.json
 
   # Tags pushed with GITHUB_TOKEN trigger no workflows, so call the TestFlight lane directly.
+  # secrets: inherit is required: without it the called job's `release` environment secrets are empty.
   ios-testflight:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     permissions:
       contents: read
     uses: ./.github/workflows/ios-release.yml
+    secrets: inherit
     with:
       ref: ${{ needs.release-please.outputs.tag_name }}
