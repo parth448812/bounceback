@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/parth448812/bounceback/compare/v0.1.1...v0.2.0) (2026-12-06)
+
+
+### Features
+
+* **ui:** UI-12 Home becomes the Core hero, themed ([0388562](https://github.com/parth448812/bounceback/commit/0388562976e82c749010526abeab2ef6b5f5ae62))
+
+
+### Bug Fixes
+
+* **ios:** REL-02 adopt the UIScene life cycle so iOS 27 SDK builds launch ([c1116b0](https://github.com/parth448812/bounceback/commit/c1116b0d496c4b79668d37c66804926c2e9b5c34))
+
 ## [0.1.1](https://github.com/parth448812/bounceback/compare/v0.1.0...v0.1.1) (2026-12-06)
 
 
