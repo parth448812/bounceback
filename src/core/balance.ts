@@ -1,11 +1,11 @@
 // Tuning constants from GDD §12. Literals only (DET-02): no trig at runtime.
 
-export const COLS = 7;
-export const ROWS = 10;
+export const COLS = 9;
+export const ROWS = 12;
 export const CELL = 100;
 export const BLOCK_INSET = 4;
-export const BOARD_W = COLS * CELL; // 700
-export const BOARD_H = ROWS * CELL; // 1000
+export const BOARD_W = COLS * CELL; // 900
+export const BOARD_H = ROWS * CELL; // 1200
 
 export const BALL_RADIUS = 12;
 /** Units per second (RULE-LAUNCH-02). */
@@ -16,7 +16,7 @@ export const SUBSTEPS = 2;
 export const BALL_SPEED_PER_TICK = 12;
 export const LAUNCH_INTERVAL_TICKS = 6;
 /** Launch y: the ball rests on the floor (RULE-LAUNCH-03). */
-export const LAUNCH_Y = BOARD_H - BALL_RADIUS; // 988
+export const LAUNCH_Y = BOARD_H - BALL_RADIUS; // 1188
 
 /** sin 8°: minimum upward component of a launch direction (RULE-AIM-02). */
 export const MIN_LAUNCH_SIN = 0.13917310096006544;
@@ -60,7 +60,7 @@ export const TURN_HARD_CAP_TICK = 10_800;
 export const MAX_STEPS_PER_FRAME = 16;
 
 export const ABILITY_CHARGE_PER_BALL = 20;
-export const ENDLESS_START_LAUNCH_X = 350;
+export const ENDLESS_START_LAUNCH_X = 450;
 /** Endless rows spawn here; row 0 stays empty so balls can get over the top (RULE-END-02). */
 export const ENDLESS_SPAWN_ROW = 1;
 export const LEVEL_DEFAULT_START_ROW = 4;

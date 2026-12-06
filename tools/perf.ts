@@ -32,7 +32,9 @@ function tickMedian(): { ms: number; alive: number; blocks: number; pieces: numb
 }
 
 function previewMedian(): number {
-  const run = scenario({ rows: ['S5 . S3 . S9 . S1', '. S2 . . . S4 .', '. . . S7 . . .'] });
+  const run = scenario({
+    rows: ['S5 . S3 . S9 . S1 . S6', '. S2 . . . S4 . S8 .', '. . . S7 . . . . .'],
+  });
   for (let i = 0; i < 3000; i++) run.aimPreview({ x: 0.3, y: -1 }, 'long');
   return medianMs(1000, () => run.aimPreview({ x: 0.3, y: -1 }, 'long'), now);
 }

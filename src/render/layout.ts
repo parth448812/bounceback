@@ -1,10 +1,10 @@
 // Layout and coordinate mapping (Tech Spec §7.2): a pure function of viewport, safe area, form factor.
 // The single source for the board rect; the DOM HUD reads it through CSS variables (ADR 0006).
-import type { Cellref, Vec2 } from '../core/index';
+import { BOARD_H, BOARD_W, CELL as CELL_UNITS, type Cellref, type Vec2 } from '../core/index';
 
-export const WORLD_W = 700;
-export const WORLD_H = 1000;
-export const CELL = 100;
+export const WORLD_W = BOARD_W;
+export const WORLD_H = BOARD_H;
+export const CELL = CELL_UNITS;
 export const PHONE_HUD_H = 64;
 export const PHONE_TRAY_H = 84;
 export const PHONE_BAR_H = 96;

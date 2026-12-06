@@ -1,7 +1,7 @@
 // Headless run summary:  pnpm sim --seed 1 --turns 50 [--aim <index>|cycle] [--pieces auto|none]
 // Each turn places the active piece (default: auto, a fixed scan of rows 3–7) and fires one aim
 // (default: a fixed cycle through AIM_TABLE), then prints a summary.
-import { AIM_TABLE, createRun, stateHash, type Run } from '../src/core/index.ts';
+import { AIM_TABLE, COLS, createRun, stateHash, type Run } from '../src/core/index.ts';
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -20,8 +20,8 @@ function placeActive(run: Run, t: number): void {
   const active = run.pieceQueue()[0];
   if (active !== 'bumper' && active !== 'mirror') return;
   for (let row = 3; row <= 7; row++) {
-    for (let k = 0; k < 7; k++) {
-      const col = (t * 3 + k) % 7;
+    for (let k = 0; k < COLS; k++) {
+      const col = (t * 3 + k) % COLS;
       const at = { row, col };
       const ok = run.setPlacement(
         active === 'mirror'

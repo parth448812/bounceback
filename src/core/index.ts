@@ -2,6 +2,16 @@
 export * from './types';
 export { AIM_TABLE } from './aimTable.generated';
 export { isValidAim } from './physics/launch';
-export { MIN_LAUNCH_SIN } from './balance';
+export {
+  BALL_RADIUS,
+  BOARD_H,
+  BOARD_W,
+  CELL,
+  COLS,
+  ENDLESS_START_LAUNCH_X as ENDLESS_LAUNCH_X,
+  LAUNCH_Y,
+  MIN_LAUNCH_SIN,
+  ROWS,
+} from './balance';
 export { stateHash } from './hash';
 export { createRun, restoreRun, __testing } from './turn/run';

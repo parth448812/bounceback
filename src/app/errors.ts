@@ -1,9 +1,5 @@
 // Runtime invariant checks (Tech Spec §10). Dev: throw. Prod: restore the last turn snapshot.
-import type { RunState } from '../core/index';
-
-const R = 12;
-const W = 700;
-const H = 1000;
+import { BALL_RADIUS as R, BOARD_H as H, BOARD_W as W, type RunState } from '../core/index';
 
 /** A description of the first violated invariant, or null. */
 export function checkInvariants(s: RunState): string | null {

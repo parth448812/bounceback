@@ -1,12 +1,19 @@
 // Placement controller (Tech Spec §7.3): IDLE → PLACING(cursor) → Place → IDLE; portals take two cells.
-import type { Cellref, MirrorDir, PieceType, Placement, Run } from '../core/index';
+import {
+  COLS,
+  ROWS,
+  type Cellref,
+  type MirrorDir,
+  type PieceType,
+  type Placement,
+  type Run,
+} from '../core/index';
 import type { Intent } from './intents';
 
 export type PlacementState = 'IDLE' | 'PLACING' | 'PLACING_ENTRY' | 'PLACING_EXIT';
 
-const COLS = 7;
-const MAX_ROW = 8; // never the danger row (RULE-PC-02)
-const DEFAULT_CURSOR: Cellref = { row: 6, col: 3 };
+const MAX_ROW = ROWS - 2; // never the danger row (RULE-PC-02)
+const DEFAULT_CURSOR: Cellref = { row: ROWS - 4, col: (COLS - 1) / 2 };
 
 export interface Ghost {
   type: PieceType;

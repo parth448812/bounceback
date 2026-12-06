@@ -1,6 +1,6 @@
 // E2E-only hooks (Architecture §6). Loaded only when VITE_TEST_HOOKS=1; release builds must not
 // contain this module (E2E-09).
-import { AIM_TABLE } from '../core/index';
+import { AIM_TABLE, COLS } from '../core/index';
 import type { Booted } from './bootstrap';
 import type { TestState } from './testHooks.types';
 
@@ -14,7 +14,11 @@ export function installTestHooks(b: Booted, savedHash: () => string | null): voi
       if (r) {
         r.state.grid.forEach((c, i) => {
           if (c.kind === 'piece')
-            pieces.push({ type: c.type, row: Math.floor(i / 7) - r.state.offRows, col: i % 7 });
+            pieces.push({
+              type: c.type,
+              row: Math.floor(i / COLS) - r.state.offRows,
+              col: i % COLS,
+            });
         });
       }
       return {

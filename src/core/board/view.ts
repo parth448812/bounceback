@@ -34,7 +34,7 @@ export class GridView {
     this.col = p.at.col;
   }
 
-  /** On-board cell (rows 0–9) including the overlay; EMPTY elsewhere. */
+  /** On-board cell (rows 0–11) including the overlay; EMPTY elsewhere. */
   cellAt(s: RunState, row: number, col: number): Cell {
     if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return EMPTY;
     if (this.active && row === this.row && col === this.col) return this.cell;

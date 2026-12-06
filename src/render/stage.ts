@@ -10,13 +10,23 @@ import {
   ParticleContainer,
   type Texture,
 } from 'pixi.js';
-import type { AimPreview, Cell, GameEvent, PieceType, RunState, Vec2 } from '../core/index';
+import {
+  BALL_RADIUS as R,
+  BOARD_H as H,
+  BOARD_W as W,
+  COLS,
+  LAUNCH_Y,
+  ROWS,
+  type AimPreview,
+  type Cell,
+  type GameEvent,
+  type PieceType,
+  type RunState,
+  type Vec2,
+} from '../core/index';
 import type { Layout } from './layout';
 import { THEME } from './theme';
 
-const COLS = 7;
-const ROWS = 10;
-const R = 12;
 const BLOCK = 92;
 
 export interface GhostView {
@@ -157,12 +167,12 @@ export class Renderer {
 
   private drawBackground(): void {
     const g = this.bg;
-    g.rect(0, 0, 700, 1000).fill(THEME.board);
-    for (let c = 1; c < COLS; c++) g.moveTo(c * 100, 0).lineTo(c * 100, 1000);
-    for (let r = 1; r < ROWS; r++) g.moveTo(0, r * 100).lineTo(700, r * 100);
+    g.rect(0, 0, W, H).fill(THEME.board);
+    for (let c = 1; c < COLS; c++) g.moveTo(c * 100, 0).lineTo(c * 100, H);
+    for (let r = 1; r < ROWS; r++) g.moveTo(0, r * 100).lineTo(W, r * 100);
     g.stroke({ color: THEME.grid, width: 2 });
-    g.rect(0, 900, 700, 100).fill({ color: THEME.danger, alpha: 0.12 });
-    g.rect(0, 0, 700, 1000).stroke({ color: THEME.frame, width: 4 });
+    g.rect(0, H - 100, W, 100).fill({ color: THEME.danger, alpha: 0.12 });
+    g.rect(0, 0, W, H).stroke({ color: THEME.frame, width: 4 });
   }
 
   private drawBlocks(s: RunState): void {
@@ -237,16 +247,16 @@ export class Renderer {
     }
     const l = this.launch.clear();
     if (s.phase === 'AIMING') {
-      l.circle(s.launchX, 988, R).fill(THEME.ball);
+      l.circle(s.launchX, LAUNCH_Y, R).fill(THEME.ball);
       this.launchLabel.text = `×${s.ballCount}`;
       // Beside the launch point, on the side with more room.
-      const right = s.launchX < 560;
+      const right = s.launchX < W - 140;
       this.launchLabel.anchor.set(right ? 0 : 1, 0.5);
-      this.launchLabel.position.set(s.launchX + (right ? 24 : -24), 975);
+      this.launchLabel.position.set(s.launchX + (right ? 24 : -24), LAUNCH_Y - 13);
       this.launchLabel.visible = true;
     } else {
       if (s.nextLaunchX !== null)
-        l.circle(s.nextLaunchX, 988, R).fill({ color: THEME.ball, alpha: 0.5 });
+        l.circle(s.nextLaunchX, LAUNCH_Y, R).fill({ color: THEME.ball, alpha: 0.5 });
       this.launchLabel.visible = false;
     }
   }

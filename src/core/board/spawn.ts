@@ -6,7 +6,7 @@ import { formatCell } from './codes';
 import { EMPTY } from './grid';
 
 /**
- * Fill `row` (7 cells, written in place at `row[offset + c]`) for `turn`, drawing from `rng` in
+ * Fill `row` (COLS cells, written in place at `row[offset + c]`) for `turn`, drawing from `rng` in
  * the GDD order. Returns the next free entity id (ids are handed out in the order created).
  */
 export function spawnRow(

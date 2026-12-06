@@ -3,7 +3,7 @@
 import { Capacitor } from '@capacitor/core';
 import { render } from 'preact';
 import { version } from '../../package.json';
-import { stateHash, type Vec2 } from '../core/index';
+import { ENDLESS_LAUNCH_X, LAUNCH_Y, stateHash, type Vec2 } from '../core/index';
 import { GamepadDevice } from '../input/devices/gamepad';
 import { KeysDevice } from '../input/devices/keys';
 import { PointerDevice } from '../input/devices/pointer';
@@ -121,7 +121,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     {
       layout: () => L,
       mode,
-      launchPoint: () => ({ x: app.session?.run.state.launchX ?? 350, y: 988 }),
+      launchPoint: () => ({ x: app.session?.run.state.launchX ?? ENDLESS_LAUNCH_X, y: LAUNCH_Y }),
       trayHit: (p) => {
         const card = uiEl.querySelector('[data-testid="tray-active"]');
         if (card) {
