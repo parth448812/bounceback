@@ -51,7 +51,7 @@ Windows notes:
 |---|---|
 | M0 | Approve the M0 plan; check the hello screen on your iPhone over Wi-Fi (`pnpm dev --host`, open `http://<PC-IP>:5173` in Safari) |
 | M0 (optional) | Enable Developer options + network debugging on your Google TV; `adb connect <tv-ip>`; install the debug APK as an early Android smoke test (it'll show the portrait layout until M9) |
-| M3 | Playtest Endless over LAN for about a week; write notes in `docs/playtest-notes.md` |
+| M3 | Playtest Endless over LAN for about a week (`pnpm dev --host`, open `http://<PC-IP>:5173` in Safari; add `?debug=1` for an FPS readout); write notes in `docs/playtest-notes.md` |
 | After that playtest | **Decide on the $99 Apple Developer Program.** If yes: enroll (Individual), then do Release guide §2.2–2.5 with Claude Code's help to get TestFlight working |
 | M8 | Pick the final name; submit to the App Store |
 | M9 | TV: test on your Google TV via `adb` sideload |
