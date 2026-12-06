@@ -188,7 +188,7 @@ export function Home(p: HomeProps) {
           <span>Coins</span>
         </div>
       </div>
-      {/* Last in the DOM so D-pad focus starts on the Core; shown top-right by CSS. */}
+      {/* Last in the DOM so D-pad focus starts on the Core; CSS shows it first, top right. */}
       <div class="home-top">
         <button
           type="button"

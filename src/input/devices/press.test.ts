@@ -37,6 +37,10 @@ describe('button press feedback (GDD §10.1, Tech Spec §7.5)', () => {
       /button\s*\{[^}]*transition:[^;}]*\bscale\b[^;}]*cubic-bezier\(0\.34,\s*1\.8/,
     );
     expect(css).toMatch(/\.reduce-motion button:active[^{]*\{[^}]*\bscale:\s*none/);
+    // Settings rows don't shrink inside their card: a rounded inset highlight fills the row.
+    expect(css).toMatch(/\.set-row:active\s*\{[^}]*\bscale:\s*none/);
+    expect(css).toMatch(/\.set-row::before\s*\{[^}]*\binset:\s*4px[^}]*border-radius:\s*14px/);
+    expect(css).toMatch(/\.set-row:active::before\s*\{[^}]*\bopacity:\s*1/);
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: reduce\)\s*\{\s*button:active[^{]*\{[^}]*\bscale:\s*none/,
     );

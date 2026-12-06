@@ -61,3 +61,22 @@ test('E2E-17 a held button visibly sinks and springs back on release', async ({ 
   await page.mouse.up();
   await expect.poll(scale).toMatch(/^(none|1)$/);
 });
+
+test('E2E-18 the Settings button never overlaps the Home title', async ({ page }) => {
+  for (const [width, height] of [
+    [375, 667],
+    [390, 844],
+    [440, 956],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    // Measure after the title's drop-in animation.
+    await page
+      .locator('.home-title')
+      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const gear = await page.getByRole('button', { name: 'Settings' }).boundingBox();
+    const title = await page.locator('.home-title').boundingBox();
+    if (!gear || !title) throw new Error('missing Settings or title');
+    expect(gear.y + gear.height, `${width}×${height}`).toBeLessThanOrEqual(title.y);
+  }
+});
