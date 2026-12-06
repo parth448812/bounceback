@@ -12,6 +12,10 @@ export interface HomeProps {
   onSettings: () => void;
   onLevels: () => void;
   onShop: () => void;
+  /** Newest unlocked level and the star total, for the Levels tile (UI-27). */
+  nextLevel: number;
+  stars: number;
+  maxStars: number;
 }
 
 /** Decorative blocks floating around the Core: [left %, top %, ramp step 1–4, HP, tilt°]. */
@@ -109,6 +113,67 @@ export function Home(p: HomeProps) {
           Resume run
         </button>
       )}
+      <nav class="home-nav" aria-label="Modes">
+        <button
+          type="button"
+          class="nav-tile levels-tile"
+          aria-label="Levels"
+          data-tour="levels"
+          onClick={p.onLevels}
+        >
+          <span class="tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M5 19c3 0 3-4 7-4s4-4 7-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+              <circle cx="5" cy="19" r="2.4" />
+              <circle cx="12" cy="15" r="2.4" />
+              <circle cx="19" cy="11" r="2.4" />
+              <path d="M18 3l1 2.2 2.4.3-1.8 1.6.5 2.4L18 8.3l-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" />
+            </svg>
+          </span>
+          <span class="tile-text">
+            <b>Levels</b>
+            <small>Level {p.nextLevel}</small>
+          </span>
+          <span class="tile-badge">
+            ★ {p.stars}/{p.maxStars}
+          </span>
+          <i class="tile-sheen" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="nav-tile shop-tile"
+          aria-label="Shop"
+          data-tour="shop"
+          onClick={p.onShop}
+        >
+          <span class="tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M6 8h12l-1.2 11.2a1 1 0 0 1-1 .8H8.2a1 1 0 0 1-1-.8z" />
+              <path
+                d="M9 10V7a3 3 0 0 1 6 0v3"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
+          <span class="tile-text">
+            <b>Shop</b>
+            <small>Skins &amp; themes</small>
+          </span>
+          <span class="tile-badge coin">
+            <i aria-hidden="true" />
+            {p.coins}
+          </span>
+          <i class="tile-sheen" aria-hidden="true" />
+        </button>
+      </nav>
       <div class="home-stats" data-testid="home-stats">
         <div>
           <b>{p.best}</b>
@@ -123,42 +188,24 @@ export function Home(p: HomeProps) {
           <span>Coins</span>
         </div>
       </div>
-      <nav class="home-icons">
-        <button type="button" class="icon" aria-label="Levels" onClick={p.onLevels}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M5 19c3 0 3-4 7-4s4-4 7-4"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            />
-            <circle cx="5" cy="19" r="2.4" />
-            <circle cx="12" cy="15" r="2.4" />
-            <circle cx="19" cy="11" r="2.4" />
-            <path d="M18 3l1 2.2 2.4.3-1.8 1.6.5 2.4L18 8.3l-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" />
-          </svg>
-        </button>
-        <button type="button" class="icon" aria-label="Shop" onClick={p.onShop}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 8h12l-1.2 11.2a1 1 0 0 1-1 .8H8.2a1 1 0 0 1-1-.8z" />
-            <path
-              d="M9 10V7a3 3 0 0 1 6 0v3"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-            />
-          </svg>
-        </button>
-        <button type="button" class="icon" aria-label="Settings" onClick={p.onSettings}>
+      {/* Last in the DOM so D-pad focus starts on the Core; shown top-right by CSS. */}
+      <div class="home-top">
+        <button
+          type="button"
+          class="icon gear"
+          aria-label="Settings"
+          data-tour="settings"
+          onClick={p.onSettings}
+        >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path
               d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"
               transform="translate(-1 0)"
             />
           </svg>
+          <span>Settings</span>
         </button>
-      </nav>
+      </div>
     </main>
   );
 }

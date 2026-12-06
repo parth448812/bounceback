@@ -1,0 +1,44 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { enableActiveStates } from './press';
+
+describe('button press feedback (GDD §10.1, Tech Spec §7.5)', () => {
+  it('UI-25 enableActiveStates adds one passive touchstart listener that reads nothing', () => {
+    const calls: [string, unknown, unknown][] = [];
+    const doc = {
+      addEventListener: (type: string, fn: unknown, opts: unknown) => {
+        calls.push([type, fn, opts]);
+      },
+    };
+    enableActiveStates(doc);
+    expect(calls).toHaveLength(1);
+    const [type, fn, opts] = calls[0] ?? [];
+    expect(type).toBe('touchstart');
+    expect(opts).toEqual({ passive: true });
+    // The handler must not look at the event (input goes through intents only, ADR 0008).
+    const untouchable = new Proxy(
+      {},
+      {
+        get: () => {
+          throw new Error('event read');
+        },
+      },
+    );
+    expect(() => {
+      (fn as (e: unknown) => void)(untouchable);
+    }).not.toThrow();
+  });
+
+  it('UI-25 buttons scale on press through `scale`, springing back; Reduced motion keeps them still', () => {
+    const css = readFileSync(join(import.meta.dirname, '../../ui/styles.css'), 'utf8');
+    expect(css).toMatch(/button:active\s*\{[^}]*\bscale:\s*0\.94/);
+    expect(css).toMatch(
+      /button\s*\{[^}]*transition:[^;}]*\bscale\b[^;}]*cubic-bezier\(0\.34,\s*1\.8/,
+    );
+    expect(css).toMatch(/\.reduce-motion button:active[^{]*\{[^}]*\bscale:\s*none/);
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)\s*\{\s*button:active[^{]*\{[^}]*\bscale:\s*none/,
+    );
+  });
+});

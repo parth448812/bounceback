@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "createdAt": "2026-12-06T01:00:00.000Z",
+  "updatedAt": "2026-12-06T15:00:00.000Z",
+  "coins": 412,
+  "levels": {
+    "1": {
+      "stars": 3,
+      "bestTurns": 1
+    },
+    "2": {
+      "stars": 3,
+      "bestTurns": 2
+    },
+    "3": {
+      "stars": 1,
+      "bestTurns": 6
+    }
+  },
+  "highestUnlocked": 4,
+  "endless": {
+    "best": 57,
+    "runs": 14
+  },
+  "abilitiesUnlocked": ["powerShot"],
+  "cosmetics": {
+    "owned": ["ball.classic", "trail.none", "ball.yinyang", "theme.ember"],
+    "equipped": {
+      "ball": "ball.yinyang",
+      "trail": "trail.none"
+    }
+  },
+  "settings": {
+    "sound": true,
+    "haptics": true,
+    "aimGuide": "short",
+    "reducedMotion": false,
+    "theme": "ember",
+    "leftHanded": false,
+    "lastAbility": "powerShot"
+  },
+  "onboarding": {
+    "home": false,
+    "game": false
+  },
+  "activeRun": null
+}

@@ -101,10 +101,10 @@ bounceback/
 │   ├── content/levels/levels.json  content/levels/tutorial.ts  content/levels/index.ts  content/cosmetics.ts  content/themes.ts
 │   ├── meta/save.ts  meta/migrations.ts  meta/exportCode.ts  meta/economy.ts  meta/progression.ts  meta/fixtures/save.vN(.expected).json
 │   ├── platform/types.ts  platform/native/*  platform/web/*  platform/fake.ts
-│   ├── input/devices/pointer.ts  input/devices/keys.ts  input/devices/gamepad.ts
+│   ├── input/devices/pointer.ts  input/devices/keys.ts  input/devices/gamepad.ts  input/devices/press.ts (iOS :active)
 │   ├── input/intents.ts  input/aim.ts  input/placement.ts  input/hud.ts
 │   ├── render/stage.ts  render/layout.ts  render/views/*  render/fx/*
-│   ├── ui/screens/*.tsx  ui/components/*.tsx  ui/focus.ts  ui/styles.css
+│   ├── ui/screens/*.tsx  ui/components/*.tsx (Tray, PieceIcon, Coach)  ui/tour.ts  ui/focus.ts  ui/styles.css
 │   └── app/fsm.ts  app/loop.ts  app/session.ts  app/errors.ts
 ├── assets/brand/                    # app-icon.svg master + app-icon-1024.png export (pnpm brand:icon)
 ├── tests/golden/  tests/fixtures/  tests/bench/

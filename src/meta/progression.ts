@@ -1,6 +1,6 @@
 // Level progression (GDD RULE-LVL-05..07, §8 ability unlocks, §13 coins). Mutates the save.
 import type { AbilityId } from '../core/index';
-import type { SaveV2 } from './save';
+import type { SaveV3 } from './save';
 
 /** Cumulative first-time star coins by tier: 1★ = 5, 2★ = +5, 3★ = +10 (RULE-LVL-07). */
 export const STAR_COINS: readonly number[] = [0, 5, 10, 20];
@@ -29,7 +29,7 @@ export interface LevelWinResult {
   unlockedAbility: AbilityId | null;
 }
 
-export function recordLevelWin(save: SaveV2, w: LevelWinInput): LevelWinResult {
+export function recordLevelWin(save: SaveV3, w: LevelWinInput): LevelWinResult {
   const key = String(w.id);
   const prev = save.levels[key];
   const prevStars = prev?.stars ?? 0;

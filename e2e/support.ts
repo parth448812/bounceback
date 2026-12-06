@@ -3,9 +3,15 @@ import { expect, type Page } from '@playwright/test';
 
 export type Pt = { x: number; y: number };
 
-/** Load the E2E build and wait for the test hooks. */
-export async function open(page: Page, query = ''): Promise<void> {
-  await page.goto(`/${query}`);
+/**
+ * Load the E2E build and wait for the test hooks. `?tour=off` marks the first-time tours as seen
+ * (GDD §10.1) so specs start on a plain Home; E2E-16 passes `tour: true` to see them.
+ */
+export async function open(page: Page, query = '', opts: { tour?: boolean } = {}): Promise<void> {
+  const params = new URLSearchParams(query.replace(/^\?/, ''));
+  if (opts.tour !== true) params.set('tour', 'off');
+  const q = params.toString();
+  await page.goto(`/${q ? `?${q}` : ''}`);
   await page.waitForFunction(() => window.__bb?.ready === true);
   await settled(page);
 }

@@ -67,6 +67,8 @@ export function Game({
   const cls = `game${leftHanded ? ' left-handed' : ''}${hud.danger ? ' danger' : ''}${reducedMotion ? ' still' : ''}`;
   return (
     <div class={cls} data-screen="GAME" data-testid="game">
+      {/* The board's frame (Pixi draws it): a target for the first-time coach. */}
+      <div class="board-frame" data-tour="board" aria-hidden="true" />
       {hud.danger && (
         <>
           <div class="danger-vignette" aria-hidden="true" />

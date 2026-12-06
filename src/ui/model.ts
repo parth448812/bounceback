@@ -32,6 +32,8 @@ export interface UiView {
   version: string;
   abilities: AbilityId[];
   lastAbility: AbilityId;
+  /** First-time tour to show now (GDD §10.1). */
+  tour: 'home' | 'game' | null;
 }
 
 export interface HudView {
@@ -46,6 +48,8 @@ export interface HudView {
   placing: boolean;
   /** A portal entry is down; the next cell chosen is its exit. */
   portalExit: boolean;
+  /** A tentative piece is on the board this turn (the game coach moves on, TOUR-02). */
+  placed: boolean;
   ability: { id: AbilityId; charge: number; cap: number; armed: boolean };
   /** Something lethal is in row 10: the next advance loses (GDD §11 danger warning). */
   danger: boolean;
@@ -83,6 +87,8 @@ export interface UiActions {
   exportCode: () => string;
   importCode: (code: string) => ImportError | null;
   resetProgress: () => void;
+  finishTour: (which: 'home' | 'game') => void;
+  replayTour: () => void;
 }
 
 export interface UiModel {

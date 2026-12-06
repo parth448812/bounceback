@@ -40,7 +40,7 @@ describe('save migrations (Tech Spec §6.3)', () => {
     storage.data.set(BACKUP_KEY, JSON.stringify(read('save.v1.json')));
     const r = await loadSave(storage, new FakeClock(0));
     expect(r.recoveredFrom).toBe('backup');
-    expect(r.save.version).toBe(2);
+    expect(r.save.version).toBe(SAVE_VERSION);
     expect(r.save.coins).toBe(137);
   });
 });

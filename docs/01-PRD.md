@@ -107,6 +107,8 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | FR-044 | Privacy and credits screens | P1 |
 | FR-045 | Polished, lively menus: animated Core home screen and smooth animated transitions between every screen (off with Reduced motion) | P1 |
 | FR-046 | Lively level map in the Core home's style: themed block nodes, glowing progress trail, mini-Core current level with its title, star total and progress bar (motion off with Reduced motion) | P1 |
+| FR-047 | First-time tours: a spotlight tour of Home (Core/Endless, Levels, Shop, Settings) on the first app open and an in-game coach for dragging pieces, aiming and the ability on the first run; shown once, replayable from Settings, skippable | P1 |
+| FR-048 | Every button visibly reacts to a press (press-and-spring); Levels, Shop and Settings are labelled and easy to find on Home; the piece tray names the active piece and shows how to use it | P1 |
 
 ### 6.5 Persistence and lifecycle
 | ID | Requirement | Pri |

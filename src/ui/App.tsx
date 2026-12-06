@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { Coach } from './components/Coach';
 import { focusFirst } from './focus';
-import type { UiModel } from './model';
+import type { HudView, UiModel } from './model';
+import { GAME_TOUR, HOME_TOUR, gameTourStep } from './tour';
 import { crossfade, phaseVar } from './transition';
 import { Game } from './screens/Game';
 import { Home } from './screens/Home';
@@ -11,6 +13,24 @@ import { PreRun } from './screens/PreRun';
 import { Results } from './screens/Results';
 import { Settings } from './screens/Settings';
 import { Shop } from './screens/Shop';
+
+/** The in-game coach (GDD §10.1): its step follows the HUD (TOUR-02). */
+function GameCoach(p: { hud: HudView; reducedMotion: boolean; onDone: () => void }) {
+  const [step, setStep] = useState(0);
+  const next = gameTourStep(step, p.hud);
+  useLayoutEffect(() => {
+    if (next !== step) setStep(next);
+  }, [next, step]);
+  return (
+    <Coach
+      steps={GAME_TOUR}
+      step={next}
+      reducedMotion={p.reducedMotion}
+      lastLabel="Got it"
+      onDone={p.onDone}
+    />
+  );
+}
 
 export function App({ model }: { model: UiModel }) {
   const [, setTick] = useState(0);
@@ -47,7 +67,8 @@ export function App({ model }: { model: UiModel }) {
     const html = document.documentElement;
     html.classList.toggle('reduce-motion', v.settings.reducedMotion);
     const el = ref.current?.querySelector(`[data-screen="${v.screen}"]`);
-    // A screen that placed focus itself (the level map) keeps it.
+    // A screen that placed focus itself (the level map) keeps it, and so does an open tour.
+    if (document.querySelector('.coach.modal')) return;
     if (el && v.screen !== 'GAME' && !el.contains(document.activeElement)) focusFirst(el);
   }, [v.screen]);
   const hud = model.hud();
@@ -77,6 +98,9 @@ export function App({ model }: { model: UiModel }) {
             onSettings={a.openSettings}
             onLevels={a.openLevels}
             onShop={a.openShop}
+            nextLevel={newestLevel(v.levelMap.levels)}
+            stars={v.levelMap.levels.reduce((n, l) => n + l.stars, 0)}
+            maxStars={3 * v.levelMap.levels.length}
           />
         )}
         {v.screen === 'SHOP' && (
@@ -123,6 +147,7 @@ export function App({ model }: { model: UiModel }) {
             exportCode={a.exportCode}
             onImport={a.importCode}
             onReset={a.resetProgress}
+            onReplayTour={a.replayTour}
             onChange={a.updateSettings}
             onBack={a.closeSettings}
           />
@@ -138,6 +163,26 @@ export function App({ model }: { model: UiModel }) {
         {v.screen === 'RESULTS' && v.results && (
           <Results {...v.results} onPlayAgain={a.playAgain} onHome={a.home} />
         )}
+        {v.tour === 'home' && v.screen === 'HOME' && (
+          <Coach
+            steps={HOME_TOUR}
+            modal
+            reducedMotion={v.settings.reducedMotion}
+            lastLabel="Let's play"
+            onDone={() => {
+              a.finishTour('home');
+            }}
+          />
+        )}
+        {v.tour === 'game' && v.screen === 'GAME' && hud && (
+          <GameCoach
+            hud={hud}
+            reducedMotion={v.settings.reducedMotion}
+            onDone={() => {
+              a.finishTour('game');
+            }}
+          />
+        )}
         {v.toast && (
           <div class="toast" role="status">
             {v.toast}
@@ -147,4 +192,11 @@ export function App({ model }: { model: UiModel }) {
       <div class="ui-fade" ref={fade} aria-hidden="true" />
     </>
   );
+}
+
+/** The newest unlocked level (the Levels tile on Home). */
+function newestLevel(levels: readonly { id: number; unlocked: boolean }[]): number {
+  let n = 1;
+  for (const l of levels) if (l.unlocked) n = Math.max(n, l.id);
+  return n;
 }

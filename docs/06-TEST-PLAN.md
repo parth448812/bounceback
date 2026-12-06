@@ -287,7 +287,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | SAV-02 | Save/load round-trip |
 | SAV-03 | Corrupt primary → backup, `recoveredFrom:'backup'` |
 | SAV-04 | Both corrupt → defaults, no throw |
-| SAV-05 | Every fixture `src/meta/fixtures/save.vN.json` migrates to `save.vN.expected.json` (v1 → v2: `ball.default` → `ball.classic`, `theme.default` and `equipped.theme` dropped); a save with a version above `SAVE_VERSION` is not loaded as primary (backup/defaults are used) |
+| SAV-05 | Every fixture `src/meta/fixtures/save.vN.json` migrates to `save.vN.expected.json` (v2 → v3: adds `onboarding` with both tours unseen; v1 → v2: `ball.default` → `ball.classic`, `theme.default` and `equipped.theme` dropped); a save with a version above `SAVE_VERSION` is not loaded as primary (backup/defaults are used) |
 | SAV-06 | Previous primary copied to `.bak` before writing |
 | SAV-07 | Export/import round-trip (`activeRun` left out of the code; whitespace in a pasted code ignored); bad CRC, prefix, future version, invalid schema each rejected distinctly (`CRC`, `PREFIX`, `VERSION`, `SCHEMA`) with no change; a successful import keeps the old primary as `.bak` and the current `activeRun` |
 | SAV-08 | 10 changes in 100 ms → 1 write (500 ms debounce); background → immediate flush |
@@ -296,6 +296,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | SAV-11 | Cosmetics on load: an unknown or unowned equipped ball/trail loads as Classic/None; unknown ids in `owned` are dropped; `ball.classic`/`trail.none` are always owned; a shop theme in `settings.theme` that isn't owned loads as Midnight |
 | SAV-13 | Export-code fuzzing and limits (fast-check): `decodeSave` never throws and only answers `ok` or one of the four errors for arbitrary text, arbitrary payload bytes with a valid CRC, arbitrary JSON in a valid code, and a valid save with one field replaced by arbitrary JSON; arbitrary JSON never imports; any one-character change to a code is rejected or decodes to the same save; 200k-deep nesting is `SCHEMA`; a code over `MAX_CODE_LENGTH` (whitespace not counted) and a deflate bomb (or a save padded past `MAX_INFLATED_BYTES`) are `SCHEMA` without inflating it all; negative, fractional or too-large coins/Endless stats, `highestUnlocked` outside 1…999, non-canonical level ids (`0`, `01`, `1000`, `x`), `bestTurns` < 1 or fractional, and over-long timestamps are `SCHEMA`; `__proto__`/`constructor` keys are rejected and never reach `Object.prototype` |
 | SAV-12 | `resetProgress` (RULE-META-04): coins, levels, Endless stats, unlocks, cosmetics and `activeRun` back to defaults, `createdAt` renewed, Settings kept; a shop theme falls back to Midnight |
+| SAV-14 | `onboarding`: a fresh save has `{ home: false, game: false }`; `resetProgress` keeps it; importing a code keeps the device's `onboarding` (and `activeRun`); a save whose `onboarding` isn't two booleans is `SCHEMA` |
 | ECO-01 | 1★ (+5) then 3★ (+15) = 20 total; repeating 3★ gives 0 |
 | ECO-02 | Best stars/turns never decrease |
 | ECO-03 | Clearing n unlocks n+1; failing doesn't |
@@ -321,6 +322,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | INP-05 | Any intent during RESOLVING other than Turbo/Recall/Pause is ignored |
 | INP-06 | Placement controller: the cursor clamps to rows 0–10 (Endless: 1–10), cols 0–8; `Place` on an invalid cell is refused (no core call succeeds) |
 | INP-07 | Portal flow: PLACING_ENTRY → PLACING_EXIT → `setPlacement({type:'portal', entry, exit})` |
+| INP-08 | A `pointerdown` whose target is inside a `[data-pointer-ignore]` element (the coach card) starts no gesture and isn't `preventDefault`ed, so its buttons click normally; elsewhere input is unchanged |
 
 ### 4.19 Layout (M3 phone; M9 tv)
 | ID | Spec |
@@ -391,6 +393,14 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-22 | Shop: Back and the coin balance in the header; tabs Balls / Trails / Themes (`role=tab`, `aria-selected`) switch the item list; each item shows its name, a preview and Buy (price) / Equip / Equipped (`aria-pressed`); Equip calls `onEquip(id)`; art skins and shaped trails preview as inline SVG; Home has a **Shop** button; Reduced motion adds `still` |
 | UI-23 | Settings save group: Export shows the code from `exportCode()` in a read-only box with Copy; Import passes the pasted text to `onImport` and shows its error message (one per error code) or "Save imported"; Privacy and Credits open pages with a Back button that returns to the settings list |
 | UI-24 | Endless results show the coins earned ("+n coins") |
+| UI-25 | Button press feedback: `button:active` scales to 0.94 through the `scale` property (so a tilted button keeps its `transform`) and springs back; with `.reduce-motion` it doesn't scale. `enableActiveStates(doc)` adds exactly one passive `touchstart` listener and reads nothing (E2E-17 checks the computed style on a real press) |
+| UI-26 | Piece tray: the active card is labelled with the piece's name and a "Drag to board" cue (`data-testid="tray-cue"`, inside the `tray-active` drag handle), the next cards sit under a "Next" label; accessible names stay "Active piece: Mirror", "Next: …", "Then: …"; while resolving the dock is dimmed and the cue is hidden |
+| UI-27 | Home navigation: big **Levels** tile (named "Levels") showing "Level n" for the newest unlocked level and the star total "s/max", **Shop** tile (named "Shop") showing the coin balance, **Settings** gear button (named "Settings") in the top bar; each calls its action |
+| UI-28 | Settings restyle: Sound, Haptics, Reduced motion and Left-handed HUD are `role=switch` with `aria-checked`; Aim guide is a radiogroup with Short / Long (choosing Long calls `onChange({aimGuide:'long'})`); **Replay tour** calls `onReplayTour`; a round **Back** button sits in the header |
+| TOUR-01 | App: `view().tour` is `'home'` on Home for a fresh save, `'game'` once a run starts, null after `finishTour('home'/'game')`; finishing flushes the save at once; `replayTour()` clears both and returns Home from Settings |
+| TOUR-02 | `gameTourStep(step, hud)`: 0 stays 0 until `hud.placed` or `hud.resolving`, then 1; 1 → 2 once `hud.resolving`; 2 stays 2 |
+| TOUR-03 | `Coach`: renders the step's title and text, step dots ("Step k of n"), **Next** (or the last step's label) and **Skip tour**; Next advances, the last step and Skip call `onDone` once; the primary button takes focus when modal; a missing target still shows the card centred; under Reduced motion no ghost finger is rendered |
+| TOUR-04 | Home tour: four steps over the Core, Levels, Shop and Settings in that order, last button "Let's play"; the game coach has three steps (tray card, board, ability button), lets touches through (`pointer-events: none` on the backdrop) and has no Next on the first two steps (they move on by themselves) |
 | THM-01 | Built-in themes are exactly Midnight, Sage, Sand, Origami Dusk (free); the shop themes are Deep Sea, Lagoon, Ember, Peach, Nebula, Lilac (300 each, three light/dark pairs); default Midnight; every theme defines every Pixi and CSS token, a 6-color block ramp, and valid colors |
 | THM-02 | In every theme, the HP text color drawn on each ramp step has contrast ≥ 3:1 |
 | COS-01 | Cosmetics catalog: 40 ball skins priced 50–600 and 22 trails priced 100–500 (plus the free Classic and None), unique `ball.*`/`trail.*` ids and names, valid colors, patterns in the allowed set, trail lengths 1–10; `cosmeticKind(id)` and `isCosmeticId` recognize balls, trails and shop themes only |
@@ -414,6 +424,8 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | E2E-12 | Fresh load uses Midnight; choosing Sage in Settings changes `data-theme` and the page background; it survives a reload |
 | E2E-14 | Shop: with coins granted through the test hook, buy a ball skin and a shop theme in the Shop; the coin balance drops by the prices, the theme applies (`data-theme`), and both stay equipped after a reload |
 | E2E-15 | Settings › Export save produces a `BB1.` code; after Reset progress (two confirmations) coins are 0; importing the code restores the coins |
+| E2E-16 | First-time tours: a fresh load (no `?tour=off`) shows the Home tour over the Core; Next × 3 then "Let's play" closes it; after a reload it doesn't show; starting Endless shows the game coach on the piece card; dragging the piece onto the board moves it to the aim step; Skip tour closes it and it stays closed after a reload |
+| E2E-17 | Button press: holding the mouse down on Home's Settings button gives a computed `scale` below 1; after release it returns to 1 |
 | E2E-13 | Safe-area insets that change after load with no `resize` event (the native WKWebView reports them late; seen on TestFlight build 1) re-lay out the game: the HUD, Pause, and tray move clear of the new insets |
 
 ### 4.23 Native smoke (nightly from M0)
@@ -496,5 +508,6 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, SNP-04 (level snapshots), GLD-03, BAL-02..04, ECO-01..04 (level progression, pulled forward from M6), FSM-04, E2E-05, UI-05/10/17/18/19 |
 | M6 | SAV-05/07/11/12, ECO-05..07, COS-01/02, THM-01/02 (shop themes), FX-12/13, UI-04/06/07/11/22/23/24, E2E-14/15 |
 | Security hardening (2026-12-06, before main protection) | SAV-13, SEC-01..04 |
+| 0.5.0 feedback | SAV-05 (v2 → v3)/14, INP-08, UI-25..28, TOUR-01..04, E2E-16/17 (onboarding and button feel) |
 | M7 | E2E-07, PRF-04, device checklist |
 | M9 | LAY-04, TV-01..08, NAT-03 |

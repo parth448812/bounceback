@@ -76,6 +76,8 @@ export interface AppView {
   /** Unlocked abilities (pre-run sheet) and the last one used. */
   abilities: AbilityId[];
   lastAbility: AbilityId;
+  /** The first-time tour to show now (GDD §10.1), if any. */
+  tour: 'home' | 'game' | null;
 }
 
 export class AppController {
@@ -129,7 +131,34 @@ export class AppController {
       toast: this.toast,
       abilities: s.abilitiesUnlocked.slice(),
       lastAbility: this.lastAbility(),
+      tour:
+        this.fsm.state === 'HOME' && !s.onboarding.home
+          ? 'home'
+          : this.fsm.state === 'GAME' && !s.onboarding.game
+            ? 'game'
+            : null,
     };
+  }
+
+  // ---- first-time tours (GDD §10.1) ----------------------------------------------------------
+
+  /** A tour was finished or skipped: never show it again (written at once). */
+  finishTour(which: 'home' | 'game'): void {
+    this.d.store.update((s) => {
+      s.onboarding[which] = true;
+    });
+    void this.d.store.flush();
+    this.notify();
+  }
+
+  /** Settings › Replay tour: both tours show again, starting with Home's. */
+  replayTour(): void {
+    this.d.store.update((s) => {
+      s.onboarding = { home: false, game: false };
+    });
+    void this.d.store.flush();
+    if (this.fsm.state === 'SETTINGS') this.closeSettings();
+    this.notify();
   }
 
   /** Hash of the persisted active-run snapshot (resume flow, E2E-04). */
@@ -368,8 +397,9 @@ export class AppController {
   importCode(code: string): ImportError | null {
     const r = decodeSave(code);
     if (!r.ok) return r.error;
-    const keepRun = this.d.store.get().activeRun;
-    void this.d.store.replace({ ...r.value, activeRun: keepRun });
+    const { activeRun, onboarding } = this.d.store.get();
+    // The run and which tours this device has seen stay with the device (Tech Spec §6.3).
+    void this.d.store.replace({ ...r.value, activeRun, onboarding: { ...onboarding } });
     this.notify();
     return null;
   }

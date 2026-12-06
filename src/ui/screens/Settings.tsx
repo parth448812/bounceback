@@ -13,6 +13,8 @@ export interface SettingsProps {
   /** Import a pasted code; null on success. */
   onImport: (code: string) => ImportError | null;
   onReset: () => void;
+  /** Help › Replay tour: show the first-time tours again. */
+  onReplayTour: () => void;
   onChange: (patch: Partial<S>) => void;
   onBack: () => void;
 }
@@ -27,18 +29,82 @@ export const IMPORT_MESSAGES: Readonly<Record<ImportError, string>> = {
 
 type Page = 'main' | 'export' | 'import' | 'privacy' | 'credits';
 
-function Toggle(p: { label: string; on: boolean; onToggle: () => void }) {
+/** Small 24×24 line icons for the rows. */
+const ICONS = {
+  sound: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11',
+  haptics: 'M8 3h8v18H8zM4 8v8M20 8v8M11 18h2',
+  aim: 'M5 20l3-4M10 13l2-3M14 8l2-3M18 3l1-1',
+  motion: 'M3 12h4l2-5 4 10 2-5h6',
+  hand: 'M8 13V5a1.5 1.5 0 0 1 3 0v6m0-1V4a1.5 1.5 0 0 1 3 0v6m0-1V5a1.5 1.5 0 0 1 3 0v8c0 4-2.5 7-6.5 7S7 18 5 15l-1.5-2.5a1.5 1.5 0 0 1 2.5-1.6L8 13',
+  theme:
+    'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2 0-1.5-1.5-2-1.5-3.5S14 13 15.5 13H18a3 3 0 0 0 3-3c0-4-4-7-9-7zM7.5 11.5h.01M10 7.5h.01M15 7.5h.01',
+  export: 'M12 15V3M7 8l5-5 5 5M5 14v6h14v-6',
+  import: 'M12 3v12M7 10l5 5 5-5M5 14v6h14v-6',
+  reset: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  replay: 'M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5',
+  privacy: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+  credits: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+} as const;
+type IconId = keyof typeof ICONS;
+
+function RowIcon({ icon, tone }: { icon: IconId; tone: 1 | 2 | 3 | 4 }) {
+  return (
+    <span
+      class="set-icon"
+      aria-hidden="true"
+      style={{ background: `var(--ramp-${tone})`, color: `var(--ramp-ink-${tone})` }}
+    >
+      <svg viewBox="0 0 24 24">
+        <path d={ICONS[icon]} />
+      </svg>
+    </span>
+  );
+}
+
+function Switch(p: {
+  label: string;
+  icon: IconId;
+  tone: 1 | 2 | 3 | 4;
+  on: boolean;
+  onToggle: () => void;
+}) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={p.on ? 'true' : 'false'}
       aria-label={p.label}
-      class="toggle"
+      class="set-row"
       onClick={p.onToggle}
     >
-      <span>{p.label}</span>
-      <span class="toggle-state">{p.on ? 'On' : 'Off'}</span>
+      <RowIcon icon={p.icon} tone={p.tone} />
+      <span class="set-label">{p.label}</span>
+      <span class={`switch${p.on ? ' on' : ''}`} aria-hidden="true">
+        <i class="switch-knob" />
+      </span>
+    </button>
+  );
+}
+
+function LinkRow(p: {
+  label: string;
+  icon: IconId;
+  tone: 1 | 2 | 3 | 4;
+  danger?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      class={`set-row link${p.danger ? ' danger-row' : ''}`}
+      aria-label={p.label}
+      onClick={p.onClick}
+    >
+      <RowIcon icon={p.icon} tone={p.tone} />
+      <span class="set-label">{p.label}</span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 5l7 7-7 7" />
+      </svg>
     </button>
   );
 }
@@ -173,155 +239,221 @@ export function Settings(p: SettingsProps) {
     ...BUILTIN_THEMES,
     ...SHOP_THEMES.filter((t) => p.owned.includes(`theme.${t}`)),
   ];
+  const setMotion = (on: boolean) => {
+    onChange({ reducedMotion: on });
+  };
   return (
-    <main class="screen settings" data-screen="SETTINGS" data-testid="settings">
-      <h2>Settings</h2>
-      <nav class="menu">
-        <Toggle
-          label="Sound"
-          on={s.sound}
-          onToggle={() => {
-            onChange({ sound: !s.sound });
-          }}
-        />
-        <Toggle
-          label="Haptics"
-          on={s.haptics}
-          onToggle={() => {
-            onChange({ haptics: !s.haptics });
-          }}
-        />
-        <button
-          type="button"
-          class="toggle"
-          onClick={() => {
-            onChange({ aimGuide: s.aimGuide === 'short' ? 'long' : 'short' });
-          }}
-        >
-          Aim guide: {s.aimGuide === 'short' ? 'Short' : 'Long'}
-        </button>
-        <Toggle
-          label="Reduced motion"
-          on={s.reducedMotion}
-          onToggle={() => {
-            onChange({ reducedMotion: !s.reducedMotion });
-          }}
-        />
-        <Toggle
-          label="Left-handed HUD"
-          on={s.leftHanded}
-          onToggle={() => {
-            onChange({ leftHanded: !s.leftHanded });
-          }}
-        />
-        <div class="theme-picker" role="radiogroup" aria-label="Theme">
-          <span class="theme-label">Theme</span>
-          {themes.map((id) => {
-            const t = THEMES[id];
-            const on = s.theme === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={on ? 'true' : 'false'}
-                aria-label={t.name}
-                class={`theme-option${on ? ' on' : ''}`}
+    <main
+      class={`screen settings${s.reducedMotion ? ' still' : ''}`}
+      data-screen="SETTINGS"
+      data-testid="settings"
+    >
+      <div class="map-sky" aria-hidden="true" />
+      <div class="settings-scroll">
+        <section class="settings-group" aria-label="Game feel">
+          <h3 class="group-label">Game feel</h3>
+          <div class="group-card">
+            <Switch
+              label="Sound"
+              icon="sound"
+              tone={4}
+              on={s.sound}
+              onToggle={() => {
+                onChange({ sound: !s.sound });
+              }}
+            />
+            <Switch
+              label="Haptics"
+              icon="haptics"
+              tone={3}
+              on={s.haptics}
+              onToggle={() => {
+                onChange({ haptics: !s.haptics });
+              }}
+            />
+            <div class="set-row static">
+              <RowIcon icon="aim" tone={2} />
+              <span class="set-label">Aim guide</span>
+              <div class="segmented" role="radiogroup" aria-label="Aim guide">
+                {(['short', 'long'] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    role="radio"
+                    aria-checked={s.aimGuide === g ? 'true' : 'false'}
+                    aria-label={g === 'short' ? 'Short' : 'Long'}
+                    class={s.aimGuide === g ? 'on' : ''}
+                    onClick={() => {
+                      onChange({ aimGuide: g });
+                    }}
+                  >
+                    {g === 'short' ? 'Short' : 'Long'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Switch
+              label="Reduced motion"
+              icon="motion"
+              tone={4}
+              on={s.reducedMotion}
+              onToggle={() => {
+                setMotion(!s.reducedMotion);
+              }}
+            />
+            <Switch
+              label="Left-handed HUD"
+              icon="hand"
+              tone={3}
+              on={s.leftHanded}
+              onToggle={() => {
+                onChange({ leftHanded: !s.leftHanded });
+              }}
+            />
+          </div>
+        </section>
+        <section class="settings-group" aria-label="Theme">
+          <h3 class="group-label">Theme</h3>
+          <div class="theme-picker" role="radiogroup" aria-label="Theme">
+            {themes.map((id) => {
+              const t = THEMES[id];
+              const on = s.theme === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on ? 'true' : 'false'}
+                  aria-label={t.name}
+                  class={`theme-option${on ? ' on' : ''}`}
+                  onClick={() => {
+                    onChange({ theme: id });
+                  }}
+                >
+                  <span
+                    class="theme-board"
+                    style={{ background: t.css['--bg'] }}
+                    aria-hidden="true"
+                  >
+                    {t.pixi.blockRamp.slice(1, 5).map((c, i) => (
+                      <i key={i} style={{ background: `#${c.toString(16).padStart(6, '0')}` }} />
+                    ))}
+                    <b style={{ background: t.css['--accent'] }} />
+                  </span>
+                  <span class="theme-name">{t.name}</span>
+                  {on && (
+                    <svg class="theme-check" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+        <section class="settings-group" aria-label="Save">
+          <h3 class="group-label">Save</h3>
+          <div class="group-card">
+            <LinkRow
+              label="Export save"
+              icon="export"
+              tone={2}
+              onClick={() => {
+                setPage('export');
+              }}
+            />
+            <LinkRow
+              label="Import save"
+              icon="import"
+              tone={3}
+              onClick={() => {
+                setPage('import');
+              }}
+            />
+            {resetStep === 0 && (
+              <LinkRow
+                label="Reset progress"
+                icon="reset"
+                tone={1}
+                danger
                 onClick={() => {
-                  onChange({ theme: id });
+                  setResetStep(1);
+                }}
+              />
+            )}
+          </div>
+          {resetStep > 0 && (
+            <div class="confirm" role="group" aria-label="Reset progress">
+              <p>
+                {resetStep === 1
+                  ? 'Reset all progress? Coins, levels, items and stats will be erased.'
+                  : "This can't be undone. Settings are kept."}
+              </p>
+              <button
+                type="button"
+                class="danger"
+                onClick={() => {
+                  if (resetStep === 1) setResetStep(2);
+                  else {
+                    setResetStep(0);
+                    p.onReset();
+                  }
                 }}
               >
-                <span class="theme-swatch" aria-hidden="true">
-                  {t.pixi.blockRamp.slice(1, 5).map((c, i) => (
-                    <i key={i} style={{ background: `#${c.toString(16).padStart(6, '0')}` }} />
-                  ))}
-                  <i style={{ background: t.css['--accent'] }} />
-                </span>
-                <span>{t.name}</span>
+                {resetStep === 1 ? 'Yes, reset' : 'Erase everything'}
               </button>
-            );
-          })}
-        </div>
-        <span class="group-label">Save</span>
-        <button
-          type="button"
-          onClick={() => {
-            setPage('export');
-          }}
-        >
-          Export save
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setPage('import');
-          }}
-        >
-          Import save
-        </button>
-        {resetStep === 0 && (
-          <button
-            type="button"
-            class="danger-outline"
-            onClick={() => {
-              setResetStep(1);
-            }}
-          >
-            Reset progress
-          </button>
-        )}
-        {resetStep > 0 && (
-          <div class="confirm" role="group" aria-label="Reset progress">
-            <p>
-              {resetStep === 1
-                ? 'Reset all progress? Coins, levels, items and stats will be erased.'
-                : "This can't be undone. Settings are kept."}
-            </p>
-            <button
-              type="button"
-              class="danger"
-              onClick={() => {
-                if (resetStep === 1) setResetStep(2);
-                else {
+              <button
+                type="button"
+                onClick={() => {
                   setResetStep(0);
-                  p.onReset();
-                }
-              }}
-            >
-              {resetStep === 1 ? 'Yes, reset' : 'Erase everything'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setResetStep(0);
-              }}
-            >
-              Cancel
-            </button>
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+        </section>
+        <section class="settings-group" aria-label="Help">
+          <h3 class="group-label">Help</h3>
+          <div class="group-card">
+            <LinkRow label="Replay tour" icon="replay" tone={4} onClick={p.onReplayTour} />
           </div>
-        )}
-        <span class="group-label">About</span>
-        <button
-          type="button"
-          onClick={() => {
-            setPage('privacy');
-          }}
-        >
-          Privacy
+        </section>
+        <section class="settings-group" aria-label="About">
+          <h3 class="group-label">About</h3>
+          <div class="group-card">
+            <LinkRow
+              label="Privacy"
+              icon="privacy"
+              tone={2}
+              onClick={() => {
+                setPage('privacy');
+              }}
+            />
+            <LinkRow
+              label="Credits"
+              icon="credits"
+              tone={3}
+              onClick={() => {
+                setPage('credits');
+              }}
+            />
+          </div>
+        </section>
+        <footer class="settings-foot">
+          <i class="mini-core" aria-hidden="true" />
+          <p class="version">Version {p.version}</p>
+        </footer>
+      </div>
+      {/* Last in the DOM so D-pad focus starts on Sound; CSS shows it on top (order: -1). */}
+      <header class="map-header settings-head">
+        <button type="button" class="icon" aria-label="Back" onClick={p.onBack}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" />
+          </svg>
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setPage('credits');
-          }}
-        >
-          Credits
-        </button>
-        <button type="button" onClick={p.onBack}>
-          Back
-        </button>
-      </nav>
-      <p class="version">Version {p.version}</p>
+        <h2>Settings</h2>
+      </header>
     </main>
   );
 }
