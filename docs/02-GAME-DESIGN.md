@@ -197,6 +197,7 @@ Difficulty targets (checked by the bot nightly): median bot survival 60–140 tu
 
 ### 9.2 Levels — Target Core
 - Each level is data: starting ball count, rows (top to bottom), `startRow` (the board row where the **bottom** level row starts; default 4), the piece queue, and star thresholds. (RULE-LVL-01)
+- Start: turn 1, the level's ball count, `launchX = 450`, meter 0, the level's piece queue. Rows that don't fit above row 0 start hidden (off-board). (RULE-LVL-01)
 - No new rows spawn. All rows advance each turn, so hidden rows scroll in. (RULE-LVL-02)
 - You win by sinking the Core (RULE-CORE-02) and lose by RULE-TURN-04. (RULE-LVL-03)
 - **Stars** by turns used: ≤ `par3` ⇒ ★★★, ≤ `par2` ⇒ ★★, otherwise ★. (RULE-LVL-04)

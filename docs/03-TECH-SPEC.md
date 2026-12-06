@@ -57,7 +57,12 @@ export interface Run {
 }
 
 export function createRun(cfg: RunConfig): Run;
-export function restoreRun(s: RunSnapshot): Run;            // throws SnapshotError
+export function restoreRun(s: RunSnapshot, levels?: LevelLookup): Run; // throws SnapshotError
+export type LevelLookup = (id: number) => LevelDef | undefined; // core bundles no levels; the app passes content's levelById
+export function parseLevel(raw: unknown): LevelDef;          // load-time guard (§9), throws LevelError
+export function parseQueueCode(code: unknown): PieceType;    // 'PB' | 'PM' | 'PD' | 'PA' | 'PS' (LVL-07)
+export function levelLayout(l: LevelDef): { codes: string[]; offRows: number }; // board codes, §9
+export function starsFor(l: LevelDef, turnsUsed: number): 1 | 2 | 3;           // RULE-LVL-04
 export function stateHash(r: Run): string;                  // FNV-1a 64 hex
 export function isValidAim(dir: Vec2): boolean;             // RULE-AIM-02, see §5.10
 export function dangerColumns(s: Readonly<RunState>, out: number[]): number; // columns of row 10 that the next advance would lose on (GDD §11)
@@ -322,7 +327,7 @@ interface RunSnapshot {
   hash: string;
 }
 ```
-Taken only in AIMING (at turn start); otherwise `snapshot()` throws `SnapshotError('WRONG_PHASE')`. The tentative placement is not included. Every non-empty grid code carries its entity id (`#<id>`), and `restoreRun` restores those ids and `nextEntityId` exactly, so ids are never re-derived and the hash covers them. Level files never contain `#` (LVL-04). `restoreRun` recomputes the hash; a mismatch throws `SnapshotError('HASH_MISMATCH')`, an unknown `v`, or a grid whose length isn't `(ROWS + offRows) × COLS` (a save from an older board size), throws `SnapshotError('VERSION')` before the hash is checked, and a level snapshot whose `levelId` isn't in the bundled content throws `SnapshotError('UNKNOWN_LEVEL')` (always, until M5 adds level content). Snapshot grid codes always write blocks as `<code><hp>/<maxHp>#<id>`.
+Taken only in AIMING (at turn start); otherwise `snapshot()` throws `SnapshotError('WRONG_PHASE')`. The tentative placement is not included. Every non-empty grid code carries its entity id (`#<id>`), and `restoreRun` restores those ids and `nextEntityId` exactly, so ids are never re-derived and the hash covers them. Level files never contain `#` (LVL-04). `restoreRun` recomputes the hash; a mismatch throws `SnapshotError('HASH_MISMATCH')`, an unknown `v`, or a grid whose length isn't `(ROWS + offRows) × COLS` (a save from an older board size), throws `SnapshotError('VERSION')` before the hash is checked, and a level snapshot whose `levelId` the `levels` lookup doesn't know (or no lookup was passed) throws `SnapshotError('UNKNOWN_LEVEL')`. A level snapshot's `config` is `{ mode: 'level', levelId }`; the restored run's config carries the looked-up `LevelDef`, so the hash matches only when the bundled level is unchanged. Snapshot grid codes always write blocks as `<code><hp>/<maxHp>#<id>`.
 
 ### 6.2 State hash
 Canonical serialization (keys sorted, `Number#toString`, alive balls only, sorted by id, tentative placement included) → FNV-1a 64-bit (BigInt) over the string's char codes (ASCII as one byte; others as high byte then low byte) → 16 hex digits. Dead pool slots don't enter the hash.
@@ -442,6 +447,8 @@ pnpm levelgen --from 25 --to 500 --out src/content/levels/levels.json   (worker_
 interface LevelDef { id: number; seed: number; balls: number; startRow: number;
   rows: string[][]; pieces: PieceCode[]; par3: number; par2: number; abilityHint?: AbilityId }
 ```
+**Level start** (`createRun` with a level): turn 1, `ballCount = balls`, `launchX = 450`, meter 0. `levelLayout` puts level row `rows.length − 1` (the bottom one) at board row `startRow` and the rest above it; rows that don't fit above row 0 become hidden rows, so `offRows = max(0, rows.length − 1 − startRow)` (LVL-01). Entity ids are assigned row-major from 1, and `nextPortalPair` starts after the highest pre-placed pair digit. No rows ever spawn; each END_TURN reveals one hidden row (§2.2). Sinking the Core is handled in the trigger pass (§5.3): the run removes every ball, sets `ballsToLaunch = 0` and WON, emits `coreSunk{golden:false}` then `won{turnsUsed: turn, stars}`, and `tick()` returns right after the ball that sank it (later balls don't take that substep).
+
 Validated at load by a hand-written guard: exactly one `K`, matching `PA`/`PZ` digits, rows of 9, `par3 ≤ par2`, every `pieces` entry a `PieceCode` (mapped to `PieceType` with `PIECE_CODE`), no `#` in cell codes.
 
 ## 10. Error handling
