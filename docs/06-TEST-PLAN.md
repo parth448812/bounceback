@@ -287,19 +287,21 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | SAV-02 | Save/load round-trip |
 | SAV-03 | Corrupt primary → backup, `recoveredFrom:'backup'` |
 | SAV-04 | Both corrupt → defaults, no throw |
-| SAV-05 | Every fixture `save.vN.json` migrates to `save.vN.expected.json` |
+| SAV-05 | Every fixture `src/meta/fixtures/save.vN.json` migrates to `save.vN.expected.json` (v1 → v2: `ball.default` → `ball.classic`, `theme.default` and `equipped.theme` dropped); a save with a version above `SAVE_VERSION` is not loaded as primary (backup/defaults are used) |
 | SAV-06 | Previous primary copied to `.bak` before writing |
-| SAV-07 | Export/import round-trip; bad CRC, prefix, future version, invalid schema each rejected distinctly with no change |
+| SAV-07 | Export/import round-trip (`activeRun` left out of the code; whitespace in a pasted code ignored); bad CRC, prefix, future version, invalid schema each rejected distinctly (`CRC`, `PREFIX`, `VERSION`, `SCHEMA`) with no change; a successful import keeps the old primary as `.bak` and the current `activeRun` |
 | SAV-08 | 10 changes in 100 ms → 1 write (500 ms debounce); background → immediate flush |
 | SAV-09 | A stored `activeRun` with an unsupported snapshot `v` is dropped; the rest of the save loads |
 | SAV-10 | Default `settings.theme` is `'midnight'`; a stored unknown theme (`'system'`, `'dark'`, `'bogus'`) loads as `'midnight'` and the rest of the save is unchanged |
+| SAV-11 | Cosmetics on load: an unknown or unowned equipped ball/trail loads as Classic/None; unknown ids in `owned` are dropped; `ball.classic`/`trail.none` are always owned; a shop theme in `settings.theme` that isn't owned loads as Midnight |
+| SAV-12 | `resetProgress` (RULE-META-04): coins, levels, Endless stats, unlocks, cosmetics and `activeRun` back to defaults, `createdAt` renewed, Settings kept; a shop theme falls back to Midnight |
 | ECO-01 | 1★ (+5) then 3★ (+15) = 20 total; repeating 3★ gives 0 |
 | ECO-02 | Best stars/turns never decrease |
 | ECO-03 | Clearing n unlocks n+1; failing doesn't |
 | ECO-04 | Shockwave unlocks at first clear of 10, Pierce at 30 |
-| ECO-05 | Purchase errors `INSUFFICIENT_COINS`, `ALREADY_OWNED`; success deducts and owns |
-| ECO-06 | Equip unowned → `NOT_OWNED` |
-| ECO-07 | Endless: best only increases; runs +1; coins = floor(score/10) + collected (incl. Golden Core coins) |
+| ECO-05 | Purchase errors `INSUFFICIENT_COINS`, `ALREADY_OWNED` (built-in themes and defaults count as owned), `UNKNOWN_ITEM`; success deducts, owns and equips (a theme sets `settings.theme`) |
+| ECO-06 | Equip unowned → `NOT_OWNED`; equipping an owned ball/trail/theme sets it; `itemState` reports `equipped` / `owned` / `buy` with the shortfall |
+| ECO-07 | Endless (`recordEndless`): best only increases; runs +1; coins = floor(score/10) + collected (incl. Golden Core coins); the app adds them on an Endless loss and the results show "+n coins" |
 
 ### 4.18 Input: devices, intents, controllers (M3)
 | ID | Spec |
@@ -342,6 +344,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | FX-11 | `breathe(now, id)` stays in [0.92, 1.08] and differs by id; `hitPulse(now, start)` is 1 before the hit and after 80 ms, peaks at 1.06 at 40 ms; Reduced motion → 1 |
 | HAP-02 | `feedbackFor`: ring and coin → light + their SFX, laser and bomb → medium + laser/boom, ability → medium, booster → light; blockHit → no haptic; `HapticGate.play('medium')` throttled to one per 90 ms independently of light |
 | DNG-02 | `dangerPulse(now, reduced)`: stays in [0.35, 1], repeats every 800 ms, peaks at 0 ms; with Reduced motion it is always 1 |
+| FX-08 | `TrailBuffer`: a position is kept only after the ball moved ≥ 14 units since the last kept one; at most `length` (≤ 10) newest are kept, newest first; `clear(slot)` empties a slot; slots are independent; `trailDot(k, n)` alpha and scale fall with k and stay in (0, 1]; no allocation after construction |
 | FX-06 | Guide dots: spaced 26 units along the path (across bounces), none on a portal jump; the phase shifts every dot forward; radius and alpha never increase along the path; a bounce ring at each interior point that isn't a portal jump; the end marker is the last point |
 
 ### 4.20 App shell (M3)
@@ -366,10 +369,10 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-01 | Home shows "Resume run" iff `activeRun` |
 | UI-02 | Settings toggles persist |
 | UI-03 | "New best!" only when score > best |
-| UI-04 | Shop Buy disabled with shortfall label when coins are insufficient |
+| UI-04 | Shop Buy disabled with shortfall label ("Need n more") when coins are insufficient; enabled with the price otherwise and calls `onBuy(id)` |
 | UI-05 | Level map: locked nodes not focusable; scrolls to the highest unlocked |
-| UI-06 | Reset requires two confirmations |
-| UI-07 | Accessible names on all controls; tap targets ≥ 44×44 |
+| UI-06 | Reset requires two confirmations: Reset progress → "Yes, reset" → "Erase everything" calls `onReset` once; Cancel at either step calls nothing and returns to the list |
+| UI-07 | Accessible names on all controls of every screen (unit: every button has a non-empty name); tap targets ≥ 44×44 (E2E on Home, Shop, Settings) |
 | UI-08 | Every screen is fully operable by keyboard arrows + Enter + Escape (focus order snapshot per screen) |
 | UI-09 | Piece tray shows the active piece + next 2 with distinct shapes and accessible names |
 | UI-10 | Level loss screen shows the reason ("Crushed" or "Core lost") with Retry / Map |
@@ -382,9 +385,13 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-13 | Game bottom bar: the ability button is named after the equipped ability with its charge ("Power Shot, 40% charged" / "Power Shot ready" / "Power Shot armed"), shows a meter ring, and is enabled only when full and aiming; the top HUD shows the run's coins |
 | UI-14 | Pre-run sheet lists only unlocked abilities with the last one used preselected; Start begins Endless with the choice and remembers it. With a single ability unlocked, tapping the Core skips the sheet |
 | DNG-04 | Game screen: with `hud.danger` true the `.game` root has the `danger` class and a status banner reads "Danger"; it is gone when false |
-| UI-11 | Settings lists the four themes by name with the current one checked; choosing one calls `onChange({ theme })` and persists |
-| THM-01 | Theme catalog is exactly Midnight, Sage, Sand, Origami Dusk; default Midnight; every theme defines every Pixi and CSS token, a 6-color block ramp, and valid colors |
+| UI-11 | Settings lists the owned themes (the four built-ins plus bought shop themes) by name with the current one checked; choosing one calls `onChange({ theme })` and persists |
+| UI-19 | Shop: Back and the coin balance in the header; tabs Balls / Trails / Themes (`role=tab`, `aria-selected`) switch the item list; each item shows its name, a preview and Buy (price) / Equip / Equipped (`aria-pressed`); Equip calls `onEquip(id)`; Home has a **Shop** button; Reduced motion adds `still` |
+| UI-20 | Settings save group: Export shows the code from `exportCode()` in a read-only box with Copy; Import passes the pasted text to `onImport` and shows its error message (one per error code) or "Save imported"; Privacy and Credits open pages with a Back button that returns to the settings list |
+| UI-21 | Endless results show the coins earned ("+n coins") |
+| THM-01 | Built-in themes are exactly Midnight, Sage, Sand, Origami Dusk (free); the shop themes are Deep Sea, Lagoon, Ember, Peach, Nebula, Lilac (300 each, three light/dark pairs); default Midnight; every theme defines every Pixi and CSS token, a 6-color block ramp, and valid colors |
 | THM-02 | In every theme, the HP text color drawn on each ramp step has contrast ≥ 3:1 |
+| COS-01 | Cosmetics catalog: 20 ball skins priced 50–500 and 10 trails priced 100–400 (plus the free Classic and None), unique `ball.*`/`trail.*` ids and names, valid colors, patterns in the allowed set, trail lengths 1–10; `cosmeticKind(id)` and `isCosmeticId` recognize balls, trails and shop themes only |
 | THM-03 | `applyTheme(root, id)` sets every CSS token as a custom property and `data-theme`; switching replaces all values |
 
 ### 4.22 End-to-end (M3 onward)
@@ -402,6 +409,8 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | E2E-10 | Placement take-back: drag a placed piece back to the tray → it's back in the queue; the guide updates |
 | E2E-11 | Keyboard-only: start Endless, place a Mirror, aim with arrows, fire, pause via Escape, resume (TV readiness) |
 | E2E-12 | Fresh load uses Midnight; choosing Sage in Settings changes `data-theme` and the page background; it survives a reload |
+| E2E-14 | Shop: with coins granted through the test hook, buy a ball skin and a shop theme in the Shop; the coin balance drops by the prices, the theme applies (`data-theme`), and both stay equipped after a reload |
+| E2E-15 | Settings › Export save produces a `BB1.` code; after Reset progress (two confirmations) coins are 0; importing the code restores the coins |
 | E2E-13 | Safe-area insets that change after load with no `resize` event (the native WKWebView reports them late; seen on TestFlight build 1) re-lay out the game: the HUD, Pause, and tray move clear of the new insets |
 
 ### 4.23 Native smoke (nightly from M0)
@@ -473,6 +482,6 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M3b | REL-01..04, E2E-13, then a signed TestFlight upload from CI (ADR 0005) and the native smoke checklist (Release doc §2.6) |
 | M4 | UI-13/14, DNG-01..04, LOOP-05, FX-07..11, HAP-01/02, CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, SNP-04 (level snapshots), GLD-03, BAL-02..04, ECO-01..04 (level progression, pulled forward from M6), FSM-04, E2E-05, UI-05/10/17/18/19 |
-| M6 | SAV-05/07, ECO-05..07, UI-04/06/07 |
+| M6 | SAV-05/07/11/12, ECO-05..07, COS-01, THM-01/02 (shop themes), FX-08, UI-04/06/07/11/19/20/21, E2E-14/15 |
 | M7 | E2E-07, PRF-04, device checklist |
 | M9 | LAY-04, TV-01..08, NAT-03 |

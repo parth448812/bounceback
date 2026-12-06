@@ -228,14 +228,14 @@ Designed at **440 × 956 pt** (iPhone 16 Pro Max), scaling down to 375 × 667 (i
 | Screen | Contents |
 |---|---|
 | Boot | Logo, ~300 ms max |
-| Home | **The Core** hero: the title, then a large pulsing Core in the theme accent inside slowly counter-rotating dashed rings, with glowing balls visibly orbiting it (each with a short comet trail) and six tilted blocks floating around it whose numbers pulse bigger and smaller. Tapping a floating block knocks 1 off its number with a punch; at 0 it pops and comes back with a new number. Stats pop in one after another. Tapping the Core starts **Endless** ("Tap the Core to play"). "Resume run" pill when a snapshot exists. A stats strip (best turn, runs, coins) and an icon row (**Levels** opens the level map, **Settings**; **Shop** joins it in M6). All of this motion stops under Reduced motion. Everything follows the selected theme (§11.1) |
+| Home | **The Core** hero: the title, then a large pulsing Core in the theme accent inside slowly counter-rotating dashed rings, with glowing balls visibly orbiting it (each with a short comet trail) and six tilted blocks floating around it whose numbers pulse bigger and smaller. Tapping a floating block knocks 1 off its number with a punch; at 0 it pops and comes back with a new number. Stats pop in one after another. Tapping the Core starts **Endless** ("Tap the Core to play"). "Resume run" pill when a snapshot exists. A stats strip (best turn, runs, coins) and an icon row (**Levels** opens the level map, **Shop**, **Settings**). All of this motion stops under Reduced motion. Everything follows the selected theme (§11.1) |
 | Level Map | Vertical winding path climbing from level 1 at the bottom, in the same style as the Core home. A glowing trail links the nodes: solid in the theme accent up to the newest unlocked level, dashed and marching beyond it. Each level is a tilted block in the theme's block colors (cycling through the four ramp shades) with its number; cleared levels show gold stars under the block, and 3-star levels shine. The newest unlocked level is a mini Core (pulsing ring, orbiting ball) with a callout showing its title and "Tap to play"; the map scrolls to and focuses it. Locked levels are dim dashed outlines with a lock and can't be focused or tapped. A sticky header shows the star total ("n / max") with a progress bar, and faint particles drift behind the path. Nodes rise in one after another on entry. All of this motion stops under Reduced motion. A level runs straight away, or through the pre-run sheet once more than one ability is unlocked |
 | Pre-run sheet | Ability picker (unlocked only, last used preselected), Start. Skipped when only one ability is unlocked (until Shockwave unlocks at level 10, that is every run) |
 | Game | **Top HUD:** pause, mode + turn/level, coins. **Board.** **Piece tray** (above the bottom bar): active piece card + next 2. Drag the active piece onto the board; tap a placed mirror to rotate it; drag a placed piece back to the tray to take it back. **Bottom bar:** ball count at the launch point, ability button with meter ring (left), fast-forward + recall (right, while resolving). Left-handed setting mirrors the bars |
 | Pause | Resume, Restart (confirm), Settings, **Back to menu** (returns Home; Endless keeps its snapshot) |
-| Results | Win ("Core sunk!"): level and title, stars, turns, coins won, any unlock ("Shockwave unlocked!"), Next / Retry / Map. Lose (Level): reason ("Crushed" or "Core lost"), Retry / Map. Lose (Endless): score, best, "New best!", coins, Play again / Home |
-| Shop | Tabs: Balls, Trails, Themes. Preview, price, Buy/Equip |
-| Settings | Sound (default **off**), Haptics (default on), Aim guide (Short/Long), Reduced motion, Theme (Midnight / Sage / Sand / Origami Dusk; default **Midnight**, see §11.1), Left-handed HUD, Export/Import save, Reset progress, Privacy, Credits, version |
+| Results | Win ("Core sunk!"): level and title, stars, turns, coins won, any unlock ("Shockwave unlocked!"), Next / Retry / Map. Lose (Level): reason ("Crushed" or "Core lost"), Retry / Map. Lose (Endless): score, best, "New best!", coins earned ("+n coins", RULE-END-04), Play again / Home |
+| Shop | Header with Back and the coin balance (a coin chip in the accent). Tabs: **Balls**, **Trails**, **Themes**. Each item is a card in the Core-home style: a live preview (the ball skin, a short streak in the trail's colors behind a ball, or a mini board swatch of the theme's background, ramp and accent), its name, and its state: price on a **Buy** button, **Equip** once owned, **Equipped** (checked) when in use. When the balance is short, Buy is disabled and reads "Need n more". Buying spends the coins and equips the item at once. Cards rise in one after another on entry and the equipped preview gently bobs; all of this stops under Reduced motion. Everything follows the selected theme (§11.1) |
+| Settings | Sound (default **off**), Haptics (default on), Aim guide (Short/Long), Reduced motion, Theme (the four built-in themes plus any bought in the Shop; default **Midnight**, see §11.1), Left-handed HUD, then a **Save** group: **Export save** (shows the save code in a read-only box with **Copy**), **Import save** (paste a code, **Import**; a bad code says why and changes nothing: "That code is damaged", "That isn't a Bounceback save code", "That code is from a newer version of the game", "That save is invalid"), **Reset progress** (two confirmations, RULE-META-04). **Privacy** and **Credits** open short pages inside Settings with a Back button. Version at the bottom |
 
 Placement feedback: valid cells highlight while dragging; invalid drops snap back. The aim guide always reflects the tentative placement.
 
@@ -297,7 +297,18 @@ Four built-in themes, all free and selectable in Settings. Switching updates the
 | Sand | Mono, light: warm cream board, blocks from sand to deep clay | Teal |
 | Origami Dusk | Folded-paper pyramids (four lit facets per block) on a dusk gradient, warm multi-color ramp | Gold |
 
-Every theme's HP text keeps at least 3:1 contrast against each ramp color (WCAG large text). Shop themes (§13) join the same catalog in M6.
+Six more themes are sold in the Shop (§13, 300 coins each) and join the same catalog, as three light/dark pairs. All are mono-style like Midnight:
+
+| Shop theme | Look | Accent |
+|---|---|---|
+| Deep Sea | Dark: inky teal board, blocks from deep to bright aqua | Coral |
+| Lagoon | Light: pale aqua board, blocks from light to deep teal | Orange |
+| Ember | Dark: charcoal board, blocks from smoky red to bright orange | Gold |
+| Peach | Light: soft peach board, blocks from blush to deep rose | Plum |
+| Nebula | Dark: deep violet board, blocks from plum to lilac | Mint |
+| Lilac | Light: pale lavender board, blocks from lilac to deep purple | Teal |
+
+Every theme's HP text keeps at least 3:1 contrast against each ramp color (WCAG large text).
 
 ## 12. Balance constants (`src/core/balance.ts`)
 | Constant | Value |
@@ -343,7 +354,30 @@ Every theme's HP text keeps at least 3:1 contrast against each ramp color (WCAG 
 | Trails | 10 | 100–400 |
 | Themes (light + dark variants) | 6 | 300 each |
 
-Cosmetics only, and nothing affects gameplay. Defaults: "Classic" ball, no trail, "Midnight" theme. The four built-in themes (§11.1) are free; shop themes are extra.
+Cosmetics only, and nothing affects gameplay. Defaults: "Classic" ball, no trail, "Midnight" theme. The four built-in themes (§11.1) are free; shop themes are extra. The free Classic ball and "None" trail are owned from the start and are not counted above.
+
+**Ball skins** (the Classic ball is a plain disc in the theme's ball color; skins have their own colors in every theme). Pattern: solid disc, ring (inner disc in the second color), dot (small center dot), half (lower half in the second color), halo (outer ring in the second color).
+
+| Price | Skins (pattern) |
+|---|---|
+| 50 | Cherry, Lime, Sky, Tangerine (solid) |
+| 100 | Bubblegum, Mint Drop (ring); Lemon, Grape (dot) |
+| 150 | Beach Ball, Ocean, Sunset, Pine (half) |
+| 250 | Eclipse, Frostbite, Magma, Toxic (halo) |
+| 400 | Pearl (ring), Obsidian (ring) |
+| 500 | Gold (halo), Galaxy (dot) |
+
+**Trails**: a fading tail of soft dots behind every flying ball, sampled by distance (one dot each 14 units moved, so frame rate doesn't change its length), newest largest. Not drawn in performance mode.
+
+| Price | Trails (color, length in dots) |
+|---|---|
+| 100 | Ember (orange, 6), Frost (ice blue, 6), Mint (mint, 6) |
+| 150 | Rose (pink, 7), Violet (violet, 7) |
+| 200 | Glow (theme accent, 7), Echo (the equipped ball's color, 7) |
+| 300 | Comet (white, 10), Gilded (gold, 9) |
+| 400 | Rainbow (hue cycles along the tail, 10) |
+
+**Rules.** RULE-META-01: buying needs coins ≥ price and an item not yet owned (`INSUFFICIENT_COINS`, `ALREADY_OWNED`); success subtracts the price, owns the item and equips it. RULE-META-02: only owned items can be equipped (`NOT_OWNED`); equipping a theme sets the Settings theme. RULE-META-03: Endless end: coins += floor(score / 10) + coins collected in the run (Golden Cores included); best only increases; runs += 1. RULE-META-04: Reset progress (after two confirmations) restores a fresh save, coins, levels, Endless stats, unlocks, cosmetics and the saved run included, but keeps Settings; a theme that is no longer owned falls back to Midnight.
 
 ## 14. Audio
 SFX only, at most 14 sounds and 150 KB total, made with jsfxr or taken from Kenney CC0 packs. Muted by default. On iOS the audio session is set to *ambient*, so the silent switch mutes the game.
@@ -358,6 +392,7 @@ SFX only, at most 14 sounds and 150 KB total, made with jsfxr or taken from Kenn
 | 2026-12-06 | **Kill row:** a lethal block that reaches row 11 ends the run (it used to have to pass row 11), so the bottom row is never occupied; the danger pulse moves to row 10 (LAN playtest feedback) |
 | 2026-12-06 | Board grows from 7×10 to **9×12** (900 × 1200 units; danger row 11) so blocks are smaller and the board looks less toy-like. Row generation rules unchanged (LAN playtest feedback) |
 | 2026-12-06 | M4: the row generator chooses block columns from all 9 columns (it still used the old board's 7, so columns 7–8 never got blocks); a Cluster destroyed by Shockwave while aiming releases no balls |
+| 2026-12-06 | M6 Meta & shop: Shop screen and item lists (20 balls, 10 trails, 6 themes), ball skin patterns and trails, purchase/equip/Endless coin rules (RULE-META-01..04), Settings save group (export/import messages, reset), Privacy and Credits pages, Endless results show coins |
 | 2026-12-06 | M5 Levels: level start state (RULE-LVL-01), level runs aren't resumable (RULE-LVL-09), Home gets a Levels button, map and level results detailed; star coins and ability unlocks (ECO-01..04) land with levels instead of M6 |
 | 2026-12-06 | **Danger warning** is much stronger (red cell glow, bottom band, screen vignette, banner, warning haptic) and ball flight is interpolated between ticks (M4 TestFlight playtest feedback) |
 | 2026-12-06 | **Juice pass:** pickups breathe and glow, lasers show their reach; ring, coin, laser, bomb, booster, splitter and ability triggers get bursts, floating +1s, screen shake, haptics and SFX hooks; the red bottom line shows only in danger (0.4.0 playtest feedback) |
