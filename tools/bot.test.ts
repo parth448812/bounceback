@@ -29,3 +29,13 @@ describe('bot v1 (Roadmap M4)', () => {
     expect(botMove(run, { aims: [164], useAbility: false }).ability).toBe(false);
   });
 });
+
+describe('balance runner (BAL-01)', () => {
+  it('BAL-01 percentile and a capped survival run', async () => {
+    const { percentile, survival } = await import('./balance');
+    expect(percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.5)).toBe(5);
+    expect(percentile([3, 1], 0.05)).toBe(3);
+    expect(Number.isNaN(percentile([], 0.5))).toBe(true);
+    expect(survival(5, 4)).toBe(4);
+  });
+});

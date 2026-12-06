@@ -427,7 +427,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 ### 4.26 Balance & content (nightly)
 | ID | Spec |
 |---|---|
-| BAL-01 | Bot (with placements) over 1 000 endless seeds: median survival 60–140; p05 ≥ 15 |
+| BAL-01 | Bot v1 (with placements and abilities) over the nightly seed set (`pnpm balance --seeds 24 --cap 400`; a late-game turn with 200+ balls takes seconds to simulate per candidate, so 1 000 seeds don't fit a night): median survival 60–140; p05 ≥ 15 |
 | BAL-02 | Every shipped level is bot-winnable within par2; rolling 10-level mean of par3 non-decreasing (±1) |
 | BAL-03 | levelgen twice → byte-identical `levels.json` |
 | BAL-04 | Every tutorial level (1–24) is solvable by the bot using only its listed pieces |

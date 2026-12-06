@@ -115,3 +115,20 @@ jobs:
           name: nat-02-android-screenshot
           path: nat-02-android.png
           if-no-files-found: ignore
+
+  bal-01-endless-balance:
+    name: BAL-01 Endless balance (bot v1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Report-only until Endless is tuned against bot v1 (Test Plan §4.26): add --check then.
+      - run: pnpm balance --seeds 24 --cap 400
