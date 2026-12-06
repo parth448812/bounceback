@@ -5,7 +5,7 @@ import { stateHash } from '../core/index';
 import { decodeSave, encodeSave } from '../meta/exportCode';
 import { SAVE_KEY, SaveStore, defaultSave, type SaveV3 } from '../meta/save';
 import { createFakePlatform } from '../platform/fake';
-import { AppController } from './app';
+import { AppController, FINALE_MS } from './app';
 
 function setup(save?: Partial<SaveV3>) {
   const clock = new FakeClock(Date.UTC(2026, 11, 6));
@@ -102,7 +102,7 @@ describe('app shell (Tech Spec §7.4)', () => {
   });
 
   it('losing an endless run records score/best, clears activeRun and shows results', () => {
-    const { app, store } = setup({ endless: { best: 3, runs: 4 } });
+    const { app, store, clock } = setup({ endless: { best: 3, runs: 4 } });
     app.startEndless();
     const s = app.session ?? fail();
     // Fill row 9 with a block that cannot be cleared this turn.
@@ -120,6 +120,7 @@ describe('app shell (Tech Spec §7.4)', () => {
     resolve(s.run);
     s.endFrame();
     expect(s.run.state.phase).toBe('LOST');
+    clock.advance(FINALE_MS.lost);
     expect(app.fsm.state).toBe('RESULTS');
     expect(app.view().results).toEqual({ score: 1, best: 3, newBest: false, coins: 0 });
     expect(store.get().endless).toEqual({ best: 3, runs: 5 });
@@ -178,13 +179,47 @@ describe('menu Back (UI-08)', () => {
   });
 });
 
-describe('levels flow (FSM-04)', () => {
-  /** Level 1 is an open shot: straight up from the start sinks the Core on turn 1. */
-  const sinkLevel = (app: AppController): void => {
+describe('run finale (GDD §11)', () => {
+  it('FSM-05 a won or lost run holds the Game screen for the finale, then shows results; progress is saved at once; no pause in between; Reduced motion skips it', () => {
+    expect(FINALE_MS.won).toBeGreaterThan(0);
+    expect(FINALE_MS.lost).toBeGreaterThan(0);
+    const { app, store, clock, platform } = setup();
+    app.openLevels();
+    app.playLevel(1);
     const s = app.session ?? fail();
     s.input.handle({ t: 'Fire' });
     resolve(s.run);
     s.endFrame();
+    expect(app.fsm.state).toBe('GAME');
+    expect(app.view().finale).toBe('won');
+    expect(store.get().highestUnlocked).toBe(2);
+    app.pause();
+    platform.lifecycle.background();
+    expect(app.fsm.state).toBe('GAME');
+    clock.advance(FINALE_MS.won - 1);
+    expect(app.fsm.state).toBe('GAME');
+    clock.advance(1);
+    expect(app.fsm.state).toBe('RESULTS');
+    expect(app.view().finale).toBeNull();
+
+    app.updateSettings({ reducedMotion: true });
+    app.retryLevel();
+    const r = app.session ?? fail();
+    r.input.handle({ t: 'Fire' });
+    resolve(r.run);
+    r.endFrame();
+    expect(app.fsm.state).toBe('RESULTS');
+  });
+});
+
+describe('levels flow (FSM-04)', () => {
+  /** Level 1 is an open shot: straight up from the start sinks the Core on turn 1. */
+  const sinkLevel = (app: AppController, clock: FakeClock): void => {
+    const s = app.session ?? fail();
+    s.input.handle({ t: 'Fire' });
+    resolve(s.run);
+    s.endFrame();
+    clock.advance(FINALE_MS.won);
   };
 
   it('FSM-04 Home → Levels → level 1 starts a level run and leaves the Endless snapshot alone', () => {
@@ -212,10 +247,10 @@ describe('levels flow (FSM-04)', () => {
   });
 
   it('FSM-04 sinking the Core records stars and coins, unlocks the next level, and Next plays it', () => {
-    const { app, store } = setup();
+    const { app, store, clock } = setup();
     app.openLevels();
     app.playLevel(1);
-    sinkLevel(app);
+    sinkLevel(app, clock);
     expect(app.fsm.state).toBe('RESULTS');
     expect(app.view().results).toBeNull();
     expect(app.view().levelResults).toEqual({
@@ -240,7 +275,7 @@ describe('levels flow (FSM-04)', () => {
   });
 
   it('FSM-04 a loss shows the reason and changes no progress; Retry restarts, Map returns', () => {
-    const { app, store } = setup();
+    const { app, store, clock } = setup();
     app.openLevels();
     app.playLevel(1);
     const s = app.session ?? fail();
@@ -258,6 +293,7 @@ describe('levels flow (FSM-04)', () => {
     s.input.handle({ t: 'Fire' });
     resolve(s.run);
     s.endFrame();
+    clock.advance(FINALE_MS.lost);
     expect(app.fsm.state).toBe('RESULTS');
     expect(app.view().levelResults).toMatchObject({ level: 1, won: false, reason: 'crushed' });
     expect(store.get().highestUnlocked).toBe(1);
@@ -269,7 +305,7 @@ describe('levels flow (FSM-04)', () => {
     app.pause();
     app.restart(); // restarts the same level
     expect(app.session?.run.config.mode.kind).toBe('level');
-    sinkLevel(app);
+    sinkLevel(app, clock);
     app.toMap();
     expect(app.fsm.state).toBe('LEVEL_MAP');
     expect(app.view().levelMap.levels[0]?.stars).toBe(3);
@@ -278,14 +314,14 @@ describe('levels flow (FSM-04)', () => {
   });
 
   it('FSM-04 clearing level 10 unlocks Shockwave; with two abilities a level opens the pre-run sheet', () => {
-    const { app, store } = setup({ highestUnlocked: 10 });
+    const { app, store, clock } = setup({ highestUnlocked: 10 });
     app.openLevels();
     app.playLevel(10);
     const s = app.session ?? fail();
     // Sink it directly: put the Core in the ball's path.
     s.run.state.grid = s.run.state.grid.map((c) => (c.kind === 'core' ? { kind: 'empty' } : c));
     s.run.state.grid[(9 + s.run.state.offRows) * 9 + 4] = { kind: 'core', id: 950, golden: false };
-    sinkLevel(app);
+    sinkLevel(app, clock);
     expect(app.view().levelResults).toMatchObject({ won: true, unlocked: 'Shockwave unlocked!' });
     expect(store.get().abilitiesUnlocked).toEqual(['powerShot', 'shockwave']);
     app.toMap();
@@ -319,7 +355,7 @@ function fail(): never {
 
 describe('M6 economy, shop, import and reset in the app', () => {
   it('ECO-07 an Endless loss adds floor(score/10) + collected coins and shows them', () => {
-    const { app, store } = setup({ coins: 10 });
+    const { app, store, clock } = setup({ coins: 10 });
     app.startEndless();
     const s = app.session ?? fail();
     s.run.state.grid[11 * 9 + 0] = {
@@ -335,6 +371,7 @@ describe('M6 economy, shop, import and reset in the app', () => {
     s.input.handle({ t: 'Fire' });
     resolve(s.run);
     s.endFrame();
+    clock.advance(FINALE_MS.lost);
     expect(app.fsm.state).toBe('RESULTS');
     const earned = Math.floor(1 / 10) + s.run.state.coinsThisRun;
     expect(earned).toBeGreaterThanOrEqual(4);

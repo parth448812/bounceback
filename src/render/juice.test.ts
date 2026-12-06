@@ -8,8 +8,17 @@ import {
   SPARK_CAP,
   Shake,
   Sparks,
+  DESAT_MS,
+  IMPLODE_MS,
+  PERF_WINDOW_MS,
+  PerfMonitor,
+  SQUASH_MS,
   breathe,
+  desaturation,
   hitPulse,
+  implode,
+  sparkCount,
+  squash,
 } from './juice';
 
 interface Seen {
@@ -104,5 +113,81 @@ describe('juice helpers (GDD §11)', () => {
     expect(hitPulse(140, 100, false)).toBeCloseTo(1.06, 9);
     expect(hitPulse(180, 100, false)).toBe(1);
     expect(hitPulse(140, 100, true)).toBe(1);
+  });
+
+  it('FX-14 squash: a bumper hit squashes it for 60 ms (wide and short at the middle), 1×1 outside; Reduced motion → 1×1', () => {
+    expect(SQUASH_MS).toBe(60);
+    const out = { sx: 0, sy: 0 };
+    squash(99, 100, false, out);
+    expect(out).toEqual({ sx: 1, sy: 1 });
+    squash(130, 100, false, out);
+    expect(out.sx).toBeCloseTo(1.15, 9);
+    expect(out.sy).toBeCloseTo(0.85, 9);
+    squash(160, 100, false, out);
+    expect(out).toEqual({ sx: 1, sy: 1 });
+    squash(130, 100, true, out);
+    expect(out).toEqual({ sx: 1, sy: 1 });
+  });
+
+  it('FX-15 finale: the Core implodes (scale 1 → 0, ring grows, both fade) over IMPLODE_MS; a loss desaturates 0 → 1 over 400 ms; Reduced motion → instant', () => {
+    expect(IMPLODE_MS).toBe(500);
+    expect(DESAT_MS).toBe(400);
+    const o = { core: 0, ring: 0, alpha: 0 };
+    implode(0, 0, false, o);
+    expect(o).toEqual({ core: 1, ring: 0, alpha: 1 });
+    let lastCore = 1;
+    let lastRing = 0;
+    for (let t = 25; t <= IMPLODE_MS; t += 25) {
+      implode(t, 0, false, o);
+      expect(o.core).toBeLessThanOrEqual(lastCore);
+      expect(o.ring).toBeGreaterThanOrEqual(lastRing);
+      lastCore = o.core;
+      lastRing = o.ring;
+    }
+    expect(o.core).toBe(0);
+    expect(o.alpha).toBe(0);
+    implode(10, 0, true, o);
+    expect(o.core).toBe(0);
+    expect(desaturation(-1, 0, false)).toBe(0);
+    expect(desaturation(200, 0, false)).toBeGreaterThan(0.5);
+    expect(desaturation(200, 0, false)).toBeLessThan(1);
+    expect(desaturation(400, 0, false)).toBe(1);
+    expect(desaturation(5000, 0, false)).toBe(1);
+    expect(desaturation(0, 0, true)).toBe(1);
+  });
+
+  it('FX-16 PerfMonitor: performance mode turns on once the average frame over a 3 s window exceeds 20 ms and stays on; long gaps are ignored; forced on for TV; sparkCount scales bursts by 0.3', () => {
+    expect(PERF_WINDOW_MS).toBe(3000);
+    const fast = new PerfMonitor(false);
+    let t = 0;
+    for (let i = 0; i < 600; i++) fast.frame((t += 16.7));
+    expect(fast.on).toBe(false);
+    // One 2 s gap (backgrounded tab) doesn't count.
+    fast.frame((t += 2000));
+    for (let i = 0; i < 10; i++) fast.frame((t += 16.7));
+    expect(fast.on).toBe(false);
+
+    const slow = new PerfMonitor(false);
+    t = 0;
+    let flipped = -1;
+    for (let i = 0; i < 200; i++) {
+      slow.frame((t += 25));
+      if (slow.on && flipped < 0) flipped = t;
+    }
+    expect(flipped).toBeGreaterThanOrEqual(3000);
+    expect(flipped).toBeLessThanOrEqual(3100);
+    for (let i = 0; i < 600; i++) slow.frame((t += 8));
+    expect(slow.on).toBe(true);
+
+    // A brief hitch inside a fast window doesn't flip it.
+    const hitch = new PerfMonitor(false);
+    t = 0;
+    for (let i = 0; i < 400; i++) hitch.frame((t += i % 60 === 0 ? 150 : 16.7));
+    expect(hitch.on).toBe(false);
+
+    expect(new PerfMonitor(true).on).toBe(true);
+    expect(sparkCount(10, false)).toBe(10);
+    expect(sparkCount(10, true)).toBe(3);
+    expect(sparkCount(1, true)).toBe(1);
   });
 });

@@ -322,3 +322,32 @@ describe('Test Plan §4.23b supply chain (SEC)', () => {
     expect(read('SECURITY.md')).toMatch(/Report a vulnerability|private vulnerability reporting/i);
   });
 });
+
+describe('Test Plan §4.23a launch screen (REL-06)', () => {
+  // Midnight's darkest background stop (src/content/themes.ts), so launch → Home has no flash.
+  const NAVY = '#0b0f1c';
+
+  it('REL-06 the launch screen is a plain Midnight navy view: no image, no white system background', () => {
+    const sb = read('ios/App/App/Base.lproj/LaunchScreen.storyboard');
+    expect(sb).not.toMatch(/<imageView|image="Splash"|systemBackgroundColor/);
+    const m =
+      /<color key="backgroundColor" red="([\d.]+)" green="([\d.]+)" blue="([\d.]+)" alpha="1" colorSpace="custom" customColorSpace="sRGB"\/>/.exec(
+        sb,
+      );
+    expect(m).not.toBeNull();
+    const hex = (v: string | undefined) =>
+      Math.round(Number(v) * 255)
+        .toString(16)
+        .padStart(2, '0');
+    expect(`#${hex(m?.[1])}${hex(m?.[2])}${hex(m?.[3])}`).toBe(NAVY);
+    expect(existsSync(join(ROOT, 'ios/App/App/Assets.xcassets/Splash.imageset'))).toBe(false);
+    expect(read('ios/App/App/Info.plist')).toMatch(
+      /<key>UILaunchStoryboardName<\/key>\s*<string>LaunchScreen<\/string>/,
+    );
+  });
+
+  it('REL-06 the web view and the page start navy too (Capacitor backgroundColor, <html> style)', () => {
+    expect(read('capacitor.config.ts')).toMatch(new RegExp(`backgroundColor: '${NAVY}'`));
+    expect(read('index.html')).toMatch(new RegExp(`<html[^>]*style="background:\\s*${NAVY}"`));
+  });
+});

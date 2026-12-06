@@ -6,7 +6,7 @@ import { HapticGate } from './haptics';
 const ev = (e: GameEvent) => feedbackFor(e);
 
 describe('feedback map (GDD §11)', () => {
-  it('HAP-02 events map to haptics and SFX; medium is throttled on its own', () => {
+  it('HAP-02 events map to haptics and SFX (a bumper bounce boings); medium is throttled on its own', () => {
     expect(ev({ t: 'pickupCollected', pickupId: 1, type: 'ring', auto: false })).toEqual({
       haptic: 'light',
       sfx: 'ring',
@@ -28,6 +28,10 @@ describe('feedback map (GDD §11)', () => {
       haptic: 'light',
       sfx: 'boost',
     });
+    expect(ev({ t: 'ballBounced', ballId: 0, surface: 'bumper', x: 0, y: 0, entityId: 3 })).toEqual(
+      { haptic: null, sfx: 'boing' },
+    );
+    expect(ev({ t: 'ballBounced', ballId: 0, surface: 'wall', x: 0, y: 0 }).sfx).toBeNull();
     expect(ev({ t: 'blockHit', blockId: 1, hpAfter: 2, by: 'ball' })).toEqual({
       haptic: null,
       sfx: 'hit',

@@ -3,7 +3,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FakeClock, FakeStorage } from '../../tests/support/fakes';
 import { SaveStore, defaultSave } from '../meta/save';
+import { Coach } from './components/Coach';
 import { Tray } from './components/Tray';
+import { GAME_TOUR, HOME_TOUR } from './tour';
 import { focusFirst, focusables, navigate, selectFocused } from './focus';
 import { resetVisits } from './transition';
 import { Game } from './screens/Game';
@@ -442,7 +444,7 @@ describe('UI screens (GDD §10.1)', () => {
     const btn = screen.getByRole('button', { name: 'Power Shot, 40% charged' });
     expect((btn as HTMLButtonElement).disabled).toBe(true);
     expect(btn.querySelector('[data-testid="meter-ring"]')).not.toBeNull();
-    expect(screen.getByLabelText('2 coins')).toBeTruthy();
+    expect(screen.getByTestId('hud-coins').textContent).toMatch(/2\s*coins/);
     unmount();
     const full = { ...hudBase, ability: { ...hudBase.ability, charge: 100 } };
     const r2 = render(<Game {...gameProps} hud={full} onAbility={onAbility} />);
@@ -910,5 +912,148 @@ describe('M6 shop and settings (GDD §10.1, §13)', () => {
         }
       unmount();
     }
+  });
+});
+
+/** aria-label on an element with no role is ignored by VoiceOver (generic div/span/p). */
+function ignoredLabels(root: Element): string[] {
+  return Array.from(root.querySelectorAll('[aria-label]'))
+    .filter(
+      (el) => ['DIV', 'SPAN', 'P', 'LI', 'I', 'B'].includes(el.tagName) && !el.hasAttribute('role'),
+    )
+    .map((el) => el.outerHTML.slice(0, 80));
+}
+
+describe('M7 accessibility pass (NFR-08)', () => {
+  const hud = {
+    turn: 4,
+    balls: 5,
+    coins: 2,
+    resolving: true,
+    canRecall: true,
+    turbo: false,
+    queue: ['bumper', 'portal', 'splitter'] as const,
+    placing: false,
+    portalExit: false,
+    placed: false,
+    ability: { id: 'powerShot' as const, charge: 100, cap: 100, armed: false },
+    danger: true,
+    level: 7,
+  };
+  const lrBase = {
+    level: 4,
+    title: 'Break through',
+    turns: 3,
+    coins: 15,
+    hasNext: true,
+    unlocked: null,
+    onNext: noop,
+    onRetry: noop,
+    onMap: noop,
+  };
+
+  it('UI-29 VoiceOver: every control on the Game HUD, level results and tour cards is named; no aria-label sits on a role-less element on any screen; HUD numbers read as words and the turn line is a polite live region', () => {
+    const screens: [string, () => preact.JSX.Element][] = [
+      [
+        'game',
+        () => (
+          <Game
+            hud={hud}
+            leftHanded={false}
+            onPause={noop}
+            onTurbo={noop}
+            onRecall={noop}
+            onAbility={noop}
+          />
+        ),
+      ],
+      ['level won', () => <LevelResults {...lrBase} won stars={2} reason={null} />],
+      ['level lost', () => <LevelResults {...lrBase} won={false} stars={0} reason="crushed" />],
+      ['home tour', () => <Coach steps={HOME_TOUR} modal lastLabel="Let's play" onDone={noop} />],
+      ['game tour', () => <Coach steps={GAME_TOUR} step={0} lastLabel="Got it" onDone={noop} />],
+      ['home', () => <Home {...homeProps} hasActiveRun />],
+      ['shop', () => <Shop {...shopBase} />],
+      [
+        'settings',
+        () => (
+          <Settings
+            settings={settingsBase}
+            version="0.0.0"
+            {...settingsExtra}
+            onChange={noop}
+            onBack={noop}
+          />
+        ),
+      ],
+      [
+        'results',
+        () => (
+          <Results score={1} best={2} newBest={false} coins={0} onPlayAgain={noop} onHome={noop} />
+        ),
+      ],
+      ['pause', () => <Pause onResume={noop} onRestart={noop} onSettings={noop} onQuit={noop} />],
+      [
+        'map',
+        () => (
+          <LevelMap
+            levels={[
+              { id: 1, title: 'First', stars: 3, unlocked: true },
+              { id: 2, title: 'Second', stars: 0, unlocked: false },
+            ]}
+            reducedMotion
+            onPlay={noop}
+            onBack={noop}
+          />
+        ),
+      ],
+    ];
+    for (const [name, el] of screens) {
+      const { container, unmount } = render(el());
+      expect(unnamedControls(container), name).toEqual([]);
+      expect(ignoredLabels(container), name).toEqual([]);
+      unmount();
+    }
+    render(
+      <Game
+        hud={hud}
+        leftHanded={false}
+        onPause={noop}
+        onTurbo={noop}
+        onRecall={noop}
+        onAbility={noop}
+      />,
+    );
+    const visibleText = (el: Element): string => {
+      const c = el.cloneNode(true) as Element;
+      for (const h of Array.from(c.querySelectorAll('[aria-hidden="true"]'))) h.remove();
+      return c.textContent.replace(/\s+/g, ' ').trim();
+    };
+    expect(visibleText(screen.getByTestId('hud-coins'))).toBe('2 coins');
+    expect(visibleText(screen.getByTestId('hud-balls'))).toBe('5 balls');
+    expect(screen.getByTestId('turn').getAttribute('aria-live')).toBe('polite');
+  });
+
+  it('UI-30 D-pad focus order on the remaining menus: Shop, pre-run sheet, level loss', () => {
+    const shop = render(<Shop {...shopBase} />);
+    const order = focusOrder(shop.container);
+    expect(order[0]).toBe('Back');
+    expect(order.slice(1, 4)).toEqual(['Balls', 'Trails', 'Themes']);
+    expect(order.length).toBeGreaterThan(4);
+    shop.unmount();
+    const pre = render(
+      <PreRun
+        abilities={['powerShot', 'shockwave']}
+        selected="shockwave"
+        onStart={noop}
+        onBack={noop}
+      />,
+    );
+    const po = focusOrder(pre.container);
+    expect(po[po.length - 1]).toBe('Back');
+    expect(po).toContain('Start');
+    pre.unmount();
+    const lost = render(<LevelResults {...lrBase} won={false} stars={0} reason="crushed" />);
+    expect(focusOrder(lost.container)).toEqual(['Retry', 'Map']);
+    lost.unmount();
   });
 });
