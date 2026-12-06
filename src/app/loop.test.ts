@@ -109,4 +109,18 @@ describe('game loop (Tech Spec §7.1)', () => {
     pending?.(16);
     expect(rafCalls).toBe(1);
   });
+
+  it('LOOP-05 alpha() is the leftover accumulator over one tick', () => {
+    const s = setup();
+    s.loop.start();
+    s.frame(0);
+    expect(s.loop.alpha()).toBe(0);
+    expect(s.frame(12.5)).toBe(1);
+    expect(s.loop.alpha()).toBeCloseTo(0.5, 9);
+    expect(s.frame(12.5 + 4.1666)).toBe(0);
+    expect(s.loop.alpha()).toBeCloseTo(0.99999, 4);
+    expect(s.loop.alpha()).toBeLessThan(1);
+    expect(s.frame(5000)).toBe(16);
+    expect(s.loop.alpha()).toBe(0);
+  });
 });

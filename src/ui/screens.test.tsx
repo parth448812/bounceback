@@ -257,6 +257,7 @@ describe('UI screens (GDD §10.1)', () => {
     placing: false,
     portalExit: false,
     ability: { id: 'powerShot' as const, charge: 40, cap: 100, armed: false },
+    danger: false,
   };
   const gameProps = { leftHanded: false, onPause: noop, onTurbo: noop, onRecall: noop };
 
@@ -292,6 +293,16 @@ describe('UI screens (GDD §10.1)', () => {
       />,
     );
     expect(screen.getByRole('status').textContent).toMatch(/exit/i);
+  });
+
+  it('DNG-04 danger adds the danger class and a Danger banner', () => {
+    const { container, unmount } = render(<Game {...gameProps} hud={hudBase} onAbility={noop} />);
+    expect(container.querySelector('.game')?.classList.contains('danger')).toBe(false);
+    expect(screen.queryByRole('alert')).toBeNull();
+    unmount();
+    const r = render(<Game {...gameProps} hud={{ ...hudBase, danger: true }} onAbility={noop} />);
+    expect(r.container.querySelector('.game')?.classList.contains('danger')).toBe(true);
+    expect(screen.getByRole('alert').textContent).toMatch(/danger/i);
   });
 
   it('UI-14 the pre-run sheet lists unlocked abilities, preselects the last one, and starts with the choice', () => {

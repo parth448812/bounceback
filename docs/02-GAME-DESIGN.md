@@ -258,13 +258,14 @@ With Reduced motion on: recall, landing and row slides are instant, and the guid
 | Event | Feedback |
 |---|---|
 | Ball hits block | Block scale pulse 1.0→1.06→1.0 (80 ms), tick SFX |
-| Block destroyed | 6–10 square particles (300 ms), pop SFX, light haptic |
+| Block destroyed | 6–10 square particles (300 ms), pop SFX, light haptic (at most one every 90 ms) |
 | Bumper hit | Bumper squash (60 ms), boing SFX |
 | Portal travel | Quick fade-out at the entry, fade-in at the exit, with a short trail |
 | Booster | Ball tints brighter and grows slightly per bonus level |
 | **Core sunk** | All balls freeze, the Core implodes into a ring flash, 300 ms slow-mo, triumphant SFX, medium haptic |
-| Danger row | Blocks in row 10, and the Core if it's in row 10, pulse red at turn start: the next advance puts them in the kill row |
+| Danger row | While a lethal block or the Core sits in row 10 (the next advance puts it in the kill row): its cell glows red with a red outline, a red band covers the bottom two rows, the screen edges get a red vignette, a "Danger" banner shows above the board, and a warning haptic plays once at the start of that turn. Everything pulses about once a second; Reduced motion keeps it steady |
 | Lose | Board desaturates, 400 ms slowdown, results slide up |
+| Ball flight | Balls are drawn between simulation ticks (interpolated), so flight looks smooth on 60 Hz and 120 Hz screens |
 | Recall | Every in-flight ball glides back to the launch point along a straight path, eased in and out (420 ms, up to 120 ms stagger between balls), fading in the last fifth. The board doesn't jump: the row advance plays as the slide below |
 | Ball lands | The landed ball slides along the floor to the next launch point (200 ms, ease-out) (RULE-LAND-02) |
 | Rows advance | Blocks, pickups and pieces slide down one row (240 ms, ease-out) instead of jumping |
@@ -343,3 +344,4 @@ SFX only, at most 14 sounds and 150 KB total, made with jsfxr or taken from Kenn
 | 2026-12-06 | **Kill row:** a lethal block that reaches row 11 ends the run (it used to have to pass row 11), so the bottom row is never occupied; the danger pulse moves to row 10 (LAN playtest feedback) |
 | 2026-12-06 | Board grows from 7×10 to **9×12** (900 × 1200 units; danger row 11) so blocks are smaller and the board looks less toy-like. Row generation rules unchanged (LAN playtest feedback) |
 | 2026-12-06 | M4: the row generator chooses block columns from all 9 columns (it still used the old board's 7, so columns 7–8 never got blocks); a Cluster destroyed by Shockwave while aiming releases no balls |
+| 2026-12-06 | **Danger warning** is much stronger (red cell glow, bottom band, screen vignette, banner, warning haptic) and ball flight is interpolated between ticks (M4 TestFlight playtest feedback) |

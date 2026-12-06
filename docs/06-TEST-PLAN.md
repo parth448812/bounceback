@@ -157,6 +157,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | TRN-12 | Pieces advancing into row 11 are removed silently |
 | TRN-13 | Portal entry advancing into row 11 → its exit (row 5) is removed too; vice versa |
 | TRN-14 | A crushed loss and a Core loss in the same advance → reason `crushed` |
+| DNG-01 | `dangerColumns(state, out)` lists the columns of row 10 holding a non-steel block or a non-golden Core (the cells the next advance loses on), in column order; steel, pieces, pickups and a Golden Core don't count; empty board → 0 |
 
 ### 4.7 Speed controls (M1; turbo M4)
 | ID | Spec |
@@ -334,6 +335,8 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | FX-03 | Landing: a landed ball slides along the floor from its landing x to the next launch x in 200 ms |
 | FX-04 | Rows advance: the slide offset is −100 at the start, 0 at 240 ms and after, eased out; a second advance restarts it |
 | FX-05 | Reduced motion: no glides are kept, the slide offset is always 0, and the guide phase stays 0 |
+| FX-07 | `BallTrail`: a ball drawn at alpha 0 is at its previous-tick position, at alpha 1 at its current one, halfway at 0.5; a ball that wasn't alive at the previous tick, or moved > 30 units in one tick (portal), is drawn at its current position |
+| DNG-02 | `dangerPulse(now, reduced)`: stays in [0.35, 1], repeats every 800 ms, peaks at 0 ms; with Reduced motion it is always 1 |
 | FX-06 | Guide dots: spaced 26 units along the path (across bounces), none on a portal jump; the phase shifts every dot forward; radius and alpha never increase along the path; a bounce ring at each interior point that isn't a portal jump; the end marker is the last point |
 
 ### 4.20 App shell (M3)
@@ -346,6 +349,9 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | LOOP-02 | Multiplier 3 → 6 ticks/frame |
 | LOOP-03 | 5 s gap → ≤ 16 ticks, accumulator reset |
 | LOOP-04 | Paused/menus → no rAF scheduled |
+| LOOP-05 | `alpha()` is the leftover accumulator over one tick, in [0, 1): 0 right after start, 0.5 after a 12.5 ms frame at 1× (1 tick run, 4.17 ms left) |
+| HAP-01 | `HapticGate`: block-destroyed impacts are throttled to one per 90 ms; nothing plays with the Haptics setting off |
+| DNG-03 | `HapticGate.turnStart(danger)`: a warning haptic once per turn when that turn starts in danger, none when not in danger or haptics are off |
 | ERR-01 | Injected invariant violation (prod) → last snapshot restored, toast emitted |
 
 ### 4.21 UI components (M3–M6)
@@ -364,6 +370,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-12 | Home: the Core is a button named "Endless" that starts a run; the stats strip shows best turn, runs and coins; Reduced motion adds a `still` class that stops the orbit and pulse |
 | UI-13 | Game bottom bar: the ability button is named after the equipped ability with its charge ("Power Shot, 40% charged" / "Power Shot ready" / "Power Shot armed"), shows a meter ring, and is enabled only when full and aiming; the top HUD shows the run's coins |
 | UI-14 | Pre-run sheet lists only unlocked abilities with the last one used preselected; Start begins Endless with the choice and remembers it. With a single ability unlocked, tapping the Core skips the sheet |
+| DNG-04 | Game screen: with `hud.danger` true the `.game` root has the `danger` class and a status banner reads "Danger"; it is gone when false |
 | UI-11 | Settings lists the four themes by name with the current one checked; choosing one calls `onChange({ theme })` and persists |
 | THM-01 | Theme catalog is exactly Midnight, Sage, Sand, Origami Dusk; default Midnight; every theme defines every Pixi and CSS token, a 6-color block ramp, and valid colors |
 | THM-02 | In every theme, the HP text color drawn on each ramp step has contrast ≥ 3:1 |
@@ -452,7 +459,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M2 | CON-10..13, AIM-06 (pieces)/11, PHY-15..16, PCE-01..05/11 (Bumper/Mirror only: every 3-draw refill holds 1 Bumper + 2 Mirrors)/13, TRN-12, SNP-02 (pieces)/05, PRF-01 (with 9 pieces) |
 | M3 | INT, INP, LAY-01..03, FX-01..06, FSM, LOOP, ERR, SAV-01..04/06/08/09/10, UI-01..03/08/09/11/12, THM-01..03, E2E-01..04/06/08/10/11/12 |
 | M3b | REL-01..04, E2E-13, then a signed TestFlight upload from CI (ADR 0005) and the native smoke checklist (Release doc §2.6) |
-| M4 | UI-13/14, CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
+| M4 | UI-13/14, DNG-01..04, LOOP-05, FX-07, HAP-01, CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, GLD-03, BAL-02..04, E2E-05, UI-05/10 |
 | M6 | SAV-05/07, ECO, UI-04/06/07 |
 | M7 | E2E-07, PRF-04, device checklist |

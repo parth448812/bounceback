@@ -60,6 +60,7 @@ export function createRun(cfg: RunConfig): Run;
 export function restoreRun(s: RunSnapshot): Run;            // throws SnapshotError
 export function stateHash(r: Run): string;                  // FNV-1a 64 hex
 export function isValidAim(dir: Vec2): boolean;             // RULE-AIM-02, see §5.10
+export function dangerColumns(s: Readonly<RunState>, out: number[]): number; // columns of row 10 that the next advance would lose on (GDD §11)
 export const AIM_TABLE: readonly Vec2[];                    // 329 entries, RULE-AIM-06
 
 export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
@@ -359,8 +360,10 @@ onFrame(now):
   while acc ≥ 1/120 s and steps < 16: run.tick(); acc −= 1/120 s; steps++
   if steps == 16: acc = 0
   run.drainEvents(buf) → renderer / audio / haptics
-  renderer.draw(run.state)
+  renderer.draw(run.state, alpha = acc / (1/120 s))       // alpha in [0, 1)
 ```
+- **Render interpolation** (smooth balls on 60/120 Hz displays and uneven frames): just before each tick the app copies every ball's position into a `BallTrail` (`src/render/motion.ts`); the renderer draws each ball at `prev + (cur − prev) × alpha`. A ball that wasn't alive at the previous tick, or that moved more than 30 units in one tick (portal jump), is drawn at its current position. Presentation only; the simulation never reads it.
+- **Haptics** go through `HapticGate` (`src/app/haptics.ts`): a light impact for destroyed blocks at most once per 90 ms (bridge calls every frame stuttered the native shell), and a warning notification once at the start of a turn that begins in danger (`dangerColumns` > 0). Both respect the Haptics setting.
 
 ### 7.2 Layout and coordinate mapping (`src/render/layout.ts`)
 `layout(viewport, safeArea, formFactor)` returns `{ boardRect, scale, hudRects, trayRect, panels? }`:
@@ -394,6 +397,7 @@ States: `BOOT, HOME, LEVEL_MAP, PRE_RUN, GAME, PAUSED, RESULTS, SHOP, SETTINGS`.
 - PixiJS v8 with `preference: 'webgl'`, `antialias: true`, `resolution: min(devicePixelRatio, 3)` (TV: 1), `autoDensity: true`, transparent background.
 - Layers: background → blocks (`Graphics` per block, redrawn on change) → HP labels (`BitmapText`) → pickups, pieces, Core → tentative-placement ghost → balls (`ParticleContainer`) → FX (pooled) → aim guide.
 - `consume(events)` drives tweens and particles; `draw(state)` syncs positions. The renderer never mutates state.
+- **Danger** (GDD §11): each frame the renderer asks `dangerColumns(state)`. When any column is in danger, the danger cells get a red fill and outline and the bottom two rows a red band, all pulsing at 1.25 Hz (`dangerPulse(now)` in `motion.ts`, alpha 0.35–1); Reduced motion keeps them steady at full strength. The Game screen adds a pulsing red vignette and a "Danger" banner (`HudView.danger`).
 - **Performance mode** (automatic on TV and when the average frame time > 20 ms over 3 s): particles ×0.3, no trails.
 - Debug overlay `?debug=1` in dev builds: FPS, ms/frame, ball count, Eruda console.
 - **Themes** (GDD §11.1): `src/content/themes.ts` holds the catalog (`ThemeId = 'midnight' | 'sage' | 'sand' | 'origami'`, default `'midnight'`). Each theme has a Pixi token set (numeric colors, 6-color block ramp, HP text colors, block style `'mono' | 'origami'`) and a CSS token set. The app applies the CSS tokens as custom properties on `<html>` (plus `data-theme`) and calls `Renderer.setTheme(id)`, which redraws the background and invalidates cached block, entity, guide and ghost graphics. HP labels are white `BitmapText` tinted per theme, so switching never regenerates a font.
@@ -401,7 +405,7 @@ States: `BOOT, HOME, LEVEL_MAP, PRE_RUN, GAME, PAUSED, RESULTS, SHOP, SETTINGS`.
 ### 7.6 Platform adapters (`src/platform/`)
 ```ts
 interface Storage { get(k: string): Promise<string | null>; set(k: string, v: string): Promise<void>; remove(k: string): Promise<void> }
-interface Haptics { impact(style: 'light' | 'medium'): void }
+interface Haptics { impact(style: 'light' | 'medium'): void; warning(): void }
 interface Audio { unlock(): Promise<void>; play(id: SfxId): void; setEnabled(on: boolean): void }
 interface Lifecycle { onBackground(cb: () => void): void; onForeground(cb: () => void): void }
 interface Clock { now(): number; setTimeout(cb: () => void, ms: number): unknown; clearTimeout(h: unknown): void }

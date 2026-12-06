@@ -68,7 +68,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | FR-005 | First regular ball to land sets the next launch point | P0 |
 | FR-006 | After all balls return, everything advances one row; Endless spawns a new row | P0 |
 | FR-007 | Lose when a lethal block (or the Core) reaches the bottom row | P0 |
-| FR-008 | Danger-row highlighting | P0 |
+| FR-008 | Danger warning: when a lethal block or the Core is one advance from the kill row, its cell, the bottom rows and the screen edges pulse red, a "Danger" banner shows, and a warning haptic plays | P0 |
 | FR-009 | Auto speed-up and Recall (P0); fast-forward (P1) | P0/P1 |
 | FR-010 | +1 ball rings | P0 |
 | FR-011 | Coins, lasers, triangles, Bomb/Steel/Cluster/Moving blocks | P1 |
@@ -125,7 +125,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 ## 7. Non-functional requirements
 | ID | Category | Requirement |
 |---|---|---|
-| NFR-01 | Performance | 60 fps on iPhone 12+ with 300 balls + 70 blocks + 9 pieces + particles |
+| NFR-01 | Performance | 60 fps on iPhone 12+ with 300 balls + 70 blocks + 9 pieces + particles; ball motion interpolated between ticks so flight looks smooth at 60 and 120 Hz |
 | NFR-02 | Performance | `tick()` (300 balls, 70 blocks, 9 pieces) ≤ 0.6 ms median in Node on CI |
 | NFR-03 | Startup | Cold start to Home ≤ 2 s on iPhone 12 |
 | NFR-04 | Size | Web bundle ≤ 1.5 MB gzipped (JS ≤ 400 KB); iOS app download ≤ 15 MB |

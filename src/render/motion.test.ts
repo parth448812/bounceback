@@ -1,6 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  BallTrail,
+  DANGER_PERIOD_MS,
   DOT_GAP,
   LAND_MS,
   Motion,
@@ -8,6 +10,7 @@ import {
   RECALL_STAGGER_MS,
   SLIDE_MS,
   easeInOutCubic,
+  dangerPulse,
   easeOutCubic,
   guideDots,
   type Sprite,
@@ -146,5 +149,43 @@ describe('motion helpers (GDD §11)', () => {
     const shifted = guideDots(points, [4], 10);
     expect(shifted.dots[0]).toMatchObject({ x: 0, y: 990 });
     expect(guideDots([], [], 0)).toEqual({ dots: [], bounces: [], end: null });
+  });
+});
+
+describe('ball interpolation and danger pulse', () => {
+  const ball = (x: number, y: number, alive = true) => ({ x, y, alive });
+
+  it('FX-07 BallTrail lerps from the previous tick and snaps new or teleported balls', () => {
+    const t = new BallTrail();
+    const out = { x: 0, y: 0 };
+    const prev = [ball(100, 1000), ball(0, 0, false), ball(300, 500)];
+    t.capture(prev);
+    const cur = [ball(112, 990), ball(450, 1188), ball(700, 200)];
+    expect(t.at(0, cur[0]!, 0, out)).toEqual({ x: 100, y: 1000 });
+    expect(t.at(0, cur[0]!, 1, out)).toEqual({ x: 112, y: 990 });
+    expect(t.at(0, cur[0]!, 0.5, out)).toEqual({ x: 106, y: 995 });
+    // Not alive at the previous tick (just launched): drawn where it is.
+    expect(t.at(1, cur[1]!, 0.25, out)).toEqual({ x: 450, y: 1188 });
+    // Moved > 30 units in one tick (portal jump): drawn where it is.
+    expect(t.at(2, cur[2]!, 0.25, out)).toEqual({ x: 700, y: 200 });
+    // An index never captured is drawn where it is.
+    expect(t.at(7, ball(5, 6), 0.5, out)).toEqual({ x: 5, y: 6 });
+    // A shorter list later marks the missing slots as not alive.
+    t.capture([ball(1, 1)]);
+    expect(t.at(2, ball(10, 10), 0, out)).toEqual({ x: 10, y: 10 });
+  });
+
+  it('DNG-02 dangerPulse stays in [0.35, 1], peaks at 0 and repeats every 800 ms', () => {
+    expect(dangerPulse(0, false)).toBeCloseTo(1, 9);
+    expect(dangerPulse(DANGER_PERIOD_MS, false)).toBeCloseTo(1, 9);
+    expect(dangerPulse(DANGER_PERIOD_MS / 2, false)).toBeCloseTo(0.35, 9);
+    expect(DANGER_PERIOD_MS).toBe(800);
+    for (let t = 0; t < 2000; t += 37) {
+      const v = dangerPulse(t, false);
+      expect(v).toBeGreaterThanOrEqual(0.35 - 1e-9);
+      expect(v).toBeLessThanOrEqual(1 + 1e-9);
+      expect(dangerPulse(t + DANGER_PERIOD_MS, false)).toBeCloseTo(v, 9);
+      expect(dangerPulse(t, true)).toBe(1);
+    }
   });
 });
