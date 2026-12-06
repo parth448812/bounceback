@@ -3,6 +3,12 @@
 // without Pixi. Never feeds back into the simulation.
 import type { Vec2 } from '../core/index';
 
+/** Danger pulse period (GDD §11: about once a second). */
+export const DANGER_PERIOD_MS = 800;
+const DANGER_MIN = 0.35;
+/** A ball moving farther than this in one tick jumped (portal): don't interpolate it. */
+const JUMP = 30;
+
 export const RECALL_MS = 420;
 export const RECALL_STAGGER_MS = 120;
 export const LAND_MS = 200;
@@ -187,4 +193,71 @@ export function guideDots(
     bounces.push({ x: p.x, y: p.y });
   }
   return { dots, bounces, end: { x: last.x, y: last.y } };
+}
+
+/**
+ * Danger strength in [0.35, 1]: 1 at the start of each 800 ms period, 0.35 halfway (DNG-02).
+ * Reduced motion keeps it at full strength.
+ */
+export function dangerPulse(now: number, reduced: boolean): number {
+  if (reduced) return 1;
+  const phase = (now / DANGER_PERIOD_MS) * 2 * Math.PI;
+  return DANGER_MIN + ((1 - DANGER_MIN) * (1 + Math.cos(phase))) / 2;
+}
+
+interface TrailBall {
+  x: number;
+  y: number;
+  alive: boolean;
+}
+
+/**
+ * Ball positions at the previous tick, so the renderer can draw balls between ticks (FX-07,
+ * Tech Spec §7.1). `capture` runs just before each tick; it allocates only when the pool grows.
+ */
+export class BallTrail {
+  private xs = new Float64Array(64);
+  private ys = new Float64Array(64);
+  private alive = new Uint8Array(64);
+  private n = 0;
+
+  capture(balls: readonly TrailBall[]): void {
+    const n = balls.length;
+    if (n > this.xs.length) {
+      const cap = Math.max(n, this.xs.length * 2);
+      this.xs = new Float64Array(cap);
+      this.ys = new Float64Array(cap);
+      this.alive = new Uint8Array(cap);
+    }
+    for (let i = 0; i < n; i++) {
+      const b = balls[i];
+      if (!b) continue;
+      this.xs[i] = b.x;
+      this.ys[i] = b.y;
+      this.alive[i] = b.alive ? 1 : 0;
+    }
+    for (let i = n; i < this.n; i++) this.alive[i] = 0;
+    this.n = n;
+  }
+
+  /** Where to draw ball `i` (currently at `b`) at `alpha` ∈ [0, 1] between the two ticks. */
+  at(i: number, b: { x: number; y: number }, alpha: number, out: Vec2): Vec2 {
+    if (i >= this.n || this.alive[i] !== 1) {
+      out.x = b.x;
+      out.y = b.y;
+      return out;
+    }
+    const px = this.xs[i] ?? b.x;
+    const py = this.ys[i] ?? b.y;
+    const dx = b.x - px;
+    const dy = b.y - py;
+    if (dx * dx + dy * dy > JUMP * JUMP) {
+      out.x = b.x;
+      out.y = b.y;
+      return out;
+    }
+    out.x = px + dx * alpha;
+    out.y = py + dy * alpha;
+    return out;
+  }
 }

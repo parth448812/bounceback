@@ -5,6 +5,8 @@ import { Tray } from '../components/Tray';
 export interface GameProps {
   hud: HudView;
   leftHanded: boolean;
+  /** Reduced motion: the danger vignette stays steady. */
+  reducedMotion?: boolean;
   onPause: () => void;
   onTurbo: () => void;
   onRecall: () => void;
@@ -53,9 +55,26 @@ function AbilityButton({ hud, onAbility }: { hud: HudView; onAbility: () => void
  * The DOM layer over the board (ADR 0006): top HUD, piece tray, bottom bar. Positions come from
  * render/layout via CSS variables; the board itself is the Pixi canvas underneath.
  */
-export function Game({ hud, leftHanded, onPause, onTurbo, onRecall, onAbility }: GameProps) {
+export function Game({
+  hud,
+  leftHanded,
+  reducedMotion = false,
+  onPause,
+  onTurbo,
+  onRecall,
+  onAbility,
+}: GameProps) {
+  const cls = `game${leftHanded ? ' left-handed' : ''}${hud.danger ? ' danger' : ''}${reducedMotion ? ' still' : ''}`;
   return (
-    <div class={`game${leftHanded ? ' left-handed' : ''}`} data-screen="GAME" data-testid="game">
+    <div class={cls} data-screen="GAME" data-testid="game">
+      {hud.danger && (
+        <>
+          <div class="danger-vignette" aria-hidden="true" />
+          <div class="danger-banner" role="alert">
+            Danger! Clear the bottom row
+          </div>
+        </>
+      )}
       <header class="hud" data-testid="hud">
         <button type="button" class="icon" aria-label="Pause" onClick={onPause}>
           <svg viewBox="0 0 24 24" aria-hidden="true">

@@ -17,6 +17,7 @@ import {
   COLS,
   LAUNCH_Y,
   ROWS,
+  dangerColumns,
   type AimPreview,
   type BlockCell,
   type Cell,
@@ -25,7 +26,7 @@ import {
   type RunState,
 } from '../core/index';
 import type { Layout } from './layout';
-import { Motion, guideDots, type Sprite } from './motion';
+import { Motion, dangerPulse, guideDots, type BallTrail, type Sprite } from './motion';
 import {
   DEFAULT_THEME,
   THEMES,
@@ -50,6 +51,9 @@ export interface Overlay {
   ghost: GhostView | null;
   /** Portal entry already chosen while placing the exit. */
   dimTentative: boolean;
+  /** Previous-tick ball positions and how far the next tick is (render interpolation). */
+  trail?: BallTrail;
+  alpha?: number;
 }
 
 interface BlockView {
@@ -81,6 +85,11 @@ export class Renderer {
   private readonly fxList: Fx[] = [];
   private readonly pendingPortals: number[] = [];
   private readonly launch = new Graphics();
+  /** Danger warning: band and cell glow under the blocks, outlines and board edge over them. */
+  private readonly dangerUnder = new Graphics();
+  private readonly dangerOver = new Graphics();
+  private readonly dangerCols: number[] = [];
+  private readonly ballPos = { x: 0, y: 0 };
   private readonly launchLabel: BitmapText;
   private readonly balls: ParticleContainer;
   private readonly ballTex: Texture;
@@ -120,8 +129,10 @@ export class Renderer {
     this.drawBackground();
     this.board.addChild(
       this.bg,
+      this.dangerUnder,
       this.blocks,
       this.labels,
+      this.dangerOver,
       this.entities,
       this.ghost,
       this.guide,
@@ -284,11 +295,12 @@ export class Renderer {
     this.blocks.y = dy;
     this.labels.y = dy;
     this.entities.y = dy;
+    this.drawDanger(s, dy);
     this.drawBlocks(s);
     this.drawEntities(s, o);
     this.drawGhost(o.ghost);
     this.drawGuide(s, o.guide);
-    this.drawBalls(s);
+    this.drawBalls(s, o);
     this.drawFx(s);
     this.render();
   }
@@ -313,6 +325,26 @@ export class Renderer {
     g.rect(0, H - 100, W, 100).fill({ color: T.danger, alpha: 0.08 });
     for (let x = 24; x <= W - 24; x += 14) g.circle(x, H - 100, 2.2);
     g.fill({ color: T.danger, alpha: 0.7 });
+  }
+
+  /** GDD §11 danger warning: everything that the next advance would lose on pulses red. */
+  private drawDanger(s: RunState, dy: number): void {
+    const under = this.dangerUnder.clear();
+    const over = this.dangerOver.clear();
+    const live = s.phase === 'AIMING' || s.phase === 'RESOLVING';
+    if (!live || dangerColumns(s, this.dangerCols) === 0) return;
+    const p = dangerPulse(this.now, this.motion.reduced);
+    const y = (ROWS - 2) * 100;
+    under.rect(0, y, W, H - y).fill({ color: T.danger, alpha: 0.1 + 0.16 * p });
+    for (const c of this.dangerCols)
+      under
+        .roundRect(c * 100 + 2, y + 2 + dy, 96, 96, 20)
+        .fill({ color: T.danger, alpha: 0.6 * p });
+    for (const c of this.dangerCols)
+      over
+        .roundRect(c * 100 + 1, y + 1 + dy, 98, 98, 20)
+        .stroke({ color: T.danger, width: 6, alpha: 0.4 + 0.6 * p });
+    over.roundRect(2, 2, W - 4, H - 4, 22).stroke({ color: T.danger, width: 8, alpha: 0.7 * p });
   }
 
   private drawBlocks(s: RunState): void {
@@ -445,7 +477,9 @@ export class Renderer {
       g.circle(shape.end.x, shape.end.y, R).stroke({ color: T.ball, width: 3, alpha: 0.45 });
   }
 
-  private drawBalls(s: RunState): void {
+  private drawBalls(s: RunState, o: Overlay): void {
+    const trail = o.trail;
+    const alpha = o.alpha ?? 1;
     const n = s.balls.length;
     while (this.particles.length < n) {
       const p = new Particle({
@@ -465,8 +499,9 @@ export class Renderer {
       if (!p) continue;
       const b = i < n ? s.balls[i] : undefined;
       if (b?.alive && s.phase === 'RESOLVING') {
-        p.x = b.x;
-        p.y = b.y;
+        const at = trail ? trail.at(i, b, alpha, this.ballPos) : b;
+        p.x = at.x;
+        p.y = at.y;
         p.alpha = 1;
         const base = b.bonus ? T.bonusBall : T.ball;
         // Booster: brighter and slightly bigger per bonus level (GDD §11).

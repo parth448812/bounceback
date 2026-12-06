@@ -36,6 +36,12 @@ export class Loop {
     this.handle = null;
   }
 
+  /** How far the next tick is, in [0, 1): renderers interpolate balls by it (Tech Spec §7.1). */
+  alpha(): number {
+    const a = this.accumulator / TICK_MS;
+    return a < 1 ? a : 0.999999;
+  }
+
   private isRunning(): boolean {
     return this.running;
   }

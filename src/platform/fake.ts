@@ -47,6 +47,9 @@ export class FakeHaptics implements Haptics {
   impact(style: 'light' | 'medium'): void {
     this.calls.push(style);
   }
+  warning(): void {
+    this.calls.push('warning');
+  }
 }
 
 export class FakeAudio implements Audio {

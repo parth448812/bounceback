@@ -160,14 +160,16 @@ describe('ball interpolation and danger pulse', () => {
     const out = { x: 0, y: 0 };
     const prev = [ball(100, 1000), ball(0, 0, false), ball(300, 500)];
     t.capture(prev);
-    const cur = [ball(112, 990), ball(450, 1188), ball(700, 200)];
-    expect(t.at(0, cur[0]!, 0, out)).toEqual({ x: 100, y: 1000 });
-    expect(t.at(0, cur[0]!, 1, out)).toEqual({ x: 112, y: 990 });
-    expect(t.at(0, cur[0]!, 0.5, out)).toEqual({ x: 106, y: 995 });
+    const c0 = ball(112, 990);
+    const c1 = ball(450, 1188);
+    const c2 = ball(700, 200);
+    expect(t.at(0, c0, 0, out)).toEqual({ x: 100, y: 1000 });
+    expect(t.at(0, c0, 1, out)).toEqual({ x: 112, y: 990 });
+    expect(t.at(0, c0, 0.5, out)).toEqual({ x: 106, y: 995 });
     // Not alive at the previous tick (just launched): drawn where it is.
-    expect(t.at(1, cur[1]!, 0.25, out)).toEqual({ x: 450, y: 1188 });
+    expect(t.at(1, c1, 0.25, out)).toEqual({ x: 450, y: 1188 });
     // Moved > 30 units in one tick (portal jump): drawn where it is.
-    expect(t.at(2, cur[2]!, 0.25, out)).toEqual({ x: 700, y: 200 });
+    expect(t.at(2, c2, 0.25, out)).toEqual({ x: 700, y: 200 });
     // An index never captured is drawn where it is.
     expect(t.at(7, ball(5, 6), 0.5, out)).toEqual({ x: 5, y: 6 });
     // A shorter list later marks the missing slots as not alive.

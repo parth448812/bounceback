@@ -11,6 +11,8 @@ export interface Storage {
 }
 export interface Haptics {
   impact(style: 'light' | 'medium'): void;
+  /** Notification-style warning (danger at turn start). */
+  warning(): void;
 }
 export interface Audio {
   unlock(): Promise<void>;

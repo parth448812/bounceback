@@ -67,7 +67,7 @@ export function randomSeed(): number {
 export function createWebPlatform(formFactor: FormFactor): Platform {
   return {
     storage: new LocalStorage(),
-    haptics: { impact: () => undefined },
+    haptics: { impact: () => undefined, warning: () => undefined },
     audio: new SilentAudio(),
     lifecycle: new WebLifecycle(),
     clock: browserClock,

@@ -1,6 +1,6 @@
 // Native adapters (shipping app, Capacitor 8): Preferences, Haptics, App lifecycle.
 import { App } from '@capacitor/app';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Preferences } from '@capacitor/preferences';
 import type { FormFactor, Platform } from './types';
 import { browserClock, randomSeed } from './web';
@@ -15,6 +15,9 @@ export function createNativePlatform(formFactor: FormFactor): Platform {
     haptics: {
       impact: (style) => {
         void Haptics.impact({ style: style === 'light' ? ImpactStyle.Light : ImpactStyle.Medium });
+      },
+      warning: () => {
+        void Haptics.notification({ type: NotificationType.Warning });
       },
     },
     audio: {

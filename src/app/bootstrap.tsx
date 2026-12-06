@@ -3,7 +3,14 @@
 import { Capacitor } from '@capacitor/core';
 import { render } from 'preact';
 import { version } from '../../package.json';
-import { ENDLESS_LAUNCH_X, LAUNCH_Y, stateHash, type Vec2 } from '../core/index';
+import {
+  ENDLESS_LAUNCH_X,
+  LAUNCH_Y,
+  dangerColumns,
+  stateHash,
+  type RunState,
+  type Vec2,
+} from '../core/index';
 import { GamepadDevice } from '../input/devices/gamepad';
 import { KeysDevice } from '../input/devices/keys';
 import { PointerDevice } from '../input/devices/pointer';
@@ -12,6 +19,7 @@ import { SaveStore, loadSave } from '../meta/save';
 import type { FormFactor, Platform } from '../platform/types';
 import { createWebPlatform } from '../platform/web';
 import { inRect, layout, type Insets, type Layout } from '../render/layout';
+import { BallTrail } from '../render/motion';
 import { Renderer } from '../render/stage';
 import { App } from '../ui/App';
 import { navigate, selectFocused } from '../ui/focus';
@@ -19,6 +27,7 @@ import type { HudView, UiModel } from '../ui/model';
 import { applyTheme } from '../ui/theme';
 import { AppController } from './app';
 import { LogBuffer } from './errors';
+import { HapticGate } from './haptics';
 import { Loop } from './loop';
 
 export interface Booted {
@@ -154,6 +163,11 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   let lastRunVersion = -1;
   let lastSession: unknown = null;
   let hudSig = '';
+  const dangerScratch: number[] = [];
+  const inDanger = (st: RunState): boolean =>
+    (st.phase === 'AIMING' || st.phase === 'RESOLVING') && dangerColumns(st, dangerScratch) > 0;
+  const haptics = new HapticGate(platform.haptics, () => store.get().settings.haptics);
+  const trail = new BallTrail();
   const hud = (): HudView | null => {
     const s = app.session;
     if (!s) return null;
@@ -174,8 +188,10 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
         cap: 20 * st.ballCount,
         armed: st.pendingAbility !== null,
       },
+      danger: inDanger(st),
     };
   };
+  let loopAlpha = (): number => 0;
   function drawNow(): void {
     const s = app.session;
     if (!s) {
@@ -197,12 +213,14 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
         guide: s.placement.active() ? null : guide,
         ghost: s.placement.ghost(),
         dimTentative: s.placement.state === 'PLACING_EXIT',
+        trail,
+        alpha: loopAlpha(),
       },
       platform.clock.now(),
     );
     const h = hud();
     const sig = h
-      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.coins}|${h.ability.charge}|${h.ability.armed}`
+      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}`
       : '';
     if (hudDirty || sig !== hudSig) {
       hudSig = sig;
@@ -215,7 +233,12 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     caf: (id) => {
       window.cancelAnimationFrame(id);
     },
-    step: () => app.session?.step(),
+    step: () => {
+      const s = app.session;
+      if (!s) return;
+      trail.capture(s.run.state.balls);
+      s.step();
+    },
     multiplier: () => app.session?.run.speedMultiplier() ?? 1,
     afterFrame: () => {
       pad.poll(GamepadDevice.read(navigator));
@@ -223,11 +246,16 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       if (!s) return;
       const events = s.endFrame();
       renderer.consume(events, platform.clock.now());
-      if (store.get().settings.haptics && events.some((e) => e.t === 'blockDestroyed'))
-        platform.haptics.impact('light');
+      const now = platform.clock.now();
+      for (const e of events) {
+        if (e.t === 'blockDestroyed') haptics.blockDestroyed(now);
+        else if (e.t === 'turnEnded' && s.run.state.phase === 'AIMING')
+          haptics.turnStart(s.run.state.turn, inDanger(s.run.state));
+      }
       drawNow();
     },
   });
+  loopAlpha = () => loop.alpha();
   app.fsm.subscribe((to) => {
     pointer.reset();
     keys.releaseAll();

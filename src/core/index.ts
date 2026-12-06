@@ -13,5 +13,6 @@ export {
   MIN_LAUNCH_SIN,
   ROWS,
 } from './balance';
+export { dangerColumns } from './board/danger';
 export { stateHash } from './hash';
 export { createRun, restoreRun, __testing } from './turn/run';

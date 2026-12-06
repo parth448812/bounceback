@@ -32,6 +32,8 @@ export interface HudView {
   /** A portal entry is down; the next cell chosen is its exit. */
   portalExit: boolean;
   ability: { id: AbilityId; charge: number; cap: number; armed: boolean };
+  /** Something lethal is in row 10: the next advance loses (GDD §11 danger warning). */
+  danger: boolean;
 }
 
 export interface UiActions {

@@ -34,6 +34,7 @@ export function App({ model }: { model: UiModel }) {
         <Game
           hud={hud}
           leftHanded={v.settings.leftHanded}
+          reducedMotion={v.settings.reducedMotion}
           onPause={a.pause}
           onTurbo={a.turbo}
           onRecall={a.recall}
