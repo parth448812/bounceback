@@ -13,7 +13,15 @@ import { Settings } from './screens/Settings';
 afterEach(cleanup);
 
 const noop = () => undefined;
-const homeProps = { best: 12, onEndless: noop, onResume: noop, onSettings: noop };
+const homeProps = {
+  best: 12,
+  runs: 7,
+  coins: 31,
+  reducedMotion: false,
+  onEndless: noop,
+  onResume: noop,
+  onSettings: noop,
+};
 const settingsBase = defaultSave('2026-12-06T00:00:00.000Z').settings;
 
 function focusOrder(root: Element): string[] {
@@ -38,6 +46,25 @@ describe('UI screens (GDD §10.1)', () => {
     render(<Home {...homeProps} hasActiveRun onResume={onResume} />);
     fireEvent.click(screen.getByRole('button', { name: /resume run/i }));
     expect(onResume).toHaveBeenCalledOnce();
+  });
+
+  it('UI-12 Home: the Core starts Endless, stats show, reduced motion stills it', () => {
+    const onEndless = vi.fn();
+    const { container, unmount } = render(
+      <Home {...homeProps} hasActiveRun={false} onEndless={onEndless} />,
+    );
+    const core = screen.getByRole('button', { name: 'Endless' });
+    expect(core.classList.contains('core-button')).toBe(true);
+    fireEvent.click(core);
+    expect(onEndless).toHaveBeenCalledOnce();
+    const stats = screen.getByTestId('home-stats');
+    expect(stats.textContent).toMatch(/12\s*Best turn/i);
+    expect(stats.textContent).toMatch(/7\s*Runs/i);
+    expect(stats.textContent).toMatch(/31\s*Coins/i);
+    expect(container.querySelector('.home.still')).toBeNull();
+    unmount();
+    const r = render(<Home {...homeProps} hasActiveRun={false} reducedMotion />);
+    expect(r.container.querySelector('.home.still')).not.toBeNull();
   });
 
   it('UI-02 Settings toggles persist to the save', async () => {
@@ -139,7 +166,7 @@ describe('UI screens (GDD §10.1)', () => {
       [
         'home+resume',
         () => <Home {...homeProps} hasActiveRun />,
-        ['Resume run', 'Endless', 'Settings'],
+        ['Endless', 'Resume run', 'Settings'],
       ],
       [
         'pause',
