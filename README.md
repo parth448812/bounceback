@@ -69,7 +69,9 @@ The same placement and angle from the same state always give the same result. No
 
 **Blocks and pickups.** Squares, 45° triangles, Bombs that chain, Steel that can't be broken, Clusters that burst into bonus balls, and Moving blocks that slide each turn. Pickups include +1 rings, coins, H/V/X lasers, and a Golden Core every 10 turns.
 
-**Abilities.** Deal damage to fill the meter ring, then spend it. Power Shot (+1 damage on the next shot) is available from the start. Shockwave and Pierce unlock with Levels.
+**Levels.** 100 Target Core levels on a winding map: 24 hand-made tutorial levels (each teaching one idea) and 76 generated ones, every one checked winnable by a bot. Sink the hidden Core in as few turns as you can for up to three stars; each clear unlocks the next level and pays coins for new stars.
+
+**Abilities.** Deal damage to fill the meter ring, then spend it. Power Shot (+1 damage on the next shot) is available from the start. Shockwave unlocks when you clear level 10, Pierce at level 30.
 
 **Made for a few spare minutes.**
 - One thumb, portrait. Pause anywhere. Every turn is a checkpoint, so closing the app and coming back resumes exactly where you were.
@@ -119,6 +121,7 @@ On desktop, drag with the mouse, or play with the keyboard: Left/Right to aim, U
 | `pnpm perf` | Tick, aim preview and heap budgets in plain Node |
 | `pnpm sim --seed 1 --turns 50` | A headless run with a summary |
 | `pnpm balance --seeds 20` | Bot survival stats across seeds |
+| `pnpm levelgen [--check]` | Regenerate levels 25–100 and the bot's solutions (about a minute) |
 | `pnpm build` | Release web bundle in `dist/` (Capacitor copies it into the native apps) |
 
 The project is strict test-first: every rule in the design doc has an ID, and every test name starts with the ID it proves. See the [Test Plan](docs/06-TEST-PLAN.md).
@@ -153,7 +156,7 @@ e2e/         Playwright specs
 
 ## Status
 
-Version **0.3.0** ([changelog](CHANGELOG.md)). Endless mode is playable on iPhone through TestFlight.
+Version **0.3.0** ([changelog](CHANGELOG.md)). Endless mode is playable on iPhone through TestFlight; Levels land in the next build.
 
 | Milestone | Scope | Status |
 |---|---|---|
@@ -162,7 +165,7 @@ Version **0.3.0** ([changelog](CHANGELOG.md)). Endless mode is playable on iPhon
 | M2 Build & Break core | Piece queue, placement, Bumper and Mirror | ✅ Done |
 | M3 First playable | Playable over LAN, then TestFlight | ✅ Playable (on TestFlight) |
 | M4 Specials | All blocks and pickups, abilities, Booster / Portal / Splitter | ✅ Built (balance tuning after playtests) |
-| M5 Target Core levels | Hidden Core levels, tutorial, level generator, 100 levels, map | 🚧 In progress |
+| M5 Target Core levels | Hidden Core levels, tutorial, level generator, 100 levels, map | ✅ Built (tutorial playtest on device pending) |
 | M6 Meta & shop | Coins, cosmetics, save export/import | Planned |
 | M7 Polish | Audio, accessibility, on-device performance | Planned |
 | M8 Store release | App Store submission | Planned |
