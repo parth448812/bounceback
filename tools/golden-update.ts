@@ -3,7 +3,16 @@
 import { writeFileSync } from 'node:fs';
 import { AIM_TABLE, createRun, restoreRun, type Run } from '../src/core/index.ts';
 import { spawnRowCodes } from '../src/core/board/spawn.ts';
-import { fireAndResolve, replay, type GoldenReplay } from '../tests/support/index.ts';
+import {
+  fireAndResolve,
+  replay,
+  replayMoves,
+  type GoldenMove,
+  type GoldenMovesReplay,
+  type GoldenReplay,
+} from '../tests/support/index.ts';
+import { botMove, playMove, type BotOptions } from './bot.ts';
+import type { AbilityId } from '../src/core/index.ts';
 
 const dir = new URL('../tests/golden/', import.meta.url);
 const write = (name: string, data: unknown): void => {
@@ -55,3 +64,45 @@ const aims = scriptAims(1, 50);
 const r = replay({ seed: 1, aims });
 const gld01: GoldenReplay = { id: 'GLD-01', seed: 1, aims, hashes: r.hashes, final: r.final };
 write('gld-01.json', gld01);
+
+/** Bot-scripted moves for `turns` turns (padded with straight-up shots if the run ends early). */
+function botScript(seed: number, ability: AbilityId, turns: number, o: BotOptions): GoldenMove[] {
+  const run = createRun({ mode: { kind: 'endless' }, seed, ability });
+  const moves: GoldenMove[] = [];
+  for (let t = 0; t < turns && run.state.phase === 'AIMING'; t++) {
+    const m = botMove(run, o);
+    moves.push(m);
+    playMove(run, m);
+  }
+  while (moves.length < turns) moves.push({ aim: 164, placement: null, ability: false });
+  return moves;
+}
+
+function movesReplay(id: string, seed: number, ability: AbilityId, moves: GoldenMove[]) {
+  const r = replayMoves({ seed, ability, moves });
+  const g: GoldenMovesReplay = { id, seed, ability, moves, hashes: r.hashes, final: r.final };
+  return g;
+}
+
+const fast: BotOptions = { aims: Array.from({ length: 20 }, (_, i) => 8 + i * 16), cells: 3 };
+
+// GLD-02: endless seed 7, specials-heavy, bot-played, 80 turns.
+write('gld-02.json', movesReplay('GLD-02', 7, 'powerShot', botScript(7, 'powerShot', 80, fast)));
+
+// GLD-04: each ability used at least twice (the bot fires it whenever the meter is full).
+const abilities: AbilityId[] = ['powerShot', 'shockwave', 'pierce'];
+write('gld-04.json', {
+  id: 'GLD-04',
+  runs: abilities.map((a) => movesReplay('GLD-04', 4, a, botScript(4, a, 40, fast))),
+});
+
+// GLD-05: endless seed 3, a placement every turn (all piece types), 60 turns.
+write(
+  'gld-05.json',
+  movesReplay(
+    'GLD-05',
+    3,
+    'powerShot',
+    botScript(3, 'powerShot', 60, { ...fast, forcePlacement: true }),
+  ),
+);

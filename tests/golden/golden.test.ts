@@ -6,6 +6,9 @@ function load(name: string): GoldenReplay {
   return JSON.parse(readFileSync(new URL(`./${name}`, import.meta.url), 'utf8')) as GoldenReplay;
 }
 
+// Replays with many balls take seconds each; shared CI runners are several times slower.
+const SLOW = { timeout: 180_000 };
+
 describe('golden replays (Test Plan §4.16)', () => {
   it('GLD-01 endless seed 1, 50 scripted aims, no pieces → recorded per-turn hashes', () => {
     const g = load('gld-01.json');
@@ -28,15 +31,19 @@ describe('golden replays (Test Plan §4.16)', () => {
     expect(got.final).toEqual(g.final);
   };
 
-  it('GLD-02 endless seed 7, specials-heavy (bot, 80 turns) → recorded per-turn hashes', () => {
-    const [g] = loadMoves('gld-02.json');
-    if (!g) throw new Error('empty');
-    expect([g.id, g.seed]).toEqual(['GLD-02', 7]);
-    expect(g.moves).toHaveLength(80);
-    check(g);
-  });
+  it(
+    'GLD-02 endless seed 7, specials-heavy (bot, 80 turns) → recorded per-turn hashes',
+    SLOW,
+    () => {
+      const [g] = loadMoves('gld-02.json');
+      if (!g) throw new Error('empty');
+      expect([g.id, g.seed]).toEqual(['GLD-02', 7]);
+      expect(g.moves).toHaveLength(80);
+      check(g);
+    },
+  );
 
-  it('GLD-04 each ability used at least twice → recorded per-turn hashes', () => {
+  it('GLD-04 each ability used at least twice → recorded per-turn hashes', SLOW, () => {
     const runs = loadMoves('gld-04.json');
     expect(runs.map((r) => r.ability)).toEqual(['powerShot', 'shockwave', 'pierce']);
     for (const g of runs) {
@@ -45,7 +52,7 @@ describe('golden replays (Test Plan §4.16)', () => {
     }
   });
 
-  it('GLD-05 endless seed 3 with a placement every turn (all piece types), 60 turns', () => {
+  it('GLD-05 endless seed 3 with a placement every turn (all piece types), 60 turns', SLOW, () => {
     const [g] = loadMoves('gld-05.json');
     if (!g) throw new Error('empty');
     expect([g.id, g.seed]).toEqual(['GLD-05', 3]);

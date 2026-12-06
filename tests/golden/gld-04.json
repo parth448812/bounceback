@@ -1,0 +1,1337 @@
+{
+  "id": "GLD-04",
+  "runs": [
+    {
+      "id": "GLD-04",
+      "seed": 4,
+      "ability": "powerShot",
+      "moves": [
+        {
+          "aim": 8,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 312,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 3
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 8,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 8
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 6
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 120,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 136,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 6
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 168,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 216,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 4
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 56,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 6
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 168,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 7
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 8,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 232,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 3,
+              "col": 2
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 104,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 6
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 24,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 4,
+              "col": 8
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 232,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 4
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 296,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 4,
+              "col": 6
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 296,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 136,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 280,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 3,
+              "col": 7
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 280,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 9,
+              "col": 2
+            },
+            "exit": {
+              "row": 2,
+              "col": 1
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 248,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 1
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 56,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 4
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 280,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 3,
+              "col": 6
+            }
+          },
+          "ability": true
+        },
+        {
+          "aim": 120,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 3,
+              "col": 7
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 216,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 9,
+              "col": 3
+            },
+            "exit": {
+              "row": 4,
+              "col": 2
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 88,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 8,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 40,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 3,
+              "col": 2
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 216,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 4,
+              "col": 6
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 232,
+          "placement": null,
+          "ability": true
+        },
+        {
+          "aim": 216,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 4,
+              "col": 4
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 136,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 3
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 8,
+          "placement": {
+            "type": "splitter",
+            "at": {
+              "row": 3,
+              "col": 2
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 296,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 9,
+              "col": 3
+            },
+            "exit": {
+              "row": 2,
+              "col": 2
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 312,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 232,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 136,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 3,
+              "col": 5
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 24,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 4,
+              "col": 4
+            }
+          },
+          "ability": true
+        },
+        {
+          "aim": 168,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 7
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        }
+      ],
+      "hashes": [
+        "ad78f039189a78da",
+        "472cbb2a252b5bee",
+        "dd2e3e061bfa7b43",
+        "91578cfc55183751",
+        "8cef5a23e8c59e1c",
+        "377973a77f57ae5c",
+        "5e647fcee2563611",
+        "a202d53fb913b27d",
+        "a6400c6e884040fa",
+        "d4d401694531757b",
+        "73bbe757112ed20e",
+        "29d979744b8f0322",
+        "1c5bc1a1540557c8",
+        "edde74af56687397",
+        "fe0518514b4e093c",
+        "712483e8db9ab756",
+        "671d336b4387bf36",
+        "73e7e99e90251f63",
+        "30785314ac7ac0dc",
+        "35b85bc0b8070910",
+        "16b1a8b97e180f99",
+        "b2cccbb5cf6ce35c",
+        "88728b79e4a1834f",
+        "3506c077ccd53add",
+        "1495c1a5106570cb",
+        "7361fc36bf734c01",
+        "49661f8520226064",
+        "f4236dec9a0a34a3",
+        "3761fdc3a29132b8",
+        "633b4a0461caefbb",
+        "e2cb10278ecdce93",
+        "440c4f7e03e73754",
+        "3639c3202f899c3e",
+        "3dce6d6fd40813b7",
+        "606106f5b28239ce",
+        "8970ea44c8df6045",
+        "5542359cd2fb40c2",
+        "c2a77bbdcf2abd92",
+        "3d5fca9253fff13e",
+        "3d3c7c7b8fb84915"
+      ],
+      "final": {
+        "phase": "AIMING",
+        "turn": 41
+      }
+    },
+    {
+      "id": "GLD-04",
+      "seed": 4,
+      "ability": "shockwave",
+      "moves": [
+        {
+          "aim": 8,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 312,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 3
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 8,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 8
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 6
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 120,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 136,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 6
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 168,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 216,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 4
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 56,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 6
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 168,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 7
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 8,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 232,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 3,
+              "col": 2
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 104,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 6
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 24,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 4,
+              "col": 8
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 232,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 4
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 296,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 4,
+              "col": 6
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 296,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 136,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 280,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 3,
+              "col": 7
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 280,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 9,
+              "col": 2
+            },
+            "exit": {
+              "row": 2,
+              "col": 1
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 248,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 1
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 56,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 4
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 120,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 3,
+              "col": 7
+            }
+          },
+          "ability": true
+        },
+        {
+          "aim": 280,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 88,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 3,
+              "col": 5
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 24,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 9,
+              "col": 5
+            },
+            "exit": {
+              "row": 3,
+              "col": 6
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 312,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 2,
+              "col": 7
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 88,
+          "placement": null,
+          "ability": true
+        },
+        {
+          "aim": 24,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 3
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 168,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 7
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 232,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 3,
+              "col": 5
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 296,
+          "placement": {
+            "type": "splitter",
+            "at": {
+              "row": 4,
+              "col": 3
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 184,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 9,
+              "col": 3
+            },
+            "exit": {
+              "row": 2,
+              "col": 4
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 296,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 3,
+              "col": 8
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 8,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 4,
+              "col": 7
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 312,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 4
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 104,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 56,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 4
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 7
+            }
+          },
+          "ability": false
+        }
+      ],
+      "hashes": [
+        "7cdc3302977e577c",
+        "65eaf6403a79a9b0",
+        "5e74b38cd8ebe68d",
+        "5ceb6a486f1e8e5b",
+        "18833aefb8d7e676",
+        "01ffcfa416f34b1e",
+        "8e7d9b0c21a93293",
+        "37cdd01934b8ebf3",
+        "5a32301800475630",
+        "60dd91c5c19e8a91",
+        "dc215a7fb5ca2434",
+        "b6ee4e7c3b1cb270",
+        "08e1cffb08d0dbb6",
+        "7df7541c3317ccfd",
+        "bd02a9fab4952c76",
+        "0990afa751ce8a00",
+        "3d25c2c7d16a4fac",
+        "6afb1c2ff1920065",
+        "9a642a61a4f1a63a",
+        "71886b360f210442",
+        "89265755a1254187",
+        "5632183b6385dd1e",
+        "2e8f92485834a731",
+        "ce2ac9a9ea352bc1",
+        "49f6ca7b8fecd2ef",
+        "73ef7366e369de71",
+        "c8ee6b2abd48af06",
+        "55a3d25af0c1a215",
+        "67f2f4b3d80e1b7a",
+        "93fba02d2e20f56f",
+        "56b78bc5eacb6e16",
+        "446635f0d12e1cee",
+        "276155fc567d2b0d",
+        "74606c2193707682",
+        "31531369e95fc21f",
+        "a9b8334eb2a5cc49",
+        "19619aaae4add652",
+        "7fa891fe28bc89f9",
+        "197f20dd8409d6b4",
+        "9b7700524dd08413"
+      ],
+      "final": {
+        "phase": "AIMING",
+        "turn": 41
+      }
+    },
+    {
+      "id": "GLD-04",
+      "seed": 4,
+      "ability": "pierce",
+      "moves": [
+        {
+          "aim": 8,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 312,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 3
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 8,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 8
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 6
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 120,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 136,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 6
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 168,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 216,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 4
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 56,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 6
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 168,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 7
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 8,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 232,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 3,
+              "col": 2
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 104,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 6
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 24,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 4,
+              "col": 8
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 232,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 4
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 296,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 4,
+              "col": 6
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 296,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 136,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 280,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 3,
+              "col": 7
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 280,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 9,
+              "col": 2
+            },
+            "exit": {
+              "row": 2,
+              "col": 1
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 248,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 1
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 56,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 4
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 3,
+              "col": 7
+            }
+          },
+          "ability": true
+        },
+        {
+          "aim": 136,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 3,
+              "col": 6
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 136,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 4,
+              "col": 8
+            },
+            "exit": {
+              "row": 4,
+              "col": 7
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 5,
+              "col": 4
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 264,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 6,
+              "col": 0
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 88,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 5
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 200,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 24,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": null,
+          "ability": true
+        },
+        {
+          "aim": 40,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 4
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 200,
+          "placement": {
+            "type": "splitter",
+            "at": {
+              "row": 3,
+              "col": 2
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 216,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 56,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 136,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 8,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 120,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 312,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 9,
+              "col": 5
+            },
+            "exit": {
+              "row": 4,
+              "col": 6
+            }
+          },
+          "ability": false
+        }
+      ],
+      "hashes": [
+        "443d64021e3339cd",
+        "2c3d5fe54c2e7683",
+        "c886a767d8f553a4",
+        "855bab500d393bea",
+        "e00fa245b55a2437",
+        "1d9191277059362f",
+        "8de835bd3f120e86",
+        "bf79034cbd8f9528",
+        "3231b8454826a72d",
+        "7d891970ad4a89b8",
+        "49075c835679d82f",
+        "738099eb3d7ff02f",
+        "fdad703cea55301f",
+        "725c55a19ae1fade",
+        "c4a1b2dc0f22cb47",
+        "8bf8442a97083e07",
+        "c9bc54011ca56655",
+        "244872a5dc44560c",
+        "f5228b613fd6a6cf",
+        "24911ffb769cd64d",
+        "4c774fbc5e7e5f42",
+        "e5e3e5d5fde12ed1",
+        "2f96c5618c5bdc5e",
+        "e1e514ca053aeb2c",
+        "0a26b4f2c0af95ce",
+        "24223ecc4eb3e244",
+        "e8fbfd7f5ada3af5",
+        "8a72ee91322c0746",
+        "dbe3f27e3987f805",
+        "b71cebfdfb9eae5d",
+        "90a73a1c90043b31",
+        "bba6207aa0d03ba1",
+        "f569393d05987914",
+        "190c624a2f5ebb32",
+        "a137c93b78ef4c1d",
+        "2d417acbe52ac298",
+        "ab95cbac5625bd6b",
+        "08db3fccc890c79b",
+        "bba5856ed84a91a1",
+        "568f2568a770f3c7"
+      ],
+      "final": {
+        "phase": "AIMING",
+        "turn": 41
+      }
+    }
+  ]
+}
