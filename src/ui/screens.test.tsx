@@ -7,7 +7,7 @@ import { Tray } from './components/Tray';
 import { focusFirst, focusables, navigate, selectFocused } from './focus';
 import { Game } from './screens/Game';
 import { Home } from './screens/Home';
-import { LevelMap } from './screens/LevelMap';
+import { LevelMap, mapTrail } from './screens/LevelMap';
 import { LevelResults } from './screens/LevelResults';
 import { PreRun } from './screens/PreRun';
 import { Pause } from './screens/Pause';
@@ -407,6 +407,56 @@ describe('UI screens (GDD §10.1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(onBack).toHaveBeenCalledOnce();
     spy.mockRestore();
+  });
+
+  it('UI-18 level map art: star total, current node callout, tones, perfect nodes, trail, still', () => {
+    const spy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
+    const levels = mapLevels.map((l) => (l.id === 5 ? { ...l, title: 'Bank shot' } : l));
+    const { container, unmount } = render(
+      <LevelMap levels={levels} reducedMotion={false} onPlay={vi.fn()} onBack={vi.fn()} />,
+    );
+    // 3 + 2 + 1 stars of 12 × 3.
+    const total = screen.getByTestId('map-stars');
+    expect(total.textContent).toContain('6 / 36');
+    expect(total.getAttribute('aria-label')).toBe('6 of 36 stars');
+    const node = (n: number) => screen.getByTestId(`level-${n}`);
+    expect(node(5).getAttribute('aria-current')).toBe('step');
+    expect(node(4).getAttribute('aria-current')).toBeNull();
+    const callout = screen.getByTestId('map-callout');
+    expect(callout.textContent).toContain('Bank shot');
+    expect(callout.textContent).toContain('Tap to play');
+    expect([1, 2, 3, 4, 5, 6].map((n) => node(n).dataset['tone'])).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '1',
+      '2',
+    ]);
+    expect(node(1).classList.contains('perfect')).toBe(true);
+    expect(node(2).classList.contains('perfect')).toBe(false);
+    const trail = screen.getByTestId('map-trail');
+    expect(trail.querySelector('.trail-done')).not.toBeNull();
+    expect(trail.querySelector('.trail-ahead')).not.toBeNull();
+    expect(container.querySelector('.level-map')?.classList.contains('still')).toBe(false);
+    unmount();
+    const still = render(
+      <LevelMap levels={levels} reducedMotion={true} onPlay={vi.fn()} onBack={vi.fn()} />,
+    );
+    expect(still.container.querySelector('.level-map')?.classList.contains('still')).toBe(true);
+    spy.mockRestore();
+  });
+
+  it('UI-18 mapTrail: curves through every node centre, split at the current node', () => {
+    // Three nodes, level 1 at the bottom: rows are 84 high, so centres are y = 210, 126, 42.
+    const xs = [50, 68, 80];
+    const mid = mapTrail(xs, 1);
+    expect(mid.done).toBe('M50 210C50 168 68 168 68 126');
+    expect(mid.ahead).toBe('M68 126C68 84 80 84 80 42');
+    expect(mapTrail(xs, 0).done).toBe('');
+    expect(mapTrail(xs, 0).ahead).toBe('M50 210C50 168 68 168 68 126C68 84 80 84 80 42');
+    expect(mapTrail(xs, 2).ahead).toBe('');
+    expect(mapTrail(xs, 2).done).toBe('M50 210C50 168 68 168 68 126C68 84 80 84 80 42');
   });
 
   const lr = {
