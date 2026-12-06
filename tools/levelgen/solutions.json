@@ -1,0 +1,607 @@
+{
+  "1": [
+    {"aim":0,"placement":null,"ability":false}
+  ],
+  "2": [
+    {"aim":7,"placement":null,"ability":false}
+  ],
+  "3": [
+    {"aim":49,"placement":null,"ability":false}
+  ],
+  "4": [
+    {"aim":0,"placement":null,"ability":false}
+  ],
+  "5": [
+    {"aim":7,"placement":null,"ability":false}
+  ],
+  "6": [
+    {"aim":84,"placement":null,"ability":false}
+  ],
+  "7": [
+    {"aim":0,"placement":null,"ability":false},
+    {"aim":0,"placement":null,"ability":false},
+    {"aim":0,"placement":null,"ability":false},
+    {"aim":0,"placement":null,"ability":false}
+  ],
+  "8": [
+    {"aim":28,"placement":null,"ability":false}
+  ],
+  "9": [
+    {"aim":315,"placement":null,"ability":false}
+  ],
+  "10": [
+    {"aim":70,"placement":{"type":"mirror","at":{"row":9,"col":1},"dir":"/"},"ability":false}
+  ],
+  "11": [
+    {"aim":42,"placement":null,"ability":false}
+  ],
+  "12": [
+    {"aim":35,"placement":null,"ability":false}
+  ],
+  "13": [
+    {"aim":49,"placement":{"type":"booster","at":{"row":9,"col":7}},"ability":false},
+    {"aim":0,"placement":null,"ability":false}
+  ],
+  "14": [
+    {"aim":315,"placement":{"type":"bumper","at":{"row":1,"col":1}},"ability":false},
+    {"aim":7,"placement":null,"ability":false}
+  ],
+  "15": [
+    {"aim":14,"placement":null,"ability":false}
+  ],
+  "16": [
+    {"aim":0,"placement":{"type":"portal","entry":{"row":9,"col":4},"exit":{"row":3,"col":3}},"ability":false}
+  ],
+  "17": [
+    {"aim":119,"placement":null,"ability":false}
+  ],
+  "18": [
+    {"aim":91,"placement":null,"ability":false}
+  ],
+  "19": [
+    {"aim":21,"placement":null,"ability":false}
+  ],
+  "20": [
+    {"aim":14,"placement":null,"ability":false}
+  ],
+  "21": [
+    {"aim":35,"placement":null,"ability":false},
+    {"aim":21,"placement":{"type":"mirror","at":{"row":1,"col":3},"dir":"/"},"ability":false},
+    {"aim":14,"placement":null,"ability":false}
+  ],
+  "22": [
+    {"aim":49,"placement":null,"ability":false}
+  ],
+  "23": [
+    {"aim":273,"placement":{"type":"booster","at":{"row":1,"col":7}},"ability":false},
+    {"aim":7,"placement":null,"ability":false}
+  ],
+  "24": [
+    {"aim":7,"placement":null,"ability":false}
+  ],
+  "25": [
+    {"aim":280,"placement":{"type":"portal","entry":{"row":9,"col":6},"exit":{"row":0,"col":5}},"ability":false},
+    {"aim":245,"placement":{"type":"splitter","at":{"row":1,"col":6}},"ability":false},
+    {"aim":294,"placement":null,"ability":false},
+    {"aim":21,"placement":null,"ability":false}
+  ],
+  "26": [
+    {"aim":14,"placement":null,"ability":false},
+    {"aim":70,"placement":{"type":"portal","entry":{"row":9,"col":1},"exit":{"row":1,"col":3}},"ability":false},
+    {"aim":217,"placement":null,"ability":false},
+    {"aim":151,"placement":null,"ability":false}
+  ],
+  "27": [
+    {"aim":315,"placement":null,"ability":false},
+    {"aim":294,"placement":{"type":"booster","at":{"row":1,"col":6}},"ability":false},
+    {"aim":35,"placement":{"type":"portal","entry":{"row":9,"col":1},"exit":{"row":0,"col":4}},"ability":false},
+    {"aim":0,"placement":null,"ability":false}
+  ],
+  "28": [
+    {"aim":273,"placement":{"type":"splitter","at":{"row":1,"col":5}},"ability":false},
+    {"aim":322,"placement":{"type":"booster","at":{"row":1,"col":7}},"ability":false},
+    {"aim":315,"placement":null,"ability":false},
+    {"aim":322,"placement":null,"ability":false}
+  ],
+  "29": [
+    {"aim":224,"placement":{"type":"mirror","at":{"row":9,"col":4},"dir":"/"},"ability":false},
+    {"aim":189,"placement":{"type":"mirror","at":{"row":1,"col":7},"dir":"\\"},"ability":false},
+    {"aim":196,"placement":{"type":"mirror","at":{"row":0,"col":5},"dir":"/"},"ability":false},
+    {"aim":147,"placement":null,"ability":false}
+  ],
+  "30": [
+    {"aim":105,"placement":null,"ability":false},
+    {"aim":245,"placement":{"type":"bumper","at":{"row":0,"col":4}},"ability":false},
+    {"aim":56,"placement":{"type":"portal","entry":{"row":9,"col":7},"exit":{"row":0,"col":2}},"ability":false},
+    {"aim":14,"placement":null,"ability":false}
+  ],
+  "31": [
+    {"aim":7,"placement":{"type":"splitter","at":{"row":9,"col":1}},"ability":false},
+    {"aim":14,"placement":{"type":"splitter","at":{"row":1,"col":6}},"ability":false},
+    {"aim":287,"placement":null,"ability":false},
+    {"aim":119,"placement":null,"ability":false}
+  ],
+  "32": [
+    {"aim":266,"placement":{"type":"booster","at":{"row":1,"col":5}},"ability":false},
+    {"aim":0,"placement":null,"ability":false},
+    {"aim":0,"placement":{"type":"bumper","at":{"row":1,"col":4}},"ability":false},
+    {"aim":126,"placement":{"type":"mirror","at":{"row":9,"col":1},"dir":"\\"},"ability":false},
+    {"aim":21,"placement":null,"ability":false}
+  ],
+  "33": [
+    {"aim":322,"placement":{"type":"portal","entry":{"row":9,"col":7},"exit":{"row":0,"col":0}},"ability":false},
+    {"aim":301,"placement":{"type":"mirror","at":{"row":1,"col":1},"dir":"/"},"ability":false},
+    {"aim":266,"placement":{"type":"mirror","at":{"row":9,"col":7},"dir":"/"},"ability":false},
+    {"aim":0,"placement":null,"ability":false}
+  ],
+  "34": [
+    {"aim":21,"placement":{"type":"splitter","at":{"row":1,"col":5}},"ability":false},
+    {"aim":252,"placement":{"type":"bumper","at":{"row":0,"col":5}},"ability":false},
+    {"aim":315,"placement":null,"ability":false}
+  ],
+  "35": [
+    {"aim":77,"placement":{"type":"splitter","at":{"row":1,"col":6}},"ability":false},
+    {"aim":63,"placement":{"type":"portal","entry":{"row":9,"col":1},"exit":{"row":0,"col":8}},"ability":false},
+    {"aim":7,"placement":null,"ability":false}
+  ],
+  "36": [
+    {"aim":259,"placement":{"type":"splitter","at":{"row":1,"col":6}},"ability":false},
+    {"aim":266,"placement":{"type":"booster","at":{"row":9,"col":1}},"ability":false},
+    {"aim":0,"placement":null,"ability":false},
+    {"aim":35,"placement":null,"ability":false}
+  ],
+  "37": [
+    {"aim":0,"placement":{"type":"mirror","at":{"row":0,"col":5},"dir":"/"},"ability":false},
+    {"aim":273,"placement":null,"ability":false},
+    {"aim":112,"placement":null,"ability":false}
+  ],
+  "38": [
+    {"aim":126,"placement":{"type":"booster","at":{"row":1,"col":7}},"ability":false},
+    {"aim":21,"placement":{"type":"booster","at":{"row":0,"col":4}},"ability":false},
+    {"aim":42,"placement":null,"ability":false}
+  ],
+  "39": [
+    {"aim":322,"placement":{"type":"mirror","at":{"row":1,"col":2},"dir":"\\"},"ability":false},
+    {"aim":70,"placement":{"type":"booster","at":{"row":1,"col":2}},"ability":false},
+    {"aim":35,"placement":null,"ability":false}
+  ],
+  "40": [
+    {"aim":98,"placement":null,"ability":false},
+    {"aim":119,"placement":{"type":"mirror","at":{"row":1,"col":3},"dir":"\\"},"ability":false},
+    {"aim":105,"placement":{"type":"splitter","at":{"row":1,"col":4}},"ability":false},
+    {"aim":70,"placement":null,"ability":false}
+  ],
+  "41": [
+    {"aim":252,"placement":{"type":"mirror","at":{"row":9,"col":1},"dir":"\\"},"ability":false},
+    {"aim":189,"placement":{"type":"mirror","at":{"row":0,"col":3},"dir":"\\"},"ability":false},
+    {"aim":84,"placement":null,"ability":false}
+  ],
+  "42": [
+    {"aim":70,"placement":{"type":"mirror","at":{"row":1,"col":4},"dir":"/"},"ability":false},
+    {"aim":280,"placement":{"type":"booster","at":{"row":0,"col":6}},"ability":false},
+    {"aim":294,"placement":null,"ability":false},
+    {"aim":28,"placement":null,"ability":false}
+  ],
+  "43": [
+    {"aim":168,"placement":null,"ability":false},
+    {"aim":189,"placement":{"type":"mirror","at":{"row":9,"col":1},"dir":"\\"},"ability":false},
+    {"aim":133,"placement":{"type":"splitter","at":{"row":1,"col":1}},"ability":false}
+  ],
+  "44": [
+    {"aim":91,"placement":null,"ability":false},
+    {"aim":42,"placement":{"type":"mirror","at":{"row":9,"col":4},"dir":"/"},"ability":false},
+    {"aim":280,"placement":{"type":"mirror","at":{"row":9,"col":7},"dir":"/"},"ability":false},
+    {"aim":56,"placement":null,"ability":false}
+  ],
+  "45": [
+    {"aim":224,"placement":{"type":"bumper","at":{"row":9,"col":2}},"ability":false},
+    {"aim":126,"placement":null,"ability":false},
+    {"aim":77,"placement":null,"ability":false}
+  ],
+  "46": [
+    {"aim":301,"placement":{"type":"splitter","at":{"row":9,"col":1}},"ability":false},
+    {"aim":294,"placement":{"type":"bumper","at":{"row":9,"col":5}},"ability":false},
+    {"aim":7,"placement":null,"ability":false}
+  ],
+  "47": [
+    {"aim":28,"placement":{"type":"portal","entry":{"row":9,"col":7},"exit":{"row":0,"col":3}},"ability":false},
+    {"aim":308,"placement":null,"ability":false},
+    {"aim":0,"placement":{"type":"portal","entry":{"row":9,"col":1},"exit":{"row":0,"col":0}},"ability":false}
+  ],
+  "48": [
+    {"aim":308,"placement":null,"ability":false},
+    {"aim":7,"placement":{"type":"mirror","at":{"row":1,"col":3},"dir":"\\"},"ability":false},
+    {"aim":56,"placement":{"type":"mirror","at":{"row":9,"col":2},"dir":"/"},"ability":false},
+    {"aim":14,"placement":null,"ability":false}
+  ],
+  "49": [
+    {"aim":273,"placement":{"type":"splitter","at":{"row":9,"col":1}},"ability":false},
+    {"aim":21,"placement":{"type":"mirror","at":{"row":9,"col":6},"dir":"\\"},"ability":false},
+    {"aim":7,"placement":{"type":"portal","entry":{"row":9,"col":6},"exit":{"row":0,"col":5}},"ability":false}
+  ],
+  "50": [
+    {"aim":119,"placement":{"type":"splitter","at":{"row":0,"col":5}},"ability":false},
+    {"aim":322,"placement":{"type":"portal","entry":{"row":9,"col":1},"exit":{"row":0,"col":7}},"ability":false},
+    {"aim":315,"placement":null,"ability":false},
+    {"aim":133,"placement":{"type":"bumper","at":{"row":2,"col":6}},"ability":false},
+    {"aim":7,"placement":null,"ability":false}
+  ],
+  "51": [
+    {"aim":294,"placement":{"type":"mirror","at":{"row":9,"col":1},"dir":"/"},"ability":false},
+    {"aim":7,"placement":{"type":"booster","at":{"row":9,"col":1}},"ability":false},
+    {"aim":28,"placement":null,"ability":false},
+    {"aim":189,"placement":{"type":"booster","at":{"row":9,"col":1}},"ability":false}
+  ],
+  "52": [
+    {"aim":7,"placement":null,"ability":false},
+    {"aim":280,"placement":null,"ability":false},
+    {"aim":294,"placement":{"type":"bumper","at":{"row":1,"col":4}},"ability":false},
+    {"aim":84,"placement":{"type":"booster","at":{"row":1,"col":3}},"ability":false},
+    {"aim":70,"placement":null,"ability":false}
+  ],
+  "53": [
+    {"aim":14,"placement":null,"ability":false},
+    {"aim":126,"placement":{"type":"mirror","at":{"row":1,"col":7},"dir":"\\"},"ability":false},
+    {"aim":189,"placement":null,"ability":false},
+    {"aim":133,"placement":{"type":"bumper","at":{"row":9,"col":7}},"ability":false},
+    {"aim":21,"placement":null,"ability":false}
+  ],
+  "54": [
+    {"aim":147,"placement":null,"ability":false},
+    {"aim":294,"placement":null,"ability":false},
+    {"aim":42,"placement":{"type":"mirror","at":{"row":9,"col":6},"dir":"\\"},"ability":false},
+    {"aim":322,"placement":null,"ability":false},
+    {"aim":7,"placement":null,"ability":false}
+  ],
+  "55": [
+    {"aim":49,"placement":{"type":"mirror","at":{"row":9,"col":1},"dir":"\\"},"ability":false},
+    {"aim":287,"placement":{"type":"booster","at":{"row":9,"col":1}},"ability":false},
+    {"aim":322,"placement":null,"ability":false},
+    {"aim":308,"placement":null,"ability":false}
+  ],
+  "56": [
+    {"aim":175,"placement":{"type":"mirror","at":{"row":0,"col":3},"dir":"/"},"ability":false},
+    {"aim":0,"placement":{"type":"portal","entry":{"row":9,"col":7},"exit":{"row":0,"col":5}},"ability":false},
+    {"aim":98,"placement":null,"ability":false},
+    {"aim":266,"placement":{"type":"portal","entry":{"row":9,"col":1},"exit":{"row":0,"col":6}},"ability":false},
+    {"aim":35,"placement":null,"ability":false}
+  ],
+  "57": [
+    {"aim":259,"placement":{"type":"booster","at":{"row":1,"col":5}},"ability":false},
+    {"aim":28,"placement":{"type":"splitter","at":{"row":1,"col":6}},"ability":false},
+    {"aim":126,"placement":{"type":"booster","at":{"row":2,"col":3}},"ability":false},
+    {"aim":14,"placement":null,"ability":false}
+  ],
+  "58": [
+    {"aim":28,"placement":{"type":"splitter","at":{"row":0,"col":5}},"ability":false},
+    {"aim":126,"placement":{"type":"mirror","at":{"row":9,"col":4},"dir":"/"},"ability":false},
+    {"aim":259,"placement":{"type":"mirror","at":{"row":2,"col":4},"dir":"\\"},"ability":false},
+    {"aim":91,"placement":{"type":"portal","entry":{"row":9,"col":7},"exit":{"row":0,"col":2}},"ability":false},
+    {"aim":14,"placement":null,"ability":false}
+  ],
+  "59": [
+    {"aim":280,"placement":{"type":"bumper","at":{"row":9,"col":1}},"ability":false},
+    {"aim":98,"placement":{"type":"bumper","at":{"row":0,"col":3}},"ability":false},
+    {"aim":77,"placement":{"type":"booster","at":{"row":1,"col":4}},"ability":false},
+    {"aim":231,"placement":{"type":"portal","entry":{"row":9,"col":4},"exit":{"row":0,"col":6}},"ability":false},
+    {"aim":14,"placement":null,"ability":false}
+  ],
+  "60": [
+    {"aim":119,"placement":{"type":"splitter","at":{"row":0,"col":4}},"ability":false},
+    {"aim":273,"placement":null,"ability":false},
+    {"aim":315,"placement":{"type":"splitter","at":{"row":0,"col":4}},"ability":false},
+    {"aim":0,"placement":null,"ability":false},
+    {"aim":63,"placement":null,"ability":false},
+    {"aim":98,"placement":null,"ability":false}
+  ],
+  "61": [
+    {"aim":252,"placement":{"type":"bumper","at":{"row":0,"col":3}},"ability":false},
+    {"aim":189,"placement":null,"ability":false},
+    {"aim":7,"placement":{"type":"splitter","at":{"row":1,"col":3}},"ability":false},
+    {"aim":7,"placement":null,"ability":false}
+  ],
+  "62": [
+    {"aim":280,"placement":{"type":"booster","at":{"row":2,"col":3}},"ability":false},
+    {"aim":91,"placement":null,"ability":false},
+    {"aim":287,"placement":{"type":"booster","at":{"row":9,"col":3}},"ability":false},
+    {"aim":35,"placement":null,"ability":false},
+    {"aim":28,"placement":null,"ability":false}
+  ],
+  "63": [
+    {"aim":322,"placement":{"type":"portal","entry":{"row":9,"col":7},"exit":{"row":0,"col":0}},"ability":false},
+    {"aim":301,"placement":{"type":"splitter","at":{"row":9,"col":2}},"ability":false},
+    {"aim":7,"placement":{"type":"bumper","at":{"row":9,"col":1}},"ability":false},
+    {"aim":182,"placement":{"type":"portal","entry":{"row":9,"col":1},"exit":{"row":1,"col":3}},"ability":false},
+    {"aim":28,"placement":null,"ability":false},
+    {"aim":14,"placement":null,"ability":false}
+  ],
+  "64": [
+    {"aim":245,"placement":{"type":"mirror","at":{"row":9,"col":6},"dir":"/"},"ability":false},
+    {"aim":259,"placement":{"type":"mirror","at":{"row":1,"col":4},"dir":"/"},"ability":false},
+    {"aim":252,"placement":{"type":"bumper","at":{"row":9,"col":1}},"ability":false},
+    {"aim":273,"placement":{"type":"mirror","at":{"row":9,"col":1},"dir":"\\"},"ability":false},
+    {"aim":154,"placement":null,"ability":false}
+  ],
+  "65": [
+    {"aim":63,"placement":{"type":"booster","at":{"row":9,"col":7}},"ability":false},
+    {"aim":210,"placement":{"type":"mirror","at":{"row":9,"col":4},"dir":"/"},"ability":false},
+    {"aim":294,"placement":null,"ability":false},
+    {"aim":308,"placement":{"type":"booster","at":{"row":9,"col":4}},"ability":false},
+    {"aim":35,"placement":null,"ability":false}
+  ],
+  "66": [
+    {"aim":273,"placement":{"type":"splitter","at":{"row":1,"col":6}},"ability":false},
+    {"aim":126,"placement":{"type":"bumper","at":{"row":1,"col":5}},"ability":false},
+    {"aim":133,"placement":{"type":"mirror","at":{"row":9,"col":6},"dir":"\\"},"ability":false},
+    {"aim":196,"placement":{"type":"splitter","at":{"row":2,"col":6}},"ability":false},
+    {"aim":42,"placement":null,"ability":false}
+  ],
+  "67": [
+    {"aim":301,"placement":null,"ability":false},
+    {"aim":42,"placement":{"type":"bumper","at":{"row":0,"col":3}},"ability":false},
+    {"aim":28,"placement":{"type":"booster","at":{"row":1,"col":1}},"ability":false},
+    {"aim":182,"placement":{"type":"splitter","at":{"row":1,"col":1}},"ability":false},
+    {"aim":14,"placement":null,"ability":false}
+  ],
+  "68": [
+    {"aim":301,"placement":null,"ability":false},
+    {"aim":21,"placement":null,"ability":false},
+    {"aim":308,"placement":{"type":"splitter","at":{"row":1,"col":2}},"ability":false},
+    {"aim":56,"placement":null,"ability":false}
+  ],
+  "69": [
+    {"aim":14,"placement":{"type":"booster","at":{"row":9,"col":4}},"ability":false},
+    {"aim":161,"placement":{"type":"portal","entry":{"row":9,"col":4},"exit":{"row":2,"col":3}},"ability":false},
+    {"aim":322,"placement":{"type":"portal","entry":{"row":9,"col":4},"exit":{"row":0,"col":7}},"ability":false},
+    {"aim":7,"placement":{"type":"portal","entry":{"row":9,"col":4},"exit":{"row":0,"col":3}},"ability":false}
+  ],
+  "70": [
+    {"aim":119,"placement":null,"ability":false},
+    {"aim":0,"placement":null,"ability":false},
+    {"aim":91,"placement":null,"ability":false},
+    {"aim":322,"placement":{"type":"splitter","at":{"row":9,"col":7}},"ability":false},
+    {"aim":0,"placement":{"type":"portal","entry":{"row":9,"col":1},"exit":{"row":0,"col":2}},"ability":false}
+  ],
+  "71": [
+    {"aim":35,"placement":{"type":"booster","at":{"row":9,"col":7}},"ability":false},
+    {"aim":98,"placement":null,"ability":false},
+    {"aim":224,"placement":{"type":"mirror","at":{"row":1,"col":6},"dir":"\\"},"ability":false},
+    {"aim":178,"placement":null,"ability":false},
+    {"aim":84,"placement":null,"ability":false},
+    {"aim":118,"placement":null,"ability":false}
+  ],
+  "72": [
+    {"aim":196,"placement":{"type":"splitter","at":{"row":1,"col":4}},"ability":false},
+    {"aim":0,"placement":{"type":"mirror","at":{"row":9,"col":2},"dir":"\\"},"ability":false},
+    {"aim":189,"placement":{"type":"booster","at":{"row":2,"col":2}},"ability":false},
+    {"aim":0,"placement":{"type":"splitter","at":{"row":9,"col":2}},"ability":false},
+    {"aim":0,"placement":null,"ability":false},
+    {"aim":0,"placement":null,"ability":false}
+  ],
+  "73": [
+    {"aim":301,"placement":null,"ability":false},
+    {"aim":91,"placement":null,"ability":false},
+    {"aim":168,"placement":null,"ability":false},
+    {"aim":133,"placement":{"type":"mirror","at":{"row":9,"col":7},"dir":"/"},"ability":false},
+    {"aim":35,"placement":null,"ability":false},
+    {"aim":63,"placement":null,"ability":false}
+  ],
+  "74": [
+    {"aim":126,"placement":{"type":"mirror","at":{"row":1,"col":6},"dir":"\\"},"ability":false},
+    {"aim":126,"placement":{"type":"splitter","at":{"row":0,"col":6}},"ability":false},
+    {"aim":315,"placement":{"type":"portal","entry":{"row":9,"col":5},"exit":{"row":0,"col":3}},"ability":false},
+    {"aim":0,"placement":null,"ability":false}
+  ],
+  "75": [
+    {"aim":217,"placement":null,"ability":false},
+    {"aim":133,"placement":{"type":"splitter","at":{"row":1,"col":3}},"ability":false},
+    {"aim":7,"placement":{"type":"booster","at":{"row":1,"col":2}},"ability":false},
+    {"aim":7,"placement":null,"ability":false}
+  ],
+  "76": [
+    {"aim":315,"placement":null,"ability":false},
+    {"aim":280,"placement":{"type":"splitter","at":{"row":2,"col":3}},"ability":false},
+    {"aim":280,"placement":null,"ability":false},
+    {"aim":315,"placement":{"type":"splitter","at":{"row":9,"col":7}},"ability":false},
+    {"aim":301,"placement":{"type":"mirror","at":{"row":1,"col":3},"dir":"\\"},"ability":false},
+    {"aim":7,"placement":null,"ability":false}
+  ],
+  "77": [
+    {"aim":56,"placement":null,"ability":false},
+    {"aim":245,"placement":{"type":"booster","at":{"row":9,"col":1}},"ability":false},
+    {"aim":105,"placement":null,"ability":false},
+    {"aim":238,"placement":{"type":"bumper","at":{"row":9,"col":1}},"ability":false},
+    {"aim":28,"placement":null,"ability":false},
+    {"aim":182,"placement":null,"ability":false},
+    {"aim":149,"placement":null,"ability":false}
+  ],
+  "78": [
+    {"aim":7,"placement":null,"ability":false},
+    {"aim":105,"placement":{"type":"mirror","at":{"row":1,"col":6},"dir":"\\"},"ability":false},
+    {"aim":287,"placement":{"type":"booster","at":{"row":1,"col":6}},"ability":false},
+    {"aim":308,"placement":{"type":"portal","entry":{"row":9,"col":4},"exit":{"row":0,"col":8}},"ability":false},
+    {"aim":21,"placement":{"type":"splitter","at":{"row":0,"col":5}},"ability":false},
+    {"aim":56,"placement":null,"ability":false}
+  ],
+  "79": [
+    {"aim":14,"placement":null,"ability":false},
+    {"aim":126,"placement":{"type":"mirror","at":{"row":9,"col":7},"dir":"\\"},"ability":false},
+    {"aim":147,"placement":{"type":"mirror","at":{"row":0,"col":4},"dir":"/"},"ability":false},
+    {"aim":245,"placement":{"type":"portal","entry":{"row":9,"col":5},"exit":{"row":0,"col":6}},"ability":false},
+    {"aim":14,"placement":null,"ability":false}
+  ],
+  "80": [
+    {"aim":189,"placement":null,"ability":false},
+    {"aim":35,"placement":null,"ability":false},
+    {"aim":210,"placement":{"type":"splitter","at":{"row":1,"col":2}},"ability":false},
+    {"aim":0,"placement":{"type":"booster","at":{"row":9,"col":1}},"ability":false},
+    {"aim":7,"placement":{"type":"portal","entry":{"row":9,"col":4},"exit":{"row":1,"col":4}},"ability":false},
+    {"aim":0,"placement":null,"ability":false}
+  ],
+  "81": [
+    {"aim":266,"placement":null,"ability":false},
+    {"aim":21,"placement":null,"ability":false},
+    {"aim":63,"placement":{"type":"splitter","at":{"row":1,"col":5}},"ability":false},
+    {"aim":56,"placement":{"type":"bumper","at":{"row":0,"col":8}},"ability":false},
+    {"aim":126,"placement":null,"ability":false},
+    {"aim":7,"placement":null,"ability":false},
+    {"aim":63,"placement":null,"ability":false}
+  ],
+  "82": [
+    {"aim":49,"placement":{"type":"splitter","at":{"row":9,"col":7}},"ability":false},
+    {"aim":7,"placement":null,"ability":false},
+    {"aim":56,"placement":{"type":"mirror","at":{"row":9,"col":1},"dir":"\\"},"ability":false},
+    {"aim":252,"placement":{"type":"bumper","at":{"row":1,"col":8}},"ability":false},
+    {"aim":21,"placement":null,"ability":false},
+    {"aim":145,"placement":null,"ability":false}
+  ],
+  "83": [
+    {"aim":56,"placement":{"type":"portal","entry":{"row":9,"col":7},"exit":{"row":0,"col":0}},"ability":false},
+    {"aim":210,"placement":{"type":"booster","at":{"row":1,"col":2}},"ability":false},
+    {"aim":119,"placement":{"type":"mirror","at":{"row":1,"col":2},"dir":"/"},"ability":false},
+    {"aim":220,"placement":null,"ability":false}
+  ],
+  "84": [
+    {"aim":91,"placement":{"type":"mirror","at":{"row":9,"col":1},"dir":"\\"},"ability":false},
+    {"aim":189,"placement":{"type":"splitter","at":{"row":2,"col":5}},"ability":false},
+    {"aim":287,"placement":{"type":"mirror","at":{"row":1,"col":4},"dir":"\\"},"ability":false},
+    {"aim":77,"placement":null,"ability":false}
+  ],
+  "85": [
+    {"aim":21,"placement":null,"ability":false},
+    {"aim":28,"placement":null,"ability":false},
+    {"aim":217,"placement":null,"ability":false},
+    {"aim":266,"placement":{"type":"splitter","at":{"row":1,"col":5}},"ability":false},
+    {"aim":42,"placement":null,"ability":false}
+  ],
+  "86": [
+    {"aim":77,"placement":null,"ability":false},
+    {"aim":77,"placement":{"type":"booster","at":{"row":1,"col":6}},"ability":false},
+    {"aim":287,"placement":null,"ability":false},
+    {"aim":28,"placement":null,"ability":false},
+    {"aim":98,"placement":{"type":"booster","at":{"row":9,"col":1}},"ability":false},
+    {"aim":322,"placement":{"type":"mirror","at":{"row":9,"col":5},"dir":"/"},"ability":false},
+    {"aim":28,"placement":null,"ability":false}
+  ],
+  "87": [
+    {"aim":322,"placement":{"type":"booster","at":{"row":9,"col":6}},"ability":false},
+    {"aim":140,"placement":null,"ability":false},
+    {"aim":210,"placement":null,"ability":false},
+    {"aim":273,"placement":{"type":"mirror","at":{"row":0,"col":7},"dir":"/"},"ability":false},
+    {"aim":77,"placement":{"type":"mirror","at":{"row":0,"col":7},"dir":"\\"},"ability":false},
+    {"aim":14,"placement":null,"ability":false}
+  ],
+  "88": [
+    {"aim":315,"placement":null,"ability":false},
+    {"aim":133,"placement":{"type":"mirror","at":{"row":1,"col":6},"dir":"/"},"ability":false},
+    {"aim":266,"placement":{"type":"booster","at":{"row":1,"col":5}},"ability":false},
+    {"aim":315,"placement":null,"ability":false},
+    {"aim":84,"placement":null,"ability":false}
+  ],
+  "89": [
+    {"aim":294,"placement":{"type":"portal","entry":{"row":9,"col":1},"exit":{"row":1,"col":5}},"ability":false},
+    {"aim":252,"placement":{"type":"booster","at":{"row":0,"col":4}},"ability":false},
+    {"aim":182,"placement":{"type":"bumper","at":{"row":9,"col":1}},"ability":false},
+    {"aim":21,"placement":{"type":"mirror","at":{"row":1,"col":3},"dir":"/"},"ability":false},
+    {"aim":98,"placement":null,"ability":false},
+    {"aim":0,"placement":null,"ability":false},
+    {"aim":252,"placement":null,"ability":false}
+  ],
+  "90": [
+    {"aim":14,"placement":{"type":"mirror","at":{"row":9,"col":1},"dir":"/"},"ability":false},
+    {"aim":63,"placement":null,"ability":false},
+    {"aim":105,"placement":null,"ability":false},
+    {"aim":0,"placement":{"type":"splitter","at":{"row":9,"col":1}},"ability":false},
+    {"aim":301,"placement":{"type":"portal","entry":{"row":9,"col":1},"exit":{"row":0,"col":4}},"ability":false},
+    {"aim":7,"placement":null,"ability":false}
+  ],
+  "91": [
+    {"aim":315,"placement":{"type":"mirror","at":{"row":9,"col":7},"dir":"/"},"ability":false},
+    {"aim":98,"placement":{"type":"mirror","at":{"row":9,"col":7},"dir":"\\"},"ability":false},
+    {"aim":315,"placement":{"type":"booster","at":{"row":9,"col":1}},"ability":false},
+    {"aim":140,"placement":null,"ability":false},
+    {"aim":14,"placement":null,"ability":false}
+  ],
+  "92": [
+    {"aim":196,"placement":{"type":"mirror","at":{"row":9,"col":1},"dir":"\\"},"ability":false},
+    {"aim":119,"placement":{"type":"mirror","at":{"row":9,"col":2},"dir":"/"},"ability":false},
+    {"aim":70,"placement":null,"ability":false},
+    {"aim":301,"placement":null,"ability":false},
+    {"aim":315,"placement":null,"ability":false},
+    {"aim":14,"placement":null,"ability":false},
+    {"aim":308,"placement":null,"ability":false},
+    {"aim":231,"placement":null,"ability":false}
+  ],
+  "93": [
+    {"aim":287,"placement":null,"ability":false},
+    {"aim":14,"placement":{"type":"bumper","at":{"row":9,"col":7}},"ability":false},
+    {"aim":63,"placement":null,"ability":false},
+    {"aim":0,"placement":null,"ability":false},
+    {"aim":252,"placement":null,"ability":false},
+    {"aim":287,"placement":null,"ability":false},
+    {"aim":0,"placement":null,"ability":false},
+    {"aim":122,"placement":null,"ability":false}
+  ],
+  "94": [
+    {"aim":21,"placement":null,"ability":false},
+    {"aim":21,"placement":null,"ability":false},
+    {"aim":21,"placement":null,"ability":false},
+    {"aim":7,"placement":null,"ability":false},
+    {"aim":0,"placement":null,"ability":false},
+    {"aim":70,"placement":null,"ability":false},
+    {"aim":105,"placement":{"type":"mirror","at":{"row":9,"col":7},"dir":"/"},"ability":false},
+    {"aim":266,"placement":{"type":"mirror","at":{"row":9,"col":4},"dir":"\\"},"ability":false},
+    {"aim":7,"placement":{"type":"portal","entry":{"row":9,"col":4},"exit":{"row":2,"col":4}},"ability":false}
+  ],
+  "95": [
+    {"aim":35,"placement":{"type":"portal","entry":{"row":9,"col":7},"exit":{"row":0,"col":6}},"ability":false},
+    {"aim":315,"placement":{"type":"bumper","at":{"row":1,"col":4}},"ability":false},
+    {"aim":105,"placement":{"type":"splitter","at":{"row":1,"col":6}},"ability":false},
+    {"aim":119,"placement":{"type":"mirror","at":{"row":1,"col":6},"dir":"/"},"ability":false},
+    {"aim":28,"placement":null,"ability":false}
+  ],
+  "96": [
+    {"aim":252,"placement":{"type":"mirror","at":{"row":9,"col":7},"dir":"\\"},"ability":false},
+    {"aim":35,"placement":null,"ability":false},
+    {"aim":315,"placement":null,"ability":false},
+    {"aim":280,"placement":null,"ability":false},
+    {"aim":322,"placement":{"type":"mirror","at":{"row":9,"col":4},"dir":"/"},"ability":false},
+    {"aim":21,"placement":{"type":"portal","entry":{"row":9,"col":7},"exit":{"row":0,"col":6}},"ability":false}
+  ],
+  "97": [
+    {"aim":0,"placement":{"type":"booster","at":{"row":1,"col":3}},"ability":false},
+    {"aim":182,"placement":{"type":"splitter","at":{"row":1,"col":6}},"ability":false},
+    {"aim":77,"placement":null,"ability":false},
+    {"aim":42,"placement":null,"ability":false},
+    {"aim":0,"placement":null,"ability":false},
+    {"aim":7,"placement":null,"ability":false}
+  ],
+  "98": [
+    {"aim":0,"placement":{"type":"splitter","at":{"row":9,"col":1}},"ability":false},
+    {"aim":0,"placement":{"type":"splitter","at":{"row":9,"col":7}},"ability":false},
+    {"aim":182,"placement":{"type":"mirror","at":{"row":9,"col":1},"dir":"\\"},"ability":false},
+    {"aim":210,"placement":{"type":"booster","at":{"row":2,"col":2}},"ability":false},
+    {"aim":35,"placement":{"type":"mirror","at":{"row":2,"col":3},"dir":"/"},"ability":false},
+    {"aim":206,"placement":null,"ability":false},
+    {"aim":196,"placement":null,"ability":false},
+    {"aim":91,"placement":null,"ability":false}
+  ],
+  "99": [
+    {"aim":287,"placement":{"type":"splitter","at":{"row":0,"col":4}},"ability":false},
+    {"aim":252,"placement":{"type":"mirror","at":{"row":9,"col":7},"dir":"\\"},"ability":false},
+    {"aim":161,"placement":null,"ability":false},
+    {"aim":49,"placement":null,"ability":false},
+    {"aim":70,"placement":null,"ability":false},
+    {"aim":315,"placement":null,"ability":false}
+  ],
+  "100": [
+    {"aim":315,"placement":{"type":"portal","entry":{"row":9,"col":4},"exit":{"row":1,"col":5}},"ability":false},
+    {"aim":28,"placement":{"type":"mirror","at":{"row":9,"col":4},"dir":"\\"},"ability":false},
+    {"aim":301,"placement":{"type":"splitter","at":{"row":2,"col":6}},"ability":false},
+    {"aim":77,"placement":{"type":"bumper","at":{"row":9,"col":1}},"ability":false},
+    {"aim":280,"placement":null,"ability":false},
+    {"aim":140,"placement":null,"ability":false},
+    {"aim":7,"placement":null,"ability":false},
+    {"aim":301,"placement":null,"ability":false}
+  ]
+}

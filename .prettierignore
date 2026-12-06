@@ -13,3 +13,6 @@ android/
 src/core/*.generated.ts
 # Golden files are written by tools/golden-update.ts
 tests/golden/*.json
+# Written by tools/levelgen (byte-identical output, BAL-03)
+src/content/levels/levels.json
+tools/levelgen/solutions.json

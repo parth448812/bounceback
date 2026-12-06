@@ -1,0 +1,107 @@
+{
+  "id": "GLD-03",
+  "runs": [
+    {
+      "level": 1,
+      "moves": [
+        {
+          "aim": 0,
+          "placement": null,
+          "ability": false
+        }
+      ],
+      "hashes": [
+        "7968d254539a46cf"
+      ],
+      "final": {
+        "phase": "WON",
+        "turn": 1
+      }
+    },
+    {
+      "level": 5,
+      "moves": [
+        {
+          "aim": 7,
+          "placement": null,
+          "ability": false
+        }
+      ],
+      "hashes": [
+        "3c2dc805438b1971"
+      ],
+      "final": {
+        "phase": "WON",
+        "turn": 1
+      }
+    },
+    {
+      "level": 10,
+      "moves": [
+        {
+          "aim": 70,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 9,
+              "col": 1
+            },
+            "dir": "/"
+          },
+          "ability": false
+        }
+      ],
+      "hashes": [
+        "2fc277ff3601e98e"
+      ],
+      "final": {
+        "phase": "WON",
+        "turn": 1
+      }
+    },
+    {
+      "level": 16,
+      "moves": [
+        {
+          "aim": 0,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 9,
+              "col": 4
+            },
+            "exit": {
+              "row": 3,
+              "col": 3
+            }
+          },
+          "ability": false
+        }
+      ],
+      "hashes": [
+        "c261897ea65004df"
+      ],
+      "final": {
+        "phase": "WON",
+        "turn": 1
+      }
+    },
+    {
+      "level": 24,
+      "moves": [
+        {
+          "aim": 7,
+          "placement": null,
+          "ability": false
+        }
+      ],
+      "hashes": [
+        "b7016d5496e0bedf"
+      ],
+      "final": {
+        "phase": "WON",
+        "turn": 1
+      }
+    }
+  ]
+}

@@ -128,3 +128,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Report-only until Endless is tuned against bot v1 (Test Plan §4.26): add --check then.
       - run: pnpm balance --seeds 24 --cap 400
+
+  bal-03-levelgen:
+    name: BAL-02..04 levelgen re-solve and byte-identical output
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Re-runs the bot on every level and fails if levels.json or solutions.json would change.
+      - run: pnpm levelgen --check

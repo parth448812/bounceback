@@ -31,7 +31,8 @@
     "size": "node tools/bundle-size.mjs dist",
     "tests-first": "node tools/tests-first.mjs",
     "cap:sync": "cap sync",
-    "balance": "node --import tsx tools/balance.ts"
+    "balance": "node --import tsx tools/balance.ts",
+    "levelgen": "node --import tsx tools/levelgen/levelgen.ts"
   },
   "dependencies": {
     "@capacitor/app": "8.1.2",

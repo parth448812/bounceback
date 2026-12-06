@@ -1,7 +1,9 @@
 // Regenerates golden files (Test Plan §4.16). Only run with a documented reason:
 //   pnpm golden:update   then commit as  test(golden): regenerate — <reason>
-import { writeFileSync } from 'node:fs';
-import { AIM_TABLE, createRun, restoreRun, type Run } from '../src/core/index.ts';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { AIM_TABLE, createRun, restoreRun, stateHash, type Run } from '../src/core/index.ts';
+import { levelById } from '../src/content/levels/index.ts';
+import { playLevelMove, replaySolution } from './levelgen/solve.ts';
 import { spawnRowCodes } from '../src/core/board/spawn.ts';
 import {
   fireAndResolve,
@@ -106,3 +108,24 @@ write(
     botScript(3, 'powerShot', 60, { ...fast, forcePlacement: true }),
   ),
 );
+
+// GLD-03: levels 1, 5, 10, 16, 24 played with the level bot's recorded solutions
+// (tools/levelgen/solutions.json, written by `pnpm levelgen`), with per-turn hashes.
+const solutions = JSON.parse(
+  readFileSync(new URL('./levelgen/solutions.json', import.meta.url), 'utf8'),
+) as Record<string, GoldenMove[]>;
+write('gld-03.json', {
+  id: 'GLD-03',
+  runs: [1, 5, 10, 16, 24].map((id) => {
+    const level = levelById(id);
+    if (level === undefined) throw new Error(`no level ${id}`);
+    const moves = solutions[String(id)] ?? [];
+    const run = replaySolution(level, []);
+    const hashes: string[] = [];
+    for (const m of moves) {
+      playLevelMove(run, m);
+      hashes.push(stateHash(run));
+    }
+    return { level: id, moves, hashes, final: { phase: run.state.phase, turn: run.state.turn } };
+  }),
+});
