@@ -61,7 +61,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 ### 6.1 Core gameplay
 | ID | Requirement | Pri |
 |---|---|---|
-| FR-001 | 7×10 board; blocks show integer HP and lose HP per ball hit | P0 |
+| FR-001 | 9×12 board; blocks show integer HP and lose HP per ball hit | P0 |
 | FR-002 | Drag-toward-target aiming with a guide to the first contact; release fires | P0 |
 | FR-003 | Invalid angle (< 8°) or dragging below the launch line cancels | P0 |
 | FR-004 | Balls launch in sequence and bounce off walls, ceiling, blocks | P0 |
@@ -80,7 +80,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | ID | Requirement | Pri |
 |---|---|---|
 | FR-020 | Piece queue (active + next 2) visible while planning | P0 |
-| FR-021 | Tentative placement: drag onto an empty cell in rows 0–8, move, rotate (mirror), or take back before firing; the aim guide reflects it live | P0 |
+| FR-021 | Tentative placement: drag onto an empty cell in rows 0–10 (Endless 1–10), move, rotate (mirror), or take back before firing; the aim guide reflects it live | P0 |
 | FR-022 | Firing commits the placement and advances the queue; placing is optional | P0 |
 | FR-023 | Bumper and Mirror pieces | P0 |
 | FR-024 | Booster, Portal pair, Splitter pieces | P1 |

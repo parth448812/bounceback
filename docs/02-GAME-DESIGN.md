@@ -31,12 +31,12 @@ This is the **single source of truth for rules and numbers**. Every constant in 
 ## 3. The board
 | Property | Value | Rule ID |
 |---|---|---|
-| Columns | 7 | RULE-BOARD-01 |
-| Rows (visible, playable) | 10, indexed 0 (top) … 9 (bottom, **danger row**) | RULE-BOARD-02 |
-| World units | 1 cell = 100 units; board = 700 × 1000 units; y increases downward | RULE-BOARD-03 |
+| Columns | 9 | RULE-BOARD-01 |
+| Rows (visible, playable) | 12, indexed 0 (top) … 11 (bottom, **danger row**) | RULE-BOARD-02 |
+| World units | 1 cell = 100 units; board = 900 × 1200 units; y increases downward | RULE-BOARD-03 |
 | Block collision shape | Cell inset by 4 units per side (92 × 92 square, or right triangle within that square) | RULE-BOARD-04 |
-| Walls | Left (x = 0), right (x = 700), ceiling (y = 0) reflect balls | RULE-BOARD-05 |
-| Floor / launch line | y = 1000. A ball moving downward whose bottom reaches the floor **lands** | RULE-BOARD-06 |
+| Walls | Left (x = 0), right (x = 900), ceiling (y = 0) reflect balls | RULE-BOARD-05 |
+| Floor / launch line | y = 1200. A ball moving downward whose bottom reaches the floor **lands** | RULE-BOARD-06 |
 | Off-board rows | Level mode may hold rows at negative indices (above the ceiling). They are hidden and fully inert until they enter the board as rows advance: no collisions or triggers, Bomb blasts, Shockwave, and lasers never reach them, and Moving blocks there don't move | RULE-BOARD-07 |
 | One entity per cell | Every cell holds at most one entity: block, pickup, piece, or Core | RULE-BOARD-08 |
 
@@ -52,7 +52,7 @@ This is the **single source of truth for rules and numbers**. Every constant in 
 ### 4.2 Launch
 - All `ballCount` balls launch from `launchX` on the floor, one every **6 ticks** (20 balls/s at 1×), all in the same direction. (RULE-LAUNCH-01)
 - Speed is constant: **1440 units/s**. (RULE-LAUNCH-02)
-- Each ball starts at `(launchX, 1000 − r)` with r = 12. (RULE-LAUNCH-03)
+- Each ball starts at `(launchX, 1200 − r)` with r = 12. (RULE-LAUNCH-03)
 
 ### 4.3 Flight
 - Balls bounce perfectly (angle in = angle out) off walls, the ceiling, blocks, bumpers, and mirrors. Speed never changes. (RULE-FLIGHT-01)
@@ -62,7 +62,7 @@ This is the **single source of truth for rules and numbers**. Every constant in 
 - Adjacent square-shaped blocks behave like one flat surface: a ball hitting the seam between them bounces as if off a wall. If a ball touches two blocks at once, the deeper contact resolves first (tie → lower row, then lower column). A ball damages a given block at most once per substep. (RULE-FLIGHT-05)
 
 ### 4.4 Landing and the next launch point
-- The first **regular** ball to land sets `nextLaunchX` to its x, clamped to [12, 688]. (RULE-LAND-01)
+- The first **regular** ball to land sets `nextLaunchX` to its x, clamped to [12, 888]. (RULE-LAND-01)
 - Landed balls leave play (the renderer slides them to `nextLaunchX`). (RULE-LAND-02)
 - Bonus balls (from Cluster blocks and Splitters) never set `nextLaunchX`. (RULE-LAND-03)
 - If no regular ball landed this turn (all recalled), `launchX` stays the same. (RULE-LAND-04)
@@ -72,8 +72,8 @@ This is the **single source of truth for rules and numbers**. Every constant in 
 |---|---|
 | RULE-TURN-01 | Phases: `AIMING → RESOLVING → END_TURN → (AIMING \| WON \| LOST)`. Piece placement happens inside AIMING. Launching overlaps with resolving |
 | RULE-TURN-02 | RESOLVING ends when every launched ball has landed or been recalled and none remain to launch |
-| RULE-TURN-03 | END_TURN order: (1) remove used lasers, (2) move Moving blocks sideways, (3) advance everything one row; resolve entities leaving row 9 (§5.1), (4) lose check, (5) spawn a new row (Endless only), (6) `ballCount += ballsGainedThisTurn`, (7) `launchX = nextLaunchX` (if set), (8) `turn++`, (9) snapshot for resume |
-| RULE-TURN-04 | **Lose:** a lethal block (any block except Steel) advances past row 9, **or** the Core advances past row 9 |
+| RULE-TURN-03 | END_TURN order: (1) remove used lasers, (2) move Moving blocks sideways, (3) advance everything one row; resolve entities leaving row 11 (§5.1), (4) lose check, (5) spawn a new row (Endless only), (6) `ballCount += ballsGainedThisTurn`, (7) `launchX = nextLaunchX` (if set), (8) `turn++`, (9) snapshot for resume |
+| RULE-TURN-04 | **Lose:** a lethal block (any block except Steel) advances past row 11, **or** the Core advances past row 11 |
 | RULE-TURN-05 | **Win (Levels):** a ball sinks the Core (§6.3). This ends the turn immediately; there is no END_TURN |
 | RULE-TURN-06 | Clearing every block does **not** win a level. Only the Core does |
 
@@ -138,7 +138,7 @@ HP is always shown as an integer. A block at HP ≤ 0 is destroyed immediately.
 | Rule ID | Rule |
 |---|---|
 | RULE-PC-01 | A **piece queue** is visible during AIMING: the **active** piece plus the next 2 |
-| RULE-PC-02 | The active piece can be placed on any **empty, on-board** cell in rows 0–8 (not the danger row); in Endless rows 1–8, because row 0 stays empty (RULE-END-02). A portal needs two distinct empty cells: entry first, then exit |
+| RULE-PC-02 | The active piece can be placed on any **empty, on-board** cell in rows 0–10 (not the danger row); in Endless rows 1–10, because row 0 stays empty (RULE-END-02). A portal needs two distinct empty cells: entry first, then exit |
 | RULE-PC-03 | Placement is **tentative** until you fire: you can move it, rotate it (mirrors), or take it back as often as you want. The aim guide updates live |
 | RULE-PC-04 | Firing commits the placement and the queue advances. If you fire without placing, the active piece stays active for the next turn. Placing is never forced |
 | RULE-PC-05 | Committed pieces stay where they are and advance with the board. Balls can't damage them, and Bombs, Shockwave, and lasers don't affect them. They are non-lethal and leave the bottom silently |
@@ -172,7 +172,7 @@ HP is always shown as an integer. A block at HP ≤ 0 is destroyed immediately.
 
 ## 9. Modes
 ### 9.1 Endless — survive
-- Start: turn 1, 1 ball, `launchX = 350`, meter 0, one generated row placed at row 1, and a fresh piece bag. (RULE-END-01)
+- Start: turn 1, 1 ball, `launchX = 450`, meter 0, one generated row placed at row 1, and a fresh piece bag. (RULE-END-01)
 - Each END_TURN spawns a new row at row 1 for turn `turn + 1`. **Row 0 stays empty in Endless**, so balls can always get over the top of the stack and work along the ceiling. (RULE-END-02)
 - **Score = the turn number on which you lost.** The personal best is saved. (RULE-END-03)
 - End-of-run coins = `floor(score / 10)` + coins collected. (RULE-END-04)
@@ -203,7 +203,7 @@ Difficulty targets (checked by the bot nightly): median bot survival 60–140 tu
 - First-time coins per star tier: 1★ = 5, 2★ = +5, 3★ = +10 (max 20 per level), plus coins collected. (RULE-LVL-07)
 - Failing costs nothing, and Retry is one tap. (RULE-LVL-08)
 
-**Cell codes** (one string per cell, 7 per row):
+**Cell codes** (one string per cell, 9 per row):
 
 | Code | Meaning |
 |---|---|
@@ -260,7 +260,7 @@ Placement feedback: valid cells highlight while dragging; invalid drops snap bac
 | Portal travel | Quick fade-out at the entry, fade-in at the exit, with a short trail |
 | Booster | Ball tints brighter and grows slightly per bonus level |
 | **Core sunk** | All balls freeze, the Core implodes into a ring flash, 300 ms slow-mo, triumphant SFX, medium haptic |
-| Danger row | Blocks in row 9, and the Core if it's in row 9, pulse red at turn start |
+| Danger row | Blocks in row 11, and the Core if it's in row 11, pulse red at turn start |
 | Lose | Board desaturates, 400 ms slowdown, results slide up |
 
 **Visual style:** clean, flat, minimal. Rounded rects (radius 14), no gradients. Block color comes from a 5-stop theme ramp by HP relative to the board's max HP, and the HP number is always shown. Pieces use one accent color per type with distinct shapes, so color is never the only signal. The Core is a concentric ring with a slow pulse. System UI font only.
@@ -268,7 +268,7 @@ Placement feedback: valid cells highlight while dragging; invalid drops snap bac
 ## 12. Balance constants (`src/core/balance.ts`)
 | Constant | Value |
 |---|---|
-| `COLS` / `ROWS` | 7 / 10 |
+| `COLS` / `ROWS` | 9 / 12 |
 | `CELL` / `BLOCK_INSET` | 100 / 4 |
 | `BALL_RADIUS` / `BALL_SPEED` | 12 / 1440 units/s |
 | `TICK_HZ` / `SUBSTEPS` | 120 / 2 |
@@ -288,7 +288,7 @@ Placement feedback: valid cells highlight while dragging; invalid drops snap bac
 | `RECALL_AVAILABLE_TICK` / `TURN_HARD_CAP_TICK` | 240 / 10 800 |
 | `MAX_STEPS_PER_FRAME` | 16 |
 | `ABILITY_CHARGE_PER_BALL` | 20 |
-| `ENDLESS_START_LAUNCH_X` | 350 |
+| `ENDLESS_START_LAUNCH_X` | 450 |
 | `ENDLESS_SPAWN_ROW` | 1 (row 0 stays empty) |
 | `LEVEL_DEFAULT_START_ROW` | 4 |
 | `CLUSTER_DIRS` | (−0.6, −0.8), (0.6, −0.8) |
@@ -320,3 +320,4 @@ SFX only, at most 14 sounds and 150 KB total, made with jsfxr or taken from Kenn
 | 2026-12-05 | v1: ricochet breaker, levels won by clearing blocks |
 | 2026-12-05 | v2: **Build & Break** pieces (§7) and **Target Core** levels (§6.3, §9.2) to differentiate from Bricks N Balls. Golden Core added to Endless. TV input and layout designed (§10.2–10.3) |
 | 2026-12-06 | Endless spawns at row 1 and row 0 stays empty (no pieces either), so there is always a lane over the top (LAN playtest feedback) |
+| 2026-12-06 | Board grows from 7×10 to **9×12** (900 × 1200 units; danger row 11) so blocks are smaller and the board looks less toy-like. Row generation rules unchanged (LAN playtest feedback) |

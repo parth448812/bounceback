@@ -166,8 +166,8 @@ Velocities are in units per **tick** (`|v| = 1440 / 120 = 12`). Each `tick()` ru
 ### 4.2 Substep (each alive ball, in id order)
 ```
 move:  x += vx/2; y += vy/2
-walls: x−r<0 → x=r, vx=|vx|;  x+r>700 → x=700−r, vx=−|vx|;  y−r<0 → y=r, vy=|vy|   (emit bounce)
-floor: if vy>0 and y+r ≥ 1000 → land(ball); next ball
+walls: x−r<0 → x=r, vx=|vx|;  x+r>900 → x=900−r, vx=−|vx|;  y−r<0 → y=r, vy=|vy|   (emit bounce)
+floor: if vy>0 and y+r ≥ 1200 → land(ball); next ball
 colliders (on-board rows only; tentative placement included via overlay):
   hit = ∅
   repeat ≤ 3:
@@ -217,10 +217,10 @@ explosions: after the current substep's ball loop; BFS by wave, row-major within
 `cap = ABILITY_CHARGE_PER_BALL × ballCount`.
 
 ### 4.5 Launching
-Each RESOLVING tick, before substeps: if `ballsToLaunch > 0 && launchCooldown == 0` → spawn at `(launchX, 988)` with `v = aimDir·12`, `damageBonus 0`; `ballsToLaunch--`; `launchCooldown = 6`. Then `launchCooldown = max(0, launchCooldown − 1)`. The first ball launches on the first tick.
+Each RESOLVING tick, before substeps: if `ballsToLaunch > 0 && launchCooldown == 0` → spawn at `(launchX, 1188)` with `v = aimDir·12`, `damageBonus 0`; `ballsToLaunch--`; `launchCooldown = 6`. Then `launchCooldown = max(0, launchCooldown − 1)`. The first ball launches on the first tick.
 
 ### 4.6 Landing
-`land(ball)`: `alive = false`. If `!bonus && nextLaunchX === null` → `nextLaunchX = clamp(x, 12, 688)`, `setsLaunch: true`.
+`land(ball)`: `alive = false`. If `!bonus && nextLaunchX === null` → `nextLaunchX = clamp(x, 12, 888)`, `setsLaunch: true`.
 
 ### 4.7 Placement overlay
 `gridView(state)` returns a lookup `cellAt(row, col)` that returns the tentative piece(s) for their cells and `grid` otherwise. Physics, triggers, and `aimPreview` all go through `cellAt`, so the preview and the real shot see identical geometry. `fire()` writes the placement into `grid` (assigning ids), then clears `tentative`.
@@ -233,7 +233,7 @@ Each RESOLVING tick, before substeps: if `ballsToLaunch > 0 && launchCooldown ==
 | phase ≠ AIMING | `WRONG_PHASE` |
 | queue empty | `NO_PIECE` |
 | `p.type ≠ queue[0]` | `TYPE_MISMATCH` |
-| any cell outside rows 0–8 (Endless: 1–8) or cols 0–6 | `OUT_OF_RANGE` |
+| any cell outside rows 0–10 (Endless: 1–10) or cols 0–8 | `OUT_OF_RANGE` |
 | any cell not `empty` in `grid` | `CELL_OCCUPIED` |
 | portal entry == exit | `SAME_CELL` |
 
@@ -383,7 +383,7 @@ Devices read the current **input mode** (`aim`, `place`, `resolving`, `menu`) to
 - **Key mapping (D-pad/remote/keyboard):** ArrowLeft/Right = `AimStep(∓1)` with hold-repeat (first repeat after 400 ms at 60 ms intervals; step 1 for the first 400 ms of holding, then 6 = 3°). Enter/Select = `Fire` (aim mode) / `Place` (place mode). ArrowUp = `PlaceMode(on)`. Escape/Back = `Back` (leave place mode, otherwise `Pause`). ArrowDown held 500 ms during resolve = `Recall`. Select during resolve = `Turbo` toggle.
 - **Gamepad mapping:** per GDD §10.3, using the standard Gamepad API mapping, polled once per frame.
 - The **aim controller** keeps `aimIndex` (0..328, default 164 = straight up) for step-based input and a free vector for pointer input. The last input type wins. Step input always fires `AIM_TABLE[aimIndex]`.
-- The **placement controller** state machine is `IDLE → PLACING(cursor) → (Place) → IDLE`. For portals: `PLACING_ENTRY → PLACING_EXIT`. The cursor clamps to rows 0–8 and cols 0–6, and invalid cells show red and refuse `Place`.
+- The **placement controller** state machine is `IDLE → PLACING(cursor) → (Place) → IDLE`. For portals: `PLACING_ENTRY → PLACING_EXIT`. The cursor clamps to rows 0–10 (Endless 1–10) and cols 0–8, and invalid cells show red and refuse `Place`.
 
 ### 7.4 App state machine (`src/app/fsm.ts`)
 States: `BOOT, HOME, LEVEL_MAP, PRE_RUN, GAME, PAUSED, RESULTS, SHOP, SETTINGS`. Transitions come from a typed table; illegal transitions throw in dev and are ignored and logged in prod. Background during GAME → PAUSED + save flush. Menus support D-pad focus navigation (roving tabindex, focus ring) from day one, so TV needs no UI rewrite.
@@ -434,7 +434,7 @@ pnpm levelgen --from 25 --to 500 --out src/content/levels/levels.json   (worker_
 interface LevelDef { id: number; seed: number; balls: number; startRow: number;
   rows: string[][]; pieces: PieceCode[]; par3: number; par2: number; abilityHint?: AbilityId }
 ```
-Validated at load by a hand-written guard: exactly one `K`, matching `PA`/`PZ` digits, rows of 7, `par3 ≤ par2`, every `pieces` entry a `PieceCode` (mapped to `PieceType` with `PIECE_CODE`), no `#` in cell codes.
+Validated at load by a hand-written guard: exactly one `K`, matching `PA`/`PZ` digits, rows of 9, `par3 ≤ par2`, every `pieces` entry a `PieceCode` (mapped to `PieceType` with `PIECE_CODE`), no `#` in cell codes.
 
 ## 10. Error handling
 | Situation | Behavior |

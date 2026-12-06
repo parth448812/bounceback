@@ -53,7 +53,7 @@ for each catalog group in the milestone:
 Utility self-tests: **UTL-01** `scenario` puts codes at their logical rows (top row = −offRows), assigns ids row-major from 1, and rejects malformed rows · **UTL-02** `fireAndResolve`/`ticksUntil` count ticks, surface fire errors, and throw past their caps · **UTL-03** `events` returns stable copies of recycled event objects.
 
 ## 4. Test catalog
-Notation: **G** given, **W** when, **T** then; "≈" = within 1e-9. Geometry: cell (row r, col c) spans x ∈ [100c, 100c+100], y ∈ [100r, 100r+100]; y grows downward; r = 12.
+Notation: **G** given, **W** when, **T** then; "≈" = within 1e-9. Geometry: board 9 × 12 cells (900 × 1200 units); cell (row r, col c) spans x ∈ [100c, 100c+100], y ∈ [100r, 100r+100]; y grows downward; r = 12.
 
 ### 4.1 RNG (M1)
 | ID | Spec |
@@ -106,7 +106,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 |---|---|
 | LCH-01 | 5 balls → `ballLaunched` on ticks 1, 7, 13, 19, 25 |
 | LCH-02 | All balls launch with normalized aim × 12 |
-| LCH-03 | Spawn at (launchX, 988) |
+| LCH-03 | Spawn at (launchX, 1188) |
 | AIM-01 | `isValidAim` false for (1,0), (0,1), (−1,0.2) |
 | AIM-02 | 8° and 172° valid; 7.99° and 172.01° invalid |
 | AIM-03 | Invalid `fire` → `INVALID_AIM`, hash unchanged |
@@ -123,16 +123,16 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | ID | Spec |
 |---|---|
 | PHY-01 | Empty board, straight up from 350 → bounces off the ceiling, lands at exactly 350 |
-| PHY-02 | `placeBall` (680,500) v = (7.2,−9.6) → after tick 1 x = 687.2 and no bounce yet; after tick 2 x ≤ 688, vx < 0, `|v|` ≈ 12, exactly one wall bounce |
+| PHY-02 | `placeBall` (880,500) v = (7.2,−9.6) → after tick 1 x = 887.2 and no bounce yet; after tick 2 x ≤ 888, vx < 0, `|v|` ≈ 12, exactly one wall bounce |
 | PHY-03 | (property) `|v|` ≈ 12 for every alive ball, every substep (boards with blocks + pieces) |
-| PHY-04 | (property) alive balls stay within x ∈ [12, 688], y ∈ [12, 1000] |
+| PHY-04 | (property) alive balls stay within x ∈ [12, 888], y ∈ [12, 1200] |
 | PHY-05 | (property, non-pierce) no ball center strictly inside any block shape or bumper circle after a substep |
 | PHY-06 | Anti-loop: a bounce leaving `|vy|` below the minimum → `|vy|` = 12·`MIN_VY_SIN`, `|v|` ≈ 12 |
 | PHY-07 | Seam smoothing: `S5` at (2,1) and (2,2), ball at x = 200 straight up → after the bounce v = (0, 12); only the (2,1) block is damaged |
 | PHY-08 | Tie rule (no smoothing: triangle beside square) → the col 1 collider resolves first |
 | PHY-09 | `S1` destroyed on hit; the ball still reflects |
 | PHY-10 | Two identical balls move identically (no ball–ball collision) |
-| PHY-11 | The first regular ball to land sets `nextLaunchX`; clamp 5 → 12, 699 → 688 |
+| PHY-11 | The first regular ball to land sets `nextLaunchX`; clamp 5 → 12, 899 → 888 |
 | PHY-12 | A bonus ball landing first never sets `nextLaunchX` |
 | PHY-13 | (property) no NaN/Infinity in ball state |
 | PHY-14 | Exposed corner (lone block) → diagonal normal (reflected vx ≠ 0) |
@@ -144,18 +144,18 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | ID | Spec |
 |---|---|
 | TRN-01 | AIMING → RESOLVING → AIMING; turn 1 → 2; one `turnEnded` |
-| TRN-02 | Used laser in row 3 removed; unused laser in row 9 discarded on advance; unused laser in row 5 → row 6 |
+| TRN-02 | Used laser in row 3 removed; unused laser in row 11 discarded on advance; unused laser in row 5 → row 6 |
 | TRN-03 | Every entity moves down one row; Endless fills row 1 and leaves row 0 empty (also at run start), Levels don't spawn |
-| TRN-04 | `S5` in row 9 survives the turn → LOST, `lost{reason:'crushed'}` |
-| TRN-05 | Steel in row 9 → removed, no loss |
-| TRN-06 | Ring in row 9 auto-collected (+1 ball next turn); coin auto-collected |
+| TRN-04 | `S5` in row 11 survives the turn → LOST, `lost{reason:'crushed'}` |
+| TRN-05 | Steel in row 11 → removed, no loss |
+| TRN-06 | Ring in row 11 auto-collected (+1 ball next turn); coin auto-collected |
 | TRN-07 | A ring collected mid-turn doesn't change balls fired this turn |
 | TRN-08 | `launchX` = `nextLaunchX`; unchanged after a full recall with no landing |
 | TRN-09 | Turbo resets after END_TURN |
 | TRN-10 | `snapshot()` while RESOLVING throws `SnapshotError('WRONG_PHASE')` |
 | TRN-11 | Clearing every block in a level does **not** win (RULE-TURN-06) |
-| TRN-12 | Pieces in row 9 are removed silently on advance |
-| TRN-13 | Portal entry in row 9 leaves → its exit (row 4) is removed too; vice versa |
+| TRN-12 | Pieces in row 11 are removed silently on advance |
+| TRN-13 | Portal entry in row 11 leaves → its exit (row 4) is removed too; vice versa |
 | TRN-14 | A crushed loss and a Core loss in the same advance → reason `crushed` |
 
 ### 4.7 Speed controls (M1; turbo M4)
@@ -172,7 +172,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | ID | Spec |
 |---|---|
 | PCE-01 | Endless start: `pieceQueue()` has 3 entries, only Bumper/Mirror (locked types absent) |
-| PCE-02 | `setPlacement` with a type ≠ `queue[0]` → `TYPE_MISMATCH`; row 9 (and row 0 in Endless) → `OUT_OF_RANGE`; occupied cell → `CELL_OCCUPIED`; portal entry = exit → `SAME_CELL`; in RESOLVING → `WRONG_PHASE`; empty queue → `NO_PIECE` |
+| PCE-02 | `setPlacement` with a type ≠ `queue[0]` → `TYPE_MISMATCH`; row 11 (and row 0 in Endless) → `OUT_OF_RANGE`; occupied cell → `CELL_OCCUPIED`; portal entry = exit → `SAME_CELL`; in RESOLVING → `WRONG_PHASE`; empty queue → `NO_PIECE` |
 | PCE-03 | A tentative placement is not in `grid`; `clearPlacement` removes it; a second `setPlacement` replaces the first |
 | PCE-04 | `fire` with a tentative placement → written into `grid`, `pieceCommitted` emitted, queue advances by one, `piecesPlaced` +1 |
 | PCE-05 | `fire` without a placement → queue unchanged (active piece carries over) |
@@ -217,7 +217,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | COR-01 | Ball entering the Core trigger → `coreSunk`, all balls removed, phase WON, `won{turnsUsed: turn}`; the tick returns immediately (no END_TURN, no advance) |
 | COR-02 | Remaining unlaunched balls never launch after the sink |
 | COR-03 | A bonus ball (cluster/splitter) can sink the Core |
-| COR-04 | Core in row 9 at END_TURN → LOST `coreLost` |
+| COR-04 | Core in row 11 at END_TURN → LOST `coreLost` |
 | COR-05 | Balls pass over the Core (no collision) when they don't enter it from outside (e.g. a ball spawned inside: no trigger until it leaves and re-enters) |
 | COR-06 | Bomb blast, Shockwave, and lasers leave the Core intact |
 | COR-07 | A Core in an off-board row is inert; it becomes sinkable once on-board |
@@ -239,7 +239,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | ID | Spec |
 |---|---|
 | GEN-01 | Golden: rows for seeds 1–5 at turns 1, 10, 50, 120 match `tests/golden/spawn.json` |
-| GEN-02 | (property) block count ∈ [2,6] within the clamp formula; exactly one ring; ≤ 7 entities |
+| GEN-02 | (property) block count ∈ [2,6] within the clamp formula; exactly one ring; ≤ 9 entities |
 | GEN-03 | (property) HP ∈ {turn, 2·turn}; bomb HP = ceil(1.5·HP) |
 | GEN-04 | (property) no Triangle < 5, Laser < 10, Bomb < 15, Cluster < 20, Steel < 25, Moving < 35 |
 | GEN-05 | (property) ≤ 1 Steel per row |
@@ -255,7 +255,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | LVL-03 | Stars: turns = par3 → 3; par3+1 … par2 → 2; > par2 → 1 |
 | LVL-04 | Cell parser round-trips every code (incl. `K`, `PM\`, `PA3`/`PZ3`); rejects `S0`, `Q3`, `TXX5`, unpaired `PA4`, `S5#3`, with row/col in the error |
 | LVL-07 | Piece queue codes: `["PB","PM","PD","PA","PS"]` → bumper, mirror, booster, portal, splitter; rejects `PM/`, `PA1`, `PZ`, `PX` |
-| LVL-05 | Every shipped level passes the guard; ids 1..N contiguous; rows of 7; par3 ≤ par2; pre-placed portals paired |
+| LVL-05 | Every shipped level passes the guard; ids 1..N contiguous; rows of 9; par3 ≤ par2; pre-placed portals paired |
 | LVL-06 | Pre-placed pieces work like committed pieces from turn 1 |
 
 ### 4.15 Snapshots & hashing (M1; pieces M2)
@@ -314,14 +314,14 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | INP-03 | Invalid pointer aim or dragging below the launch line → no `fire` |
 | INP-04 | pointercancel → IDLE, no fire; a second simultaneous pointer is ignored |
 | INP-05 | Any intent during RESOLVING other than Turbo/Recall/Pause is ignored |
-| INP-06 | Placement controller: the cursor clamps to rows 0–8 (Endless: 1–8), cols 0–6; `Place` on an invalid cell is refused (no core call succeeds) |
+| INP-06 | Placement controller: the cursor clamps to rows 0–10 (Endless: 1–10), cols 0–8; `Place` on an invalid cell is refused (no core call succeeds) |
 | INP-07 | Portal flow: PLACING_ENTRY → PLACING_EXIT → `setPlacement({type:'portal', entry, exit})` |
 
 ### 4.19 Layout (M3 phone; M9 tv)
 | ID | Spec |
 |---|---|
-| LAY-01 | Phone 440×956, insets 62/34 → board, tray, and HUD don't overlap; board aspect 0.7; centered |
-| LAY-02 | Phone 375×667 → fits; scale > 0.4 |
+| LAY-01 | Phone 440×956, insets 62/34 → board, tray, and HUD don't overlap; board aspect 0.75; centered |
+| LAY-02 | Phone 375×667 → fits; scale > 0.33 (the board is 900 × 1200 units) |
 | LAY-03 | (property) `screenToWorld(worldToScreen(p))` ≈ p |
 | LAY-04 | TV 1920×1080 → board inside the 5% overscan margin, full height of the safe area; panels fill the remaining width (no uncovered region) |
 
@@ -388,7 +388,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 ### 4.25 Performance (M1; device M7)
 | ID | Spec |
 |---|---|
-| PRF-01 | `tick()` 300 balls / 70 blocks / 9 pieces: median ≤ 0.6 ms; ≤ 20% regression vs baseline (a 7×10 board can't hold 70 blocks plus 300 balls in flight, so rows 0–7 are used: M1 had 56 blocks and no pieces; from M2 47 blocks + 9 bumpers/mirrors) |
+| PRF-01 | `tick()` 300 balls / 70 blocks / 9 pieces: median ≤ 0.6 ms; ≤ 20% regression vs baseline (rows 0–7 of the M1/M2 7-column fixture: M1 had 56 blocks and no pieces; from M2 47 blocks + 9 bumpers/mirrors; the 9×12 board keeps that fixture in its left 7 columns) |
 | PRF-02 | `aimPreview` ≤ 0.2 ms median |
 | PRF-03 | Heap growth < 1 MB over 10 000 ticks after warm-up |
 
