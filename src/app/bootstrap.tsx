@@ -27,6 +27,7 @@ import type { HudView, UiModel } from '../ui/model';
 import { applyTheme } from '../ui/theme';
 import { AppController } from './app';
 import { LogBuffer } from './errors';
+import { feedbackFor } from './feedback';
 import { HapticGate } from './haptics';
 import { Loop } from './loop';
 
@@ -248,9 +249,12 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       const events = s.endFrame();
       renderer.consume(events, platform.clock.now());
       const now = platform.clock.now();
+      const sound = store.get().settings.sound;
       for (const e of events) {
-        if (e.t === 'blockDestroyed') haptics.blockDestroyed(now);
-        else if (e.t === 'turnEnded' && s.run.state.phase === 'AIMING')
+        const fb = feedbackFor(e);
+        if (fb.haptic) haptics.play(fb.haptic, now);
+        if (fb.sfx && sound) platform.audio.play(fb.sfx);
+        if (e.t === 'turnEnded' && s.run.state.phase === 'AIMING')
           haptics.turnStart(s.run.state.turn, inDanger(s.run.state));
       }
       drawNow();

@@ -5,7 +5,8 @@ import type { Haptics } from '../platform/types';
 export const HAPTIC_MIN_GAP_MS = 90;
 
 export class HapticGate {
-  private lastTap = Number.NEGATIVE_INFINITY;
+  private lastLight = Number.NEGATIVE_INFINITY;
+  private lastMedium = Number.NEGATIVE_INFINITY;
   private warnedTurn = -1;
 
   constructor(
@@ -14,9 +15,17 @@ export class HapticGate {
   ) {}
 
   blockDestroyed(now: number): void {
-    if (!this.enabled() || now - this.lastTap < HAPTIC_MIN_GAP_MS) return;
-    this.lastTap = now;
-    this.h.impact('light');
+    this.play('light', now);
+  }
+
+  /** Light and medium impacts are each throttled to one per HAPTIC_MIN_GAP_MS. */
+  play(style: 'light' | 'medium', now: number): void {
+    if (!this.enabled()) return;
+    const last = style === 'light' ? this.lastLight : this.lastMedium;
+    if (now - last < HAPTIC_MIN_GAP_MS) return;
+    if (style === 'light') this.lastLight = now;
+    else this.lastMedium = now;
+    this.h.impact(style);
   }
 
   /** Call when a turn starts (AIMING); warns once if that turn starts in danger. */

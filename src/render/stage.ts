@@ -26,6 +26,7 @@ import {
   type RunState,
 } from '../core/index';
 import type { Layout } from './layout';
+import { FloatTexts, Shake, Sparks, breathe, hitPulse } from './juice';
 import { Motion, dangerPulse, guideDots, type BallTrail, type Sprite } from './motion';
 import {
   DEFAULT_THEME,
@@ -62,11 +63,21 @@ interface BlockView {
   /** What the graphics were drawn for (hp, type, shape, direction); '' forces a redraw. */
   key: string;
   seen: number;
+  /** Block color last drawn (shards on destroy) and when a ball last hit it (pulse). */
+  color: number;
+  hitAt: number;
+}
+
+interface PickupSpot {
+  x: number;
+  y: number;
+  type: 'ring' | 'coin' | 'laserH' | 'laserV' | 'laserX';
 }
 
 /** A short-lived effect drawn on the FX layer (GDD §11; skipped under Reduced motion). */
 interface Fx {
-  kind: 'beamH' | 'beamV' | 'blast' | 'ring' | 'flash';
+  kind: 'beamH' | 'beamV' | 'blast' | 'ring' | 'flash' | 'burst' | 'area';
+  color: number;
   x: number;
   y: number;
   start: number;
@@ -89,6 +100,17 @@ export class Renderer {
   private readonly dangerUnder = new Graphics();
   private readonly dangerOver = new Graphics();
   private readonly dangerCols: number[] = [];
+  /** Pickups: drawn every frame (they breathe), above the cached entities. */
+  private readonly pickups = new Graphics();
+  private readonly pickupSpots = new Map<number, PickupSpot>();
+  private readonly sparks = new Sparks();
+  private readonly shake = new Shake();
+  private readonly shakeOut = { x: 0, y: 0 };
+  private readonly floats = new FloatTexts();
+  private readonly floatLayer = new Container();
+  private readonly floatViews: BitmapText[] = [];
+  /** Ball ids whose position is needed for a burst (boost, bonus ball) once drawn. */
+  private readonly pendingBallFx: { id: number; kind: 'boost' | 'spawn' }[] = [];
   private readonly ballPos = { x: 0, y: 0 };
   private readonly launchLabel: BitmapText;
   private readonly balls: ParticleContainer;
@@ -134,13 +156,30 @@ export class Renderer {
       this.labels,
       this.dangerOver,
       this.entities,
+      this.pickups,
       this.ghost,
       this.guide,
       this.launch,
       this.balls,
       this.fx,
+      this.floatLayer,
       this.launchLabel,
     );
+    for (let i = 0; i < 8; i++) {
+      const t = new BitmapText({
+        text: '',
+        style: {
+          fontFamily: 'system-ui, sans-serif',
+          fontSize: 44,
+          fill: 0xffffff,
+          fontWeight: 'bold',
+        },
+      });
+      t.anchor.set(0.5);
+      t.visible = false;
+      this.floatViews.push(t);
+      this.floatLayer.addChild(t);
+    }
     app.stage.addChild(this.board);
   }
 
@@ -183,12 +222,15 @@ export class Renderer {
     this.pendingLands.length = 0;
     this.fxList.length = 0;
     this.pendingPortals.length = 0;
+    this.pendingBallFx.length = 0;
+    this.pickupSpots.clear();
     this.fx.clear();
   }
 
   /** Settings → Reduced motion (GDD §11): glides and slides become instant, the guide stands still. */
   setReducedMotion(on: boolean): void {
     this.motion.reduced = on;
+    this.shake.reduced = on;
     if (on) this.motion.clear();
     this.guideKey = '';
   }
@@ -209,27 +251,104 @@ export class Renderer {
   /** Motion juice (GDD §11): recall glides, landing slides, row slides. The rest arrives in M7. */
   consume(events: readonly GameEvent[], now: number): void {
     this.eventsSeen += events.length;
+    const rm = this.motion.reduced;
     for (const e of events) {
-      if (e.t === 'turnEnded' && e.recalled) this.pendingRecall = true;
-      else if (e.t === 'ballLanded') this.pendingLands.push(e.x);
-      // A crushing loss advances the rows without a rowsAdvanced event; slide those too.
-      else if (e.t === 'rowsAdvanced' || e.t === 'lost') this.motion.advance(now);
-      else if (this.motion.reduced) continue;
-      else if (e.t === 'laserFired') {
-        const x = e.col * 100 + 50;
-        const y = e.row * 100 + 50;
-        if (e.type !== 'laserV') this.addFx('beamH', x, y, now, 260);
-        if (e.type !== 'laserH') this.addFx('beamV', x, y, now, 260);
-      } else if (e.t === 'bombExploded')
-        this.addFx('blast', e.col * 100 + 50, e.row * 100 + 50, now, 320);
-      else if (e.t === 'portalTravel') this.pendingPortals.push(e.pair);
-      else if (e.t === 'coreSunk' || (e.t === 'abilityActivated' && e.id === 'shockwave'))
-        this.addFx('flash', 0, 0, now, 300);
+      switch (e.t) {
+        case 'turnEnded':
+          if (e.recalled) this.pendingRecall = true;
+          break;
+        case 'ballLanded':
+          this.pendingLands.push(e.x);
+          break;
+        // A crushing loss advances the rows without a rowsAdvanced event; slide those too.
+        case 'rowsAdvanced':
+        case 'lost':
+          this.motion.advance(now);
+          break;
+        case 'blockHit': {
+          const v = this.blockViews.get(e.blockId);
+          if (!v) break;
+          v.hitAt = now;
+          if (e.by === 'laser' && !rm)
+            this.sparks.burst(v.g.x, v.g.y, 6, 420, 260, T.laser, 7, now);
+          break;
+        }
+        case 'blockDestroyed': {
+          if (rm) break;
+          const color = this.blockViews.get(e.blockId)?.color ?? T.steel;
+          const x = e.col * 100 + 50;
+          const y = e.row * 100 + 50;
+          this.sparks.burst(x, y, 8, 620, 360, color, 13, now);
+          this.sparks.burst(x, y, 4, 380, 300, 0xffffff, 6, now);
+          break;
+        }
+        case 'pickupCollected': {
+          const p = this.pickupSpots.get(e.pickupId);
+          if (!p || rm || e.auto) break;
+          if (p.type === 'ring') {
+            this.addFx('burst', p.x, p.y, now, 380, T.ring);
+            this.sparks.burst(p.x, p.y, 10, 520, 420, T.ring, 9, now);
+            this.floats.spawn(p.x, p.y - 20, '+1', T.ring, now);
+          } else if (p.type === 'coin') {
+            this.addFx('burst', p.x, p.y, now, 320, T.coin);
+            this.sparks.burst(p.x, p.y, 10, 480, 380, T.coin, 8, now);
+            this.floats.spawn(p.x, p.y - 20, '+1', T.coin, now);
+          }
+          break;
+        }
+        case 'laserFired': {
+          const x = e.col * 100 + 50;
+          const y = e.row * 100 + 50;
+          if (e.type !== 'laserV') this.addFx('beamH', x, y, now, 320, T.laser);
+          if (e.type !== 'laserH') this.addFx('beamV', x, y, now, 320, T.laser);
+          if (rm) break;
+          this.sparks.burst(x, y, 12, 700, 340, T.laser, 9, now);
+          this.shake.kick(3, now);
+          break;
+        }
+        case 'bombExploded': {
+          const x = e.col * 100 + 50;
+          const y = e.row * 100 + 50;
+          this.addFx('area', x, y, now, 220, 0xffffff);
+          this.addFx('blast', x, y, now, 380, T.danger);
+          if (rm) break;
+          this.sparks.burst(x, y, 16, 900, 460, T.danger, 14, now);
+          this.sparks.burst(x, y, 8, 500, 360, 0xffffff, 8, now);
+          this.shake.kick(12, now);
+          break;
+        }
+        case 'portalTravel':
+          if (!rm) this.pendingPortals.push(e.pair);
+          break;
+        case 'boosted':
+          if (!rm) this.pendingBallFx.push({ id: e.ballId, kind: 'boost' });
+          break;
+        case 'bonusBallSpawned':
+          if (!rm) this.pendingBallFx.push({ id: e.ballId, kind: 'spawn' });
+          break;
+        case 'abilityActivated':
+          this.addFx('flash', 0, 0, now, 340, T.accent);
+          this.shake.kick(8, now);
+          break;
+        case 'coreSunk':
+          this.addFx('flash', 0, 0, now, 340, T.accent);
+          this.shake.kick(10, now);
+          break;
+        default:
+          break;
+      }
     }
   }
 
-  private addFx(kind: Fx['kind'], x: number, y: number, start: number, ms: number): void {
-    if (this.fxList.length < 64) this.fxList.push({ kind, x, y, start, ms });
+  private addFx(
+    kind: Fx['kind'],
+    x: number,
+    y: number,
+    start: number,
+    ms: number,
+    color = T.accent,
+  ): void {
+    if (this.fxList.length < 64) this.fxList.push({ kind, x, y, start, ms, color });
   }
 
   /** Transient effects: laser beams, bomb blasts, portal rings, flashes. */
@@ -240,10 +359,19 @@ export class Renderer {
         if (c?.kind !== 'piece' || (c.type !== 'portalEntry' && c.type !== 'portalExit')) continue;
         if (c.pair !== pair) continue;
         const row = Math.floor(i / COLS) - s.offRows;
-        this.addFx('ring', (i % COLS) * 100 + 50, row * 100 + 50, this.now, 240);
+        this.addFx('ring', (i % COLS) * 100 + 50, row * 100 + 50, this.now, 240, T.portal);
       }
     }
     this.pendingPortals.length = 0;
+    for (const p of this.pendingBallFx) {
+      const b = s.balls.find((x) => x.id === p.id && x.alive);
+      if (!b) continue;
+      if (p.kind === 'boost') {
+        this.addFx('burst', b.x, b.y, this.now, 300, T.accent);
+        this.sparks.burst(b.x, b.y, 8, 420, 300, T.accent, 7, this.now);
+      } else this.sparks.burst(b.x, b.y, 8, 380, 280, T.bonusBall, 7, this.now);
+    }
+    this.pendingBallFx.length = 0;
     const g = this.fx.clear();
     let w = 0;
     for (const f of this.fxList) {
@@ -252,30 +380,60 @@ export class Renderer {
       this.fxList[w++] = f;
       const a = 1 - t;
       switch (f.kind) {
-        case 'beamH':
-          g.rect(0, f.y - 7, W, 14).fill({ color: T.laser, alpha: 0.55 * a });
+        case 'beamH': {
+          const w = 44 * (0.6 + 0.4 * a);
+          g.rect(0, f.y - w / 2, W, w).fill({ color: f.color, alpha: 0.28 * a });
+          g.rect(0, f.y - 9, W, 18).fill({ color: f.color, alpha: 0.85 * a });
+          g.rect(0, f.y - 3, W, 6).fill({ color: 0xffffff, alpha: a });
           break;
-        case 'beamV':
-          g.rect(f.x - 7, 0, 14, H).fill({ color: T.laser, alpha: 0.55 * a });
+        }
+        case 'beamV': {
+          const w = 44 * (0.6 + 0.4 * a);
+          g.rect(f.x - w / 2, 0, w, H).fill({ color: f.color, alpha: 0.28 * a });
+          g.rect(f.x - 9, 0, 18, H).fill({ color: f.color, alpha: 0.85 * a });
+          g.rect(f.x - 3, 0, 6, H).fill({ color: 0xffffff, alpha: a });
+          break;
+        }
+        case 'burst': {
+          const r = 24 + 56 * (1 - a * a);
+          g.circle(f.x, f.y, r).stroke({ color: f.color, width: 10 * a, alpha: a });
+          g.circle(f.x, f.y, r * 0.55).fill({ color: f.color, alpha: 0.25 * a });
+          break;
+        }
+        case 'area':
+          g.roundRect(f.x - 150, f.y - 150, 300, 300, 24).fill({ color: f.color, alpha: 0.6 * a });
           break;
         case 'blast': {
           const r = 60 + 110 * t;
           g.roundRect(f.x - r, f.y - r, 2 * r, 2 * r, 24).stroke({
-            color: T.danger,
+            color: f.color,
             width: 10 * a,
             alpha: a,
           });
           break;
         }
         case 'ring':
-          g.circle(f.x, f.y, 30 + 30 * t).stroke({ color: T.portal, width: 6, alpha: a });
+          g.circle(f.x, f.y, 30 + 30 * t).stroke({ color: f.color, width: 6, alpha: a });
           break;
         case 'flash':
-          g.rect(0, 0, W, H).fill({ color: T.accent, alpha: 0.18 * a });
+          g.rect(0, 0, W, H).fill({ color: f.color, alpha: 0.3 * a });
           break;
       }
     }
     this.fxList.length = w;
+    this.sparks.each(this.now, (x, y, a, size, color) => {
+      g.rect(x - size / 2, y - size / 2, size, size).fill({ color, alpha: a });
+    });
+    for (const t of this.floatViews) t.visible = false;
+    this.floats.each(this.now, (x, y, a, text, color, i) => {
+      const t = this.floatViews[i];
+      if (!t) return;
+      t.visible = true;
+      t.text = text;
+      t.tint = color;
+      t.alpha = a;
+      t.position.set(x, y);
+    });
   }
 
   draw(s: RunState, o: Overlay, now: number): void {
@@ -295,9 +453,13 @@ export class Renderer {
     this.blocks.y = dy;
     this.labels.y = dy;
     this.entities.y = dy;
+    this.shake.offset(now, this.shakeOut);
+    this.board.pivot.set(-this.shakeOut.x, -this.shakeOut.y);
+    this.pickups.y = dy;
     this.drawDanger(s, dy);
     this.drawBlocks(s);
     this.drawEntities(s, o);
+    this.drawPickups(s);
     this.drawGhost(o.ghost);
     this.drawGuide(s, o.guide);
     this.drawBalls(s, o);
@@ -322,9 +484,6 @@ export class Renderer {
     for (let r = 0; r < ROWS; r++)
       for (let c = 0; c < COLS; c++) g.roundRect(c * 100 + 8, r * 100 + 8, 84, 84, 18);
     g.fill(T.slot);
-    g.rect(0, H - 100, W, 100).fill({ color: T.danger, alpha: 0.08 });
-    for (let x = 24; x <= W - 24; x += 14) g.circle(x, H - 100, 2.2);
-    g.fill({ color: T.danger, alpha: 0.7 });
   }
 
   /** GDD §11 danger warning: everything that the next advance would lose on pulses red. */
@@ -336,6 +495,8 @@ export class Renderer {
     const p = dangerPulse(this.now, this.motion.reduced);
     const y = (ROWS - 2) * 100;
     under.rect(0, y, W, H - y).fill({ color: T.danger, alpha: 0.1 + 0.16 * p });
+    for (let x = 24; x <= W - 24; x += 14) under.circle(x, H - 100, 2.6);
+    under.fill({ color: T.danger, alpha: 0.5 + 0.5 * p });
     for (const c of this.dangerCols)
       under
         .roundRect(c * 100 + 2, y + 2 + dy, 96, 96, 20)
@@ -369,8 +530,11 @@ export class Renderer {
           }),
           key: '',
           seen: 0,
+          color: T.steel,
+          hitAt: Number.NEGATIVE_INFINITY,
         };
         v.label.anchor.set(0.5);
+        v.g.pivot.set(46, 46);
         this.blocks.addChild(v.g);
         this.labels.addChild(v.label);
         this.blockViews.set(cell.id, v);
@@ -382,11 +546,15 @@ export class Renderer {
       if (v.key !== key) {
         v.key = key;
         drawBlock(v.g.clear(), cell);
+        v.color = cell.type === 'steel' ? T.steel : (T.blockRamp[hpTier(cell.hp)] ?? T.steel);
         v.label.text = Number.isFinite(cell.hp) ? String(cell.hp) : '';
         v.label.tint = hpTextColor(T, hpTier(cell.hp));
-        v.label.scale.set(cell.shape === 'square' ? 1 : 0.75);
       }
-      v.g.position.set(x, y);
+      // Hit pulse (GDD §11): scale about the block's center.
+      const k = hitPulse(this.now, v.hitAt, this.motion.reduced);
+      v.g.position.set(x + 46, y + 46);
+      v.g.scale.set(k);
+      v.label.scale.set((cell.shape === 'square' ? 1 : 0.75) * k);
       const lp = labelPos(cell);
       v.label.position.set(x + lp[0], y + lp[1]);
     }
@@ -407,7 +575,8 @@ export class Renderer {
     const g = this.entities.clear();
     for (let i = 0; i < s.grid.length; i++) {
       const cell = s.grid[i];
-      if (!cell || cell.kind === 'empty' || cell.kind === 'block') continue;
+      if (!cell || cell.kind === 'empty' || cell.kind === 'block' || cell.kind === 'pickup')
+        continue;
       const row = Math.floor(i / COLS) - s.offRows;
       if (row < 0) continue;
       drawCellEntity(g, cell, row, i % COLS, 1);
@@ -434,6 +603,56 @@ export class Renderer {
       if (s.nextLaunchX !== null)
         l.circle(s.nextLaunchX, LAUNCH_Y, R).fill({ color: T.ball, alpha: 0.5 });
       this.launchLabel.visible = false;
+    }
+  }
+
+  /**
+   * Pickups breathe over a soft glow; lasers show faint dashed guides across their reach
+   * (GDD §11). Redrawn every frame; also records each pickup's spot for collection bursts.
+   */
+  private drawPickups(s: RunState): void {
+    const g = this.pickups.clear();
+    this.pickupSpots.clear();
+    const rm = this.motion.reduced;
+    for (let i = 0; i < s.grid.length; i++) {
+      const cell = s.grid[i];
+      if (cell?.kind !== 'pickup') continue;
+      const row = Math.floor(i / COLS) - s.offRows;
+      if (row < 0) continue;
+      const col = i % COLS;
+      const cx = col * 100 + 50;
+      const cy = row * 100 + 50;
+      this.pickupSpots.set(cell.id, { x: cx, y: cy, type: cell.type });
+      const k = breathe(this.now, cell.id, rm);
+      if (cell.type === 'ring') {
+        g.circle(cx, cy, 38 * k).fill({ color: T.ring, alpha: 0.16 });
+        g.circle(cx, cy, 24 * k).stroke({ color: T.ring, width: 8 });
+        g.rect(cx - 9 * k, cy - 2.5, 18 * k, 5).fill(T.ring);
+        g.rect(cx - 2.5, cy - 9 * k, 5, 18 * k).fill(T.ring);
+      } else if (cell.type === 'coin') {
+        g.circle(cx, cy, 36 * k).fill({ color: T.coin, alpha: 0.16 });
+        g.circle(cx, cy, 22 * k).fill(T.coin);
+        g.circle(cx, cy, 13 * k).stroke({ color: shade(T.coin, 0.7), width: 3.5 });
+        g.circle(cx - 7 * k, cy - 8 * k, 4 * k).fill({ color: 0xffffff, alpha: 0.7 });
+      } else {
+        const a = cell.firedThisTurn ? 0.45 : 1;
+        // Reach guides: faint dashes across the whole row and/or column.
+        if (cell.type !== 'laserV')
+          for (let x = 10; x < W; x += 30) if (Math.abs(x + 9 - cx) > 44) g.rect(x, cy - 2, 18, 4);
+        if (cell.type !== 'laserH')
+          for (let y = 10; y < H; y += 30) if (Math.abs(y + 9 - cy) > 44) g.rect(cx - 2, y, 4, 18);
+        g.fill({ color: T.laser, alpha: 0.22 * a });
+        g.circle(cx, cy, 40 * k).fill({ color: T.laser, alpha: 0.16 * a });
+        if (cell.type !== 'laserV') g.moveTo(cx - 38 * k, cy).lineTo(cx + 38 * k, cy);
+        if (cell.type !== 'laserH') g.moveTo(cx, cy - 38 * k).lineTo(cx, cy + 38 * k);
+        g.stroke({ color: T.laser, width: 7, alpha: a, cap: 'round' });
+        const d = 17 * k;
+        g.poly([cx, cy - d, cx + d, cy, cx, cy + d, cx - d, cy]).fill({ color: T.laser, alpha: a });
+        g.poly([cx, cy - d / 2, cx + d / 2, cy, cx, cy + d / 2, cx - d / 2, cy]).fill({
+          color: 0xffffff,
+          alpha: 0.85 * a,
+        });
+      }
     }
   }
 
@@ -690,23 +909,7 @@ function drawBlock(g: Graphics, cell: BlockCell): void {
 function drawCellEntity(g: Graphics, cell: Cell, row: number, col: number, alpha: number): void {
   const cx = col * 100 + 50;
   const cy = row * 100 + 50;
-  if (cell.kind === 'pickup') {
-    if (cell.type === 'ring') g.circle(cx, cy, 18).stroke({ color: T.ring, width: 7 });
-    else if (cell.type === 'coin') {
-      g.circle(cx, cy, 17).fill(T.coin);
-      g.circle(cx, cy, 9).stroke({ color: shade(T.coin, 0.7), width: 3 });
-    } else {
-      // Laser: a diamond core with arms along the row (H), the column (V) or both (X).
-      const a = cell.firedThisTurn ? 0.45 : 1;
-      if (cell.type !== 'laserV') g.moveTo(cx - 34, cy).lineTo(cx + 34, cy);
-      if (cell.type !== 'laserH') g.moveTo(cx, cy - 34).lineTo(cx, cy + 34);
-      g.stroke({ color: T.laser, width: 6, alpha: a, cap: 'round' });
-      g.poly([cx, cy - 14, cx + 14, cy, cx, cy + 14, cx - 14, cy]).fill({
-        color: T.laser,
-        alpha: a,
-      });
-    }
-  } else if (cell.kind === 'core') {
+  if (cell.kind === 'core') {
     const c = cell.golden ? T.coin : T.core;
     g.circle(cx, cy, 40).fill({ color: c, alpha: 0.18 });
     g.circle(cx, cy, 28).stroke({ color: c, width: 5 });

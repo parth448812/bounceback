@@ -2,7 +2,19 @@
 // server + Playwright only), fake (unit tests).
 
 export type FormFactor = 'phone' | 'tv';
-export type SfxId = 'hit' | 'pop' | 'boing';
+export type SfxId =
+  | 'hit'
+  | 'pop'
+  | 'boing'
+  | 'ring'
+  | 'coin'
+  | 'laser'
+  | 'boom'
+  | 'boost'
+  | 'split'
+  | 'portal'
+  | 'core'
+  | 'ability';
 
 export interface Storage {
   get(k: string): Promise<string | null>;
