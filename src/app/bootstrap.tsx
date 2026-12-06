@@ -286,6 +286,9 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
 
   window.addEventListener('resize', relayout);
   window.addEventListener('orientationchange', relayout);
+  // The native WKWebView reports env(safe-area-inset-*) after first layout and fires no resize
+  // event (TestFlight build 1 drew the HUD under the status bar), so watch the probe itself.
+  new ResizeObserver(relayout).observe(probe, { box: 'border-box' });
   relayout();
   app.boot();
   if (loaded.corrupt)
