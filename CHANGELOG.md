@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.0](https://github.com/parth448812/bounceback/compare/v0.3.0...v0.4.0) (2026-12-06)
+
+
+### Features
+
+* **app:** FSM-04, ECO-01..04, UI-05/10/17, E2E-05 level map, level results, unlocks ([aa1584b](https://github.com/parth448812/bounceback/commit/aa1584ba0d1b7626babd2d0a978a53de4b2b8883))
+* **core:** COR-01..07/10, TRN-11/14, LVL-01..08, PCE-12 level runs and the Core ([601f89e](https://github.com/parth448812/bounceback/commit/601f89e3b80a2a6fb0fb4a0aa74e9776414b91b7))
+* **levels:** LVL-05, BAL-02..04, GLD-03 tutorial 1–24, level bot, levelgen 25–100 ([85cc5e7](https://github.com/parth448812/bounceback/commit/85cc5e79ed618de0374f8f90b560cf1bfb89b3f3))
+* **ui:** UI-18 lively level map (block nodes, glowing trail, mini-Core current level) ([b9be601](https://github.com/parth448812/bounceback/commit/b9be6011c8a999235b4b9f0153950845bfb2251e))
+
 ## [0.3.0](https://github.com/parth448812/bounceback/compare/v0.2.0...v0.3.0) (2026-12-06)
 
 
