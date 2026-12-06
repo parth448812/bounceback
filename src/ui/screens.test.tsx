@@ -5,6 +5,7 @@ import { FakeClock, FakeStorage } from '../../tests/support/fakes';
 import { SaveStore, defaultSave } from '../meta/save';
 import { Tray } from './components/Tray';
 import { focusFirst, focusables, navigate, selectFocused } from './focus';
+import { resetVisits } from './transition';
 import { Game } from './screens/Game';
 import { Home } from './screens/Home';
 import { LevelMap, mapTrail } from './screens/LevelMap';
@@ -70,6 +71,30 @@ describe('UI screens (GDD §10.1)', () => {
     unmount();
     const r = render(<Home {...homeProps} hasActiveRun={false} reducedMotion />);
     expect(r.container.querySelector('.home.still')).not.toBeNull();
+  });
+
+  it('UI-19 Home and the level map play their intro once and keep their loop phase', () => {
+    resetVisits();
+    const spy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
+    const first = render(<Home {...homeProps} hasActiveRun={false} />);
+    const home1 = first.container.querySelector<HTMLElement>('.home');
+    expect(home1?.classList.contains('intro')).toBe(true);
+    expect(home1?.style.getPropertyValue('--phase')).toMatch(/^-\d+\.\d{3}s$/);
+    first.unmount();
+    const again = render(<Home {...homeProps} hasActiveRun={false} />);
+    const home2 = again.container.querySelector<HTMLElement>('.home');
+    expect(home2?.classList.contains('intro')).toBe(false);
+    expect(home2?.style.getPropertyValue('--phase')).toMatch(/^-\d+\.\d{3}s$/);
+    again.unmount();
+    const levels = [{ id: 1, title: 'Level 1', stars: 0 as const, unlocked: true }];
+    const m1 = render(<LevelMap levels={levels} onPlay={vi.fn()} onBack={vi.fn()} />);
+    const map1 = m1.container.querySelector<HTMLElement>('.level-map');
+    expect(map1?.classList.contains('intro')).toBe(true);
+    expect(map1?.style.getPropertyValue('--phase')).toMatch(/^-\d+\.\d{3}s$/);
+    m1.unmount();
+    const m2 = render(<LevelMap levels={levels} onPlay={vi.fn()} onBack={vi.fn()} />);
+    expect(m2.container.querySelector('.level-map')?.classList.contains('intro')).toBe(false);
+    spy.mockRestore();
   });
 
   it('UI-16 tapping a floating block knocks its number down and pops it at 0', () => {
