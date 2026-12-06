@@ -61,6 +61,8 @@ export const MAX_STEPS_PER_FRAME = 16;
 
 export const ABILITY_CHARGE_PER_BALL = 20;
 export const ENDLESS_START_LAUNCH_X = 350;
+/** Endless rows spawn here; row 0 stays empty so balls can get over the top (RULE-END-02). */
+export const ENDLESS_SPAWN_ROW = 1;
 export const LEVEL_DEFAULT_START_ROW = 4;
 export const AIM_GUIDE_STUB = 120;
 

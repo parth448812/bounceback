@@ -5,7 +5,7 @@ import type { Intent } from './intents';
 export type PlacementState = 'IDLE' | 'PLACING' | 'PLACING_ENTRY' | 'PLACING_EXIT';
 
 const COLS = 7;
-const MAX_ROW = 8; // rows 0–8: never the danger row (RULE-PC-02)
+const MAX_ROW = 8; // never the danger row (RULE-PC-02)
 const DEFAULT_CURSOR: Cellref = { row: 6, col: 3 };
 
 export interface Ghost {
@@ -33,7 +33,7 @@ export class PlacementController {
       case 'CursorMove':
         if (this.state === 'IDLE') return false;
         this.cursor = {
-          row: clamp(this.cursor.row + i.dy, 0, MAX_ROW),
+          row: clamp(this.cursor.row + i.dy, this.minRow(), MAX_ROW),
           col: clamp(this.cursor.col + i.dx, 0, COLS - 1),
         };
         this.cursorOnBoard = true;
@@ -74,7 +74,7 @@ export class PlacementController {
   cursorValid(): boolean {
     if (this.state === 'IDLE' || !this.cursorOnBoard) return false;
     const c = this.cursor;
-    if (c.row < 0 || c.row > MAX_ROW || c.col < 0 || c.col >= COLS) return false;
+    if (c.row < this.minRow() || c.row > MAX_ROW || c.col < 0 || c.col >= COLS) return false;
     if (this.state === 'PLACING_EXIT' && this.entry && same(this.entry, c)) return false;
     const s = this.run().state;
     return s.grid[(c.row + s.offRows) * COLS + c.col]?.kind === 'empty';
@@ -98,6 +98,11 @@ export class PlacementController {
     this.state = 'IDLE';
     this.entry = null;
     this.cursorOnBoard = true;
+  }
+
+  /** Endless keeps row 0 empty (RULE-END-02). */
+  private minRow(): number {
+    return this.run().config.mode.kind === 'endless' ? 1 : 0;
   }
 
   private enter(): void {

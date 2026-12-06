@@ -1,5 +1,5 @@
 // END_TURN (GDD RULE-TURN-03, Tech Spec §5.5). Steps 1–2 (lasers, Moving blocks) arrive in M4.
-import { ABILITY_CHARGE_PER_BALL, COLS, ROWS } from '../balance';
+import { ABILITY_CHARGE_PER_BALL, COLS, ENDLESS_SPAWN_ROW, ROWS } from '../balance';
 import { EMPTY } from '../board/grid';
 import { spawnRow } from '../board/spawn';
 import type { EventBuffer } from '../events';
@@ -44,10 +44,16 @@ export function endTurn(h: TurnHost, recalled: boolean): void {
     return;
   }
 
-  // (5) Endless spawns the next turn's row into row 0.
+  // (5) Endless spawns the next turn's row into row 1; row 0 stays empty (RULE-END-02).
   const endless = h.config.mode.kind === 'endless';
   if (endless)
-    s.nextEntityId = spawnRow(s.turn + 1, s.rngBoard, s.grid, s.offRows * COLS, s.nextEntityId);
+    s.nextEntityId = spawnRow(
+      s.turn + 1,
+      s.rngBoard,
+      s.grid,
+      (s.offRows + ENDLESS_SPAWN_ROW) * COLS,
+      s.nextEntityId,
+    );
 
   // (6)–(8)
   s.ballCount += s.ballsGainedThisTurn;

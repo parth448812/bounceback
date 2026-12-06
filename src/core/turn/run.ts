@@ -11,6 +11,7 @@ import {
   ROWS,
   SUBSTEPS,
   TURN_HARD_CAP_TICK,
+  ENDLESS_SPAWN_ROW,
 } from '../balance';
 import { parseCell, snapshotCode } from '../board/codes';
 import { EMPTY } from '../board/grid';
@@ -115,12 +116,12 @@ function initialState(b: InitialBoard): RunState {
   };
 }
 
-/** Rows 0–8, cols 0–6 (RULE-PC-02). */
-function placeable(c: Cellref): boolean {
+/** Rows 0–8 (Endless: 1–8, RULE-END-02), cols 0–6 (RULE-PC-02). */
+function placeable(c: Cellref, minRow: number): boolean {
   return (
     Number.isInteger(c.row) &&
     Number.isInteger(c.col) &&
-    c.row >= 0 &&
+    c.row >= minRow &&
     c.row <= ROWS - 2 &&
     c.col >= 0 &&
     c.col < COLS
@@ -226,7 +227,8 @@ class RunImpl implements Run, PhysicsHost {
     if (active === undefined) return err('NO_PIECE');
     if (p.type !== active) return err('TYPE_MISMATCH');
     const cells = p.type === 'portal' ? [p.entry, p.exit] : [p.at];
-    for (const c of cells) if (!placeable(c)) return err('OUT_OF_RANGE');
+    const minRow = this.config.mode.kind === 'endless' ? ENDLESS_SPAWN_ROW : 0;
+    for (const c of cells) if (!placeable(c, minRow)) return err('OUT_OF_RANGE');
     for (const c of cells) {
       if ((s.grid[(c.row + s.offRows) * COLS + c.col] as Cell).kind !== 'empty')
         return err('CELL_OCCUPIED');
@@ -425,7 +427,7 @@ export function createRun(cfg: RunConfig): Run {
   if (cfg.mode.kind !== 'endless') throw new Error('level runs arrive in M5');
   const rngBoard = seedRng(cfg.seed);
   const grid: Cell[] = Array.from({ length: ROWS * COLS }, () => EMPTY);
-  const nextEntityId = spawnRow(1, rngBoard, grid, 0, 1);
+  const nextEntityId = spawnRow(1, rngBoard, grid, ENDLESS_SPAWN_ROW * COLS, 1);
   return withStartQueue(
     { ...cfg },
     initialState({
