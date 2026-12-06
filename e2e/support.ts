@@ -1,0 +1,84 @@
+import type {} from '../src/app/testHooks.types';
+import { expect, type Page } from '@playwright/test';
+
+export type Pt = { x: number; y: number };
+
+/** Load the E2E build and wait for the test hooks. */
+export async function open(page: Page, query = ''): Promise<void> {
+  await page.goto(`/${query}`);
+  await page.waitForFunction(() => window.__bb?.ready === true);
+}
+
+export async function startEndless(page: Page, seed: number): Promise<void> {
+  await page.evaluate((s) => {
+    window.__bb?.setSeed(s);
+  }, seed);
+  await page.getByRole('button', { name: 'Endless' }).click();
+  await expect(page.getByTestId('game')).toBeVisible();
+}
+
+export function state(page: Page) {
+  return page.evaluate(() => {
+    const bb = window.__bb;
+    if (!bb) throw new Error('no test hooks');
+    return bb.state();
+  });
+}
+
+export function cellCenter(page: Page, row: number, col: number): Promise<Pt> {
+  return page.evaluate(
+    ([r, c]) => {
+      const bb = window.__bb;
+      if (!bb) throw new Error('no test hooks');
+      return bb.cellCenter(r, c);
+    },
+    [row, col] as const,
+  );
+}
+
+export async function center(page: Page, testId: string): Promise<Pt> {
+  const box = await page.getByTestId(testId).boundingBox();
+  if (!box) throw new Error(`${testId} not visible`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/**
+ * A one-finger touch drag through the app's real pointer path: pointerType 'touch' events on the
+ * element under the finger (Playwright's touchscreen API only taps).
+ */
+export async function touchDrag(page: Page, from: Pt, to: Pt, steps = 8): Promise<void> {
+  await page.evaluate(
+    ({ from, to, steps }) => {
+      const target = document.elementFromPoint(from.x, from.y) ?? document.body;
+      const fire = (type: string, p: { x: number; y: number }) => {
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 7,
+            pointerType: 'touch',
+            isPrimary: true,
+            clientX: p.x,
+            clientY: p.y,
+            bubbles: true,
+            cancelable: true,
+            button: 0,
+            buttons: type === 'pointerup' ? 0 : 1,
+          }),
+        );
+      };
+      fire('pointerdown', from);
+      for (let i = 1; i <= steps; i++)
+        fire('pointermove', {
+          x: from.x + ((to.x - from.x) * i) / steps,
+          y: from.y + ((to.y - from.y) * i) / steps,
+        });
+      fire('pointerup', to);
+    },
+    { from, to, steps },
+  );
+}
+
+export async function fastForward(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.__bb?.fastForward();
+  });
+}

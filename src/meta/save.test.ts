@@ -108,7 +108,8 @@ describe('save basics (Tech Spec §6.3)', () => {
       clock.advance(10);
     }
     expect(storage.writesTo(SAVE_KEY)).toBe(0);
-    clock.advance(499);
+    clock.advance(489); // last change at +90 ms → write due at +590 ms
+
     await store.idle();
     expect(storage.writesTo(SAVE_KEY)).toBe(0);
     clock.advance(1);

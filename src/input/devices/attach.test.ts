@@ -1,0 +1,96 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest';
+import { FakeClock } from '../../../tests/support/fakes';
+import { layout, worldToScreen } from '../../render/layout';
+import type { InputMode, Intent } from '../intents';
+import { GamepadDevice } from './gamepad';
+import { KeysDevice } from './keys';
+import { PointerDevice } from './pointer';
+
+const L = layout({ w: 440, h: 956 }, { top: 0, right: 0, bottom: 0, left: 0 }, 'phone');
+
+function pe(type: string, x: number, y: number, o: Partial<PointerEventInit> = {}): PointerEvent {
+  return new PointerEvent(type, {
+    pointerId: 1,
+    pointerType: 'touch',
+    clientX: x,
+    clientY: y,
+    bubbles: true,
+    cancelable: true,
+    ...o,
+  });
+}
+
+describe('DOM wiring of the devices', () => {
+  it('INT-01 pointer.attach turns DOM pointer events into intents, and detaches', () => {
+    const el = document.createElement('div');
+    document.body.append(el);
+    const out: Intent[] = [];
+    const dev = new PointerDevice(
+      {
+        layout: () => L,
+        mode: (): InputMode => 'aim',
+        launchPoint: () => ({ x: 350, y: 988 }),
+        trayHit: () => null,
+        pieceAt: () => null,
+      },
+      (i) => out.push(i),
+    );
+    const detach = dev.attach(el);
+    const a = worldToScreen(L, { x: 350, y: 500 });
+    const b = worldToScreen(L, { x: 400, y: 300 });
+    const down = pe('pointerdown', a.x, a.y);
+    el.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    el.dispatchEvent(pe('pointermove', b.x, b.y));
+    el.dispatchEvent(pe('pointermove', b.x, b.y, { pointerId: 2 })); // other finger: ignored
+    el.dispatchEvent(pe('pointerup', b.x, b.y));
+    expect(out.map((i) => i.t)).toEqual(['AimSet', 'AimSet', 'AimSet', 'Fire']);
+    out.length = 0;
+    el.dispatchEvent(pe('pointerdown', a.x, a.y, { pointerType: 'mouse', button: 2 }));
+    el.dispatchEvent(pe('pointerdown', a.x, a.y));
+    el.dispatchEvent(pe('pointercancel', a.x, a.y));
+    expect(out.map((i) => i.t)).toEqual(['AimSet', 'AimCancel']);
+    detach();
+    out.length = 0;
+    el.dispatchEvent(pe('pointerdown', a.x, a.y));
+    expect(out).toEqual([]);
+    dev.reset();
+  });
+
+  it('INT-04 keys.attach maps keydown/keyup, prevents defaults it owns, releases on blur', () => {
+    const out: Intent[] = [];
+    const clock = new FakeClock(0);
+    const dev = new KeysDevice({ mode: (): InputMode => 'aim' }, (i) => out.push(i), clock);
+    const detach = dev.attach(window);
+    const kd = new KeyboardEvent('keydown', { key: 'ArrowLeft', cancelable: true });
+    window.dispatchEvent(kd);
+    expect(kd.defaultPrevented).toBe(true);
+    const other = new KeyboardEvent('keydown', { key: 'q', cancelable: true });
+    window.dispatchEvent(other);
+    expect(other.defaultPrevented).toBe(false);
+    window.dispatchEvent(new Event('blur'));
+    expect(clock.pending()).toBe(0);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowRight' }));
+    expect(out).toEqual([
+      { t: 'AimStep', n: 1 },
+      { t: 'AimStep', n: -1 },
+    ]);
+    detach();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(out).toHaveLength(2);
+  });
+
+  it('INT-07 GamepadDevice.read returns the first connected pad', () => {
+    const nav = {
+      getGamepads: () => [
+        null,
+        { connected: true, buttons: [{ pressed: true }, { pressed: false }], axes: [0.5, -1] },
+      ],
+    } as unknown as Navigator;
+    expect(GamepadDevice.read(nav)).toEqual({ buttons: [true, false], axes: [0.5, -1] });
+    expect(GamepadDevice.read({ getGamepads: () => [] } as unknown as Navigator)).toBeNull();
+    expect(GamepadDevice.read({} as Navigator)).toBeNull();
+  });
+});

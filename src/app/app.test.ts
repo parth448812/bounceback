@@ -19,21 +19,23 @@ function setup(save?: Partial<SaveV1>) {
 }
 
 describe('app shell (Tech Spec §7.4)', () => {
-  it('FSM-02 background during GAME → PAUSED and the save is flushed', () => {
-    const { app, platform } = setup();
+  it('FSM-02 background during GAME → PAUSED and the save is flushed', async () => {
+    const { app, platform, store } = setup();
     app.startEndless();
     expect(app.fsm.state).toBe('GAME');
     const writes = platform.storage.writesTo(SAVE_KEY);
     platform.lifecycle.background();
     expect(app.fsm.state).toBe('PAUSED');
+    await store.idle();
     expect(platform.storage.writesTo(SAVE_KEY)).toBe(writes + 1);
   });
 
-  it('FSM-02 background on Home flushes without changing screen', () => {
+  it('FSM-02 background on Home flushes without changing screen', async () => {
     const { app, platform, store } = setup();
     app.updateSettings({ sound: true });
     platform.lifecycle.background();
     expect(app.fsm.state).toBe('HOME');
+    await store.idle();
     expect(platform.storage.writesTo(SAVE_KEY)).toBe(1);
     expect(store.get().settings.sound).toBe(true);
   });
@@ -104,7 +106,14 @@ describe('app shell (Tech Spec §7.4)', () => {
     const s = app.session ?? fail();
     // Fill row 9 with a block that cannot be cleared this turn.
     const grid = s.run.state.grid;
-    grid[9 * 7 + 0] = { kind: 'block', id: 999, type: 'square', hp: 99, maxHp: 99, shape: 'square' };
+    grid[9 * 7 + 0] = {
+      kind: 'block',
+      id: 999,
+      type: 'square',
+      hp: 99,
+      maxHp: 99,
+      shape: 'square',
+    };
     s.input.handle({ t: 'AimStep', n: -160 });
     s.input.handle({ t: 'Fire' });
     resolve(s.run);
@@ -128,6 +137,21 @@ describe('app shell (Tech Spec §7.4)', () => {
     app.restart();
     expect(app.fsm.state).toBe('GAME');
     expect(app.session).not.toBe(first);
+  });
+});
+
+describe('menu Back (UI-08)', () => {
+  it('UI-08 Back leaves Settings, resumes from Pause, and goes Home from Results', () => {
+    const { app } = setup();
+    app.openSettings();
+    app.back();
+    expect(app.fsm.state).toBe('HOME');
+    app.back(); // Home: nothing
+    expect(app.fsm.state).toBe('HOME');
+    app.startEndless();
+    app.pause();
+    app.back();
+    expect(app.fsm.state).toBe('GAME');
   });
 });
 

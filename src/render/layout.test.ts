@@ -7,7 +7,9 @@ function overlaps(a: Rect, b: Rect): boolean {
 }
 function inside(a: Rect, b: Rect): boolean {
   const e = 1e-9;
-  return a.x >= b.x - e && a.y >= b.y - e && a.x + a.w <= b.x + b.w + e && a.y + a.h <= b.y + b.h + e;
+  return (
+    a.x >= b.x - e && a.y >= b.y - e && a.x + a.w <= b.x + b.w + e && a.y + a.h <= b.y + b.h + e
+  );
 }
 
 describe('phone layout (Tech Spec §7.2)', () => {

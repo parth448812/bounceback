@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FakeClock } from '../../tests/support/fakes';
+import { FakeClock, FakeStorage } from '../../tests/support/fakes';
 import { SaveStore, defaultSave } from '../meta/save';
-import { FakeStorage } from '../platform/fake';
 import { Tray } from './components/Tray';
 import { focusFirst, navigate, selectFocused } from './focus';
 import { Home } from './screens/Home';
@@ -17,7 +16,7 @@ const noop = () => undefined;
 const homeProps = { best: 12, onEndless: noop, onResume: noop, onSettings: noop };
 const settingsBase = defaultSave('2026-12-06T00:00:00.000Z').settings;
 
-function focusOrder(root: HTMLElement): string[] {
+function focusOrder(root: Element): string[] {
   focusFirst(root);
   const names: string[] = [];
   for (let i = 0; i < 20; i++) {
@@ -114,9 +113,7 @@ describe('UI screens (GDD §10.1)', () => {
       ],
       [
         'settings',
-        () => (
-          <Settings settings={settingsBase} version="0.0.0" onChange={noop} onBack={noop} />
-        ),
+        () => <Settings settings={settingsBase} version="0.0.0" onChange={noop} onBack={noop} />,
         ['Sound', 'Haptics', 'Aim guide: Short', 'Reduced motion', 'Left-handed HUD', 'Back'],
       ],
     ];
@@ -159,7 +156,9 @@ describe('UI screens (GDD §10.1)', () => {
     );
     expect(screen.getByRole('img', { name: 'Then: Mirror' })).toBeTruthy();
     expect(active.querySelector('svg line')).not.toBeNull();
-    expect(screen.getByRole('img', { name: 'Next: Bumper' }).querySelector('svg circle')).not.toBeNull();
+    expect(
+      screen.getByRole('img', { name: 'Next: Bumper' }).querySelector('svg circle'),
+    ).not.toBeNull();
   });
 
   it('UI-09 an empty queue shows "No pieces"', () => {

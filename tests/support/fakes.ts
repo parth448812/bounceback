@@ -1,4 +1,5 @@
 // Deterministic time and input fakes (Test Plan §3: FakeClock, FakeGamepad).
+export { FakeStorage } from '../../src/platform/fake';
 
 interface Timer {
   id: number;
