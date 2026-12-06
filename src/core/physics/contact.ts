@@ -174,3 +174,101 @@ export function mirrorContact(
   }
   return setFace(out, dx / d, dy / d, r - d);
 }
+
+export type TriShape = 'triNE' | 'triNW' | 'triSE' | 'triSW';
+
+/**
+ * Corner selectors per orientation: [v0 (right angle), v1 (vertical neighbour), v2 (horizontal
+ * neighbour)], each as (useX1, useY1) flags. Edges: e0 = v0→v1, e1 = v1→v2 (hypotenuse), e2 = v2→v0.
+ */
+const TRI_CORNERS: Readonly<Record<TriShape, readonly number[]>> = {
+  triNE: [1, 0, 1, 1, 0, 0],
+  triNW: [0, 0, 0, 1, 1, 0],
+  triSE: [1, 1, 1, 0, 0, 1],
+  triSW: [0, 1, 0, 0, 1, 1],
+};
+/** Outward unit normals of e0, e1, e2 per orientation (hypotenuse uses the 1/√2 literal). */
+const TRI_NORMALS: Readonly<Record<TriShape, readonly number[]>> = {
+  triNE: [1, 0, -DIAG, DIAG, 0, -1],
+  triNW: [-1, 0, DIAG, DIAG, 0, -1],
+  triSE: [1, 0, -DIAG, -DIAG, 0, 1],
+  triSW: [-1, 0, DIAG, -DIAG, 0, 1],
+};
+
+/** Triangle vertices [v0x, v0y, v1x, v1y, v2x, v2y] in the box (right angle first). */
+export function triangleVertices(
+  shape: TriShape,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  out: number[],
+): void {
+  const k = TRI_CORNERS[shape];
+  for (let i = 0; i < 3; i++) {
+    out[2 * i] = k[2 * i] === 1 ? x1 : x0;
+    out[2 * i + 1] = k[2 * i + 1] === 1 ? y1 : y0;
+  }
+}
+
+const tv = [0, 0, 0, 0, 0, 0];
+
+/** Ball (px,py,r) against a right triangle in the box (Tech Spec §4.3). */
+export function triangleContact(
+  px: number,
+  py: number,
+  shape: TriShape,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  r: number,
+  out: Contact,
+): boolean {
+  triangleVertices(shape, x0, y0, x1, y1, tv);
+  const n = TRI_NORMALS[shape];
+  // Signed distance to each edge line; all ≤ 0 means the center is inside (or on) the triangle.
+  let maxSd = -Infinity;
+  let maxEdge = 0;
+  for (let e = 0; e < 3; e++) {
+    const ax = tv[2 * e] as number;
+    const ay = tv[2 * e + 1] as number;
+    const sd = (px - ax) * (n[2 * e] as number) + (py - ay) * (n[2 * e + 1] as number);
+    if (sd > maxSd) {
+      maxSd = sd;
+      maxEdge = e;
+    }
+  }
+  if (maxSd <= 0) {
+    return setFace(out, n[2 * maxEdge] as number, n[2 * maxEdge + 1] as number, r - maxSd);
+  }
+  // Outside: closest point over the three edge segments.
+  let bestD2 = Infinity;
+  let bestEdge = 0;
+  let bqx = 0;
+  let bqy = 0;
+  for (let e = 0; e < 3; e++) {
+    const ax = tv[2 * e] as number;
+    const ay = tv[2 * e + 1] as number;
+    const bx = tv[(2 * e + 2) % 6] as number;
+    const by = tv[(2 * e + 3) % 6] as number;
+    const ex = bx - ax;
+    const ey = by - ay;
+    let t = ((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey);
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qx = ax + t * ex;
+    const qy = ay + t * ey;
+    const d2 = (px - qx) * (px - qx) + (py - qy) * (py - qy);
+    if (d2 < bestD2) {
+      bestD2 = d2;
+      bestEdge = e;
+      bqx = qx;
+      bqy = qy;
+    }
+  }
+  if (bestD2 >= r * r) return false;
+  const d = Math.sqrt(bestD2);
+  if (d < GEOM_EPS)
+    return setFace(out, n[2 * bestEdge] as number, n[2 * bestEdge + 1] as number, r - d);
+  return setFace(out, (px - bqx) / d, (py - bqy) / d, r - d);
+}

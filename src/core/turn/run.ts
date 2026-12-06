@@ -22,11 +22,13 @@ import { hashState } from '../hash';
 import { normalize, type Vec2 } from '../math/vec2';
 import { isValidAim } from '../physics/launch';
 import { newStepInfo, substep, type PhysicsHost } from '../physics/substep';
+import { ExplosionQueue, meterCap, processExplosions, shockwave } from '../physics/effects';
 import { seedRng, type RngState } from '../rng';
 import {
   PIECE_CODE,
   SnapshotError,
   type AimPreview,
+  type AbilityError,
   type Ball,
   type Cell,
   type Cellref,
@@ -116,7 +118,7 @@ function initialState(b: InitialBoard): RunState {
   };
 }
 
-/** Rows 0–8 (Endless: 1–8, RULE-END-02), cols 0–6 (RULE-PC-02). */
+/** Rows 0–10 (Endless: 1–10, RULE-END-02), cols 0–8 (RULE-PC-02). */
 function placeable(c: Cellref, minRow: number): boolean {
   return (
     Number.isInteger(c.row) &&
@@ -145,6 +147,18 @@ function dealStartQueue(cfg: RunConfig, s: RunState): void {
   s.pieces.levelRemaining = all.slice(3);
 }
 
+/** Worst-case balls this turn: ballCount × (1 + splitters) + 2 × clusters (Tech Spec §6.4). */
+function poolNeed(s: RunState): number {
+  let splitters = 0;
+  let clusters = 0;
+  for (let i = s.offRows * COLS; i < s.grid.length; i++) {
+    const c = s.grid[i] as Cell;
+    if (c.kind === 'piece' && c.type === 'splitter') splitters++;
+    else if (c.kind === 'block' && c.type === 'cluster') clusters++;
+  }
+  return s.ballCount * (1 + splitters) + 2 * clusters;
+}
+
 /** rngPieces seed (DET-07, Tech Spec §3). */
 function piecesSeed(seed: number): number {
   return (seed ^ 0x9e3779b9) >>> 0;
@@ -152,6 +166,7 @@ function piecesSeed(seed: number): number {
 
 class RunImpl implements Run, PhysicsHost {
   readonly events = new EventBuffer();
+  readonly explosions = new ExplosionQueue();
   /** Pool slots handed out this turn (slot order = id order, Tech Spec §6.4). */
   private slotsUsed = 0;
   private aliveCount = 0;
@@ -237,7 +252,7 @@ class RunImpl implements Run, PhysicsHost {
       return err('SAME_CELL');
     const copy = clonePlacement(p);
     s.pieces.tentative = copy;
-    this.view.set(copy);
+    this.view.set(copy, s.pieces.nextPortalPair);
     return OK;
   }
 
@@ -286,11 +301,18 @@ class RunImpl implements Run, PhysicsHost {
     g.vx = n.x * SPEED;
     g.vy = n.y * SPEED;
     g.alive = true;
+    g.insideTriggers.length = 0;
     const points: Vec2[] = [{ x: g.x, y: g.y }];
+    const portalJumps: number[] = [];
     const info = this.info;
     let contacts = 0;
     for (let i = 0; i < AIM_PREVIEW_CAP; i++) {
       substep(this, g, true, info);
+      if (info.jumped && !info.bounced) {
+        points.push({ x: info.jx, y: info.jy });
+        portalJumps.push(points.length);
+        points.push({ x: g.x, y: g.y });
+      }
       if (info.bounced) {
         points.push({ x: info.bx, y: info.by });
         contacts++;
@@ -301,12 +323,17 @@ class RunImpl implements Run, PhysicsHost {
         }
         if (contacts === 2) break;
       }
+      if (info.jumped && info.bounced) {
+        points.push({ x: info.jx, y: info.jy });
+        portalJumps.push(points.length);
+        points.push({ x: g.x, y: g.y });
+      }
       if (info.landed) {
         points.push({ x: g.x, y: g.y });
         break;
       }
     }
-    return { points, portalJumps: [] };
+    return { points, portalJumps };
   }
 
   fire(dir: Vec2): Result<void, FireError> {
@@ -316,15 +343,30 @@ class RunImpl implements Run, PhysicsHost {
     const n = normalize(dir) as Vec2;
     this.commitPlacement();
     this.resetPool();
-    this.ensureCapacity(s.ballCount);
+    this.ensureCapacity(poolNeed(s));
     s.aimDir = n;
     s.ballsToLaunch = s.ballCount;
     s.launchCooldown = 0;
     s.turnTick = 0;
     s.nextLaunchX = null;
-    s.activeShot.damage = 1;
-    s.activeShot.pierce = false;
+    s.activeShot.damage = s.pendingAbility === 'powerShot' ? 2 : 1;
+    s.activeShot.pierce = s.pendingAbility === 'pierce';
+    s.pendingAbility = null;
     s.phase = 'RESOLVING';
+    return OK;
+  }
+
+  activateAbility(): Result<void, AbilityError> {
+    const s = this.state;
+    if (s.phase !== 'AIMING') return err('WRONG_PHASE');
+    if (s.pendingAbility !== null) return err('ALREADY_ARMED');
+    if (s.meter.charge < meterCap(s)) return err('NOT_CHARGED');
+    const id = this.config.ability;
+    this.events.abilityActivated(id);
+    if (id === 'shockwave') shockwave(this, 'shockwave');
+    else s.pendingAbility = id;
+    s.meter.charge = 0;
+    s.meterFullEmitted = false;
     return OK;
   }
 
@@ -350,6 +392,7 @@ class RunImpl implements Run, PhysicsHost {
         const b = balls[i] as Ball;
         if (b.alive) substep(this, b, false, info);
       }
+      processExplosions(this);
     }
 
     s.turnTick++;
@@ -480,7 +523,7 @@ export function restoreRun(snap: RunSnapshot): Run {
     nextEntityId: snap.nextEntityId,
   });
   state.meter.charge = snap.meter;
-  state.meterFullEmitted = snap.meter >= 20 * snap.ballCount;
+  state.meterFullEmitted = snap.meter >= meterCap(state);
   state.pendingAbility = snap.pendingAbility;
   state.pieces.queue = snap.pieces.queue.slice();
   state.pieces.bag = snap.pieces.bag.slice();

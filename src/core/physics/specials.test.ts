@@ -219,7 +219,7 @@ describe('coins and lasers (RULE-PU-02..05)', () => {
   it('PU-03 LH: one entry damages both squares in its row, not the Steel; a re-entry fires again', () => {
     const run = make({ 4: 'S5 . LH X . . S5 . .' }, { launchX: 250 });
     run.fire(STRAIGHT_UP);
-    ticksUntil(run, (r) => (r.state.balls[0]?.y ?? 9999) < 400);
+    ticksUntil(run, (r) => r.state.balls[0]?.alive === true && r.state.balls[0].y < 400);
     const first = events(run);
     expect(of(first, 'laserFired')).toEqual([
       { t: 'laserFired', pickupId: 2, type: 'laserH', row: 4, col: 2 },
@@ -417,9 +417,7 @@ describe('Golden Core (RULE-CORE-10)', () => {
       6: '. . . G . . . . .',
     });
     const evs = playTurn(run);
-    expect(of(evs, 'coreSunk')).toEqual([
-      { t: 'coreSunk', ballId: expect.any(Number), golden: true },
-    ]);
+    expect(of(evs, 'coreSunk').map((e) => e.golden)).toEqual([true]);
     expect(of(evs, 'blockDestroyed').map((e) => [e.row, e.col, e.cause])).toEqual([
       [4, 0, 'goldenCore'],
       [4, 5, 'goldenCore'],

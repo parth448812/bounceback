@@ -46,8 +46,11 @@ export const PIECE_UNLOCK_TURN = Object.freeze({
   portal: 15,
   splitter: 25,
 });
-/** Until M4 turns on turn unlocks, only types unlocked by this turn join the bag (Roadmap M2). */
-export const PIECE_UNLOCK_CAP_TURN = 1;
+
+/** Cluster bonus-ball directions (RULE-BLK-05). */
+export const CLUSTER_DIRS = Object.freeze([-0.6, -0.8, 0.6, -0.8]);
+/** CLUSTER_DIRS × 12 as exact literals (units per tick). */
+export const CLUSTER_VELOCITIES = Object.freeze([-7.2, -9.6, 7.2, -9.6]);
 
 export const GOLDEN_CORE_EVERY = 10;
 export const GOLDEN_CORE_COINS = 3;

@@ -1,6 +1,7 @@
 // Event buffer (Tech Spec §2.3): fixed capacity, recycled objects, cosmetic-first overflow.
 import { EVENT_CAPACITY } from './balance';
 import type {
+  AbilityId,
   BlockType,
   BounceSurface,
   DestroyCause,
@@ -221,5 +222,96 @@ export class EventBuffer {
     }));
     e.turn = turn;
     e.reason = reason;
+  }
+
+  laserFired(
+    pickupId: number,
+    type: 'laserH' | 'laserV' | 'laserX',
+    row: number,
+    col: number,
+  ): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'laserFired', (): Ev<'laserFired'> => ({
+      t: 'laserFired',
+      pickupId: 0,
+      type: 'laserH',
+      row: 0,
+      col: 0,
+    }));
+    e.pickupId = pickupId;
+    e.type = type;
+    e.row = row;
+    e.col = col;
+  }
+
+  bombExploded(blockId: number, row: number, col: number): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'bombExploded', (): Ev<'bombExploded'> => ({
+      t: 'bombExploded',
+      blockId: 0,
+      row: 0,
+      col: 0,
+    }));
+    e.blockId = blockId;
+    e.row = row;
+    e.col = col;
+  }
+
+  bonusBallSpawned(ballId: number, source: 'cluster' | 'splitter'): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'bonusBallSpawned', (): Ev<'bonusBallSpawned'> => ({
+      t: 'bonusBallSpawned',
+      ballId: 0,
+      source: 'cluster',
+    }));
+    e.ballId = ballId;
+    e.source = source;
+  }
+
+  boosted(ballId: number, damageBonus: 1 | 2): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'boosted', (): Ev<'boosted'> => ({
+      t: 'boosted',
+      ballId: 0,
+      damageBonus: 1,
+    }));
+    e.ballId = ballId;
+    e.damageBonus = damageBonus;
+  }
+
+  portalTravel(ballId: number, pair: number): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'portalTravel', (): Ev<'portalTravel'> => ({
+      t: 'portalTravel',
+      ballId: 0,
+      pair: 0,
+    }));
+    e.ballId = ballId;
+    e.pair = pair;
+  }
+
+  coreSunk(ballId: number, golden: boolean): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'coreSunk', (): Ev<'coreSunk'> => ({
+      t: 'coreSunk',
+      ballId: 0,
+      golden: false,
+    }));
+    e.ballId = ballId;
+    e.golden = golden;
+  }
+
+  meterFull(): void {
+    const i = this.slot(false);
+    this.put(i, 'meterFull', (): Ev<'meterFull'> => ({ t: 'meterFull' }));
+  }
+
+  abilityActivated(id: AbilityId): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'abilityActivated', (): Ev<'abilityActivated'> => ({
+      t: 'abilityActivated',
+      id: 'powerShot',
+    }));
+    e.id = id;
   }
 }

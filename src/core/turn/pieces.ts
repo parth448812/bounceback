@@ -1,17 +1,12 @@
 // Piece queue and endless bag (GDD §7.3, Tech Spec §5.6).
-import {
-  PIECE_BAG,
-  PIECE_QUEUE_VISIBLE,
-  PIECE_UNLOCK_CAP_TURN,
-  PIECE_UNLOCK_TURN,
-} from '../balance';
+import { PIECE_BAG, PIECE_QUEUE_VISIBLE, PIECE_UNLOCK_TURN } from '../balance';
 import { shuffleInPlace, type RngState } from '../rng';
 import type { PieceType, RunState } from '../types';
 
 type Pieces = RunState['pieces'];
 
 function unlocked(t: PieceType, turn: number): boolean {
-  return PIECE_UNLOCK_TURN[t] <= Math.min(turn, PIECE_UNLOCK_CAP_TURN);
+  return PIECE_UNLOCK_TURN[t] <= turn;
 }
 
 /** Rebuild the bag from the unlocked types and shuffle it with `rngPieces`. */

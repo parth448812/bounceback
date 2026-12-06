@@ -1,9 +1,9 @@
-// END_TURN (GDD RULE-TURN-03, Tech Spec §5.5). Steps 1–2 (lasers, Moving blocks) arrive in M4.
+// END_TURN (GDD RULE-TURN-03, Tech Spec §5.5).
 import { ABILITY_CHARGE_PER_BALL, COLS, ENDLESS_SPAWN_ROW, ROWS } from '../balance';
 import { EMPTY } from '../board/grid';
 import { spawnRow } from '../board/spawn';
 import type { EventBuffer } from '../events';
-import type { RunConfig, RunState } from '../types';
+import type { BlockCell, LoseReason, RunConfig, RunState } from '../types';
 
 export interface TurnHost {
   readonly config: RunConfig;
@@ -15,10 +15,22 @@ export function endTurn(h: TurnHost, recalled: boolean): void {
   const s = h.state;
   const ev = h.events;
 
+  // (1) Lasers that fired leave; the rest re-arm.
+  for (let i = 0; i < s.grid.length; i++) {
+    const c = s.grid[i];
+    if (c?.kind === 'pickup' && c.type !== 'ring' && c.type !== 'coin') {
+      if (c.firedThisTurn) s.grid[i] = EMPTY;
+    }
+  }
+
+  // (2) Moving blocks (on-board rows only, RULE-BOARD-07).
+  moveBlocks(s);
+
   // (3) Advance: resolve anything still in row 11 (hand-built states only), shift (or reveal a
   // hidden row), then resolve what just reached row 11 and empty it (kill row, RULE-BOARD-02).
   const bottom = (ROWS - 1 + s.offRows) * COLS;
-  let crushed = resolveBottom(s, ev, bottom);
+  pairsGone.length = 0;
+  let lose = resolveBottom(s, ev, bottom);
   if (s.offRows > 0) {
     s.grid.length -= COLS;
     s.offRows--;
@@ -27,15 +39,23 @@ export function endTurn(h: TurnHost, recalled: boolean): void {
     for (let c = 0; c < COLS; c++) s.grid[c] = EMPTY;
   }
   const killRow = (ROWS - 1 + s.offRows) * COLS;
-  if (resolveBottom(s, ev, killRow)) crushed = true;
+  lose = worse(lose, resolveBottom(s, ev, killRow));
   // On a loss the killer stays visible in row 11; otherwise the kill row is emptied.
-  if (!crushed) for (let c = 0; c < COLS; c++) s.grid[killRow + c] = EMPTY;
+  if (lose === null) for (let c = 0; c < COLS; c++) s.grid[killRow + c] = EMPTY;
+  // A portal that left takes its partner with it (GDD §5.1).
+  if (pairsGone.length > 0) {
+    for (let i = 0; i < s.grid.length; i++) {
+      const c = s.grid[i];
+      if (c?.kind === 'piece' && (c.type === 'portalEntry' || c.type === 'portalExit'))
+        if (pairsGone.includes(c.pair)) s.grid[i] = EMPTY;
+    }
+  }
 
-  // (4) Lose check.
-  if (crushed) {
+  // (4) Lose check ('crushed' wins over 'coreLost').
+  if (lose !== null) {
     s.phase = 'LOST';
-    s.loseReason = 'crushed';
-    ev.lost(s.turn, 'crushed');
+    s.loseReason = lose;
+    ev.lost(s.turn, lose);
     return;
   }
 
@@ -71,18 +91,63 @@ export function endTurn(h: TurnHost, recalled: boolean): void {
   if (endless) ev.rowSpawned(s.turn);
 }
 
-/** GDD §5.1 for the COLS cells of the bottom row starting at `at`. Returns true if crushed. */
-function resolveBottom(s: RunState, ev: EventBuffer, at: number): boolean {
-  let crushed = false;
+const pairsGone: number[] = [];
+
+function worse(a: LoseReason | null, b: LoseReason | null): LoseReason | null {
+  if (a === 'crushed' || b === 'crushed') return 'crushed';
+  return a ?? b;
+}
+
+/** GDD §5.1 for the COLS cells of the bottom row starting at `at`. Returns the loss, if any. */
+function resolveBottom(s: RunState, ev: EventBuffer, at: number): LoseReason | null {
+  let lose: LoseReason | null = null;
   for (let c = 0; c < COLS; c++) {
     const cell = s.grid[at + c];
     if (cell === undefined) continue;
     if (cell.kind === 'block') {
-      if (cell.type !== 'steel') crushed = true;
-    } else if (cell.kind === 'pickup' && cell.type === 'ring') {
-      s.ballsGainedThisTurn++;
+      if (cell.type !== 'steel') lose = 'crushed';
+    } else if (cell.kind === 'core') {
+      if (!cell.golden) lose = worse(lose, 'coreLost');
+    } else if (cell.kind === 'pickup') {
+      if (cell.type === 'ring') s.ballsGainedThisTurn++;
+      else if (cell.type === 'coin') s.coinsThisRun++;
+      else continue;
       ev.pickupCollected(cell.id, cell.type, true);
+    } else if (cell.kind === 'piece') {
+      if (cell.type === 'portalEntry' || cell.type === 'portalExit') pairsGone.push(cell.pair);
     }
   }
-  return crushed;
+  return lose;
+}
+
+/**
+ * RULE-BLK-06 / Tech Spec §5.5 step 2: on-board rows top→bottom; right-movers right→left, then
+ * left-movers left→right; each block moves at most once. Any non-empty cell or the edge blocks.
+ */
+function moveBlocks(s: RunState): void {
+  const moved: number[] = [];
+  for (let r = 0; r < ROWS - 1; r++) {
+    const base = (r + s.offRows) * COLS;
+    for (let pass = 0; pass < 2; pass++) {
+      const dir = pass === 0 ? 1 : -1;
+      for (let k = 0; k < COLS; k++) {
+        const c = dir === 1 ? COLS - 1 - k : k;
+        const cell = s.grid[base + c];
+        if (cell?.kind !== 'block' || cell.type !== 'moving' || cell.moveDir !== dir) continue;
+        if (moved.includes(cell.id)) continue;
+        moved.push(cell.id);
+        if (tryMove(s, base, c, cell, cell.moveDir)) continue;
+        cell.moveDir = cell.moveDir === 1 ? -1 : 1;
+        tryMove(s, base, c, cell, cell.moveDir);
+      }
+    }
+  }
+}
+
+function tryMove(s: RunState, base: number, c: number, cell: BlockCell, dir: -1 | 1): boolean {
+  const to = c + dir;
+  if (to < 0 || to >= COLS || s.grid[base + to]?.kind !== 'empty') return false;
+  s.grid[base + to] = cell;
+  s.grid[base + c] = EMPTY;
+  return true;
 }

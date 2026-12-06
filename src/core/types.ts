@@ -206,7 +206,7 @@ export interface RunSnapshot {
   hash: string;
 }
 
-/** The Run API as of M2 (Tech Spec §2); activateAbility arrives in M4. */
+/** The Run API (Tech Spec §2). */
 export interface Run {
   readonly config: RunConfig;
   readonly state: RunState;
@@ -216,6 +216,7 @@ export interface Run {
   setPlacement(p: Placement): Result<void, PlaceError>;
   clearPlacement(): void;
   aimPreview(dir: Vec2, mode: 'short' | 'long'): AimPreview | null;
+  activateAbility(): Result<void, AbilityError>;
   fire(dir: Vec2): Result<void, FireError>;
   tick(): void;
   recall(): Result<void, 'NOT_AVAILABLE'>;

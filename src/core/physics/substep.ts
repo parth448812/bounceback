@@ -8,7 +8,10 @@ import {
   BUMPER_RADIUS,
   CELL,
   COLS,
+  CORE_RADIUS,
   GEOM_EPS,
+  GOLDEN_CORE_COINS,
+  BOOSTER_MAX_BONUS,
   LAUNCH_X_MAX,
   LAUNCH_X_MIN,
   MIN_VY_SIN,
@@ -18,8 +21,8 @@ import {
 } from '../balance';
 import { EMPTY, isSquareShapedBlock } from '../board/grid';
 import type { GridView } from '../board/view';
-import type { EventBuffer } from '../events';
-import type { Ball, BlockCell, BounceSurface, Cell, RunState } from '../types';
+import type { Ball, BounceSurface, Cell, RunState } from '../types';
+import { ballDamage, fireLaser, shockwave, type EffectsHost } from './effects';
 import {
   bumperContact,
   mirrorContact,
@@ -30,11 +33,10 @@ import {
   SEAM_R,
   SEAM_U,
   squareContact,
+  triangleContact,
 } from './contact';
 
-export interface PhysicsHost {
-  readonly state: RunState;
-  readonly events: EventBuffer;
+export interface PhysicsHost extends EffectsHost {
   /** Grid lookup including the tentative placement (Tech Spec §4.7). */
   readonly view: GridView;
   /** A regular or bonus ball left play (landed). */
@@ -47,15 +49,20 @@ export interface StepInfo {
   bx: number;
   by: number;
   landed: boolean;
+  /** The ghost went through a portal: (jx, jy) is where it entered. */
+  jumped: boolean;
+  jx: number;
+  jy: number;
 }
 
 export function newStepInfo(): StepInfo {
-  return { bounced: false, bx: 0, by: 0, landed: false };
+  return { bounced: false, bx: 0, by: 0, landed: false, jumped: false, jx: 0, jy: 0 };
 }
 
 const MIN_VY = SPEED * MIN_VY_SIN;
 const BLOCK_SIZE = CELL - 2 * BLOCK_INSET;
 const TRIGGER_R2 = (PICKUP_RADIUS + R) * (PICKUP_RADIUS + R);
+const CORE_R2 = (CORE_RADIUS + R) * (CORE_RADIUS + R);
 
 const contact = newContact();
 const best = newContact();
@@ -115,6 +122,18 @@ function colliderContact(
   if (cell.kind === 'block') {
     const x0 = c * CELL + BLOCK_INSET;
     const y0 = r * CELL + BLOCK_INSET;
+    if (cell.shape !== 'square')
+      return triangleContact(
+        b.x,
+        b.y,
+        cell.shape,
+        x0,
+        y0,
+        x0 + BLOCK_SIZE,
+        y0 + BLOCK_SIZE,
+        R,
+        contact,
+      );
     const seam = seamFlags(h.view, h.state, r, c);
     return squareContact(b.x, b.y, x0, y0, x0 + BLOCK_SIZE, y0 + BLOCK_SIZE, R, seam, contact);
   }
@@ -145,27 +164,39 @@ function land(h: PhysicsHost, b: Ball): void {
   h.onBallGone();
 }
 
-/** Ball damage to a block (Tech Spec §4.4). */
-function damage(h: PhysicsHost, cell: BlockCell, b: Ball, row: number, col: number): void {
-  const s = h.state;
-  const dmg = s.activeShot.damage + b.damageBonus;
-  cell.hp -= dmg;
-  s.stats.damageDealt += dmg;
-  h.events.blockHit(cell.id, cell.hp, 'ball');
-  if (cell.hp <= 0) {
-    s.grid[(row + s.offRows) * COLS + col] = EMPTY;
-    s.stats.blocksDestroyed++;
-    h.events.blockDestroyed(cell.id, row, col, cell.type, 'ball');
-  }
-}
-
 function inHit(id: number, n: number): boolean {
   for (let i = 0; i < n; i++) if (hitIds[i] === id) return true;
   return false;
 }
 
-/** Triggers on entry (Tech Spec §5.3). M1: +1 rings. */
-function triggers(h: PhysicsHost, b: Ball): void {
+function has(list: number[], id: number): boolean {
+  for (let i = 0; i < list.length; i++) if (list[i] === id) return true;
+  return false;
+}
+
+/** Center of the exit of portal pair `pair` (on-board, through the overlay), or false. */
+function findExit(h: PhysicsHost, pair: number, out: number[]): boolean {
+  const s = h.state;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = h.view.onBoard(s, r, c);
+      if (cell.kind === 'piece' && cell.type === 'portalExit' && cell.pair === pair) {
+        out[0] = c * CELL + CELL / 2;
+        out[1] = r * CELL + CELL / 2;
+        out[2] = cell.id;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+const exitAt = [0, 0, 0];
+
+/**
+ * Triggers on entry (Tech Spec §5.3). The ghost (aim preview) only follows portal entries.
+ * Returns after a portal jump: the ball triggers nothing else this substep.
+ */
+function triggers(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo): void {
   const s = h.state;
   const row = Math.floor(b.y / CELL);
   const col = Math.floor(b.x / CELL);
@@ -175,19 +206,95 @@ function triggers(h: PhysicsHost, b: Ball): void {
     for (let c = col - 1; c <= col + 1; c++) {
       if (c < 0 || c >= COLS) continue;
       const cell = h.view.onBoard(s, r, c);
-      if (cell.kind !== 'pickup') continue;
-      const dx = b.x - (c * CELL + CELL / 2);
-      const dy = b.y - (r * CELL + CELL / 2);
-      if (dx * dx + dy * dy >= TRIGGER_R2) continue;
+      let r2 = TRIGGER_R2;
+      if (cell.kind === 'core') r2 = CORE_R2;
+      else if (cell.kind === 'piece') {
+        if (cell.type === 'bumper' || cell.type === 'mirror') continue;
+      } else if (cell.kind !== 'pickup') continue;
+      if (ghost && (cell.kind !== 'piece' || cell.type !== 'portalEntry')) continue;
+      const cx = c * CELL + CELL / 2;
+      const cy = r * CELL + CELL / 2;
+      const dx = b.x - cx;
+      const dy = b.y - cy;
+      if (dx * dx + dy * dy >= r2) continue;
       overlapped[n++] = cell.id;
-      if (b.insideTriggers.includes(cell.id)) continue;
-      // Entry. M1 pickups are rings: collect and remove.
-      s.ballsGainedThisTurn++;
-      h.events.pickupCollected(cell.id, cell.type, false);
-      s.grid[(r + s.offRows) * COLS + c] = EMPTY;
+      if (has(b.insideTriggers, cell.id)) continue;
+      const at = (r + s.offRows) * COLS + c;
+      if (cell.kind === 'pickup') {
+        switch (cell.type) {
+          case 'ring':
+            s.ballsGainedThisTurn++;
+            h.events.pickupCollected(cell.id, cell.type, false);
+            s.grid[at] = EMPTY;
+            break;
+          case 'coin':
+            s.coinsThisRun++;
+            h.events.pickupCollected(cell.id, cell.type, false);
+            s.grid[at] = EMPTY;
+            break;
+          default:
+            cell.firedThisTurn = true;
+            fireLaser(h, cell.type, cell.id, r, c, b);
+        }
+      } else if (cell.kind === 'core') {
+        if (cell.golden) {
+          s.grid[at] = EMPTY;
+          s.coinsThisRun += GOLDEN_CORE_COINS;
+          shockwave(h, 'goldenCore');
+          h.events.coreSunk(b.id, true);
+        }
+        // The level Core (K) arrives with Levels in M5.
+      } else if (cell.type === 'booster') {
+        if (b.damageBonus < BOOSTER_MAX_BONUS) {
+          b.damageBonus = b.damageBonus === 0 ? 1 : 2;
+          h.events.boosted(b.id, b.damageBonus);
+        }
+      } else if (cell.type === 'splitter') {
+        if (!b.bonus && !has(b.splitUsed, cell.id)) {
+          b.splitUsed.push(cell.id);
+          const nb = h.spawnBall(cx, cy, -b.vx, b.vy, true);
+          nb.damageBonus = b.damageBonus;
+          nb.insideTriggers.push(cell.id);
+          h.events.bonusBallSpawned(nb.id, 'splitter');
+        }
+      } else if (cell.type === 'portalEntry') {
+        if (!findExit(h, cell.pair, exitAt)) continue;
+        if (ghost) {
+          info.jumped = true;
+          info.jx = b.x;
+          info.jy = b.y;
+        } else h.events.portalTravel(b.id, cell.pair);
+        b.x = exitAt[0] as number;
+        b.y = exitAt[1] as number;
+        b.insideTriggers.length = 0;
+        b.insideTriggers.push(exitAt[2] as number);
+        return;
+      }
     }
   }
   const inside = b.insideTriggers;
+  for (let i = 0; i < n; i++) inside[i] = overlapped[i] as number;
+  inside.length = n;
+}
+
+/** Pierce (RULE-ABL-12): damage each overlapped non-steel block once per entry. */
+function pierce(h: PhysicsHost, b: Ball, prevX: number, prevY: number): void {
+  const s = h.state;
+  const row = Math.floor(b.y / CELL);
+  const col = Math.floor(b.x / CELL);
+  let n = 0;
+  for (let r = row - 1; r <= row + 1; r++) {
+    if (r < 0 || r >= ROWS) continue;
+    for (let c = col - 1; c <= col + 1; c++) {
+      if (c < 0 || c >= COLS) continue;
+      const cell = h.view.onBoard(s, r, c);
+      if (cell.kind !== 'block' || cell.type === 'steel') continue;
+      if (!colliderContact(h, cell, b, r, c, prevX, prevY)) continue;
+      overlapped[n++] = cell.id;
+      if (!has(b.insidePierce, cell.id)) ballDamage(h, cell, b, r, c);
+    }
+  }
+  const inside = b.insidePierce;
   for (let i = 0; i < n; i++) inside[i] = overlapped[i] as number;
   inside.length = n;
 }
@@ -232,6 +339,7 @@ export function substep(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo)
     return;
   }
 
+  const piercing = !ghost && s.activeShot.pierce;
   let hits = 0;
   for (let iter = 0; iter < 3; iter++) {
     const row = Math.floor(b.y / CELL);
@@ -245,6 +353,7 @@ export function substep(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo)
         if (c < 0 || c >= COLS) continue;
         const cell = h.view.onBoard(s, r, c);
         if (cell.kind !== 'block' && cell.kind !== 'piece') continue;
+        if (piercing && cell.kind === 'block' && cell.type !== 'steel') continue;
         if (inHit(cell.id, hits)) continue;
         if (!colliderContact(h, cell, b, r, c, prevX, prevY)) continue;
         if (found === null || contact.depth > best.depth + GEOM_EPS) {
@@ -271,13 +380,16 @@ export function substep(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo)
     }
     let surface: BounceSurface = 'block';
     if (found.kind === 'block') {
-      if (!ghost) damage(h, found, b, fr, fc);
+      if (!ghost) ballDamage(h, found, b, fr, fc);
     } else surface = found.type === 'mirror' ? 'mirror' : 'bumper';
     bounced(h, b, surface, found.id, ghost, info);
   }
 
+  if (piercing) pierce(h, b, prevX, prevY);
+
   // A push-out off a bumper or mirror can cross a wall or the ceiling (Tech Spec §4.2).
   if (hits > 0) walls(h, b, ghost, info);
 
-  if (!ghost) triggers(h, b);
+  info.jumped = false;
+  triggers(h, b, ghost, info);
 }

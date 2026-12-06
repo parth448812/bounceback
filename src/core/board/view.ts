@@ -4,46 +4,78 @@ import { COLS, ROWS } from '../balance';
 import type { Cell, MirrorDir, Placement, RunState } from '../types';
 import { EMPTY } from './grid';
 
-/** Id carried by the tentative piece until fire() assigns a real one. */
+/** Id carried by the tentative piece until fire() assigns a real one (portal exit: −2). */
 export const TENTATIVE_ID = -1;
+export const TENTATIVE_EXIT_ID = -2;
 
 export class GridView {
-  private active = false;
-  private row = 0;
-  private col = 0;
+  /** Overlay cells in use (0, 1, or 2 for a portal pair). */
+  private n = 0;
+  private r0 = 0;
+  private c0 = 0;
+  private r1 = 0;
+  private c1 = 0;
+  private cell0: Cell = EMPTY;
+  private cell1: Cell = EMPTY;
   private readonly bumper: Cell = { kind: 'piece', id: TENTATIVE_ID, type: 'bumper' };
+  private readonly booster: Cell = { kind: 'piece', id: TENTATIVE_ID, type: 'booster' };
+  private readonly splitter: Cell = { kind: 'piece', id: TENTATIVE_ID, type: 'splitter' };
   private readonly mirror: { kind: 'piece'; id: number; type: 'mirror'; dir: MirrorDir } = {
     kind: 'piece',
     id: TENTATIVE_ID,
     type: 'mirror',
     dir: '/',
   };
-  private cell: Cell = EMPTY;
+  private readonly entry = {
+    kind: 'piece' as const,
+    id: TENTATIVE_ID,
+    type: 'portalEntry' as const,
+    pair: 0,
+  };
+  private readonly exit = {
+    kind: 'piece' as const,
+    id: TENTATIVE_EXIT_ID,
+    type: 'portalExit' as const,
+    pair: 0,
+  };
 
-  /** Mirror the tentative placement (null clears). M2 overlays bumpers and mirrors. */
-  set(p: Placement | null): void {
-    this.active = false;
+  /** Mirror the tentative placement (null clears). A portal's pair number is `pair`. */
+  set(p: Placement | null, pair = 0): void {
+    this.n = 0;
     if (p === null) return;
-    if (p.type === 'bumper') this.cell = this.bumper;
-    else if (p.type === 'mirror') {
+    if (p.type === 'portal') {
+      this.entry.pair = pair;
+      this.exit.pair = pair;
+      this.cell0 = this.entry;
+      this.cell1 = this.exit;
+      this.r0 = p.entry.row;
+      this.c0 = p.entry.col;
+      this.r1 = p.exit.row;
+      this.c1 = p.exit.col;
+      this.n = 2;
+      return;
+    }
+    if (p.type === 'mirror') {
       this.mirror.dir = p.dir;
-      this.cell = this.mirror;
-    } else return;
-    this.active = true;
-    this.row = p.at.row;
-    this.col = p.at.col;
+      this.cell0 = this.mirror;
+    } else this.cell0 = this[p.type];
+    this.r0 = p.at.row;
+    this.c0 = p.at.col;
+    this.n = 1;
   }
 
   /** On-board cell (rows 0–11) including the overlay; EMPTY elsewhere. */
   cellAt(s: RunState, row: number, col: number): Cell {
     if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return EMPTY;
-    if (this.active && row === this.row && col === this.col) return this.cell;
-    return s.grid[(row + s.offRows) * COLS + col] as Cell;
+    return this.onBoard(s, row, col);
   }
 
   /** Same as cellAt for a position the caller already knows is on-board (hot path). */
   onBoard(s: RunState, row: number, col: number): Cell {
-    if (this.active && row === this.row && col === this.col) return this.cell;
+    if (this.n > 0) {
+      if (row === this.r0 && col === this.c0) return this.cell0;
+      if (this.n > 1 && row === this.r1 && col === this.c1) return this.cell1;
+    }
     return s.grid[(row + s.offRows) * COLS + col] as Cell;
   }
 }
