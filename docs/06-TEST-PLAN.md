@@ -326,6 +326,16 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | LAY-03 | (property) `screenToWorld(worldToScreen(p))` ≈ p |
 | LAY-04 | TV 1920×1080 → board inside the 5% overscan margin, full height of the safe area; panels fill the remaining width (no uncovered region) |
 
+### 4.19a Motion helpers (`src/render/motion.ts`, GDD §11)
+| ID | Spec |
+|---|---|
+| FX-01 | `easeOutCubic` and `easeInOutCubic`: 0 → 0, 1 → 1, monotone, clamped outside [0, 1]; easeInOut(0.5) = 0.5 |
+| FX-02 | Recall: each ball glides from where it was to the launch point; at 0 ms it is at its start, at 420 ms (+ its stagger) it is at the launch point and gone; the midpoint follows easeInOut; stagger ≤ 120 ms in total; alpha 1 until 80% then fades to 0 |
+| FX-03 | Landing: a landed ball slides along the floor from its landing x to the next launch x in 200 ms |
+| FX-04 | Rows advance: the slide offset is −100 at the start, 0 at 240 ms and after, eased out; a second advance restarts it |
+| FX-05 | Reduced motion: no glides are kept, the slide offset is always 0, and the guide phase stays 0 |
+| FX-06 | Guide dots: spaced 26 units along the path (across bounces), none on a portal jump; the phase shifts every dot forward; radius and alpha never increase along the path; a bounce ring at each interior point that isn't a portal jump; the end marker is the last point |
+
 ### 4.20 App shell (M3)
 | ID | Spec |
 |---|---|
@@ -427,7 +437,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M0 | AIMT-01..04, AIM-01/02 (pulled forward: AIMT-04 needs `isValidAim`), a smoke unit test, NAT-01/02, E2E-01 (hello screen), E2E-09 skeleton |
 | M1 | UTL, EVT-01, RNG, VEC/GEO, CON-01..04/08, LCH, AIM-03..09, PHY-01..07/09..14, TRN-01/03/04/06 (ring only)/07/08/09/10, SPD-01..06, BLK-01, PU-01/06/07, GEN-01..03 (square-only), SNP-01..04, HSH-01, GLD-01, PRF-01..03 (no pieces) |
 | M2 | CON-10..13, AIM-06 (pieces)/11, PHY-15..16, PCE-01..05/11 (Bumper/Mirror only: every 3-draw refill holds 1 Bumper + 2 Mirrors)/13, TRN-12, SNP-02 (pieces)/05, PRF-01 (with 9 pieces) |
-| M3 | INT, INP, LAY-01..03, FSM, LOOP, ERR, SAV-01..04/06/08/09/10, UI-01..03/08/09/11, THM-01..03, E2E-01..04/06/08/10/11/12 |
+| M3 | INT, INP, LAY-01..03, FX-01..06, FSM, LOOP, ERR, SAV-01..04/06/08/09/10, UI-01..03/08/09/11, THM-01..03, E2E-01..04/06/08/10/11/12 |
 | M4 | CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, GLD-03, BAL-02..04, E2E-05, UI-05/10 |
 | M6 | SAV-05/07, ECO, UI-04/06/07 |

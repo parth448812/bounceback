@@ -254,6 +254,7 @@ Placement feedback: valid cells highlight while dragging; invalid drops snap bac
 | Menus | Standard focus navigation; every control is reachable by D-pad | Same |
 
 ## 11. Feel ("juice") — reduced or disabled by Reduced motion
+With Reduced motion on: recall, landing and row slides are instant, and the guide dots stand still.
 | Event | Feedback |
 |---|---|
 | Ball hits block | Block scale pulse 1.0→1.06→1.0 (80 ms), tick SFX |
@@ -264,6 +265,10 @@ Placement feedback: valid cells highlight while dragging; invalid drops snap bac
 | **Core sunk** | All balls freeze, the Core implodes into a ring flash, 300 ms slow-mo, triumphant SFX, medium haptic |
 | Danger row | Blocks in row 10, and the Core if it's in row 10, pulse red at turn start: the next advance puts them in the kill row |
 | Lose | Board desaturates, 400 ms slowdown, results slide up |
+| Recall | Every in-flight ball glides back to the launch point along a straight path, eased in and out (420 ms, up to 120 ms stagger between balls), fading in the last fifth. The board doesn't jump: the row advance plays as the slide below |
+| Ball lands | The landed ball slides along the floor to the next launch point (200 ms, ease-out) (RULE-LAND-02) |
+| Rows advance | Blocks, pickups and pieces slide down one row (240 ms, ease-out) instead of jumping |
+| Aim guide | Dots march slowly along the path (60 units/s) and shrink and fade with distance; a faint line under the dots; a ring in the theme accent at each bounce point; a hollow ghost ball at the end of the path. Theme colors only (guide = piece color, rings = accent) |
 
 **Visual style:** clean and readable, with big numbers. Every color comes from the selected theme (§11.1). Block color comes from the theme's 6-step ramp by HP on a log scale (1, 2–3, 4–7, 8–15, 16–31, 32+), so a block's color never changes while its HP stays the same, and the HP number is always shown. Pieces have distinct shapes, so color is never the only signal. Each theme keeps one accent color for what matters most: the Core, the active piece, the combo badge, and the danger row. System UI font only.
 
@@ -334,5 +339,6 @@ SFX only, at most 14 sounds and 150 KB total, made with jsfxr or taken from Kenn
 | 2026-12-05 | v1: ricochet breaker, levels won by clearing blocks |
 | 2026-12-05 | v2: **Build & Break** pieces (§7) and **Target Core** levels (§6.3, §9.2) to differentiate from Bricks N Balls. Golden Core added to Endless. TV input and layout designed (§10.2–10.3) |
 | 2026-12-06 | Endless spawns at row 1 and row 0 stays empty (no pieces either), so there is always a lane over the top (LAN playtest feedback) |
+| 2026-12-06 | Smoother feel: eased recall glide, landed-ball slide, row-advance slide, richer aim guide (§11) (LAN playtest feedback) |
 | 2026-12-06 | **Kill row:** a lethal block that reaches row 11 ends the run (it used to have to pass row 11), so the bottom row is never occupied; the danger pulse moves to row 10 (LAN playtest feedback) |
 | 2026-12-06 | Board grows from 7×10 to **9×12** (900 × 1200 units; danger row 11) so blocks are smaller and the board looks less toy-like. Row generation rules unchanged (LAN playtest feedback) |
