@@ -1,0 +1,4 @@
+# actionlint 1.7.12 predates GitHub's xcode-NN runner images (macOS 27 + Xcode 27, GA 2026-10).
+self-hosted-runner:
+  labels:
+    - xcode-27
