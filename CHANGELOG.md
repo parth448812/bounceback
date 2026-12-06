@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/parth448812/bounceback/compare/v0.2.0...v0.3.0) (2026-12-06)
+
+
+### Features
+
+* **app:** DNG-01..04, LOOP-05, FX-07, HAP-01 danger warning and smooth balls ([2329cfb](https://github.com/parth448812/bounceback/commit/2329cfb310f0730fa049a966f3866ad2d1335937))
+* **ui:** UI-15/16 lively Core home, Back to menu, animated screen transitions ([d543737](https://github.com/parth448812/bounceback/commit/d543737fe5055230da36e59962f51cdca0e991a9))
+
 ## [0.2.0](https://github.com/parth448812/bounceback/compare/v0.1.1...v0.2.0) (2026-12-06)
 
 
