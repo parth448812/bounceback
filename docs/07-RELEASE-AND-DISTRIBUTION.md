@@ -46,7 +46,7 @@ Run `ios-bootstrap.yml` (Actions → ios-bootstrap → Run workflow, then approv
 - UIScene life cycle (Capacitor 8.5+ template: `SceneDelegate.swift` + `UIApplicationSceneManifest`, added 2026-12-06 with `cap migrate`'s UIScene step). The iOS 27 SDK refuses to launch apps without it, so it's required on the `xcode-27` image. App-state work belongs in `SceneDelegate` or the `@capacitor/app` events, not the `AppDelegate` foreground/background methods.
 - `AppDelegate`: set the audio session to `.ambient` so the silent switch mutes the game.
 - Toolchain: every iOS job runs on GitHub's `xcode-27` runner image (macOS 27, Xcode 27, iOS 27 SDK; Apple silicon). Apple requires the iOS 27 SDK for uploads from April 2027 (ITMS-90725 warned on builds 1 and 2, made with the iOS 26.x SDK on `macos-26`), so we moved on 2026-12-06. Capacitor 8 needs Xcode 26+. Minimum iOS: 17. When Apple announces the next SDK deadline, move to the next `xcode-NN` label.
-- App icon: one 1024×1024 PNG with no transparency.
+- App icon: one 1024×1024 RGB PNG with no transparency (`AppIcon.appiconset/AppIcon-512@2x.png`). It is exported from the master `assets/brand/app-icon.svg` ("Bank Shot" in Midnight, GDD §11) with `pnpm brand:icon`, which also writes `assets/brand/app-icon-1024.png`; REL-05 checks the two PNGs match. Concept rounds live in the project's branding folder, outside the repo.
 
 ### 2.5 Getting a build on your phone
 1. Merge the release-please PR → it tags `vX.Y.Z` and calls `ios-release.yml` → approve the `release` deployment in the Actions run → it uploads to TestFlight. (Actions → ios-release → Run workflow also works, for re-uploading the current version with a new build number.)
@@ -89,7 +89,7 @@ Submit with `fastlane deliver`, then "Submit for Review" (typically 1–2 days).
 1. Play Console account (**Personal**, $25 once) and identity verification.
 2. **New personal accounts must run a closed test with ≥ 12 testers opted in for 14 consecutive days** before production. Recruit 15–20 people with Android phones.
 3. Upload key via `keytool` (any OS); enroll in Play App Signing.
-4. Store listing: 512×512 icon, 1024×500 feature graphic, screenshots, Data safety "No data collected", content rating, privacy policy URL.
+4. Store listing: 512×512 icon (downscale of the iOS master), 1024×500 feature graphic (to be made from the "Perfect Shot" cover concept unless Parth picks another), screenshots, Data safety "No data collected", content rating, privacy policy URL.
 5. Internal track (no review) → closed test (14 days) → apply for production.
 
 ## 6. Google TV (post-v1, M9)

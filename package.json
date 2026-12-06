@@ -32,7 +32,8 @@
     "tests-first": "node tools/tests-first.mjs",
     "cap:sync": "cap sync",
     "balance": "node --import tsx tools/balance.ts",
-    "levelgen": "node --import tsx tools/levelgen/levelgen.ts"
+    "levelgen": "node --import tsx tools/levelgen/levelgen.ts",
+    "brand:icon": "node tools/brand-icon.mjs"
   },
   "dependencies": {
     "@capacitor/app": "8.1.2",

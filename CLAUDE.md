@@ -23,6 +23,7 @@ pnpm e2e            # Playwright
 pnpm lint && pnpm typecheck && pnpm depcruise
 pnpm sim --seed 1 --turns 50     # headless run summary (from M1)
 pnpm levelgen [--check]          # level pipeline: levels 25–100 + bot solutions (~1 min)
+pnpm brand:icon                  # re-export the app icon from assets/brand/app-icon.svg (REL-05)
 pnpm golden:update  # only with a documented reason
 ```
 

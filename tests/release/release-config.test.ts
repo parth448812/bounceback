@@ -214,3 +214,41 @@ describe('REL-04 workflows', () => {
     expect([...jobs(wf).values()].every((b) => /environment:\s*release/.test(b))).toBe(true);
   });
 });
+
+describe('Test Plan §4.23a app icon (REL-05)', () => {
+  const SET = 'ios/App/App/Assets.xcassets/AppIcon.appiconset';
+
+  /** Width, height, bit depth and colour type from a PNG's IHDR chunk. */
+  function ihdr(buf: Buffer): { w: number; h: number; depth: number; colorType: number } {
+    expect(buf.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect(buf.subarray(12, 16).toString('ascii')).toBe('IHDR');
+    return {
+      w: buf.readUInt32BE(16),
+      h: buf.readUInt32BE(20),
+      depth: buf.readUInt8(24),
+      colorType: buf.readUInt8(25),
+    };
+  }
+
+  it('REL-05 the icon set lists exactly one universal iOS 1024x1024 image', () => {
+    const contents: unknown = JSON.parse(read(`${SET}/Contents.json`));
+    const images = (contents as { images?: unknown }).images;
+    expect(Array.isArray(images)).toBe(true);
+    expect(images).toEqual([
+      { filename: 'AppIcon-512@2x.png', idiom: 'universal', platform: 'ios', size: '1024x1024' },
+    ]);
+  });
+
+  it('REL-05 the icon PNG is 1024x1024 8-bit RGB with no alpha', () => {
+    const png = readFileSync(join(ROOT, SET, 'AppIcon-512@2x.png'));
+    expect(ihdr(png)).toEqual({ w: 1024, h: 1024, depth: 8, colorType: 2 });
+  });
+
+  it('REL-05 the icon is the export of the brand master (assets/brand)', () => {
+    expect(existsSync(join(ROOT, 'assets/brand/app-icon.svg'))).toBe(true);
+    const master = join(ROOT, 'assets/brand/app-icon-1024.png');
+    expect(existsSync(master)).toBe(true);
+    const icon = readFileSync(join(ROOT, SET, 'AppIcon-512@2x.png'));
+    expect(icon.equals(readFileSync(master))).toBe(true);
+  });
+});
