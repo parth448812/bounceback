@@ -180,6 +180,8 @@ describe('REL-04 workflows', () => {
     );
     expect(caller).toBeDefined();
     expect(caller).toMatch(/if:.*release_created/);
+    // Without it the called job's environment secrets arrive empty (seen on the first v0.1.0 run).
+    expect(caller).toMatch(/^ {4}secrets:\s*inherit\s*$/m);
   });
 
   it('REL-04 ios-bootstrap is manual only and runs the bootstrap lane', () => {

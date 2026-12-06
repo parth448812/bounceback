@@ -396,7 +396,7 @@ Static checks on the native project, fastlane, and workflows (`tests/release/rel
 | REL-01 | The bundle ID `com.parthpatel.bounceback` is identical in `capacitor.config.ts`, every `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode project, `fastlane/Appfile`, and `fastlane/Matchfile` |
 | REL-02 | The iOS app is iPhone-only (`TARGETED_DEVICE_FAMILY = 1`), minimum iOS 17, portrait only, `UIRequiresFullScreen = YES`, `ITSAppUsesNonExemptEncryption = NO`, and version/build come from `$(MARKETING_VERSION)` / `$(CURRENT_PROJECT_VERSION)` |
 | REL-03 | Fastlane: the `beta` lane runs `match` readonly (`appstore`), authenticates only with the `ASC_*` API key, and uploads to TestFlight; only the `bootstrap` lane runs `match` in write mode. The Gemfile pins fastlane exactly and `Gemfile.lock` covers macOS platforms |
-| REL-04 | Workflows: every job that reads a secret other than `GITHUB_TOKEN` declares `environment: release`; `ios-release.yml` runs on tag `v*`, manual dispatch, and `workflow_call`; `release-please.yml` calls it when a release is created (tags pushed with `GITHUB_TOKEN` trigger no workflows); `ios-bootstrap.yml` is manual only |
+| REL-04 | Workflows: every job that reads a secret other than `GITHUB_TOKEN` declares `environment: release`; `ios-release.yml` runs on tag `v*`, manual dispatch, and `workflow_call`; `release-please.yml` calls it with `secrets: inherit` when a release is created (tags pushed with `GITHUB_TOKEN` trigger no workflows, and without `inherit` the called job sees the `release` environment's secrets as empty); `ios-bootstrap.yml` is manual only |
 
 ### 4.24 TV (M9)
 | ID | Spec |
