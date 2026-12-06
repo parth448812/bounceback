@@ -388,7 +388,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 ### 4.25 Performance (M1; device M7)
 | ID | Spec |
 |---|---|
-| PRF-01 | `tick()` 300 balls / 70 blocks / 9 pieces: median ≤ 0.6 ms; ≤ 20% regression vs baseline (rows 0–7 of the M1/M2 7-column fixture: M1 had 56 blocks and no pieces; from M2 47 blocks + 9 bumpers/mirrors; the 9×12 board keeps that fixture in its left 7 columns) |
+| PRF-01 | `tick()` 300 balls / 70 blocks / 9 pieces: median ≤ 0.6 ms; ≤ 20% regression vs baseline (the 9×12 board holds the full field in rows 0–8: 70 blocks + 9 bumpers/mirrors, balls in rows 10–11; on the old 7×10 board M1 used 56 blocks and M2 47 blocks + 9 pieces) |
 | PRF-02 | `aimPreview` ≤ 0.2 ms median |
 | PRF-03 | Heap growth < 1 MB over 10 000 ticks after warm-up |
 
