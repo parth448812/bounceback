@@ -1,0 +1,28 @@
+# Changelog
+
+## 0.1.0 (2026-12-06)
+
+
+### Features
+
+* **app:** M3a playable Endless (platform, save, layout, input, FSM, loop, Pixi, Preact) ([e233a7a](https://github.com/parth448812/bounceback/commit/e233a7a8f1a4a175d9828f68a12bd6c24730d1ee))
+* **app:** THM-01..03 SAV-10 UI-11 E2E-12 four themes, Midnight default ([5c18a67](https://github.com/parth448812/bounceback/commit/5c18a6749bc9dfa24fb78eb0e7e43a6b24fbfb0e))
+* **core:** 9×12 board (900 × 1200 units, danger row 11) ([0d8a39c](https://github.com/parth448812/bounceback/commit/0d8a39c50cc50b5c433b1b150b57631d985b42f5))
+* **core:** AIMT-01..04 aim table generator, AIM_TABLE and isValidAim ([b7b0136](https://github.com/parth448812/bounceback/commit/b7b0136e945ab7c825a913e061436317b6c0e0f0))
+* **core:** Endless spawns at row 1 and keeps row 0 empty (RULE-END-02) ([6deaa02](https://github.com/parth448812/bounceback/commit/6deaa02cd16631c02a9e933f951a480b9ae0fe44))
+* **core:** M1 engine (launch, substep physics, aim preview, turns, spawner, snapshot, hash) ([4c3e4af](https://github.com/parth448812/bounceback/commit/4c3e4afd112c6d2ce180dcbe7db75a491fd82ab5))
+* **core:** M2 pieces (queue, bag, placement, bumper/mirror contacts, overlay, commit) ([4028d2a](https://github.com/parth448812/bounceback/commit/4028d2a017cd9c2d61c10b49694acb60146584d6))
+* **core:** RNG-01..08 sfc32 + splitmix32 seeded RNG with two-stream support ([5bbdd0d](https://github.com/parth448812/bounceback/commit/5bbdd0dafd02444cf10fa1fb031e2ecfa8cad1db))
+* **core:** SNP-04 reject snapshots from an older board size ([d0dad26](https://github.com/parth448812/bounceback/commit/d0dad266073055d32d0f3cd35d6157fce83c09f9))
+* **core:** TRN-03/04/06/12 kill row: reaching row 11 loses ([454d296](https://github.com/parth448812/bounceback/commit/454d29667b7960b5c927dd9abad9bd043f144a49))
+* **core:** VEC-01/02, GEO-01, CON-01..04/08 vector math, segment projection, square contacts ([5def2d5](https://github.com/parth448812/bounceback/commit/5def2d59138ad9f187bf280577ab288c7161462e))
+* **release:** REL-01..04 fastlane match + TestFlight lanes and workflows ([61cdb6b](https://github.com/parth448812/bounceback/commit/61cdb6b66845c37ca84a8cc86daaa608989054ba))
+* **render:** FX-01..06 eased recall, slides and aim guide ([ea6b90c](https://github.com/parth448812/bounceback/commit/ea6b90ca4194308bfd1548328af92cf7fe8291eb))
+* **tools:** pnpm sim places the active piece each turn (--pieces auto|none) ([524a5b8](https://github.com/parth448812/bounceback/commit/524a5b8e6e88d190bbc25e93dd31d77e1997dc9c))
+
+
+### Bug Fixes
+
+* **core:** VEC-02 normalize stays unit length for subnormal and huge inputs ([8aa7521](https://github.com/parth448812/bounceback/commit/8aa7521deb62e2e8ea528fe6a5aa8bb549afcc85))
+* **native:** use Capacitor 8.6.3 so the iOS Swift package resolves ([0a6c5e8](https://github.com/parth448812/bounceback/commit/0a6c5e8638958d7773a2a9e378e1bf39085b7c25))
+* **render:** block colour from HP alone so it stays stable across turns ([c67da1c](https://github.com/parth448812/bounceback/commit/c67da1c4c7c6b0db0a7d6f3a934b461e28949a46))
