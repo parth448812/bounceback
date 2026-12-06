@@ -239,7 +239,7 @@ Designed at **440 × 956 pt** (iPhone 16 Pro Max), scaling down to 375 × 667 (i
 
 Placement feedback: valid cells highlight while dragging; invalid drops snap back. The aim guide always reflects the tentative placement.
 
-**Screen transitions:** every screen change animates in about 300 ms instead of cutting: the old screen fades and shrinks slightly while the new one fades in from a slight zoom, and the Pause panel slides up from the bottom (and back down on resume) over a fading backdrop. They use the View Transitions API where the web view supports it (iOS 18+), and a CSS enter animation otherwise. Reduced motion turns them off.
+**Screen transitions:** every screen change is a quick 200 ms crossfade instead of a cut: the new screen is ready underneath at once and the old one fades away on top of it, with no zoom, bounce or delay before you can tap. Opening Pause slides its panel up from the bottom over a fading backdrop. Screens never replay their entrance animations after the first visit in a session (the title drop, stat pops and level nodes rising in play once), and their looping motion (orbits, rings, pulses, the map trail) keeps its phase when you leave and come back, so returning to Home never restarts the orbits. Reduced motion turns the crossfade and all of this motion off.
 
 **Interruptions:** backgrounding pauses and saves. Returning shows the Pause overlay; it never auto-resumes into a moving turn.
 

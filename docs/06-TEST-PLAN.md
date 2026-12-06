@@ -375,7 +375,8 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-10 | Level loss screen shows the reason ("Crushed" or "Core lost") with Retry / Map |
 | UI-17 | Home has a **Levels** button; the HUD title reads "Level n · Turn t" in a level ("Endless · Turn t" otherwise); the level win screen shows the stars (`aria-label` "n stars"), turns, coins won, any unlock message, and Next (only if another level exists) / Retry / Map |
 | UI-12 | Home: the Core is a button named "Endless" that starts a run; the stats strip shows best turn, runs and coins; Reduced motion adds a `still` class that stops the orbit and pulse |
-| UI-15 | Screen changes run through `runTransition`: with `startViewTransition` available and Reduced motion off it calls it and applies the update inside; with Reduced motion on, or without the API, it applies the update directly and synchronously |
+| UI-15 | Screen changes crossfade without the View Transitions API: `crossfade` clones the outgoing UI into the fade layer (inert, aria-hidden, no `data-testid` / `data-screen` / `id`), sets `<html data-transitioning>` until the fade ends and then removes the clone; a second crossfade cancels the first; Reduced motion and GAME → PAUSED make no clone |
+| UI-19 | Menu motion survives remounts: `phaseVar` gives the negative seconds since the epoch; Home and the level map set `--phase` once on mount; `firstVisit` is true only on a screen's first mount per session, and only then do Home and the map carry the `intro` class |
 | UI-18 | Level map art: the header shows the star total ("n / max", `aria-label` "n of max stars"); the newest unlocked node is the current one (`aria-current="step"`) and shows its title and "Tap to play"; nodes carry ramp tone 1–4 cycling by level; 3-star nodes are marked perfect; `mapTrail` builds a path through every node centre, split at the current node (cleared part empty when level 1 is current); Reduced motion adds `still` |
 | UI-16 | Home floating blocks: tapping one lowers its number by 1 and marks it hit; at 0 it pops and returns with a new number from 1 to 20; Pause's last button reads "Back to menu" |
 | UI-13 | Game bottom bar: the ability button is named after the equipped ability with its charge ("Power Shot, 40% charged" / "Power Shot ready" / "Power Shot armed"), shows a meter ring, and is enabled only when full and aiming; the top HUD shows the run's coins |
@@ -471,7 +472,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M3 | INT, INP, LAY-01..03, FX-01..06, FSM, LOOP, ERR, SAV-01..04/06/08/09/10, UI-01..03/08/09/11/12/15/16, THM-01..03, E2E-01..04/06/08/10/11/12 |
 | M3b | REL-01..04, E2E-13, then a signed TestFlight upload from CI (ADR 0005) and the native smoke checklist (Release doc §2.6) |
 | M4 | UI-13/14, DNG-01..04, LOOP-05, FX-07..11, HAP-01/02, CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
-| M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, SNP-04 (level snapshots), GLD-03, BAL-02..04, ECO-01..04 (level progression, pulled forward from M6), FSM-04, E2E-05, UI-05/10/17/18 |
+| M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, SNP-04 (level snapshots), GLD-03, BAL-02..04, ECO-01..04 (level progression, pulled forward from M6), FSM-04, E2E-05, UI-05/10/17/18/19 |
 | M6 | SAV-05/07, ECO-05..07, UI-04/06/07 |
 | M7 | E2E-07, PRF-04, device checklist |
 | M9 | LAY-04, TV-01..08, NAT-03 |
