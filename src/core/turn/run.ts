@@ -467,6 +467,7 @@ function withStartQueue(cfg: RunConfig, state: RunState): RunImpl {
 export function restoreRun(snap: RunSnapshot): Run {
   if ((snap.v as number) !== 2) throw new SnapshotError('VERSION');
   if (snap.config.mode !== 'endless') throw new SnapshotError('UNKNOWN_LEVEL');
+  if (snap.grid.length !== (ROWS + snap.offRows) * COLS) throw new SnapshotError('VERSION');
   const { grid } = parseGrid(snap.grid, 1);
   const state = initialState({
     grid,
