@@ -1,0 +1,191 @@
+// Test Plan §4.23a: static checks on the iOS release pipeline (M3b). The real proof is the
+// first signed TestFlight upload from CI (ADR 0005); these keep the config from drifting.
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = join(import.meta.dirname, '..', '..');
+const BUNDLE_ID = 'com.parthpatel.bounceback';
+
+function read(rel: string): string {
+  const path = join(ROOT, rel);
+  if (!existsSync(path)) throw new Error(`missing ${rel}`);
+  return readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+}
+
+/** Splits a workflow into its top-level jobs (two-space-indented keys under `jobs:`). */
+function jobs(workflow: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const start = workflow.search(/^jobs:\s*$/m);
+  if (start < 0) return out;
+  const lines = workflow.slice(start).split('\n').slice(1);
+  let name: string | null = null;
+  let body: string[] = [];
+  for (const line of lines) {
+    const m = /^ {2}([\w-]+):\s*$/.exec(line);
+    if (m?.[1] !== undefined) {
+      if (name !== null) out.set(name, body.join('\n'));
+      name = m[1];
+      body = [];
+    } else if (/^\S/.test(line)) {
+      break;
+    } else {
+      body.push(line);
+    }
+  }
+  if (name !== null) out.set(name, body.join('\n'));
+  return out;
+}
+
+/** The `on:` block of a workflow. */
+function triggers(workflow: string): string {
+  const m = /^on:\s*\n((?:[ \t]+.*\n|\s*\n)*)/m.exec(workflow);
+  return m?.[1] ?? '';
+}
+
+/** Ruby source with `#` comments stripped (good enough for our Fastfile). */
+function rubyCode(src: string): string {
+  return src
+    .split('\n')
+    .map((l) => l.replace(/(^|\s)#.*$/, ''))
+    .join('\n');
+}
+
+/** The body of `lane :name do ... end` (lanes are not nested; next lane or EOF ends it). */
+function lane(fastfile: string, name: string): string {
+  const code = rubyCode(fastfile);
+  const start = code.search(new RegExp(`lane\\s+:${name}\\s+do`));
+  if (start < 0) return '';
+  const rest = code.slice(start + 1);
+  const next = rest.search(/\n\s*(private_)?lane\s+:/);
+  return next < 0 ? rest : rest.slice(0, next);
+}
+
+describe('REL-01 bundle ID', () => {
+  it('REL-01 is the same in Capacitor, Xcode, Appfile, and Matchfile', () => {
+    expect(read('capacitor.config.ts')).toContain(`appId: '${BUNDLE_ID}'`);
+
+    const ids = [
+      ...read('ios/App/App.xcodeproj/project.pbxproj').matchAll(
+        /PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/g,
+      ),
+    ].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(new Set(ids)).toEqual(new Set([BUNDLE_ID]));
+
+    expect(rubyCode(read('fastlane/Appfile'))).toMatch(
+      new RegExp(`app_identifier\\(\\s*"${BUNDLE_ID}"\\s*\\)`),
+    );
+    expect(rubyCode(read('fastlane/Matchfile'))).toMatch(
+      new RegExp(`app_identifier\\(\\s*\\[\\s*"${BUNDLE_ID}"\\s*\\]\\s*\\)`),
+    );
+  });
+});
+
+describe('REL-02 iOS project', () => {
+  const pbx = read('ios/App/App.xcodeproj/project.pbxproj');
+  const plist = read('ios/App/App/Info.plist');
+  const key = (k: string): string => {
+    const m = new RegExp(
+      `<key>${k}</key>\\s*(<array>[\\s\\S]*?</array>|<[^>]+>(?:[^<]*</[^>]+>)?)`,
+    ).exec(plist);
+    return m?.[1] ?? '';
+  };
+
+  it('REL-02 is iPhone-only with minimum iOS 17', () => {
+    const families = [...pbx.matchAll(/TARGETED_DEVICE_FAMILY = ([^;]+);/g)].map((m) => m[1]);
+    expect(families.length).toBeGreaterThan(0);
+    expect(new Set(families)).toEqual(new Set(['1']));
+    const targets = [...pbx.matchAll(/IPHONEOS_DEPLOYMENT_TARGET = ([^;]+);/g)].map((m) => m[1]);
+    expect(new Set(targets)).toEqual(new Set(['17.0']));
+  });
+
+  it('REL-02 Info.plist: portrait, full screen, no non-exempt encryption, versions from build settings', () => {
+    expect(key('UISupportedInterfaceOrientations')).toMatch(
+      /^<array>\s*<string>UIInterfaceOrientationPortrait<\/string>\s*<\/array>$/,
+    );
+    expect(key('UIRequiresFullScreen')).toBe('<true/>');
+    expect(key('ITSAppUsesNonExemptEncryption')).toBe('<false/>');
+    expect(key('CFBundleShortVersionString')).toBe('<string>$(MARKETING_VERSION)</string>');
+    expect(key('CFBundleVersion')).toBe('<string>$(CURRENT_PROJECT_VERSION)</string>');
+  });
+});
+
+describe('REL-03 fastlane', () => {
+  it('REL-03 beta lane: readonly appstore match, API key only, TestFlight upload', () => {
+    const beta = lane(read('fastlane/Fastfile'), 'beta');
+    expect(beta).not.toBe('');
+    expect(beta).toMatch(/setup_ci/);
+    expect(beta).toMatch(/match\([^)]*type:\s*"appstore"/);
+    expect(beta).toMatch(/match\([^)]*readonly:\s*true/);
+    expect(beta).toMatch(/build_app\(/);
+    expect(beta).toMatch(/upload_to_testflight\(/);
+  });
+
+  it('REL-03 only the bootstrap lane writes to match; auth is the ASC API key', () => {
+    const fastfile = rubyCode(read('fastlane/Fastfile'));
+    const boot = lane(read('fastlane/Fastfile'), 'bootstrap');
+    expect(boot).toMatch(/match\([^)]*readonly:\s*false/);
+    const writes = [...fastfile.matchAll(/readonly:\s*false/g)];
+    expect(writes).toHaveLength(1);
+    for (const env of ['ASC_KEY_ID', 'ASC_ISSUER_ID', 'ASC_KEY_P8'])
+      expect(fastfile).toContain(`"${env}"`);
+    expect(fastfile).toMatch(/app_store_connect_api_key\(/);
+    expect(fastfile).not.toMatch(/FASTLANE_PASSWORD|FASTLANE_SESSION|apple_id/);
+  });
+
+  it('REL-03 Gemfile pins fastlane exactly and the lockfile covers macOS', () => {
+    expect(rubyCode(read('Gemfile'))).toMatch(/gem\s+"fastlane",\s*"\d+\.\d+\.\d+"/);
+    const lock = read('Gemfile.lock');
+    expect(lock).toMatch(/^ {4}fastlane \(\d+\.\d+\.\d+\)$/m);
+    const platforms = /^PLATFORMS\n((?: {2}.+\n)+)/m.exec(lock)?.[1] ?? '';
+    expect(platforms).toMatch(/darwin/);
+  });
+});
+
+describe('REL-04 workflows', () => {
+  const dir = join(ROOT, '.github', 'workflows');
+
+  it('REL-04 every job that reads a secret runs in the release environment', () => {
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.yml'))) {
+      for (const [name, body] of jobs(read(`.github/workflows/${file}`))) {
+        const secrets = [...body.matchAll(/secrets\.(\w+)/g)]
+          .map((m) => m[1])
+          .filter((s) => s !== 'GITHUB_TOKEN');
+        if (secrets.length === 0) continue;
+        expect(body, `${file} job ${name} reads ${secrets.join(', ')}`).toMatch(
+          /^ {4}environment:\s*release\s*$/m,
+        );
+      }
+    }
+  });
+
+  it('REL-04 ios-release runs on v* tags, manual dispatch, and workflow_call, in the release environment', () => {
+    const wf = read('.github/workflows/ios-release.yml');
+    const on = triggers(wf);
+    expect(on).toMatch(/tags:\s*\[\s*'v\*'\s*\]|tags:\s*\n\s*-\s*'v\*'/);
+    expect(on).toMatch(/workflow_dispatch/);
+    expect(on).toMatch(/workflow_call/);
+    const all = [...jobs(wf).values()];
+    expect(all.some((b) => /runs-on:\s*macos-26/.test(b) && /environment:\s*release/.test(b))).toBe(
+      true,
+    );
+    expect(wf).toMatch(/bundle exec fastlane ios beta/);
+  });
+
+  it('REL-04 release-please calls ios-release when a release is created', () => {
+    const rp = jobs(read('.github/workflows/release-please.yml'));
+    const caller = [...rp.values()].find((b) =>
+      /uses:\s*\.\/\.github\/workflows\/ios-release\.yml/.test(b),
+    );
+    expect(caller).toBeDefined();
+    expect(caller).toMatch(/if:.*release_created/);
+  });
+
+  it('REL-04 ios-bootstrap is manual only and runs the bootstrap lane', () => {
+    const wf = read('.github/workflows/ios-bootstrap.yml');
+    expect(triggers(wf).trim()).toBe('workflow_dispatch:');
+    expect(wf).toMatch(/bundle exec fastlane ios bootstrap/);
+    expect([...jobs(wf).values()].every((b) => /environment:\s*release/.test(b))).toBe(true);
+  });
+});
