@@ -402,6 +402,8 @@ States: `BOOT, HOME, LEVEL_MAP, PRE_RUN, GAME, PAUSED, RESULTS, SHOP, SETTINGS`.
 - PixiJS v8 with `preference: 'webgl'`, `antialias: true`, `resolution: min(devicePixelRatio, 3)` (TV: 1), `autoDensity: true`, transparent background.
 - Layers: background → blocks (`Graphics` per block, redrawn on change) → HP labels (`BitmapText`) → pickups, pieces, Core → tentative-placement ghost → balls (`ParticleContainer`) → FX (pooled) → aim guide.
 - `consume(events)` drives tweens and particles; `draw(state)` syncs positions. The renderer never mutates state.
+- **Juice** (GDD §11, `src/render/juice.ts`, pure and unit-tested): `Sparks` (pooled particles, 256 max, oldest overwritten, evenly spread directions, ease-out travel), `Shake` (decaying board offset, 220 ms, capped at 18 units), `FloatTexts` (rising, fading "+1" labels, 8 max), `breathe(now, id)` (pickup idle scale) and `hitPulse(now, start)` (block 80 ms pulse). The renderer remembers each pickup's cell (events carry only ids) and each block's position to place bursts. All of it is off under Reduced motion except brief flashes and beams. The danger band and line are drawn only while `dangerColumns` > 0.
+- **Feedback map** (`src/app/feedback.ts`): `feedbackFor(event)` gives each event's haptic (`light`/`medium`) and SFX id; `HapticGate` throttles light and medium separately (90 ms each).
 - **Danger** (GDD §11): each frame the renderer asks `dangerColumns(state)`. When any column is in danger, the danger cells get a red fill and outline and the bottom two rows a red band, all pulsing at 1.25 Hz (`dangerPulse(now)` in `motion.ts`, alpha 0.35–1); Reduced motion keeps them steady at full strength. The Game screen adds a pulsing red vignette and a "Danger" banner (`HudView.danger`).
 - **Performance mode** (automatic on TV and when the average frame time > 20 ms over 3 s): particles ×0.3, no trails.
 - Debug overlay `?debug=1` in dev builds: FPS, ms/frame, ball count, Eruda console.
@@ -413,6 +415,7 @@ States: `BOOT, HOME, LEVEL_MAP, PRE_RUN, GAME, PAUSED, RESULTS, SHOP, SETTINGS`.
 ```ts
 interface Storage { get(k: string): Promise<string | null>; set(k: string, v: string): Promise<void>; remove(k: string): Promise<void> }
 interface Haptics { impact(style: 'light' | 'medium'): void; warning(): void }
+type SfxId = 'hit' | 'pop' | 'boing' | 'ring' | 'coin' | 'laser' | 'boom' | 'boost' | 'split' | 'portal' | 'core' | 'ability'
 interface Audio { unlock(): Promise<void>; play(id: SfxId): void; setEnabled(on: boolean): void }
 interface Lifecycle { onBackground(cb: () => void): void; onForeground(cb: () => void): void }
 interface Clock { now(): number; setTimeout(cb: () => void, ms: number): unknown; clearTimeout(h: unknown): void }

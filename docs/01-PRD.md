@@ -75,6 +75,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | FR-012 | Ability meter + Power Shot / Shockwave / Pierce | P1 |
 | FR-013 | Pause anytime; auto-pause on background | P0 |
 | FR-014 | Deterministic simulation (same inputs ⇒ same result everywhere) | P0 |
+| FR-015 | Satisfying feedback: pickups readable on the board (glow, idle motion, laser reach), and every trigger gets a burst, with shake and haptics for the strong ones (GDD §11) | P0 |
 
 ### 6.2 Build & Break (pieces)
 | ID | Requirement | Pri |
@@ -156,7 +157,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | Core | M1–M2 | Simulation incl. pieces, fully tested, headless | $0 |
 | First playable | M3 | M3a: Endless over LAN on iPhone ($0) → decision → M3b: TestFlight | **$99/yr if approved** |
 | Content | M4–M6 | Specials, Target Core levels, meta | — |
-| Polish | M7 | Juice, audio, accessibility, perf | — |
+| Polish | M7 | Audio, accessibility, perf, remaining juice (the core juice pass landed early, 2026-12-06) | — |
 | Store | M8 | App Store submission; optional Google Play | +$25 optional |
 | TV | M9 (post-v1) | Google TV flavor | — |
 

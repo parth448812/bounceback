@@ -259,16 +259,23 @@ Placement feedback: valid cells highlight while dragging; invalid drops snap bac
 | Menus | Standard focus navigation; every control is reachable by D-pad | Same |
 
 ## 11. Feel ("juice") — reduced or disabled by Reduced motion
-With Reduced motion on: recall, landing and row slides are instant, and the guide dots stand still.
+With Reduced motion on: recall, landing and row slides are instant, the guide dots stand still, pickups don't breathe, and there is no screen shake or particles (flashes and beams still show briefly). Satisfying feedback is a core goal: every trigger gets a visible burst, and the strong ones a shake and a haptic.
 | Event | Feedback |
 |---|---|
 | Ball hits block | Block scale pulse 1.0→1.06→1.0 (80 ms), tick SFX |
-| Block destroyed | 6–10 square particles (300 ms), pop SFX, light haptic (at most one every 90 ms) |
+| Block destroyed | 8 square shards in the block's color fly out and fade (360 ms), pop SFX, light haptic (at most one every 90 ms) |
+| Pickups on the board | Each pickup breathes (scale ±8%, about 1.4 s, phase offset per pickup) over a soft glow in its color. Ring: thick ring with a "+" inside. Coin: big gold disc with a shine. Laser: bright diamond with arms, plus faint dashed guides across its whole row/column so its reach is visible before it fires |
+| Ring collected | Expanding ring burst + 10 sparks, a floating "+1" (600 ms), ring SFX, light haptic |
+| Coin collected | Gold sparkle burst + floating "+1" in coin color, coin SFX, light haptic |
+| Laser fires | Full-length beam with a white-hot core and wide glow (320 ms), sparks along the beam, small screen shake, laser SFX, medium haptic |
+| Bomb explodes | White flash on the 3×3 area, expanding blast ring, 16 shards, strong screen shake, boom SFX, medium haptic |
+| Splitter / Cluster bonus ball | Spark burst where the new ball appears, split SFX |
 | Bumper hit | Bumper squash (60 ms), boing SFX |
 | Portal travel | Quick fade-out at the entry, fade-in at the exit, with a short trail |
-| Booster | Ball tints brighter and grows slightly per bonus level |
+| Booster | Ball tints brighter and grows slightly per bonus level; a ring burst and sparks at the ball, boost SFX, light haptic |
+| Ability activated | Full-board flash in the accent color, screen shake, ability SFX, medium haptic |
 | **Core sunk** | All balls freeze, the Core implodes into a ring flash, 300 ms slow-mo, triumphant SFX, medium haptic |
-| Danger row | While a lethal block or the Core sits in row 10 (the next advance puts it in the kill row): its cell glows red with a red outline, a red band covers the bottom two rows, the screen edges get a red vignette, a "Danger" banner shows above the board, and a warning haptic plays once at the start of that turn. Everything pulses about once a second; Reduced motion keeps it steady |
+| Danger row | Nothing extra while safe (no permanent line). While a lethal block or the Core sits in row 10 (the next advance puts it in the kill row): its cell glows red with a red outline, a red band and a dotted red line cover the bottom two rows, the screen edges get a red vignette, a "Danger" banner shows above the board, and a warning haptic plays once at the start of that turn. Everything pulses about once a second; Reduced motion keeps it steady |
 | Lose | Board desaturates, 400 ms slowdown, results slide up |
 | Ball flight | Balls are drawn between simulation ticks (interpolated), so flight looks smooth on 60 Hz and 120 Hz screens |
 | Recall | Every in-flight ball glides back to the launch point along a straight path, eased in and out (420 ms, up to 120 ms stagger between balls), fading in the last fifth. The board doesn't jump: the row advance plays as the slide below |
@@ -351,3 +358,4 @@ SFX only, at most 14 sounds and 150 KB total, made with jsfxr or taken from Kenn
 | 2026-12-06 | M4: the row generator chooses block columns from all 9 columns (it still used the old board's 7, so columns 7–8 never got blocks); a Cluster destroyed by Shockwave while aiming releases no balls |
 | 2026-12-06 | M5 Levels: level start state (RULE-LVL-01), level runs aren't resumable (RULE-LVL-09), Home gets a Levels button, map and level results detailed; star coins and ability unlocks (ECO-01..04) land with levels instead of M6 |
 | 2026-12-06 | **Danger warning** is much stronger (red cell glow, bottom band, screen vignette, banner, warning haptic) and ball flight is interpolated between ticks (M4 TestFlight playtest feedback) |
+| 2026-12-06 | **Juice pass:** pickups breathe and glow, lasers show their reach; ring, coin, laser, bomb, booster, splitter and ability triggers get bursts, floating +1s, screen shake, haptics and SFX hooks; the red bottom line shows only in danger (0.4.0 playtest feedback) |

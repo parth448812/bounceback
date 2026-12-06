@@ -336,6 +336,11 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | FX-04 | Rows advance: the slide offset is −100 at the start, 0 at 240 ms and after, eased out; a second advance restarts it |
 | FX-05 | Reduced motion: no glides are kept, the slide offset is always 0, and the guide phase stays 0 |
 | FX-07 | `BallTrail`: a ball drawn at alpha 0 is at its previous-tick position, at alpha 1 at its current one, halfway at 0.5; a ball that wasn't alive at the previous tick, or moved > 30 units in one tick (portal), is drawn at its current position |
+| FX-08 | `Sparks.burst(x, y, n, …)`: n live sparks that start at the origin, spread evenly (their mean stays near the origin), stay within speed × life of it, and are all gone after their life; past 256 the oldest are reused |
+| FX-09 | `Shake`: offset 0 with no kicks; right after a kick its size is ≤ the kick, 0 after 220 ms; kicks add up to at most 18; Reduced motion → always 0 |
+| FX-10 | `FloatTexts`: a "+1" rises 60 units and fades to 0 over 600 ms; at most 8 alive (oldest reused) |
+| FX-11 | `breathe(now, id)` stays in [0.92, 1.08] and differs by id; `hitPulse(now, start)` is 1 before the hit and after 80 ms, peaks at 1.06 at 40 ms; Reduced motion → 1 |
+| HAP-02 | `feedbackFor`: ring and coin → light + their SFX, laser and bomb → medium + laser/boom, ability → medium, booster → light; blockHit → no haptic; `HapticGate.play('medium')` throttled to one per 90 ms independently of light |
 | DNG-02 | `dangerPulse(now, reduced)`: stays in [0.35, 1], repeats every 800 ms, peaks at 0 ms; with Reduced motion it is always 1 |
 | FX-06 | Guide dots: spaced 26 units along the path (across bounces), none on a portal jump; the phase shifts every dot forward; radius and alpha never increase along the path; a bounce ring at each interior point that isn't a portal jump; the end marker is the last point |
 
@@ -464,7 +469,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M2 | CON-10..13, AIM-06 (pieces)/11, PHY-15..16, PCE-01..05/11 (Bumper/Mirror only: every 3-draw refill holds 1 Bumper + 2 Mirrors)/13, TRN-12, SNP-02 (pieces)/05, PRF-01 (with 9 pieces) |
 | M3 | INT, INP, LAY-01..03, FX-01..06, FSM, LOOP, ERR, SAV-01..04/06/08/09/10, UI-01..03/08/09/11/12/15/16, THM-01..03, E2E-01..04/06/08/10/11/12 |
 | M3b | REL-01..04, E2E-13, then a signed TestFlight upload from CI (ADR 0005) and the native smoke checklist (Release doc §2.6) |
-| M4 | UI-13/14, DNG-01..04, LOOP-05, FX-07, HAP-01, CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
+| M4 | UI-13/14, DNG-01..04, LOOP-05, FX-07..11, HAP-01/02, CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, SNP-04 (level snapshots), GLD-03, BAL-02..04, ECO-01..04 (level progression, pulled forward from M6), FSM-04, E2E-05, UI-05/10/17/18 |
 | M6 | SAV-05/07, ECO-05..07, UI-04/06/07 |
 | M7 | E2E-07, PRF-04, device checklist |
