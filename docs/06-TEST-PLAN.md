@@ -294,8 +294,9 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | SAV-09 | A stored `activeRun` with an unsupported snapshot `v` is dropped; the rest of the save loads |
 | SAV-10 | Default `settings.theme` is `'midnight'`; a stored unknown theme (`'system'`, `'dark'`, `'bogus'`) loads as `'midnight'` and the rest of the save is unchanged |
 | SAV-11 | Cosmetics on load: an unknown or unowned equipped ball/trail loads as Classic/None; unknown ids in `owned` are dropped; `ball.classic`/`trail.none` are always owned; a shop theme in `settings.theme` that isn't owned loads as Midnight |
+| SAV-13 | Export-code fuzzing and limits (fast-check): `decodeSave` never throws and only answers `ok` or one of the four errors for arbitrary text, arbitrary payload bytes with a valid CRC, arbitrary JSON in a valid code, and a valid save with one field replaced by arbitrary JSON; arbitrary JSON never imports; any one-character change to a code is rejected or decodes to the same save; 200k-deep nesting is `SCHEMA`; a code over `MAX_CODE_LENGTH` (whitespace not counted) and a deflate bomb (or a save padded past `MAX_INFLATED_BYTES`) are `SCHEMA` without inflating it all; negative, fractional or too-large coins/Endless stats, `highestUnlocked` outside 1…999, non-canonical level ids (`0`, `01`, `1000`, `x`), `bestTurns` < 1 or fractional, and over-long timestamps are `SCHEMA`; `__proto__`/`constructor` keys are rejected and never reach `Object.prototype` |
 | SAV-12 | `resetProgress` (RULE-META-04): coins, levels, Endless stats, unlocks, cosmetics and `activeRun` back to defaults, `createdAt` renewed, Settings kept; a shop theme falls back to Midnight |
-| SAV-13 | `onboarding`: a fresh save has `{ home: false, game: false }`; `resetProgress` keeps it; importing a code keeps the device's `onboarding` (and `activeRun`); a save whose `onboarding` isn't two booleans is `SCHEMA` |
+| SAV-14 | `onboarding`: a fresh save has `{ home: false, game: false }`; `resetProgress` keeps it; importing a code keeps the device's `onboarding` (and `activeRun`); a save whose `onboarding` isn't two booleans is `SCHEMA` |
 | ECO-01 | 1★ (+5) then 3★ (+15) = 20 total; repeating 3★ gives 0 |
 | ECO-02 | Best stars/turns never decrease |
 | ECO-03 | Clearing n unlocks n+1; failing doesn't |
@@ -444,6 +445,15 @@ Static checks on the native project, fastlane, and workflows (`tests/release/rel
 | REL-04 | Workflows: every job that reads a secret other than `GITHUB_TOKEN` declares `environment: release`; `ios-release.yml` runs on tag `v*`, manual dispatch, and `workflow_call`; every iOS job runs on the `xcode-27` image (iOS 27 SDK, required for uploads from April 2027); `release-please.yml` calls it with `secrets: inherit` when a release is created (tags pushed with `GITHUB_TOKEN` trigger no workflows, and without `inherit` the called job sees the `release` environment's secrets as empty); `ios-bootstrap.yml` is manual only |
 | REL-05 | App icon: `AppIcon.appiconset/Contents.json` lists exactly one universal iOS 1024×1024 image; that PNG is 1024×1024, 8-bit RGB with no alpha (IHDR colour type 2), and byte-identical to `assets/brand/app-icon-1024.png` (exported from `assets/brand/app-icon.svg`) |
 
+### 4.23b Supply chain and workflow security
+Static checks on `.github/` (`tests/release/release-config.test.ts`), with the live gates in CI/CD §3–4.
+| ID | Spec |
+|---|---|
+| SEC-01 | Every third-party `uses:` in every workflow is pinned to a 40-hex commit SHA with a `# vX.Y.Z` comment; every workflow has top-level `permissions: contents: read`; no workflow triggers on `pull_request_target` or `workflow_run`; every `actions/checkout` sets `persist-credentials: false`; `${{ github.event.* }}` / `github.head_ref` appear only as whole `key: ${{ … }}` values (env/with), never inside a script |
+| SEC-02 | `ci.yml` has an `audit` job that installs from the frozen lockfile and runs `pnpm audit --audit-level high` |
+| SEC-03 | `codeql.yml` runs on PRs, pushes to `main`, and a weekly schedule; one job with `security-events: write` analysing `javascript-typescript` and `actions` with `github/codeql-action` `init` + `analyze` |
+| SEC-04 | `.github/dependabot.yml` covers `npm`, `github-actions`, `gradle`, and `bundler`; `SECURITY.md` points reporters to private vulnerability reporting |
+
 ### 4.24 TV (M9)
 | ID | Spec |
 |---|---|
@@ -497,6 +507,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M4 | UI-13/14, DNG-01..04, LOOP-05, FX-07..11, HAP-01/02, CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, SNP-04 (level snapshots), GLD-03, BAL-02..04, ECO-01..04 (level progression, pulled forward from M6), FSM-04, E2E-05, UI-05/10/17/18/19 |
 | M6 | SAV-05/07/11/12, ECO-05..07, COS-01/02, THM-01/02 (shop themes), FX-12/13, UI-04/06/07/11/22/23/24, E2E-14/15 |
-| 0.5.0 feedback | SAV-05 (v2 → v3)/13, INP-08, UI-25..28, TOUR-01..04, E2E-16/17 (onboarding and button feel) |
+| Security hardening (2026-12-06, before main protection) | SAV-13, SEC-01..04 |
+| 0.5.0 feedback | SAV-05 (v2 → v3)/14, INP-08, UI-25..28, TOUR-01..04, E2E-16/17 (onboarding and button feel) |
 | M7 | E2E-07, PRF-04, device checklist |
 | M9 | LAY-04, TV-01..08, NAT-03 |

@@ -190,7 +190,7 @@ The docs are the spec. Code follows them.
 | [02 Game design](docs/02-GAME-DESIGN.md) | Exact rules, numbers, screens, themes, TV controls |
 | [03 Tech spec](docs/03-TECH-SPEC.md) | Algorithms, APIs, data models, save format |
 | [04 Architecture](docs/04-ARCHITECTURE.md) | Modules, boundaries, flows, repo layout |
-| [05 CI/CD](docs/05-CI-CD.md) | Pipelines, quality gates, secrets |
+| [05 CI/CD](docs/05-CI-CD.md) | Pipelines, quality gates, secrets, supply-chain security |
 | [06 Test plan](docs/06-TEST-PLAN.md) | TDD workflow and the full test catalog |
 | [07 Release & distribution](docs/07-RELEASE-AND-DISTRIBUTION.md) | TestFlight, App Store, Android sideload, Google Play, Google TV |
 | [08 Roadmap](docs/08-ROADMAP.md) | Milestones M0 to M9 and their definitions of done |
@@ -202,4 +202,4 @@ Contributing with an AI assistant? Read [CLAUDE.md](CLAUDE.md) first.
 
 ## License
 
-MIT for the code ([LICENSE](LICENSE)). Privacy policy: [PRIVACY.md](PRIVACY.md). The app collects no data.
+MIT for the code ([LICENSE](LICENSE)). Privacy policy: [PRIVACY.md](PRIVACY.md). The app collects no data. Found a security problem? See [SECURITY.md](SECURITY.md).

@@ -222,7 +222,7 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     expect(resetProgress(s, later).settings.sound).toBe(true);
   });
 
-  it('SAV-13 onboarding: both tours unseen in a fresh save, kept by reset, checked on load', () => {
+  it('SAV-14 onboarding: both tours unseen in a fresh save, kept by reset, checked on load', () => {
     expect(defaultSave(new Date(NOW).toISOString()).onboarding).toEqual({
       home: false,
       game: false,

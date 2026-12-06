@@ -387,7 +387,7 @@ describe('M6 economy, shop, import and reset in the app', () => {
     await store.idle();
   });
 
-  it('SAV-13 app import keeps the device onboarding flags', () => {
+  it('SAV-14 app import keeps the device onboarding flags', () => {
     const { app, store } = setup({ onboarding: { home: true, game: true } });
     const other = defaultSave('2026-12-01T00:00:00.000Z');
     other.coins = 9;
