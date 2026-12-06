@@ -70,6 +70,14 @@ test('E2E-15 export, reset (two confirmations), then import restores the coins',
 test('UI-07 tap targets on Home, Shop and Settings are at least 44×44', async ({ page }) => {
   await open(page);
   const check = async (where: string) => {
+    // Entry animations scale cards in; measure once the finite ones are done.
+    await page.waitForFunction(() =>
+      document
+        .getAnimations()
+        .every(
+          (an) => an.playState !== 'running' || an.effect?.getTiming().iterations === Infinity,
+        ),
+    );
     const small = await page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>('.ui button:not([disabled])'))
         .filter((b) => b.offsetParent !== null)
