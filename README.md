@@ -122,6 +122,7 @@ On desktop, drag with the mouse, or play with the keyboard: Left/Right to aim, U
 | `pnpm sim --seed 1 --turns 50` | A headless run with a summary |
 | `pnpm balance --seeds 20` | Bot survival stats across seeds |
 | `pnpm levelgen [--check]` | Regenerate levels 25–100 and the bot's solutions (about a minute) |
+| `pnpm brand:icon` | Re-export the app icon PNGs from `assets/brand/app-icon.svg` |
 | `pnpm build` | Release web bundle in `dist/` (Capacitor copies it into the native apps) |
 
 The project is strict test-first: every rule in the design doc has an ID, and every test name starts with the ID it proves. See the [Test Plan](docs/06-TEST-PLAN.md).

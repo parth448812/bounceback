@@ -278,6 +278,8 @@ With Reduced motion on: recall, landing and row slides are instant, and the guid
 
 **Visual style:** clean and readable, with big numbers. Every color comes from the selected theme (§11.1). Block color comes from the theme's 6-step ramp by HP on a log scale (1, 2–3, 4–7, 8–15, 16–31, 32+), so a block's color never changes while its HP stays the same, and the HP number is always shown. Pieces have distinct shapes, so color is never the only signal. Each theme keeps one accent color for what matters most: the Core, the active piece, the combo badge, and the danger row. System UI font only.
 
+**App icon ("Bank Shot"):** one icon for every theme, in Midnight colors: on a navy background, the dotted aim guide rises to the left wall, bounces, and the ball streaks into the big glowing amber Core, past a Steel block. It says "bank the shot into the Core" at a glance and stays readable at 29 pt. Master: `assets/brand/app-icon.svg` (Release §2.4, REL-05). Picked by Parth 2026-12-06 over The Core, Block B, Breach, Paper Core and Ricochet.
+
 ### 11.1 Themes
 Four built-in themes, all free and selectable in Settings. Switching updates the board and the DOM UI live, mid-run included. Themes are cosmetic only.
 
