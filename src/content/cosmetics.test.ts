@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TRAIL_SHAPES, trailShapeSvg } from './art';
 import {
   BALLS,
   BALL_PATTERNS,
@@ -18,19 +19,19 @@ const isColor = (x: unknown) =>
   typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 0xffffff;
 
 describe('cosmetics catalog (GDD §13)', () => {
-  it('COS-01 20 ball skins (50–500) and 10 trails (100–400) plus the free defaults', () => {
+  it('COS-01 40 ball skins (50–600) and 22 trails (100–500) plus the free defaults', () => {
     expect(DEFAULT_BALL).toBe('ball.classic');
     expect(DEFAULT_TRAIL).toBe('trail.none');
     expect(BALLS[0]).toMatchObject({ id: DEFAULT_BALL, name: 'Classic', price: 0, fill: null });
     expect(TRAILS[0]).toMatchObject({ id: DEFAULT_TRAIL, name: 'None', price: 0, length: 0 });
     const skins = BALLS.slice(1);
     const trails = TRAILS.slice(1);
-    expect(skins).toHaveLength(20);
-    expect(trails).toHaveLength(10);
+    expect(skins).toHaveLength(40);
+    expect(trails).toHaveLength(22);
     for (const b of skins) {
       expect(b.id).toMatch(/^ball\.[a-z]+$/);
       expect(b.price).toBeGreaterThanOrEqual(50);
-      expect(b.price).toBeLessThanOrEqual(500);
+      expect(b.price).toBeLessThanOrEqual(600);
       expect(BALL_PATTERNS).toContain(b.pattern);
       expect(isColor(b.fill), b.id).toBe(true);
       expect(isColor(b.second), b.id).toBe(true);
@@ -38,11 +39,16 @@ describe('cosmetics catalog (GDD §13)', () => {
     for (const t of trails) {
       expect(t.id).toMatch(/^trail\.[a-z]+$/);
       expect(t.price).toBeGreaterThanOrEqual(100);
-      expect(t.price).toBeLessThanOrEqual(400);
+      expect(t.price).toBeLessThanOrEqual(500);
       expect(t.length).toBeGreaterThanOrEqual(1);
       expect(t.length).toBeLessThanOrEqual(10);
       expect(
-        isColor(t.color) || t.color === 'accent' || t.color === 'ball' || t.color === 'rainbow',
+        isColor(t.color) ||
+          t.color === 'accent' ||
+          t.color === 'ball' ||
+          t.color === 'rainbow' ||
+          (Array.isArray(t.color) && t.color.length > 0 && t.color.every(isColor)),
+        t.id,
       ).toBe(true);
     }
     for (const list of [BALLS, TRAILS]) {
@@ -74,5 +80,54 @@ describe('cosmetics catalog (GDD §13)', () => {
     expect(SHOP_THEME_PRICE).toBe(300);
     expect(priceOf('theme.midnight')).toBe(0);
     expect(priceOf('ball.nope')).toBeNull();
+  });
+});
+
+/** Elements and numbers in a piece of SVG markup. */
+function svgParts(markup: string): { tags: string[]; numbers: number[] } {
+  const tags = [...markup.matchAll(/<([a-z]+)\b/g)].map((m) => m[1] ?? '');
+  const geo = [...markup.matchAll(/\b(cx|cy|r|x|y|width|height|points|d)="([^"]*)"/g)]
+    .map((m) => m[2] ?? '')
+    .join(' ');
+  const numbers = [...geo.matchAll(/-?\d*\.?\d+(?:e-?\d+)?/g)].map((m) => Number(m[0]));
+  return { tags, numbers };
+}
+
+describe('cosmetic art (GDD §13, Tech Spec §7.5)', () => {
+  it('COS-02 art skins: simple SVG inside the -32…32 box; spin or face', () => {
+    const art = BALLS.filter((b) => b.pattern === 'art');
+    expect(art).toHaveLength(20);
+    for (const b of art) {
+      expect(b.art, b.id).toBeTruthy();
+      const { tags, numbers } = svgParts(b.art ?? '');
+      expect(tags.length, b.id).toBeGreaterThan(0);
+      for (const t of tags) expect(['circle', 'path', 'polygon', 'rect'], b.id).toContain(t);
+      for (const n of numbers) {
+        expect(Number.isFinite(n), b.id).toBe(true);
+        expect(Math.abs(n), `${b.id} ${n}`).toBeLessThanOrEqual(32);
+      }
+      expect(b.art, b.id).not.toMatch(/transform=/);
+      expect((b.spin ?? 0) >= 0, b.id).toBe(true);
+    }
+    expect(ballById('ball.eyeball')?.face).toBe(true);
+    expect(ballById('ball.shuriken')?.spin).toBeGreaterThan(1);
+    expect(ballById('ball.yinyang')?.name).toBe('Yin Yang');
+  });
+
+  it('COS-02 trail shapes: white SVG for each shape; shaped trails use known shapes', () => {
+    expect(TRAIL_SHAPES).toContain('dot');
+    for (const shape of TRAIL_SHAPES) {
+      const svg = trailShapeSvg(shape, '#ffffff');
+      const { tags, numbers } = svgParts(svg);
+      expect(tags.length, shape).toBeGreaterThan(0);
+      for (const n of numbers) expect(Math.abs(n), `${shape} ${n}`).toBeLessThanOrEqual(32);
+      expect(svg, shape).toMatch(/#ffffff/);
+      expect(trailShapeSvg(shape, '#123456'), shape).not.toMatch(/#ffffff/);
+    }
+    const shaped = TRAILS.filter((t) => (t.shape ?? 'dot') !== 'dot');
+    expect(shaped).toHaveLength(12);
+    for (const t of TRAILS) expect(TRAIL_SHAPES, t.id).toContain(t.shape ?? 'dot');
+    expect(trailById('trail.inferno')?.face).toBe(true);
+    expect(trailById('trail.lightning')?.zigzag).toBeGreaterThan(0);
   });
 });

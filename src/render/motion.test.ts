@@ -14,6 +14,7 @@ import {
   TRAIL_SPACING,
   TrailBuffer,
   trailDot,
+  trailStyle,
   easeInOutCubic,
   dangerPulse,
   easeOutCubic,
@@ -267,5 +268,71 @@ describe('ball trails (GDD §13, Tech Spec §7.5)', () => {
     trailDot(1, 6, o);
     expect(o.alpha).toBeCloseTo(0.55 * (1 - 1 / 7));
     expect(o.scale).toBeCloseTo(1 - 0.55 / 7);
+  });
+});
+
+describe('trail styles (GDD §13, Tech Spec §7.5)', () => {
+  const st = () => ({ alpha: 0, scale: 0, rotation: 0, side: 0, color: 0 });
+  const plain = { length: 8 };
+
+  it('FX-13 a plain trail matches trailDot; size scales; palette index cycles', () => {
+    const o = st();
+    const d = { alpha: 0, scale: 0 };
+    for (let k = 1; k <= 8; k++) {
+      trailStyle(plain, k, 8, 1234, false, o);
+      trailDot(k, 8, d);
+      expect(o.alpha).toBeCloseTo(d.alpha);
+      expect(o.scale).toBeCloseTo(d.scale);
+      expect(o.side).toBe(0);
+      expect(o.rotation).toBe(0);
+      expect(o.color).toBe(k - 1);
+    }
+    trailStyle({ length: 8, size: 2 }, 1, 8, 0, false, o);
+    trailDot(1, 8, d);
+    expect(o.scale).toBeCloseTo(2 * d.scale);
+  });
+
+  it('FX-13 grow makes older dots bigger; zigzag alternates; drift stays bounded', () => {
+    const o = st();
+    let prev = 0;
+    for (let k = 1; k <= 8; k++) {
+      trailStyle({ length: 8, grow: true }, k, 8, 0, false, o);
+      expect(o.scale).toBeGreaterThan(prev);
+      prev = o.scale;
+    }
+    const sides: number[] = [];
+    for (let k = 1; k <= 6; k++) {
+      trailStyle({ length: 8, zigzag: 9 }, k, 8, 0, false, o);
+      sides.push(Math.sign(o.side));
+      expect(Math.abs(o.side)).toBeCloseTo(9);
+    }
+    expect(sides).toEqual([1, -1, 1, -1, 1, -1]);
+    for (let k = 1; k <= 10; k++)
+      for (const now of [0, 333, 5000]) {
+        trailStyle({ length: 10, drift: 6 }, k, 10, now, false, o);
+        expect(Math.abs(o.side)).toBeLessThanOrEqual(6);
+      }
+  });
+
+  it('FX-13 spin turns with time and flicker dims; Reduced motion stops both', () => {
+    const a = st();
+    const b = st();
+    trailStyle({ length: 8, spin: 1 }, 2, 8, 0, false, a);
+    trailStyle({ length: 8, spin: 1 }, 2, 8, 250, false, b);
+    expect(b.rotation - a.rotation).toBeCloseTo(Math.PI / 2);
+    trailStyle({ length: 8, spin: 1 }, 2, 8, 250, true, b);
+    expect(b.rotation).toBe(a.rotation - 0); // the time part is gone
+    const base = st();
+    trailStyle(plain, 3, 8, 0, false, base);
+    const seen = new Set<number>();
+    for (let now = 0; now < 1000; now += 37) {
+      trailStyle({ length: 8, flicker: true }, 3, 8, now, false, a);
+      expect(a.alpha).toBeGreaterThan(0);
+      expect(a.alpha).toBeLessThanOrEqual(base.alpha + 1e-9);
+      seen.add(Math.round(a.alpha * 1000));
+      trailStyle({ length: 8, flicker: true }, 3, 8, now, true, b);
+      expect(b.alpha).toBeCloseTo(base.alpha);
+    }
+    expect(seen.size).toBeGreaterThan(3);
   });
 });
