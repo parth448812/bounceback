@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-05T18:00:00.000Z",
+  "updatedAt": "2026-12-06T04:30:00.000Z",
+  "coins": 137,
+  "levels": {
+    "1": { "stars": 3, "bestTurns": 1 },
+    "2": { "stars": 2, "bestTurns": 3 }
+  },
+  "highestUnlocked": 3,
+  "endless": { "best": 41, "runs": 9 },
+  "abilitiesUnlocked": ["powerShot"],
+  "cosmetics": {
+    "owned": ["ball.default", "trail.none", "theme.default"],
+    "equipped": { "ball": "ball.default", "trail": "trail.none", "theme": "theme.default" }
+  },
+  "settings": {
+    "sound": false,
+    "haptics": true,
+    "aimGuide": "long",
+    "reducedMotion": false,
+    "theme": "sage",
+    "leftHanded": false,
+    "lastAbility": "powerShot"
+  },
+  "activeRun": null
+}

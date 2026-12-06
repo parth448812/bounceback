@@ -9,6 +9,10 @@ import {
   RECALL_MS,
   RECALL_STAGGER_MS,
   SLIDE_MS,
+  TRAIL_MAX,
+  TRAIL_SPACING,
+  TrailBuffer,
+  trailDot,
   easeInOutCubic,
   dangerPulse,
   easeOutCubic,
@@ -189,5 +193,64 @@ describe('ball interpolation and danger pulse', () => {
       expect(dangerPulse(t + DANGER_PERIOD_MS, false)).toBeCloseTo(v, 9);
       expect(dangerPulse(t, true)).toBe(1);
     }
+  });
+});
+
+describe('ball trails (GDD §13, Tech Spec §7.5)', () => {
+  it('FX-08 keeps a position only after 14 units of travel, newest first, capped by length', () => {
+    const t = new TrailBuffer(2);
+    t.push(0, 0, 0, 3);
+    expect(t.count(0)).toBe(1);
+    t.push(0, 10, 0, 3); // 10 < 14: ignored
+    expect(t.count(0)).toBe(1);
+    t.push(0, 14, 0, 3);
+    t.push(0, 28, 0, 3);
+    t.push(0, 42, 0, 3);
+    expect(t.count(0)).toBe(3);
+    expect([t.x(0, 0), t.x(0, 1), t.x(0, 2)]).toEqual([42, 28, 14]);
+    expect(t.y(0, 0)).toBe(0);
+    // Slots are independent.
+    expect(t.count(1)).toBe(0);
+    t.push(1, 5, 5, 3);
+    expect(t.count(1)).toBe(1);
+    t.clear(0);
+    expect(t.count(0)).toBe(0);
+    expect(t.count(1)).toBe(1);
+    // Never more than TRAIL_MAX, whatever length asks for.
+    for (let i = 0; i < 30; i++) t.push(1, 5 + i * 20, 5, 99);
+    expect(t.count(1)).toBe(TRAIL_MAX);
+    expect(TRAIL_MAX).toBe(10);
+    expect(TRAIL_SPACING).toBe(14);
+  });
+
+  it('FX-08 grows to more slots, keeping what it had', () => {
+    const t = new TrailBuffer(1);
+    t.push(0, 3, 4, 5);
+    t.ensure(40);
+    t.push(39, 1, 1, 5);
+    expect(t.count(39)).toBe(1);
+    expect([t.x(0, 0), t.y(0, 0)]).toEqual([3, 4]);
+  });
+
+  it('FX-08 trailDot: alpha and scale fall with k and stay in (0, 1]', () => {
+    const o = { alpha: 0, scale: 0 };
+    for (const n of [1, 6, 10]) {
+      let pa = 2;
+      let ps = 2;
+      for (let k = 1; k <= n; k++) {
+        trailDot(k, n, o);
+        expect(o.alpha).toBeGreaterThan(0);
+        expect(o.alpha).toBeLessThanOrEqual(1);
+        expect(o.scale).toBeGreaterThan(0);
+        expect(o.scale).toBeLessThanOrEqual(1);
+        expect(o.alpha).toBeLessThan(pa);
+        expect(o.scale).toBeLessThan(ps);
+        pa = o.alpha;
+        ps = o.scale;
+      }
+    }
+    trailDot(1, 6, o);
+    expect(o.alpha).toBeCloseTo(0.55 * (1 - 1 / 7));
+    expect(o.scale).toBeCloseTo(1 - 0.55 / 7);
   });
 });

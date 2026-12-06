@@ -14,6 +14,7 @@ import { PreRun } from './screens/PreRun';
 import { Pause } from './screens/Pause';
 import { Results } from './screens/Results';
 import { Settings } from './screens/Settings';
+import { Shop } from './screens/Shop';
 
 afterEach(cleanup);
 
@@ -27,8 +28,25 @@ const homeProps = {
   onResume: noop,
   onSettings: noop,
   onLevels: noop,
+  onShop: noop,
 };
 const settingsBase = defaultSave('2026-12-06T00:00:00.000Z').settings;
+const settingsExtra = {
+  owned: ['ball.classic', 'trail.none'],
+  exportCode: () => 'BB1.code.00000000',
+  onImport: () => null,
+  onReset: noop,
+};
+const shopBase = {
+  coins: 120,
+  owned: ['ball.classic', 'trail.none', 'ball.lime'],
+  equipped: { ball: 'ball.classic', trail: 'trail.none' },
+  theme: 'midnight' as const,
+  reducedMotion: false,
+  onBuy: noop,
+  onEquip: noop,
+  onBack: noop,
+};
 
 function focusOrder(root: Element): string[] {
   focusFirst(root);
@@ -123,6 +141,7 @@ describe('UI screens (GDD §10.1)', () => {
       <Settings
         settings={store.get().settings}
         version="0.0.0"
+        {...settingsExtra}
         onChange={(patch) => {
           store.update((s) => {
             Object.assign(s.settings, patch);
@@ -157,13 +176,14 @@ describe('UI screens (GDD §10.1)', () => {
     expect(screen.getByText(/version 0\.0\.0/i)).toBeTruthy();
   });
 
-  it('UI-11 Settings lists the four themes, checks the current one, and persists a choice', async () => {
+  it('UI-11 Settings lists the owned themes, checks the current one, and persists a choice', async () => {
     const storage = new FakeStorage();
     const store = new SaveStore(storage, new FakeClock(0), defaultSave('2026-12-06T00:00:00.000Z'));
     const view = () => (
       <Settings
         settings={store.get().settings}
         version="0.0.0"
+        {...settingsExtra}
         onChange={(patch) => {
           store.update((s) => {
             Object.assign(s.settings, patch);
@@ -199,12 +219,12 @@ describe('UI screens (GDD §10.1)', () => {
 
   it('UI-03 "New best!" only when the score beats the best', () => {
     const { unmount } = render(
-      <Results score={10} best={10} newBest={false} onPlayAgain={noop} onHome={noop} />,
+      <Results score={10} best={10} newBest={false} coins={1} onPlayAgain={noop} onHome={noop} />,
     );
     expect(screen.queryByText(/new best/i)).toBeNull();
     expect(screen.getByText('10', { selector: '[data-testid="score"]' })).toBeTruthy();
     unmount();
-    render(<Results score={11} best={11} newBest onPlayAgain={noop} onHome={noop} />);
+    render(<Results score={11} best={11} newBest coins={1} onPlayAgain={noop} onHome={noop} />);
     expect(screen.getByText(/new best/i)).toBeTruthy();
   });
 
@@ -213,12 +233,12 @@ describe('UI screens (GDD §10.1)', () => {
       [
         'home',
         () => <Home {...homeProps} hasActiveRun={false} />,
-        ['Endless', 'Levels', 'Settings'],
+        ['Endless', 'Levels', 'Shop', 'Settings'],
       ],
       [
         'home+resume',
         () => <Home {...homeProps} hasActiveRun />,
-        ['Endless', 'Resume run', 'Levels', 'Settings'],
+        ['Endless', 'Resume run', 'Levels', 'Shop', 'Settings'],
       ],
       [
         'pause',
@@ -227,12 +247,22 @@ describe('UI screens (GDD §10.1)', () => {
       ],
       [
         'results',
-        () => <Results score={4} best={9} newBest={false} onPlayAgain={noop} onHome={noop} />,
+        () => (
+          <Results score={4} best={9} newBest={false} coins={0} onPlayAgain={noop} onHome={noop} />
+        ),
         ['Play again', 'Home'],
       ],
       [
         'settings',
-        () => <Settings settings={settingsBase} version="0.0.0" onChange={noop} onBack={noop} />,
+        () => (
+          <Settings
+            settings={settingsBase}
+            version="0.0.0"
+            {...settingsExtra}
+            onChange={noop}
+            onBack={noop}
+          />
+        ),
         [
           'Sound',
           'Haptics',
@@ -243,6 +273,11 @@ describe('UI screens (GDD §10.1)', () => {
           'Sage',
           'Sand',
           'Origami Dusk',
+          'Export save',
+          'Import save',
+          'Reset progress',
+          'Privacy',
+          'Credits',
           'Back',
         ],
       ],
@@ -528,5 +563,260 @@ describe('UI screens (GDD §10.1)', () => {
     r.unmount();
     render(<LevelResults {...lr} won stars={3} reason={null} hasNext={false} />);
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+  });
+});
+
+/** Every button-like control in `root` has a non-empty accessible name. */
+function unnamedControls(root: Element): string[] {
+  const bad: string[] = [];
+  for (const el of Array.from(
+    root.querySelectorAll(
+      'button, [role="button"], [role="tab"], [role="radio"], [role="switch"], textarea, input',
+    ),
+  )) {
+    const label =
+      el.getAttribute('aria-label') ??
+      (el.getAttribute('aria-labelledby')
+        ? document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent
+        : null) ??
+      el.textContent;
+    if (!label?.trim()) bad.push(el.outerHTML.slice(0, 80));
+  }
+  return bad;
+}
+
+describe('M6 shop and settings (GDD §10.1, §13)', () => {
+  it('UI-19 Shop: header, tabs, items with Buy / Equip / Equipped', () => {
+    const onBuy = vi.fn();
+    const onEquip = vi.fn();
+    const onBack = vi.fn();
+    const { container } = render(
+      <Shop {...shopBase} onBuy={onBuy} onEquip={onEquip} onBack={onBack} />,
+    );
+    expect(screen.getByTestId('shop-coins').textContent).toMatch(/120/);
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((t) => t.textContent)).toEqual(['Balls', 'Trails', 'Themes']);
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
+    // Balls: Classic + 20 skins.
+    expect(container.querySelectorAll('.shop-item')).toHaveLength(21);
+    const classic = screen.getByRole('button', { name: 'Classic equipped' });
+    expect(classic.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Equip Lime' }));
+    expect(onEquip).toHaveBeenCalledWith('ball.lime');
+    fireEvent.click(screen.getByRole('button', { name: 'Buy Cherry for 50 coins' }));
+    expect(onBuy).toHaveBeenCalledWith('ball.cherry');
+    // Trails tab.
+    fireEvent.click(screen.getByRole('tab', { name: 'Trails' }));
+    expect(screen.getByRole('tab', { name: 'Trails' }).getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelectorAll('.shop-item')).toHaveLength(11);
+    expect(screen.getByRole('button', { name: 'None equipped' })).toBeTruthy();
+    // Themes tab: four built-ins (owned) and six shop themes.
+    fireEvent.click(screen.getByRole('tab', { name: 'Themes' }));
+    expect(container.querySelectorAll('.shop-item')).toHaveLength(10);
+    expect(screen.getByRole('button', { name: 'Midnight equipped' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Equip Sage' }));
+    expect(onEquip).toHaveBeenCalledWith('theme.sage');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(onBack).toHaveBeenCalledOnce();
+    expect(container.querySelector('.shop.still')).toBeNull();
+  });
+
+  it('UI-19 Shop: Reduced motion stills it; Home has a Shop button', () => {
+    const r = render(<Shop {...shopBase} reducedMotion />);
+    expect(r.container.querySelector('.shop.still')).not.toBeNull();
+    r.unmount();
+    const onShop = vi.fn();
+    render(<Home {...homeProps} hasActiveRun={false} onShop={onShop} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Shop' }));
+    expect(onShop).toHaveBeenCalledOnce();
+  });
+
+  it('UI-04 Buy is disabled with a shortfall label when coins are short', () => {
+    const onBuy = vi.fn();
+    render(<Shop {...shopBase} coins={20} onBuy={onBuy} />);
+    const cherry = screen.getByRole('button', { name: 'Buy Cherry, need 30 more coins' });
+    expect((cherry as HTMLButtonElement).disabled).toBe(true);
+    expect(cherry.textContent).toMatch(/Need 30 more/);
+    fireEvent.click(cherry);
+    expect(onBuy).not.toHaveBeenCalled();
+  });
+
+  it('UI-11 Settings lists bought shop themes after the built-ins', () => {
+    render(
+      <Settings
+        settings={settingsBase}
+        version="0.0.0"
+        {...settingsExtra}
+        owned={['ball.classic', 'trail.none', 'theme.lilac', 'theme.ember']}
+        onChange={noop}
+        onBack={noop}
+      />,
+    );
+    const group = screen.getByRole('radiogroup', { name: /theme/i });
+    expect(
+      Array.from(group.querySelectorAll('[role="radio"]')).map((r) => r.getAttribute('aria-label')),
+    ).toEqual(['Midnight', 'Sage', 'Sand', 'Origami Dusk', 'Ember', 'Lilac']);
+  });
+
+  it('UI-06 Reset needs two confirmations; Cancel backs out', () => {
+    const onReset = vi.fn();
+    render(
+      <Settings
+        settings={settingsBase}
+        version="0.0.0"
+        {...settingsExtra}
+        onReset={onReset}
+        onChange={noop}
+        onBack={noop}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onReset).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Reset progress' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, reset' }));
+    expect(onReset).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onReset).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, reset' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Erase everything' }));
+    expect(onReset).toHaveBeenCalledOnce();
+  });
+
+  it('UI-20 Export shows the code; Import reports each error or success', () => {
+    const onImport = vi.fn((code: string) =>
+      code === 'good' ? null : (code as 'PREFIX' | 'CRC' | 'VERSION' | 'SCHEMA'),
+    );
+    render(
+      <Settings
+        settings={settingsBase}
+        version="0.0.0"
+        {...settingsExtra}
+        exportCode={() => 'BB1.abc.12345678'}
+        onImport={onImport}
+        onChange={noop}
+        onBack={noop}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Export save' }));
+    const box = screen.getByRole('textbox', { name: 'Save code' });
+    expect((box as HTMLTextAreaElement).value).toBe('BB1.abc.12345678');
+    expect((box as HTMLTextAreaElement).readOnly).toBe(true);
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Import save' }));
+    const messages: Record<string, string> = {
+      CRC: "That code is damaged. Check it's complete.",
+      PREFIX: "That isn't a Bounceback save code.",
+      VERSION: 'That code is from a newer version of the game.',
+      SCHEMA: 'That save is invalid.',
+      good: 'Save imported',
+    };
+    for (const [code, msg] of Object.entries(messages)) {
+      const input = screen.getByRole('textbox', { name: 'Paste a save code' });
+      fireEvent.input(input, { target: { value: code } });
+      fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+      expect(onImport).toHaveBeenLastCalledWith(code);
+      expect(screen.getByRole('status').textContent).toBe(msg);
+    }
+  });
+
+  it('UI-20 Privacy and Credits pages open and return', () => {
+    render(
+      <Settings
+        settings={settingsBase}
+        version="0.0.0"
+        {...settingsExtra}
+        onChange={noop}
+        onBack={noop}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Privacy' }));
+    expect(screen.getByRole('heading', { name: 'Privacy' })).toBeTruthy();
+    expect(screen.getByText(/does not collect/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Credits' }));
+    expect(screen.getByRole('heading', { name: 'Credits' })).toBeTruthy();
+    expect(screen.getByText(/PixiJS/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('switch', { name: /sound/i })).toBeTruthy();
+  });
+
+  it('UI-21 Endless results show the coins earned', () => {
+    render(
+      <Results score={23} best={30} newBest={false} coins={7} onPlayAgain={noop} onHome={noop} />,
+    );
+    expect(screen.getByText('+7 coins')).toBeTruthy();
+  });
+
+  it('UI-07 every control on every menu screen has an accessible name', () => {
+    const screens: [string, () => preact.JSX.Element][] = [
+      ['home', () => <Home {...homeProps} hasActiveRun />],
+      ['shop', () => <Shop {...shopBase} coins={10} />],
+      [
+        'settings',
+        () => (
+          <Settings
+            settings={settingsBase}
+            version="0.0.0"
+            {...settingsExtra}
+            onChange={noop}
+            onBack={noop}
+          />
+        ),
+      ],
+      [
+        'results',
+        () => (
+          <Results score={1} best={2} newBest={false} coins={0} onPlayAgain={noop} onHome={noop} />
+        ),
+      ],
+      ['pause', () => <Pause onResume={noop} onRestart={noop} onSettings={noop} onQuit={noop} />],
+      [
+        'prerun',
+        () => (
+          <PreRun
+            abilities={['powerShot', 'shockwave']}
+            selected="powerShot"
+            onStart={noop}
+            onBack={noop}
+          />
+        ),
+      ],
+      [
+        'map',
+        () => (
+          <LevelMap
+            levels={[
+              { id: 1, title: 'First', stars: 3, unlocked: true },
+              { id: 2, title: 'Second', stars: 0, unlocked: true },
+              { id: 3, title: 'Third', stars: 0, unlocked: false },
+            ]}
+            reducedMotion
+            onPlay={noop}
+            onBack={noop}
+          />
+        ),
+      ],
+    ];
+    for (const [name, el] of screens) {
+      const { container, unmount } = render(el());
+      expect(unnamedControls(container), name).toEqual([]);
+      // Shop and Settings: every tab / page too.
+      if (name === 'shop')
+        for (const tab of ['Trails', 'Themes']) {
+          fireEvent.click(screen.getByRole('tab', { name: tab }));
+          expect(unnamedControls(container), `${name} ${tab}`).toEqual([]);
+        }
+      if (name === 'settings')
+        for (const page of ['Export save', 'Import save', 'Privacy', 'Credits']) {
+          fireEvent.click(screen.getByRole('button', { name: page }));
+          expect(unnamedControls(container), `${name} ${page}`).toEqual([]);
+          fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+        }
+      unmount();
+    }
   });
 });

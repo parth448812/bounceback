@@ -2,11 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { createRun } from '../core/index';
 import { FakeClock } from '../../tests/support/fakes';
 import { FakeStorage } from '../platform/fake';
-import { BACKUP_KEY, SAVE_KEY, SaveStore, defaultSave, loadSave, type SaveV1 } from './save';
+import {
+  BACKUP_KEY,
+  SAVE_KEY,
+  SaveStore,
+  defaultSave,
+  loadSave,
+  parseSave,
+  resetProgress,
+  type SaveV2,
+} from './save';
 
 const NOW = Date.UTC(2026, 11, 6, 12, 0, 0);
 
-function valid(patch: Partial<SaveV1> = {}): SaveV1 {
+function valid(patch: Partial<SaveV2> = {}): SaveV2 {
   return { ...defaultSave(new Date(NOW).toISOString()), ...patch };
 }
 
@@ -16,7 +25,7 @@ describe('save basics (Tech Spec §6.3)', () => {
     const r = await loadSave(storage, new FakeClock(NOW));
     expect(r.recoveredFrom).toBe('defaults');
     expect(r.corrupt).toBe(false);
-    expect(r.save.version).toBe(1);
+    expect(r.save.version).toBe(2);
     expect(r.save.coins).toBe(0);
     expect(r.save.endless).toEqual({ best: 0, runs: 0 });
     expect(r.save.settings.sound).toBe(false);
@@ -105,7 +114,7 @@ describe('save basics (Tech Spec §6.3)', () => {
     });
     await store.flush();
     expect(storage.data.get(BACKUP_KEY)).toBe(first);
-    const primary = JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV1;
+    const primary = JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV2;
     expect(primary.coins).toBe(2);
     const order = storage.log.filter((l) => l.op === 'set').map((l) => l.key);
     expect(order).toEqual([BACKUP_KEY, SAVE_KEY]);
@@ -129,7 +138,7 @@ describe('save basics (Tech Spec §6.3)', () => {
     clock.advance(1);
     await store.idle();
     expect(storage.writesTo(SAVE_KEY)).toBe(1);
-    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV1).coins).toBe(9);
+    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV2).coins).toBe(9);
   });
 
   it('SAV-08 flush (background) writes immediately and cancels the pending write', async () => {
@@ -157,5 +166,73 @@ describe('save basics (Tech Spec §6.3)', () => {
     expect(r.recoveredFrom).toBe('primary');
     expect(r.save.coins).toBe(11);
     expect(r.save.activeRun).toBeNull();
+  });
+});
+
+describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
+  const load = (x: unknown) => parseSave(JSON.stringify(x));
+
+  it('SAV-11 unknown or unowned equipped items load as the defaults; unknown owned ids drop', () => {
+    const s = valid();
+    s.cosmetics = {
+      owned: ['ball.cherry', 'ball.bogus', 'trail.comet', 'theme.ember', 'theme.sage', 'hat.top'],
+      equipped: { ball: 'ball.lime', trail: 'trail.comet' },
+    };
+    const r = load(s);
+    expect(r?.cosmetics.owned).toEqual([
+      'ball.classic',
+      'trail.none',
+      'ball.cherry',
+      'trail.comet',
+      'theme.ember',
+    ]);
+    expect(r?.cosmetics.equipped).toEqual({ ball: 'ball.classic', trail: 'trail.comet' });
+    s.cosmetics.equipped = { ball: 'ball.nope', trail: 'trail.nope' };
+    expect(load(s)?.cosmetics.equipped).toEqual({ ball: 'ball.classic', trail: 'trail.none' });
+  });
+
+  it('SAV-11 a shop theme that is not owned loads as Midnight; an owned one stays', () => {
+    const s = valid();
+    s.settings = { ...s.settings, theme: 'ember' };
+    expect(load(s)?.settings.theme).toBe('midnight');
+    s.cosmetics = { ...s.cosmetics, owned: [...s.cosmetics.owned, 'theme.ember'] };
+    expect(load(s)?.settings.theme).toBe('ember');
+  });
+
+  it('SAV-12 reset keeps settings and clears progress; a shop theme falls back', () => {
+    const s = valid({ coins: 400, highestUnlocked: 12, endless: { best: 50, runs: 7 } });
+    s.levels = { '1': { stars: 3, bestTurns: 1 } };
+    s.abilitiesUnlocked = ['powerShot', 'shockwave'];
+    s.cosmetics = {
+      owned: ['ball.classic', 'trail.none', 'ball.cherry', 'theme.ember'],
+      equipped: { ball: 'ball.cherry', trail: 'trail.none' },
+    };
+    s.settings = { ...s.settings, sound: true, aimGuide: 'long', theme: 'sand' };
+    s.activeRun = createRun({
+      mode: { kind: 'endless' },
+      seed: 1,
+      ability: 'powerShot',
+    }).snapshot();
+    const later = '2026-12-07T00:00:00.000Z';
+    const r = resetProgress(s, later);
+    expect(r).toEqual({ ...defaultSave(later), settings: s.settings });
+    s.settings.theme = 'ember';
+    expect(resetProgress(s, later).settings.theme).toBe('midnight');
+    expect(resetProgress(s, later).settings.sound).toBe(true);
+  });
+
+  it('SAV-07 replace writes at once and keeps the old primary as .bak', async () => {
+    const storage = new FakeStorage();
+    const clock = new FakeClock(NOW);
+    const store = new SaveStore(storage, clock, valid({ coins: 1 }));
+    store.update((s) => {
+      s.coins = 2;
+    });
+    await store.flush();
+    const old = storage.data.get(SAVE_KEY);
+    await store.replace(valid({ coins: 99 }));
+    expect(store.get().coins).toBe(99);
+    expect(storage.data.get(BACKUP_KEY)).toBe(old);
+    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV2).coins).toBe(99);
   });
 });

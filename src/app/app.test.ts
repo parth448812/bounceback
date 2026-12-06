@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { FakeClock } from '../../tests/support/fakes';
 import { resolve } from '../../tests/support/index';
 import { stateHash } from '../core/index';
-import { SAVE_KEY, SaveStore, defaultSave, type SaveV1 } from '../meta/save';
+import { decodeSave, encodeSave } from '../meta/exportCode';
+import { SAVE_KEY, SaveStore, defaultSave, type SaveV2 } from '../meta/save';
 import { createFakePlatform } from '../platform/fake';
 import { AppController } from './app';
 
-function setup(save?: Partial<SaveV1>) {
+function setup(save?: Partial<SaveV2>) {
   const clock = new FakeClock(Date.UTC(2026, 11, 6));
   const platform = createFakePlatform({ clock, seed: 42 });
   const store = new SaveStore(platform.storage, clock, {
@@ -120,7 +121,7 @@ describe('app shell (Tech Spec §7.4)', () => {
     s.endFrame();
     expect(s.run.state.phase).toBe('LOST');
     expect(app.fsm.state).toBe('RESULTS');
-    expect(app.view().results).toEqual({ score: 1, best: 3, newBest: false });
+    expect(app.view().results).toEqual({ score: 1, best: 3, newBest: false, coins: 0 });
     expect(store.get().endless).toEqual({ best: 3, runs: 5 });
     expect(store.get().activeRun).toBeNull();
   });
@@ -315,3 +316,86 @@ describe('levels flow (FSM-04)', () => {
 function fail(): never {
   throw new Error('missing');
 }
+
+describe('M6 economy, shop, import and reset in the app', () => {
+  it('ECO-07 an Endless loss adds floor(score/10) + collected coins and shows them', () => {
+    const { app, store } = setup({ coins: 10 });
+    app.startEndless();
+    const s = app.session ?? fail();
+    s.run.state.grid[11 * 9 + 0] = {
+      kind: 'block',
+      id: 999,
+      type: 'square',
+      hp: 99,
+      maxHp: 99,
+      shape: 'square',
+    };
+    s.run.state.coinsThisRun = 4;
+    s.input.handle({ t: 'AimStep', n: -160 });
+    s.input.handle({ t: 'Fire' });
+    resolve(s.run);
+    s.endFrame();
+    expect(app.fsm.state).toBe('RESULTS');
+    const earned = Math.floor(1 / 10) + s.run.state.coinsThisRun;
+    expect(earned).toBeGreaterThanOrEqual(4);
+    expect(app.view().results?.coins).toBe(earned);
+    expect(store.get().coins).toBe(10 + earned);
+  });
+
+  it('UI-19 shop flow: Home → Shop → buy/equip → Home; purchases persist at once', async () => {
+    const { app, store, platform } = setup({ coins: 400 });
+    app.openShop();
+    expect(app.fsm.state).toBe('SHOP');
+    expect(app.buy('ball.gold')).toBe('INSUFFICIENT_COINS');
+    expect(app.buy('ball.cherry')).toBeNull();
+    expect(app.view().coins).toBe(350);
+    expect(app.view().cosmetics.equipped.ball).toBe('ball.cherry');
+    expect(app.buy('theme.ember')).toBeNull();
+    expect(app.view().settings.theme).toBe('ember');
+    expect(app.equip('ball.classic')).toBeNull();
+    expect(app.equip('trail.comet')).toBe('NOT_OWNED');
+    await store.idle();
+    const saved = JSON.parse(platform.storage.data.get(SAVE_KEY) ?? 'null') as SaveV2;
+    expect(saved.coins).toBe(50);
+    expect(saved.cosmetics.owned).toContain('theme.ember');
+    expect(saved.cosmetics.equipped.ball).toBe('ball.classic');
+    app.back();
+    expect(app.fsm.state).toBe('HOME');
+    app.openShop();
+    app.closeShop();
+    expect(app.fsm.state).toBe('HOME');
+  });
+
+  it('SAV-07 app import replaces the save (keeping the active run); bad codes change nothing', async () => {
+    const { app, store } = setup({ coins: 5 });
+    app.startEndless();
+    app.pause();
+    app.quit();
+    const run = store.get().activeRun;
+    expect(run).not.toBeNull();
+    const other = defaultSave('2026-12-01T00:00:00.000Z');
+    other.coins = 777;
+    other.settings.theme = 'sand';
+    const code = encodeSave(other);
+    expect(app.importCode('nonsense')).toBe('PREFIX');
+    expect(store.get().coins).toBe(5);
+    expect(app.importCode(code)).toBeNull();
+    expect(store.get().coins).toBe(777);
+    expect(store.get().settings.theme).toBe('sand');
+    expect(store.get().activeRun).toEqual(run);
+    expect(decodeSave(app.exportCode())).toMatchObject({ ok: true, value: { coins: 777 } });
+    await store.idle();
+  });
+
+  it('SAV-12 app reset clears progress, keeps settings and shows a toast', () => {
+    const { app, store } = setup({ coins: 50, endless: { best: 9, runs: 3 } });
+    app.updateSettings({ sound: true });
+    app.openSettings();
+    app.resetProgress();
+    expect(store.get().coins).toBe(0);
+    expect(store.get().endless).toEqual({ best: 0, runs: 0 });
+    expect(store.get().settings.sound).toBe(true);
+    expect(app.view().toast).toBe('Progress reset');
+    expect(app.fsm.state).toBe('SETTINGS');
+  });
+});

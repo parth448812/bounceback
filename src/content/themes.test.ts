@@ -3,8 +3,11 @@ import {
   CSS_TOKENS,
   DEFAULT_THEME,
   PIXI_COLOR_KEYS,
+  BUILTIN_THEMES,
+  SHOP_THEMES,
   THEME_IDS,
   THEMES,
+  isShopTheme,
   hpTextColor,
   isThemeId,
 } from './themes';
@@ -25,10 +28,32 @@ const isColor = (x: unknown) =>
   typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 0xffffff;
 
 describe('theme catalog (GDD §11.1)', () => {
-  it('THM-01 has exactly Midnight, Sage, Sand and Origami Dusk with every token defined', () => {
-    expect(THEME_IDS).toEqual(['midnight', 'sage', 'sand', 'origami']);
+  it('THM-01 built-ins Midnight, Sage, Sand, Origami Dusk; six shop themes; every token defined', () => {
+    expect(BUILTIN_THEMES).toEqual(['midnight', 'sage', 'sand', 'origami']);
+    expect(SHOP_THEMES).toEqual(['deepsea', 'lagoon', 'ember', 'peach', 'nebula', 'lilac']);
+    expect(THEME_IDS).toEqual([...BUILTIN_THEMES, ...SHOP_THEMES]);
+    expect(SHOP_THEMES.map((id) => THEMES[id].name)).toEqual([
+      'Deep Sea',
+      'Lagoon',
+      'Ember',
+      'Peach',
+      'Nebula',
+      'Lilac',
+    ]);
+    // Three light/dark pairs.
+    expect(SHOP_THEMES.map((id) => THEMES[id].scheme)).toEqual([
+      'dark',
+      'light',
+      'dark',
+      'light',
+      'dark',
+      'light',
+    ]);
+    expect(isShopTheme('ember')).toBe(true);
+    expect(isShopTheme('sage')).toBe(false);
+    expect(isThemeId('lilac')).toBe(true);
     expect(DEFAULT_THEME).toBe('midnight');
-    expect(THEME_IDS.map((id) => THEMES[id].name)).toEqual([
+    expect(BUILTIN_THEMES.map((id) => THEMES[id].name)).toEqual([
       'Midnight',
       'Sage',
       'Sand',
