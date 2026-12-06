@@ -43,6 +43,7 @@ Run `ios-bootstrap.yml` (Actions → ios-bootstrap → Run workflow, then approv
 - Generated once with `npx cap add ios` (at M0, on Linux; no Mac needed because Capacitor 8 uses Swift Package Manager) and committed.
 - iPhone only (`TARGETED_DEVICE_FAMILY = 1`; an iPad layout is backlog), so the store needs no iPad screenshots.
 - Info.plist: portrait only, `UIRequiresFullScreen = YES`, `ITSAppUsesNonExemptEncryption = NO`, launch screen in the theme color.
+- UIScene life cycle (Capacitor 8.5+ template: `SceneDelegate.swift` + `UIApplicationSceneManifest`, added 2026-12-06 with `cap migrate`'s UIScene step). The iOS 27 SDK refuses to launch apps without it, so it's required on the `xcode-27` image. App-state work belongs in `SceneDelegate` or the `@capacitor/app` events, not the `AppDelegate` foreground/background methods.
 - `AppDelegate`: set the audio session to `.ambient` so the silent switch mutes the game.
 - Toolchain: every iOS job runs on GitHub's `xcode-27` runner image (macOS 27, Xcode 27, iOS 27 SDK; Apple silicon). Apple requires the iOS 27 SDK for uploads from April 2027 (ITMS-90725 warned on builds 1 and 2, made with the iOS 26.x SDK on `macos-26`), so we moved on 2026-12-06. Capacitor 8 needs Xcode 26+. Minimum iOS: 17. When Apple announces the next SDK deadline, move to the next `xcode-NN` label.
 - App icon: one 1024×1024 PNG with no transparency.
