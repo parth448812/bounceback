@@ -1,0 +1,296 @@
+// Browser bootstrap (Architecture §3.1): platform → save → renderer → UI → FSM HOME.
+// Runs only in a real browser/WebView; E2E covers it.
+import { Capacitor } from '@capacitor/core';
+import { render } from 'preact';
+import { version } from '../../package.json';
+import { stateHash, type Vec2 } from '../core/index';
+import { GamepadDevice } from '../input/devices/gamepad';
+import { KeysDevice } from '../input/devices/keys';
+import { PointerDevice } from '../input/devices/pointer';
+import type { InputMode, Intent } from '../input/intents';
+import { SaveStore, loadSave } from '../meta/save';
+import type { FormFactor, Platform } from '../platform/types';
+import { createWebPlatform } from '../platform/web';
+import { inRect, layout, type Insets, type Layout } from '../render/layout';
+import { Renderer } from '../render/stage';
+import { App } from '../ui/App';
+import { navigate, selectFocused } from '../ui/focus';
+import type { HudView, UiModel } from '../ui/model';
+import { AppController } from './app';
+import { LogBuffer } from './errors';
+import { Loop } from './loop';
+
+export interface Booted {
+  app: AppController;
+  layout(): Layout;
+  /** Screen (viewport) position of a world point. */
+  toClient(p: Vec2): Vec2;
+  hash(): string | null;
+  /** Run any queued frame work now (tests). */
+  frame(): void;
+}
+
+function readInsets(probe: HTMLElement, override: string | null): Insets {
+  if (override) {
+    const [top = 0, right = 0, bottom = 0, left = 0] = override.split(',').map(Number);
+    return { top, right, bottom, left };
+  }
+  const cs = getComputedStyle(probe);
+  return {
+    top: parseFloat(cs.paddingTop) || 0,
+    right: parseFloat(cs.paddingRight) || 0,
+    bottom: parseFloat(cs.paddingBottom) || 0,
+    left: parseFloat(cs.paddingLeft) || 0,
+  };
+}
+
+function setRectVars(
+  el: HTMLElement,
+  name: string,
+  r: { x: number; y: number; w: number; h: number },
+) {
+  el.style.setProperty(`--${name}-x`, `${r.x}px`);
+  el.style.setProperty(`--${name}-y`, `${r.y}px`);
+  el.style.setProperty(`--${name}-w`, `${r.w}px`);
+  el.style.setProperty(`--${name}-h`, `${r.h}px`);
+}
+
+export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Promise<Booted> {
+  const logs = new LogBuffer();
+  const log = (m: string) => {
+    logs.add(m);
+  };
+  window.addEventListener('error', (e) => {
+    log(`error: ${e.message}`);
+  });
+
+  const platform: Platform = Capacitor.isNativePlatform()
+    ? (await import('../platform/native')).createNativePlatform(formFactor)
+    : createWebPlatform(formFactor);
+  const loaded = await loadSave(platform.storage, platform.clock);
+  const store = new SaveStore(platform.storage, platform.clock, loaded.save);
+  const app = new AppController({ platform, store, dev: import.meta.env.DEV, log });
+
+  root.replaceChildren();
+  root.classList.add('app-root');
+  const stage = document.createElement('div');
+  stage.className = 'stage';
+  const uiEl = document.createElement('div');
+  uiEl.className = 'ui';
+  const probe = document.createElement('div');
+  probe.className = 'safe-probe';
+  root.append(stage, uiEl, probe);
+
+  const params = new URLSearchParams(location.search);
+  const allowOverrides = import.meta.env.DEV || import.meta.env.VITE_TEST_HOOKS === '1';
+  const insetOverride = allowOverrides ? params.get('insets') : null;
+
+  const renderer = await Renderer.create(stage);
+  let L = layout({ w: 1, h: 1 }, { top: 0, right: 0, bottom: 0, left: 0 }, formFactor);
+  const relayout = () => {
+    L = layout(
+      { w: root.clientWidth, h: root.clientHeight },
+      readInsets(probe, insetOverride),
+      formFactor,
+    );
+    setRectVars(root, 'board', L.boardRect);
+    setRectVars(root, 'hud', L.hudRect);
+    setRectVars(root, 'tray', L.trayRect);
+    setRectVars(root, 'bar', L.bottomBarRect);
+    renderer.resize(L);
+    drawNow();
+  };
+
+  // ---- input ------------------------------------------------------------------------------
+  const mode = (): InputMode =>
+    app.fsm.state === 'GAME' && app.session ? app.session.input.mode() : 'menu';
+  const screenEl = () => uiEl.querySelector(`[data-screen="${app.fsm.state}"]`) ?? uiEl;
+  let hudDirty = true;
+  const onIntent = (i: Intent) => {
+    if (app.fsm.state === 'GAME' && app.session) {
+      app.session.input.handle(i);
+      hudDirty = true;
+      drawNow();
+      return;
+    }
+    if (i.t === 'Nav') navigate(screenEl(), i.dir);
+    else if (i.t === 'Select') selectFocused(screenEl());
+    else if (i.t === 'Back') app.back();
+  };
+  const pointer = new PointerDevice(
+    {
+      layout: () => L,
+      mode,
+      launchPoint: () => ({ x: app.session?.run.state.launchX ?? 350, y: 988 }),
+      trayHit: (p) => {
+        const card = uiEl.querySelector('[data-testid="tray-active"]');
+        if (card) {
+          const r = card.getBoundingClientRect();
+          const o = root.getBoundingClientRect();
+          if (inRect({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }, p))
+            return 'active';
+        }
+        return inRect(L.trayRect, p) ? 'tray' : null;
+      },
+      pieceAt: (c) => {
+        const t = app.session?.run.state.pieces.tentative;
+        if (!t || t.type === 'portal') return null;
+        if (t.at.row !== c.row || t.at.col !== c.col) return null;
+        return t.type === 'mirror' ? 'mirror' : 'other';
+      },
+    },
+    onIntent,
+  );
+  pointer.attach(root);
+  const keys = new KeysDevice({ mode }, onIntent, platform.clock);
+  keys.attach(window);
+  const pad = new GamepadDevice({ mode }, onIntent, platform.clock);
+
+  // ---- loop + drawing ----------------------------------------------------------------------
+  let lastRunVersion = -1;
+  let lastSession: unknown = null;
+  let hudSig = '';
+  const hud = (): HudView | null => {
+    const s = app.session;
+    if (!s) return null;
+    const st = s.run.state;
+    return {
+      turn: st.turn,
+      balls: st.ballCount,
+      resolving: st.phase === 'RESOLVING',
+      canRecall: st.phase === 'RESOLVING' && st.turnTick >= 240,
+      turbo: st.turbo,
+      queue: s.run.pieceQueue(),
+      placing: s.placement.active(),
+    };
+  };
+  function drawNow(): void {
+    const s = app.session;
+    if (!s) {
+      renderer.render();
+      return;
+    }
+    if (s !== lastSession || s.runVersion !== lastRunVersion) {
+      renderer.reset();
+      lastSession = s;
+      lastRunVersion = s.runVersion;
+    }
+    const guide =
+      app.fsm.state === 'GAME' || app.fsm.state === 'PAUSED'
+        ? s.aim.preview(s.run, store.get().settings.aimGuide)
+        : null;
+    renderer.draw(s.run.state, {
+      guide: s.placement.active() ? null : guide,
+      ghost: s.placement.ghost(),
+      dimTentative: s.placement.state === 'PLACING_EXIT',
+    });
+    const h = hud();
+    const sig = h
+      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}`
+      : '';
+    if (hudDirty || sig !== hudSig) {
+      hudSig = sig;
+      hudDirty = false;
+      app.notify();
+    }
+  }
+  const loop = new Loop({
+    raf: (cb) => window.requestAnimationFrame(cb),
+    caf: (id) => {
+      window.cancelAnimationFrame(id);
+    },
+    step: () => app.session?.step(),
+    multiplier: () => app.session?.run.speedMultiplier() ?? 1,
+    afterFrame: () => {
+      pad.poll(GamepadDevice.read(navigator));
+      const s = app.session;
+      if (!s) return;
+      const events = s.endFrame();
+      renderer.consume(events);
+      if (store.get().settings.haptics && events.some((e) => e.t === 'blockDestroyed'))
+        platform.haptics.impact('light');
+      drawNow();
+    },
+  });
+  app.fsm.subscribe((to) => {
+    pointer.reset();
+    keys.releaseAll();
+    if (to === 'GAME') loop.start();
+    else loop.stop();
+    drawNow();
+  });
+
+  // ---- UI ------------------------------------------------------------------------------------
+  const model: UiModel = {
+    view: () => ({ ...app.view(), version }),
+    hud,
+    subscribe: (fn) => app.subscribe(fn),
+    actions: {
+      endless: () => {
+        app.startEndless();
+      },
+      resume: () => {
+        app.resumeRun();
+      },
+      openSettings: () => {
+        app.openSettings();
+      },
+      closeSettings: () => {
+        app.closeSettings();
+      },
+      pause: () => {
+        app.pause();
+      },
+      resumeGame: () => {
+        app.resume();
+      },
+      restart: () => {
+        app.restart();
+      },
+      quit: () => {
+        app.quit();
+      },
+      playAgain: () => {
+        app.playAgain();
+      },
+      home: () => {
+        app.home();
+      },
+      updateSettings: (p) => {
+        app.updateSettings(p);
+      },
+      turbo: () => {
+        app.session?.input.handle({ t: 'Turbo' });
+        hudDirty = true;
+      },
+      recall: () => {
+        app.session?.input.handle({ t: 'Recall' });
+        hudDirty = true;
+      },
+    },
+  };
+  render(<App model={model} />, uiEl);
+
+  window.addEventListener('resize', relayout);
+  window.addEventListener('orientationchange', relayout);
+  relayout();
+  app.boot();
+  if (loaded.corrupt)
+    app.showToast(
+      loaded.recoveredFrom === 'backup' ? 'Save restored from backup' : 'Save data was reset',
+    );
+
+  return {
+    app,
+    layout: () => L,
+    toClient: (p) => {
+      const o = root.getBoundingClientRect();
+      return {
+        x: o.left + L.boardRect.x + p.x * L.scale,
+        y: o.top + L.boardRect.y + p.y * L.scale,
+      };
+    },
+    hash: () => (app.session ? stateHash(app.session.run) : null),
+    frame: drawNow,
+  };
+}

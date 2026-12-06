@@ -1,0 +1,76 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { focusFirst } from './focus';
+import type { UiModel } from './model';
+import { Game } from './screens/Game';
+import { Home } from './screens/Home';
+import { Pause } from './screens/Pause';
+import { Results } from './screens/Results';
+import { Settings } from './screens/Settings';
+
+export function App({ model }: { model: UiModel }) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const bump = () => {
+      setTick((n) => n + 1);
+    };
+    const off = model.subscribe(bump);
+    bump(); // catch changes made before this effect subscribed
+    return off;
+  }, [model]);
+  const v = model.view();
+  const a = model.actions;
+  const ref = useRef<HTMLDivElement>(null);
+  // Menus get focus on entry so a D-pad or keyboard works immediately (UI-08). Layout effect:
+  // focus must land before the next key press, not after the next paint.
+  useLayoutEffect(() => {
+    const el = ref.current?.querySelector(`[data-screen="${v.screen}"]`);
+    if (el && v.screen !== 'GAME') focusFirst(el);
+  }, [v.screen]);
+  const hud = model.hud();
+  return (
+    <div class="ui-root" ref={ref}>
+      {(v.screen === 'GAME' || v.screen === 'PAUSED') && hud && (
+        <Game
+          hud={hud}
+          leftHanded={v.settings.leftHanded}
+          onPause={a.pause}
+          onTurbo={a.turbo}
+          onRecall={a.recall}
+        />
+      )}
+      {v.screen === 'HOME' && (
+        <Home
+          hasActiveRun={v.hasActiveRun}
+          best={v.best}
+          onResume={a.resume}
+          onEndless={a.endless}
+          onSettings={a.openSettings}
+        />
+      )}
+      {v.screen === 'PAUSED' && (
+        <Pause
+          onResume={a.resumeGame}
+          onRestart={a.restart}
+          onSettings={a.openSettings}
+          onQuit={a.quit}
+        />
+      )}
+      {v.screen === 'SETTINGS' && (
+        <Settings
+          settings={v.settings}
+          version={v.version}
+          onChange={a.updateSettings}
+          onBack={a.closeSettings}
+        />
+      )}
+      {v.screen === 'RESULTS' && v.results && (
+        <Results {...v.results} onPlayAgain={a.playAgain} onHome={a.home} />
+      )}
+      {v.toast && (
+        <div class="toast" role="status">
+          {v.toast}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -4,6 +4,7 @@ docs/
 pnpm-lock.yaml
 dist/
 dist-tv/
+dist-e2e/
 coverage/
 playwright-report/
 test-results/

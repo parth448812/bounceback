@@ -1,0 +1,34 @@
+// Shape of window.__bb (E2E builds only). Types only: nothing here reaches a bundle.
+import type { Placement } from '../core/index';
+
+export interface TestState {
+  screen: string;
+  hash: string | null;
+  savedHash: string | null;
+  turn: number | null;
+  phase: string | null;
+  turnTick: number | null;
+  queue: string[];
+  tentative: Placement | null;
+  pieces: { type: string; row: number; col: number }[];
+  placing: string | null;
+  /** Aim guide points in world units (null when hidden). */
+  guide: { x: number; y: number }[] | null;
+}
+
+declare global {
+  interface Window {
+    __bb?: {
+      ready: true;
+      state(): TestState;
+      setSeed(seed: number): void;
+      place(p: Placement): boolean;
+      fireAt(aimIndex: number): boolean;
+      fastForward(): void;
+      cellCenter(row: number, col: number): { x: number; y: number };
+      saved(): Promise<string | null>;
+    };
+  }
+}
+
+export {};

@@ -10,6 +10,10 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4173',
     trace: 'off',
+    // Local sandboxes without Playwright's own browsers can point at a system Chromium.
+    ...(process.env['PW_CHROMIUM_PATH']
+      ? { launchOptions: { executablePath: process.env['PW_CHROMIUM_PATH'] } }
+      : {}),
   },
   projects: [
     {
@@ -25,9 +29,10 @@ export default defineConfig({
     },
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   ],
-  // E2E runs against the release bundle (no test hooks) served by `vite preview`.
+  // E2E runs the app bundle built with test hooks (`--mode e2e` → dist-e2e); the release bundle
+  // (dist, no hooks) is built too so E2E-09 can check it.
   webServer: {
-    command: 'pnpm build && pnpm preview',
+    command: 'pnpm build && pnpm build:e2e && pnpm preview:e2e',
     url: 'http://localhost:4173',
     reuseExistingServer: !CI,
     timeout: 120_000,

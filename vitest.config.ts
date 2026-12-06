@@ -14,8 +14,18 @@ export default mergeConfig(
       coverage: {
         provider: 'v8',
         include: ['src/**/*.ts'],
-        // main.ts and test hooks only run in the browser; E2E covers them.
-        exclude: ['src/**/*.test.ts', 'src/**/*.bench.ts', 'src/main.ts', 'src/app/testHooks.ts'],
+        // Browser-only glue (bootstrap, test hooks, debug overlay, the web/native platform
+        // adapters, and the WebGL renderer) runs only in a real browser; E2E covers it.
+        exclude: [
+          'src/**/*.test.ts',
+          'src/**/*.bench.ts',
+          'src/main.ts',
+          'src/app/testHooks.ts',
+          'src/app/debugOverlay.ts',
+          'src/platform/web.ts',
+          'src/platform/native.ts',
+          'src/render/stage.ts',
+        ],
         reporter: ['text', 'html', 'json-summary'],
         // Test Plan §2 coverage gates.
         thresholds: {

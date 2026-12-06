@@ -1,0 +1,169 @@
+// Pointer (touch/mouse) device → intents (Tech Spec §7.3). The only place raw pointer events are read.
+import type { Cellref, Vec2 } from '../../core/index';
+import { cellAtScreen, inRect, screenToWorld, type Layout } from '../../render/layout';
+import type { InputMode, IntentSink } from '../intents';
+
+export interface PointerContext {
+  layout(): Layout;
+  mode(): InputMode;
+  /** Ball spawn point in world units. */
+  launchPoint(): Vec2;
+  /** Screen point over the piece tray: its active card, elsewhere on the tray, or neither. */
+  trayHit(p: Vec2): 'active' | 'tray' | null;
+  /** The tentative piece occupying a cell, if any. */
+  pieceAt(cell: Cellref): 'mirror' | 'other' | null;
+}
+
+/** Movement (screen points) under which a press on a placed piece counts as a tap. */
+export const TAP_SLOP = 10;
+
+type Gesture =
+  | { kind: 'aim' }
+  | { kind: 'place' }
+  | { kind: 'piece'; start: Vec2; mirror: boolean; dragging: boolean };
+
+export class PointerDevice {
+  private id: number | null = null;
+  private g: Gesture | null = null;
+
+  constructor(
+    private readonly ctx: PointerContext,
+    private readonly emit: IntentSink,
+  ) {}
+
+  down(id: number, x: number, y: number): void {
+    if (this.id !== null) return; // INP-04: one pointer at a time
+    const mode = this.ctx.mode();
+    if (mode !== 'aim' && mode !== 'place') return;
+    const p = { x, y };
+    const l = this.ctx.layout();
+    if (this.ctx.trayHit(p) === 'active') {
+      this.start(id, { kind: 'place' });
+      this.emit({ t: 'PlaceMode', on: true });
+      this.emit({ t: 'CursorTo', cell: cellAtScreen(l, p) });
+      return;
+    }
+    if (!inRect(l.boardRect, p)) return;
+    const cell = cellAtScreen(l, p);
+    const piece = cell ? this.ctx.pieceAt(cell) : null;
+    if (piece) {
+      this.start(id, { kind: 'piece', start: p, mirror: piece === 'mirror', dragging: false });
+      return;
+    }
+    this.start(id, { kind: 'aim' });
+    this.aimAt(p);
+  }
+
+  move(id: number, x: number, y: number): void {
+    if (id !== this.id || !this.g) return;
+    const p = { x, y };
+    const g = this.g;
+    if (g.kind === 'aim') this.aimAt(p);
+    else if (g.kind === 'place')
+      this.emit({ t: 'CursorTo', cell: cellAtScreen(this.ctx.layout(), p) });
+    else {
+      if (!g.dragging && Math.hypot(p.x - g.start.x, p.y - g.start.y) > TAP_SLOP) {
+        g.dragging = true;
+        this.emit({ t: 'PlaceMode', on: true });
+      }
+      if (g.dragging) this.emit({ t: 'CursorTo', cell: cellAtScreen(this.ctx.layout(), p) });
+    }
+  }
+
+  up(id: number, x: number, y: number): void {
+    if (id !== this.id || !this.g) return;
+    const g = this.g;
+    this.end();
+    const p = { x, y };
+    if (g.kind === 'aim') {
+      this.aimAt(p);
+      this.emit({ t: 'Fire' });
+      return;
+    }
+    if (g.kind === 'piece' && !g.dragging) {
+      if (g.mirror) this.emit({ t: 'Rotate' });
+      return;
+    }
+    const cell = cellAtScreen(this.ctx.layout(), p);
+    if (g.kind === 'piece' && this.ctx.trayHit(p) !== null) {
+      this.emit({ t: 'PlaceMode', on: false });
+      this.emit({ t: 'TakeBack' });
+    } else if (cell) {
+      this.emit({ t: 'CursorTo', cell });
+      this.emit({ t: 'Place' });
+    } else {
+      this.emit({ t: 'PlaceMode', on: false });
+    }
+  }
+
+  cancel(id: number): void {
+    if (id !== this.id || !this.g) return;
+    const g = this.g;
+    this.end();
+    if (g.kind === 'aim') this.emit({ t: 'AimCancel' });
+    else if (g.kind === 'place' || g.dragging) this.emit({ t: 'PlaceMode', on: false });
+  }
+
+  /** Wire DOM pointer events on `el`. Returns a detach function. */
+  attach(el: HTMLElement): () => void {
+    const local = (e: PointerEvent): [number, number] => {
+      const r = el.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top];
+    };
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const [x, y] = local(e);
+      this.down(e.pointerId, x, y);
+      if (this.id === e.pointerId) {
+        e.preventDefault();
+        try {
+          el.setPointerCapture(e.pointerId);
+        } catch {
+          /* synthetic events have no capture target */
+        }
+      }
+    };
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerId !== this.id) return;
+      e.preventDefault();
+      const [x, y] = local(e);
+      this.move(e.pointerId, x, y);
+    };
+    const onUp = (e: PointerEvent) => {
+      const [x, y] = local(e);
+      this.up(e.pointerId, x, y);
+    };
+    const onCancel = (e: PointerEvent) => {
+      this.cancel(e.pointerId);
+    };
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', onCancel);
+    return () => {
+      el.removeEventListener('pointerdown', onDown);
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerup', onUp);
+      el.removeEventListener('pointercancel', onCancel);
+    };
+  }
+
+  /** Drop any gesture in progress (screen change). */
+  reset(): void {
+    this.end();
+  }
+
+  private start(id: number, g: Gesture): void {
+    this.id = id;
+    this.g = g;
+  }
+  private end(): void {
+    this.id = null;
+    this.g = null;
+  }
+  private aimAt(p: Vec2): void {
+    const w = screenToWorld(this.ctx.layout(), p);
+    const o = this.ctx.launchPoint();
+    this.emit({ t: 'AimSet', dir: { x: w.x - o.x, y: w.y - o.y } });
+  }
+}
