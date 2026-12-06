@@ -100,7 +100,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 ### 6.4 Meta and settings
 | ID | Requirement | Pri |
 |---|---|---|
-| FR-040 | Coins from pickups, Golden Cores, stars, Endless milestones | P1 |
+| FR-040 | Coins from pickups, Golden Cores, stars, Endless runs (1 per 10 turns reached) | P1 |
 | FR-041 | Cosmetics-only shop (balls, trails, themes) | P1 |
 | FR-042 | Settings: sound, haptics, aim guide length, reduced motion, theme, left-handed HUD | P0 (sound, theme), P1 |
 | FR-043 | Export/import save code; reset progress with double confirm | P1 |

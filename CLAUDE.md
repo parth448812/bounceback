@@ -40,4 +40,4 @@ pnpm golden:update  # only with a documented reason
 - World units, not pixels, everywhere in core and input (see GDD §3).
 
 ## Current milestone
-M5 — Target Core levels: code landed 2026-12-06, tutorial playtest on device pending (M0–M2 done 2026-12-05; M3 and M4 shipped to TestFlight 2026-12-06; update this line as milestones complete).
+M6 — Meta & shop: code landed 2026-12-06, on-device look pending (M0–M2 done 2026-12-05; M3 and M4 shipped to TestFlight 2026-12-06; M5 levels built, tutorial playtest on device pending; update this line as milestones complete).

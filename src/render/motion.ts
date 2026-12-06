@@ -261,3 +261,124 @@ export class BallTrail {
     return out;
   }
 }
+
+// ---- ball trails (GDD §13, Tech Spec §7.5) ------------------------------------------------------
+
+/** Units a ball must travel before its trail keeps a new position (frame-rate independent). */
+export const TRAIL_SPACING = 14;
+/** Most positions a trail keeps per ball. */
+export const TRAIL_MAX = 10;
+/** A move longer than this between frames (a portal) restarts the trail. */
+export const TRAIL_JUMP = 300;
+
+/** Per-ball-slot ring buffers of recent positions. Typed arrays; no allocation once sized. */
+export class TrailBuffer {
+  private xs: Float32Array;
+  private ys: Float32Array;
+  private heads: Uint8Array;
+  private counts: Uint8Array;
+  private slots: number;
+
+  constructor(slots: number) {
+    this.slots = Math.max(1, slots);
+    this.xs = new Float32Array(this.slots * TRAIL_MAX);
+    this.ys = new Float32Array(this.slots * TRAIL_MAX);
+    this.heads = new Uint8Array(this.slots);
+    this.counts = new Uint8Array(this.slots);
+  }
+
+  /** Make room for at least `slots` balls, keeping what is stored. */
+  ensure(slots: number): void {
+    if (slots <= this.slots) return;
+    let n = this.slots;
+    while (n < slots) n *= 2;
+    const grow = <T extends Float32Array | Uint8Array>(
+      a: T,
+      size: number,
+      make: (k: number) => T,
+    ) => {
+      const b = make(size);
+      b.set(a);
+      return b;
+    };
+    this.xs = grow(this.xs, n * TRAIL_MAX, (k) => new Float32Array(k));
+    this.ys = grow(this.ys, n * TRAIL_MAX, (k) => new Float32Array(k));
+    this.heads = grow(this.heads, n, (k) => new Uint8Array(k));
+    this.counts = grow(this.counts, n, (k) => new Uint8Array(k));
+    this.slots = n;
+  }
+
+  /**
+   * Offer the ball's position. Positions are kept every TRAIL_SPACING units along the segment from
+   * the newest kept one (filling in slow frames); a jump over TRAIL_JUMP restarts the trail.
+   */
+  push(slot: number, x: number, y: number, length: number): void {
+    const cap = Math.min(TRAIL_MAX, Math.max(0, length));
+    if (cap === 0 || slot >= this.slots) return;
+    const base = slot * TRAIL_MAX;
+    const n = this.counts[slot] ?? 0;
+    const head = this.heads[slot] ?? 0;
+    if (n === 0) {
+      this.store(slot, head, x, y, 1);
+      return;
+    }
+    const lx = this.xs[base + head] ?? 0;
+    const ly = this.ys[base + head] ?? 0;
+    const dx = x - lx;
+    const dy = y - ly;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    if (d < TRAIL_SPACING) return;
+    if (d > TRAIL_JUMP) {
+      this.store(slot, head, x, y, 1);
+      return;
+    }
+    const steps = Math.floor(d / TRAIL_SPACING);
+    const ux = dx / d;
+    const uy = dy / d;
+    let h = head;
+    let c = n;
+    // Only the newest TRAIL_MAX can survive, so skip the older fill-ins.
+    for (let j = Math.max(1, steps - TRAIL_MAX + 1); j <= steps; j++) {
+      h = (h + 1) % TRAIL_MAX;
+      c = Math.min(c + 1, cap);
+      this.store(slot, h, lx + ux * TRAIL_SPACING * j, ly + uy * TRAIL_SPACING * j, c);
+    }
+  }
+
+  private store(slot: number, head: number, x: number, y: number, count: number): void {
+    const i = slot * TRAIL_MAX + head;
+    this.xs[i] = x;
+    this.ys[i] = y;
+    this.heads[slot] = head;
+    this.counts[slot] = count;
+  }
+
+  clear(slot: number): void {
+    if (slot < this.slots) this.counts[slot] = 0;
+  }
+
+  count(slot: number): number {
+    return slot < this.slots ? (this.counts[slot] ?? 0) : 0;
+  }
+
+  /** k = 0 is the newest kept position. */
+  x(slot: number, k: number): number {
+    return this.xs[this.index(slot, k)] ?? 0;
+  }
+
+  y(slot: number, k: number): number {
+    return this.ys[this.index(slot, k)] ?? 0;
+  }
+
+  private index(slot: number, k: number): number {
+    const head = this.heads[slot] ?? 0;
+    return slot * TRAIL_MAX + ((head - k + TRAIL_MAX * 2) % TRAIL_MAX);
+  }
+}
+
+/** Alpha and scale (of the ball) of trail dot k (1 = newest) in a trail of n dots. */
+export function trailDot(k: number, n: number, out: { alpha: number; scale: number }): void {
+  const f = k / (n + 1);
+  out.alpha = 0.55 * (1 - f);
+  out.scale = 1 - 0.55 * f;
+}

@@ -99,7 +99,7 @@ bounceback/
 │   │   ├── turn/run.ts  turn/endTurn.ts  turn/speed.ts  turn/aimPreview.ts
 │   │   └── abilities.ts
 │   ├── content/levels/levels.json  content/levels/tutorial.ts  content/levels/index.ts  content/cosmetics.ts  content/themes.ts
-│   ├── meta/save.ts  meta/migrations.ts  meta/exportCode.ts  meta/economy.ts  meta/progression.ts
+│   ├── meta/save.ts  meta/migrations.ts  meta/exportCode.ts  meta/economy.ts  meta/progression.ts  meta/fixtures/save.vN(.expected).json
 │   ├── platform/types.ts  platform/native/*  platform/web/*  platform/fake.ts
 │   ├── input/devices/pointer.ts  input/devices/keys.ts  input/devices/gamepad.ts
 │   ├── input/intents.ts  input/aim.ts  input/placement.ts  input/hud.ts

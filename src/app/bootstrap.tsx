@@ -100,6 +100,22 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   const renderer = await Renderer.create(stage);
   renderer.setTheme(store.get().settings.theme);
   renderer.setReducedMotion(store.get().settings.reducedMotion);
+  // Theme and cosmetics follow the save, whoever changed it: Settings, Shop, import or reset.
+  let looks = '';
+  const applyLooks = () => {
+    const s = store.get();
+    const key = `${s.settings.theme}|${s.cosmetics.equipped.ball}|${s.cosmetics.equipped.trail}`;
+    if (key === looks) return;
+    const [prevTheme] = looks.split('|');
+    looks = key;
+    if (prevTheme !== s.settings.theme) {
+      applyTheme(document.documentElement, s.settings.theme);
+      renderer.setTheme(s.settings.theme);
+    }
+    renderer.setCosmetics(s.cosmetics.equipped.ball, s.cosmetics.equipped.trail);
+  };
+  applyLooks();
+  app.subscribe(applyLooks);
   let L = layout({ w: 1, h: 1 }, { top: 0, right: 0, bottom: 0, left: 0 }, formFactor);
   const relayout = () => {
     L = layout(
@@ -336,11 +352,24 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       },
       updateSettings: (p) => {
         app.updateSettings(p);
-        if (p.theme) {
-          applyTheme(document.documentElement, p.theme);
-          renderer.setTheme(p.theme);
-        }
         if (p.reducedMotion !== undefined) renderer.setReducedMotion(p.reducedMotion);
+      },
+      openShop: () => {
+        app.openShop();
+      },
+      closeShop: () => {
+        app.closeShop();
+      },
+      buy: (id) => {
+        app.buy(id);
+      },
+      equip: (id) => {
+        app.equip(id);
+      },
+      exportCode: () => app.exportCode(),
+      importCode: (code) => app.importCode(code),
+      resetProgress: () => {
+        app.resetProgress();
       },
       turbo: () => {
         app.session?.input.handle({ t: 'Turbo' });

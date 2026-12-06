@@ -27,7 +27,24 @@ import {
 } from '../core/index';
 import type { Layout } from './layout';
 import { FloatTexts, Shake, Sparks, breathe, hitPulse } from './juice';
-import { Motion, dangerPulse, guideDots, type BallTrail, type Sprite } from './motion';
+import {
+  Motion,
+  TrailBuffer,
+  dangerPulse,
+  guideDots,
+  trailDot,
+  type BallTrail,
+  type Sprite,
+} from './motion';
+import {
+  CLASSIC_BALL,
+  NO_TRAIL,
+  RAINBOW,
+  ballById,
+  trailById,
+  type BallSkin,
+  type TrailDef,
+} from '../content/cosmetics';
 import {
   DEFAULT_THEME,
   THEMES,
@@ -114,8 +131,16 @@ export class Renderer {
   private readonly ballPos = { x: 0, y: 0 };
   private readonly launchLabel: BitmapText;
   private readonly balls: ParticleContainer;
-  private readonly ballTex: Texture;
+  private ballTex: Texture;
   private readonly particles: Particle[] = [];
+  /** Equipped cosmetics (GDD §13). */
+  private skin: BallSkin = CLASSIC_BALL;
+  private trailDef: TrailDef = NO_TRAIL;
+  private readonly trails: ParticleContainer;
+  private readonly dotTex: Texture;
+  private readonly trailParticles: Particle[] = [];
+  private readonly trailBuf = new TrailBuffer(64);
+  private readonly dot = { alpha: 0, scale: 0 };
   private readonly blockViews = new Map<number, BlockView>();
   private frame = 0;
   /** Events consumed so far (debug overlay). */
@@ -130,12 +155,17 @@ export class Renderer {
   private ghostKey = '';
 
   private constructor(private readonly app: Application) {
-    const ballG = new Graphics().circle(0, 0, 32).fill(0xffffff);
-    this.ballTex = app.renderer.generateTexture({ target: ballG, resolution: 2 });
-    ballG.destroy();
+    this.ballTex = this.skinTexture(this.skin);
+    const dotG = new Graphics().circle(0, 0, 32).fill(0xffffff);
+    this.dotTex = app.renderer.generateTexture({ target: dotG, resolution: 2 });
+    dotG.destroy();
     this.balls = new ParticleContainer({
       texture: this.ballTex,
       dynamicProperties: { position: true, color: true },
+    });
+    this.trails = new ParticleContainer({
+      texture: this.dotTex,
+      dynamicProperties: { position: true, color: true, vertex: true },
     });
     this.launchLabel = new BitmapText({
       text: '',
@@ -160,6 +190,7 @@ export class Renderer {
       this.ghost,
       this.guide,
       this.launch,
+      this.trails,
       this.balls,
       this.fx,
       this.floatLayer,
@@ -233,6 +264,31 @@ export class Renderer {
     this.shake.reduced = on;
     if (on) this.motion.clear();
     this.guideKey = '';
+  }
+
+  /** Equip a ball skin and trail (GDD §13). Unknown ids fall back to Classic / None. */
+  setCosmetics(ballId: string, trailId: string): void {
+    const skin = ballById(ballId) ?? CLASSIC_BALL;
+    this.trailDef = trailById(trailId) ?? NO_TRAIL;
+    if (skin.id !== this.skin.id) {
+      this.skin = skin;
+      const old = this.ballTex;
+      this.ballTex = this.skinTexture(skin);
+      this.balls.texture = this.ballTex;
+      for (const p of this.particles) p.texture = this.ballTex;
+      old.destroy(true);
+    }
+    this.entityKey = '';
+    this.render();
+  }
+
+  /** The ball texture: a white disc (tinted per theme) for Classic, the skin's colours otherwise. */
+  private skinTexture(skin: BallSkin): Texture {
+    const g = new Graphics();
+    drawBallSkin(g, 0, 0, 32, skin, 0xffffff);
+    const tex = this.app.renderer.generateTexture({ target: g, resolution: 2 });
+    g.destroy();
+    return tex;
   }
 
   /** Switch theme live (GDD §11.1): redraw the background and invalidate every cached view. */
@@ -592,7 +648,7 @@ export class Renderer {
     }
     const l = this.launch.clear();
     if (s.phase === 'AIMING') {
-      l.circle(s.launchX, LAUNCH_Y, R).fill(T.ball);
+      drawBallSkin(l, s.launchX, LAUNCH_Y, R, this.skin, T.ball);
       this.launchLabel.text = `×${s.ballCount}`;
       // Beside the launch point, on the side with more room.
       const right = s.launchX < W - 140;
@@ -601,7 +657,7 @@ export class Renderer {
       this.launchLabel.visible = true;
     } else {
       if (s.nextLaunchX !== null)
-        l.circle(s.nextLaunchX, LAUNCH_Y, R).fill({ color: T.ball, alpha: 0.5 });
+        l.circle(s.nextLaunchX, LAUNCH_Y, R).fill({ color: this.skin.fill ?? T.ball, alpha: 0.5 });
       this.launchLabel.visible = false;
     }
   }
@@ -722,12 +778,21 @@ export class Renderer {
         p.x = at.x;
         p.y = at.y;
         p.alpha = 1;
-        const base = b.bonus ? T.bonusBall : T.ball;
+        // Skins keep their own colours; bonus balls lean toward the theme's bonus colour.
+        const classic = this.skin.fill === null;
+        const base = classic
+          ? b.bonus
+            ? T.bonusBall
+            : T.ball
+          : b.bonus
+            ? mix(0xffffff, T.bonusBall, 0.45)
+            : 0xffffff;
         // Booster: brighter and slightly bigger per bonus level (GDD §11).
         p.tint = b.damageBonus === 0 ? base : mix(base, 0xffffff, 0.3 * b.damageBonus);
         p.scaleX = p.scaleY = (R / 32) * (1 + 0.12 * b.damageBonus);
       } else p.alpha = 0;
     }
+    this.drawTrails(s, n);
     // Gliding balls (recall, landing) take the free particles.
     const g = this.motion.glides(this.now, this.glideOut);
     let k = 0;
@@ -753,9 +818,57 @@ export class Renderer {
       p.y = sp.y;
       // Just under 1, so a glide is never mistaken for a live ball by the next recall.
       p.alpha = Math.min(sp.alpha, 0.999);
-      p.tint = T.ball;
+      p.tint = this.skin.fill === null ? T.ball : 0xffffff;
       p.scaleX = p.scaleY = R / 32;
       k++;
+    }
+  }
+
+  /** Trails (GDD §13): fading dots at each live ball's recent positions (no allocation once warm). */
+  private drawTrails(s: RunState, n: number): void {
+    const def = this.trailDef;
+    const len = def.length;
+    this.trailBuf.ensure(n);
+    const need = len === 0 ? 0 : n * len;
+    while (this.trailParticles.length < need) {
+      const p = new Particle({ texture: this.dotTex, anchorX: 0.5, anchorY: 0.5, alpha: 0 });
+      this.trailParticles.push(p);
+      this.trails.addParticle(p);
+    }
+    let used = 0;
+    const color =
+      def.color === 'accent'
+        ? T.accent
+        : def.color === 'ball'
+          ? (this.skin.fill ?? T.ball)
+          : def.color === 'rainbow'
+            ? -1
+            : def.color;
+    for (let i = 0; i < n && len > 0; i++) {
+      const p = this.particles[i];
+      const b = s.balls[i];
+      if (!p || !b?.alive || s.phase !== 'RESOLVING' || p.alpha === 0) {
+        this.trailBuf.clear(i);
+        continue;
+      }
+      // Keep the tail attached: take this frame's position first, then draw what's kept.
+      this.trailBuf.push(i, p.x, p.y, len);
+      const c = this.trailBuf.count(i);
+      for (let k = 0; k < c; k++) {
+        const d = this.trailParticles[used++];
+        if (!d) break;
+        trailDot(k + 1, len, this.dot);
+        d.x = this.trailBuf.x(i, k);
+        d.y = this.trailBuf.y(i, k);
+        d.alpha = this.dot.alpha;
+        d.scaleX = d.scaleY = (R / 32) * this.dot.scale;
+        d.tint = color < 0 ? (RAINBOW[k % RAINBOW.length] ?? 0xffffff) : color;
+      }
+    }
+    for (let i = n; i < this.particles.length; i++) this.trailBuf.clear(i);
+    for (let i = used; i < this.trailParticles.length; i++) {
+      const d = this.trailParticles[i];
+      if (d) d.alpha = 0;
     }
   }
 }
@@ -796,6 +909,39 @@ function mix(a: number, b: number, k: number): number {
     return Math.round(x + (y - x) * Math.min(1, k)) << sh;
   };
   return ch(16) | ch(8) | ch(0);
+}
+
+/** A ball skin (GDD §13) at (x, y) with radius r; Classic uses `themeBall`. */
+function drawBallSkin(
+  g: Graphics,
+  x: number,
+  y: number,
+  r: number,
+  skin: BallSkin,
+  themeBall: number,
+): void {
+  const fill = skin.fill ?? themeBall;
+  switch (skin.pattern) {
+    case 'solid':
+      g.circle(x, y, r).fill(fill);
+      return;
+    case 'ring':
+      g.circle(x, y, r).fill(fill);
+      g.circle(x, y, r * 0.55).fill(skin.second);
+      return;
+    case 'dot':
+      g.circle(x, y, r).fill(fill);
+      g.circle(x, y, r * 0.3).fill(skin.second);
+      return;
+    case 'half':
+      g.circle(x, y, r).fill(fill);
+      g.arc(x, y, r, 0, Math.PI).closePath().fill(skin.second);
+      return;
+    case 'halo':
+      g.circle(x, y, r).fill(skin.second);
+      g.circle(x, y, r * 0.72).fill(fill);
+      return;
+  }
 }
 
 /** Triangle vertices in local block coordinates, right angle first (RULE-BLK-02). */

@@ -61,5 +61,8 @@ export function installTestHooks(b: Booted, savedHash: () => string | null): voi
     },
     cellCenter: (row, col) => b.toClient({ x: col * 100 + 50, y: row * 100 + 50 }),
     saved: () => Promise.resolve(savedHash()),
+    grantCoins: (n) => {
+      b.app.grantCoins(n);
+    },
   };
 }

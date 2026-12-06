@@ -7,8 +7,16 @@ import {
   type RunSnapshot,
 } from '../core/index';
 import { LEVEL_COUNT, levelById, levelTitle } from '../content/levels/index';
+import {
+  equip,
+  purchase,
+  recordEndless,
+  type EquipError,
+  type PurchaseError,
+} from '../meta/economy';
+import { decodeSave, encodeSave, type ImportError } from '../meta/exportCode';
 import { recordLevelWin } from '../meta/progression';
-import type { SaveStore, Settings } from '../meta/save';
+import { resetProgress, type SaveStore, type Settings } from '../meta/save';
 import { ABILITY_NAME } from '../ui/abilities';
 import type { Platform } from '../platform/types';
 import { Fsm, type Screen } from './fsm';
@@ -25,6 +33,8 @@ export interface EndlessResult {
   score: number;
   best: number;
   newBest: boolean;
+  /** Coins earned by the run (RULE-META-03). */
+  coins: number;
 }
 
 /** One node of the level map (GDD §10.1). */
@@ -56,6 +66,7 @@ export interface AppView {
   runs: number;
   coins: number;
   settings: Settings;
+  cosmetics: { owned: readonly string[]; equipped: { ball: string; trail: string } };
   results: EndlessResult | null;
   levelResults: LevelResultView | null;
   levelMap: { levels: LevelNode[] };
@@ -110,6 +121,7 @@ export class AppController {
       runs: s.endless.runs,
       coins: s.coins,
       settings: s.settings,
+      cosmetics: s.cosmetics,
       results: this.results,
       levelResults: this.levelResults,
       levelMap: { levels: this.levelNodes() },
@@ -306,6 +318,71 @@ export class AppController {
     this.session = this.fsm.state === 'HOME' ? null : this.session;
   }
 
+  // ---- shop and save management (GDD §13, Tech Spec §6.3) -------------------------------------
+
+  openShop(): void {
+    if (this.fsm.state === 'HOME') this.fsm.go('SHOP');
+  }
+
+  closeShop(): void {
+    if (this.fsm.state === 'SHOP') this.fsm.go('HOME');
+  }
+
+  /** Buy (and equip) an item; null on success. Written at once. */
+  buy(id: string): PurchaseError | null {
+    let err: PurchaseError | null = null;
+    this.d.store.update((s) => {
+      const r = purchase(s, id);
+      if (!r.ok) err = r.error;
+    });
+    void this.d.store.flush();
+    this.notify();
+    return err;
+  }
+
+  equip(id: string): EquipError | null {
+    let err: EquipError | null = null;
+    this.d.store.update((s) => {
+      const r = equip(s, id);
+      if (!r.ok) err = r.error;
+    });
+    void this.d.store.flush();
+    this.notify();
+    return err;
+  }
+
+  /** Test hook (E2E only): add coins and write at once. */
+  grantCoins(n: number): void {
+    this.d.store.update((s) => {
+      s.coins += n;
+    });
+    void this.d.store.flush();
+    this.notify();
+  }
+
+  exportCode(): string {
+    return encodeSave(this.d.store.get());
+  }
+
+  /** Replace the save with a pasted code; null on success, else why it was refused (no change). */
+  importCode(code: string): ImportError | null {
+    const r = decodeSave(code);
+    if (!r.ok) return r.error;
+    const keepRun = this.d.store.get().activeRun;
+    void this.d.store.replace({ ...r.value, activeRun: keepRun });
+    this.notify();
+    return null;
+  }
+
+  /** Settings › Reset progress, after two confirmations (RULE-META-04). */
+  resetProgress(): void {
+    const s = this.d.store.get();
+    void this.d.store.replace(
+      resetProgress(s, new Date(this.d.platform.clock.now()).toISOString()),
+    );
+    this.showToast('Progress reset');
+  }
+
   openSettings(): void {
     const from = this.fsm.state;
     if (from !== 'HOME' && from !== 'PAUSED') return;
@@ -322,6 +399,9 @@ export class AppController {
     switch (this.fsm.state) {
       case 'SETTINGS':
         this.closeSettings();
+        return;
+      case 'SHOP':
+        this.closeShop();
         return;
       case 'PAUSED':
         this.resume();
@@ -437,14 +517,13 @@ export class AppController {
           this.fsm.go('RESULTS');
           return;
         }
-        const prev = this.d.store.get().endless.best;
-        const newBest = score > prev;
+        const collected = this.session?.run.state.coinsThisRun ?? 0;
+        let res = { coins: 0, best: score, newBest: false };
         this.d.store.update((s) => {
           s.activeRun = null;
-          s.endless.runs += 1;
-          if (newBest) s.endless.best = score;
+          res = recordEndless(s, score, collected);
         });
-        this.results = { score, best: Math.max(prev, score), newBest };
+        this.results = { score, ...res };
         void this.d.store.flush();
         this.fsm.go('RESULTS');
       },

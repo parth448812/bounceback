@@ -68,6 +68,8 @@ Economy (Endless coins, ECO-05..07; level progression already landed in M5) → 
 
 **DoD:** SAV/ECO/UI tests green; shop themes join the theme catalog. (The four built-in themes and the Settings theme picker were pulled forward into M3 on 2026-12-06 at Parth's request.)
 
+**Status 2026-12-06:** code done: Endless coins (ECO-07), Shop with 20 ball skins, 10 trails and 6 shop themes (ECO-05/06, UI-04/19), save v2 with the migrations framework and fixtures (SAV-05/11), export/import codes (SAV-07, fflate), reset with two confirmations (SAV-12, UI-06), Privacy and Credits pages (UI-20), accessible names and 44-pt targets (UI-07). Remaining: a look at the Shop on the phone.
+
 ## M7 — Polish
 Juice (GDD §11) with reduced-motion variants → SFX + ambient session → accessibility pass (VoiceOver labels, D-pad focus order on all menus) → device perf pass → visual baselines → icon (done early, 2026-12-06: "Bank Shot", REL-05) + launch screen → bundle audit.
 

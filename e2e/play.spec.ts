@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { cellCenter, center, fastForward, open, startEndless, state, touchDrag } from './support';
+import {
+  cellCenter,
+  center,
+  fastForward,
+  open,
+  settled,
+  startEndless,
+  state,
+  touchDrag,
+} from './support';
 
 // Seeds whose first queued piece is known (M2 bag: 1 Bumper + 2 Mirrors per refill).
 const BUMPER_FIRST = 5;
@@ -82,7 +91,27 @@ test('E2E-06 a session makes zero network requests after the initial load', asyn
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Back to menu' }).click();
   await expect(page.getByTestId('home')).toBeVisible();
-  // Level 1 and the Shop arrive in M5/M6; extend this flow then.
+  await settled(page);
+  await page.getByRole('button', { name: 'Levels' }).click();
+  await settled(page);
+  await page
+    .getByRole('button', { name: /^Level 1\b/ })
+    .first()
+    .click();
+  await expect(page.getByTestId('game')).toBeVisible();
+  await settled(page);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: 'Back to menu' }).click();
+  await settled(page);
+  await page.getByRole('button', { name: 'Shop' }).click();
+  await settled(page);
+  await page.getByRole('tab', { name: 'Themes' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await settled(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await settled(page);
+  await page.getByRole('button', { name: 'Privacy' }).click();
+  await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible();
   expect(requests).toEqual([]);
 });
 

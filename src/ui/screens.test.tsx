@@ -580,7 +580,7 @@ function unnamedControls(root: Element): string[] {
         ? document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent
         : null) ??
       el.textContent;
-    if (!label?.trim()) bad.push(el.outerHTML.slice(0, 80));
+    if (!label.trim()) bad.push(el.outerHTML.slice(0, 80));
   }
   return bad;
 }

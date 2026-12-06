@@ -198,7 +198,7 @@ describe('ball interpolation and danger pulse', () => {
 });
 
 describe('ball trails (GDD §13, Tech Spec §7.5)', () => {
-  it('FX-08 keeps a position only after 14 units of travel, newest first, capped by length', () => {
+  it('FX-12 keeps a position only after 14 units of travel, newest first, capped by length', () => {
     const t = new TrailBuffer(2);
     t.push(0, 0, 0, 3);
     expect(t.count(0)).toBe(1);
@@ -224,7 +224,7 @@ describe('ball trails (GDD §13, Tech Spec §7.5)', () => {
     expect(TRAIL_SPACING).toBe(14);
   });
 
-  it('FX-08 fills in every 14 units when the ball moved further in one frame; a long jump restarts', () => {
+  it('FX-12 fills in every 14 units when the ball moved further in one frame; a long jump restarts', () => {
     const t = new TrailBuffer(1);
     t.push(0, 0, 0, 10);
     t.push(0, 70, 0, 10); // a slow frame: 5 positions at 14, 28, 42, 56, 70
@@ -238,7 +238,7 @@ describe('ball trails (GDD §13, Tech Spec §7.5)', () => {
     expect(t.x(0, 0)).toBe(70 + TRAIL_JUMP + 1);
   });
 
-  it('FX-08 grows to more slots, keeping what it had', () => {
+  it('FX-12 grows to more slots, keeping what it had', () => {
     const t = new TrailBuffer(1);
     t.push(0, 3, 4, 5);
     t.ensure(40);
@@ -247,7 +247,7 @@ describe('ball trails (GDD §13, Tech Spec §7.5)', () => {
     expect([t.x(0, 0), t.y(0, 0)]).toEqual([3, 4]);
   });
 
-  it('FX-08 trailDot: alpha and scale fall with k and stay in (0, 1]', () => {
+  it('FX-12 trailDot: alpha and scale fall with k and stay in (0, 1]', () => {
     const o = { alpha: 0, scale: 0 };
     for (const n of [1, 6, 10]) {
       let pa = 2;

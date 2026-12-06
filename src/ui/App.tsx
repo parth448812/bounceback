@@ -10,6 +10,7 @@ import { Pause } from './screens/Pause';
 import { PreRun } from './screens/PreRun';
 import { Results } from './screens/Results';
 import { Settings } from './screens/Settings';
+import { Shop } from './screens/Shop';
 
 export function App({ model }: { model: UiModel }) {
   const [, setTick] = useState(0);
@@ -75,6 +76,19 @@ export function App({ model }: { model: UiModel }) {
             onEndless={a.endless}
             onSettings={a.openSettings}
             onLevels={a.openLevels}
+            onShop={a.openShop}
+          />
+        )}
+        {v.screen === 'SHOP' && (
+          <Shop
+            coins={v.coins}
+            owned={v.cosmetics.owned}
+            equipped={v.cosmetics.equipped}
+            theme={v.settings.theme}
+            reducedMotion={v.settings.reducedMotion}
+            onBuy={a.buy}
+            onEquip={a.equip}
+            onBack={a.closeShop}
           />
         )}
         {v.screen === 'LEVEL_MAP' && (
@@ -105,6 +119,10 @@ export function App({ model }: { model: UiModel }) {
           <Settings
             settings={v.settings}
             version={v.version}
+            owned={v.cosmetics.owned}
+            exportCode={a.exportCode}
+            onImport={a.importCode}
+            onReset={a.resetProgress}
             onChange={a.updateSettings}
             onBack={a.closeSettings}
           />

@@ -1,6 +1,7 @@
 // What the UI needs from the app (implemented in app/; ui never imports app, render, or input).
 import type { AbilityId, PieceType } from '../core/index';
 import type { LoseReason } from '../core/index';
+import type { ImportError } from '../meta/exportCode';
 import type { Settings } from '../meta/save';
 
 export type ScreenId =
@@ -13,7 +14,8 @@ export interface UiView {
   runs: number;
   coins: number;
   settings: Settings;
-  results: { score: number; best: number; newBest: boolean } | null;
+  cosmetics: { owned: readonly string[]; equipped: { ball: string; trail: string } };
+  results: { score: number; best: number; newBest: boolean; coins: number } | null;
   levelResults: {
     level: number;
     title: string;
@@ -74,6 +76,13 @@ export interface UiActions {
   nextLevel: () => void;
   retryLevel: () => void;
   toMap: () => void;
+  openShop: () => void;
+  closeShop: () => void;
+  buy: (id: string) => void;
+  equip: (id: string) => void;
+  exportCode: () => string;
+  importCode: (code: string) => ImportError | null;
+  resetProgress: () => void;
 }
 
 export interface UiModel {

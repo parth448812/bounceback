@@ -11,6 +11,7 @@ export interface HomeProps {
   onEndless: () => void;
   onSettings: () => void;
   onLevels: () => void;
+  onShop: () => void;
 }
 
 /** Decorative blocks floating around the Core: [left %, top %, ramp step 1–4, HP, tilt°]. */
@@ -135,6 +136,18 @@ export function Home(p: HomeProps) {
             <circle cx="12" cy="15" r="2.4" />
             <circle cx="19" cy="11" r="2.4" />
             <path d="M18 3l1 2.2 2.4.3-1.8 1.6.5 2.4L18 8.3l-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" />
+          </svg>
+        </button>
+        <button type="button" class="icon" aria-label="Shop" onClick={p.onShop}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 8h12l-1.2 11.2a1 1 0 0 1-1 .8H8.2a1 1 0 0 1-1-.8z" />
+            <path
+              d="M9 10V7a3 3 0 0 1 6 0v3"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
           </svg>
         </button>
         <button type="button" class="icon" aria-label="Settings" onClick={p.onSettings}>

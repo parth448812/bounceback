@@ -73,17 +73,22 @@ The same placement and angle from the same state always give the same result. No
 
 **Abilities.** Deal damage to fill the meter ring, then spend it. Power Shot (+1 damage on the next shot) is available from the start. Shockwave unlocks when you clear level 10, Pierce at level 30.
 
+**Shop.** Coins come from pickups, Golden Cores, level stars and Endless runs (one coin per 10 turns reached). Spend them on 20 ball skins, 10 trails and 6 extra themes. Cosmetics only: nothing you buy changes the game.
+
+<img src="docs/media/shop.png" alt="The Shop: ball skins, trails, and themes" width="100%">
+
 **Made for a few spare minutes.**
 - One thumb, portrait. Pause anywhere. Every turn is a checkpoint, so closing the app and coming back resumes exactly where you were.
 - Silent by default. Haptics are on, and you can turn them off.
 - Reduced motion, a short or long aim guide, and a left-handed HUD.
 - No account, no ads, no network calls. The app collects no data ([PRIVACY.md](PRIVACY.md)).
+- Back up your progress as a text code (Settings › Export save) and import it on another device.
 
 **Built to play on a TV later.** All input goes through one intent layer, so touch, keyboard, D-pad and gamepad drive the same game ([ADR 0008](docs/adr/0008-input-intents-tv-ready.md)).
 
-## Four themes
+## Themes
 
-Pick one in **Settings**. Every theme restyles both the board and the menus.
+Four free themes; pick one in **Settings**. Six more (Deep Sea, Lagoon, Ember, Peach, Nebula, Lilac) are in the **Shop**. Every theme restyles both the board and the menus.
 
 <img src="docs/media/themes.png" alt="The same board in Midnight, Sage, Sand and Origami Dusk" width="100%">
 
@@ -167,7 +172,7 @@ Version **0.3.0** ([changelog](CHANGELOG.md)). Endless mode is playable on iPhon
 | M3 First playable | Playable over LAN, then TestFlight | ✅ Playable (on TestFlight) |
 | M4 Specials | All blocks and pickups, abilities, Booster / Portal / Splitter | ✅ Built (balance tuning after playtests) |
 | M5 Target Core levels | Hidden Core levels, tutorial, level generator, 100 levels, map | ✅ Built (tutorial playtest on device pending) |
-| M6 Meta & shop | Coins, cosmetics, save export/import | Planned |
+| M6 Meta & shop | Coins, cosmetics, save export/import | ✅ Built |
 | M7 Polish | Audio, accessibility, on-device performance | Planned |
 | M8 Store release | App Store submission | Planned |
 | M9 Google TV | Landscape layout, D-pad and gamepad, sideload | Planned (after v1) |

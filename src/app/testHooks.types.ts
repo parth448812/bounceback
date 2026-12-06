@@ -27,6 +27,8 @@ declare global {
       fastForward(): void;
       cellCenter(row: number, col: number): { x: number; y: number };
       saved(): Promise<string | null>;
+      /** Add coins to the save (E2E-14/15). */
+      grantCoins(n: number): void;
     };
   }
 }
