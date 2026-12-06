@@ -5,8 +5,10 @@ No servers and no hosting. The app ships as native packages built by GitHub Acti
 ## 1. Pipeline overview
 ```mermaid
 flowchart LR
-  PR["Pull request"] --> CI["ci.yml (ubuntu)<br/>lint · typecheck · boundaries · unit/property/golden<br/>coverage gates · build · Playwright · bundle size · tests-first"]
+  PR["Pull request"] --> CI["ci.yml (ubuntu)<br/>lint · typecheck · boundaries · unit/property/golden<br/>coverage gates · build · Playwright · bundle size · tests-first<br/>+ dependency audit job"]
+  PR --> CQL["codeql.yml (ubuntu)<br/>CodeQL: TypeScript + workflows"]
   MAIN["Push to main"] --> CI
+  MAIN --> CQL
   MAIN --> AND["android.yml (ubuntu)<br/>debug APK artifact (phone flavor)"]
   MAIN --> IOSB["ios.yml build-only (xcode-27)<br/>simulator build smoke"]
   TAG["Release created vX.Y.Z<br/>(release-please)"] --> IOS["ios-release.yml (xcode-27, env release)<br/>fastlane: match → build → TestFlight"]
@@ -17,14 +19,15 @@ flowchart LR
 ## 2. Workflows
 | Workflow | Trigger | Runner | Steps |
 |---|---|---|---|
-| `ci.yml` | PR, push | `ubuntu-latest` | pnpm install (frozen, cached) → ESLint → `tsc -b` (incl. DOM-less `tsconfig.core.json`) → dependency-cruiser → Vitest (unit + property + golden) with coverage gates → `vite build` (phone and tv form factors) → bundle-size check → Playwright (WebKit iPhone profile + Chromium; TV landscape profile from M9) → `tests-first` check → upload reports |
+| `ci.yml` | PR, push | `ubuntu-latest` | pnpm install (frozen, cached) → ESLint → `tsc -b` (incl. DOM-less `tsconfig.core.json`) → dependency-cruiser → Vitest (unit + property + golden) with coverage gates → `vite build` (phone and tv form factors) → bundle-size check → Playwright (WebKit iPhone profile + Chromium; TV landscape profile from M9) → `tests-first` check → upload reports. A separate `audit` job runs `pnpm audit --audit-level high` (all dependencies, dev tools included) and fails on any high or critical advisory (SEC-02) |
+| `codeql.yml` | PR, push to main, Mondays 09:41 UTC, manual | `ubuntu-latest` | CodeQL `security-extended` queries for `javascript-typescript` (app, tools, tests) and `actions` (the workflows), no build needed (`build-mode: none`); results go to the repo's Security › Code scanning tab. Only this job gets `security-events: write` (SEC-03) |
 | `android.yml` | push to main | `ubuntu-latest` | build web → `cap sync android` → `./gradlew assemblePhoneDebug` → upload `bounceback-phone-debug.apk` as an artifact (sideload on any Android device for free) |
 | `android.yml` (release) | tag `v*` | `ubuntu-latest` | `bundlePhoneRelease` (and `bundleTvRelease` from M9) signed with the upload key → attach AABs to the GitHub Release; optional fastlane `supply` to the Play internal track |
 | `ios.yml` (build-only) | push to main | `xcode-27` | build web → `cap sync ios` → `xcodebuild` for the iOS Simulator (unsigned) → proves the native project compiles |
 | `ios-release.yml` | called by `release-please.yml` when a release is created; tag `v*` pushed by a person; manual | `xcode-27`, environment `release` | build web → `cap sync ios` → `bundle exec fastlane ios beta`: `setup_ci`, `app_store_connect_api_key`, `match(type: "appstore", readonly: true)`, switch the App target to manual signing with the match profile, version = `package.json` version, build number = latest TestFlight build + 1, `build_app`, `upload_to_testflight` (doesn't wait for processing). Tags created by release-please use `GITHUB_TOKEN`, which triggers no workflows, so release-please calls this workflow directly |
 | `ios-bootstrap.yml` | manual, once (M3b), and again when the distribution cert expires (yearly) | `xcode-27`, environment `release` | `bundle exec fastlane ios bootstrap`: `match` in write mode creates the Apple Distribution cert and App Store profile and pushes them, encrypted, to `bounceback-certs`. Not needed for `ios/` itself: Capacitor 8 uses Swift Package Manager, so `cap add ios` ran on Linux at M0 and `ios/` is committed |
 | `nightly.yml` | cron 03:17 ET, manual | ubuntu + macos | BAL-01 (Endless balance bot, report-only); BAL-02..04 (`pnpm levelgen --check`: re-solves every level with the bot and fails if `levels.json` or `solutions.json` would change); Stryker mutation (core, report only); NAT-01 iOS simulator launch + screenshot; NAT-02 Android emulator launch + screenshot |
-| `release-please.yml` | push to main | `ubuntu-latest` | Maintains the release PR and changelog; merging it tags `vX.Y.Z` |
+| `release-please.yml` | push to main | `ubuntu-latest` | Maintains the release PR and changelog; merging it tags `vX.Y.Z` and calls `ios-release.yml`, which still waits for Parth's approval on the `release` environment |
 
 Standard GitHub-hosted runners, including macOS (`xcode-27` is the macOS 27 image with Xcode 27, so App Store uploads use the iOS 27 SDK), are free and unlimited on **public** repositories, which is why the repo is public from day one.
 
@@ -39,10 +42,17 @@ Standard GitHub-hosted runners, including macOS (`xcode-27` is the macOS 27 imag
 | E2E + visual | 100% pass (visual diffs require an explicit baseline update commit) |
 | tests-first | Source changes under `src/**` include test changes (or label `no-test-needed` + reason) |
 | Workflow lint | `actionlint` clean |
+| Dependency audit | `pnpm audit --audit-level high` clean (SEC-02) |
+| Code scanning | CodeQL reports no new alerts (review in Security › Code scanning) |
+| Workflow hardening | SEC-01: every third-party action pinned to a full commit SHA, top-level `permissions: contents: read`, no `pull_request_target`/`workflow_run`, checkouts with `persist-credentials: false`, event text reaches scripts only through `env` |
 
 ## 4. Supply chain & secrets
-- Actions pinned by commit SHA; Dependabot for npm, GitHub Actions, Gradle, and Bundler.
-- `permissions:` minimal per job (`contents: read` by default).
+- Actions pinned by full commit SHA with the version in a comment (SEC-01); Dependabot for npm, GitHub Actions, Gradle, and Bundler (weekly version PRs, SEC-04). Get a tag's commit with `git ls-remote --tags <repo>` (use the `^{}` line for annotated tags).
+- `permissions:` minimal per job (`contents: read` by default; only `release-please` writes contents/PRs and only CodeQL writes `security-events`). No `pull_request_target` or `workflow_run` triggers, so fork PRs never run with secrets or a write token. Checkouts set `persist-credentials: false`. Values from the event (PR SHAs, labels) reach scripts only through `env:` (no `${{ }}` inside `run:`), which blocks script injection.
+- Dependency audit: `pnpm audit --audit-level high` in CI (SEC-02). Transitive fixes go under `overrides:` in `pnpm-workspace.yaml` and in Tech Spec §11 (today: `tar` 8.1.3 for `@capacitor/cli`).
+- Code scanning: CodeQL on PRs, main, and weekly (`codeql.yml`, SEC-03).
+- Repository settings (Settings › Code security; not in the repo, so set once by hand or with `gh api`): Dependabot alerts and Dependabot security updates on; secret scanning and push protection on (a push that contains a recognised token is blocked before it lands); private vulnerability reporting on ([SECURITY.md](../SECURITY.md)). Branch protection for `main` is a separate, later step, turned on once the current work is merged.
+- Save-code import is the app's only untrusted input (a code pasted by the player). It is size-capped, bomb-proof, prototype-safe and range-checked (Tech Spec §6.3) and fuzzed with fast-check (SAV-13).
 - Secrets in GitHub encrypted secrets, scoped to a `release` environment that requires your approval (Settings → Environments → `release` → Required reviewers: you; deployment branches and tags: `main` and `v*`). Only jobs with `environment: release` can read them (REL-04), and fork PRs never can.
 - Fastlane runs from the committed `Gemfile.lock` (`bundle exec`), so CI never resolves gems on the fly.
 

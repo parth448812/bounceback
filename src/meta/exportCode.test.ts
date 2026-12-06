@@ -1,6 +1,15 @@
+import fc from 'fast-check';
+import { deflateSync, strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { createRun } from '../core/index';
-import { crc32, decodeSave, encodeSave } from './exportCode';
+import {
+  MAX_CODE_LENGTH,
+  MAX_IMPORT_COUNT,
+  MAX_INFLATED_BYTES,
+  crc32,
+  decodeSave,
+  encodeSave,
+} from './exportCode';
 import { SAVE_VERSION } from './migrations';
 import { defaultSave, type SaveV2 } from './save';
 
@@ -20,8 +29,11 @@ function sample(): SaveV2 {
 
 /** Build a code around an arbitrary JSON payload, with a valid CRC (to reach later checks). */
 async function codeFor(json: string): Promise<string> {
-  const { deflateSync, strToU8 } = await import('fflate');
-  const bytes = deflateSync(strToU8(json));
+  return Promise.resolve(codeForBytes(deflateSync(strToU8(json))));
+}
+
+/** A code around raw (already deflated, or junk) payload bytes, with a valid CRC. */
+function codeForBytes(bytes: Uint8Array): string {
   let bin = '';
   for (const b of bytes) bin += String.fromCharCode(b);
   const payload = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -90,6 +102,149 @@ describe('save export code (Tech Spec §6.3)', () => {
       expect(r.value.version).toBe(2);
       expect(r.value.cosmetics.equipped).toEqual({ ball: 'ball.classic', trail: 'trail.none' });
       expect(r.value.coins).toBe(321);
+    }
+  });
+});
+
+describe('save export code fuzzing (Tech Spec §6.3 import limits)', () => {
+  const ERRORS = ['PREFIX', 'CRC', 'VERSION', 'SCHEMA'];
+  const RUNS = { numRuns: 300 };
+
+  /** decodeSave never throws and always answers with ok or one of the four errors. */
+  function settled(code: string): ReturnType<typeof decodeSave> {
+    const r = decodeSave(code);
+    if (!r.ok) expect(ERRORS).toContain(r.error);
+    return r;
+  }
+
+  const syncCode = (v: unknown): string => codeForBytes(deflateSync(strToU8(JSON.stringify(v))));
+
+  it('SAV-13 arbitrary text never throws', () => {
+    fc.assert(
+      fc.property(fc.string({ unit: 'binary', maxLength: 400 }), (s) => {
+        settled(s);
+        settled(`BB1.${s}`);
+        settled(`BB1.${s}.${crc32(s).toString(16).padStart(8, '0')}`);
+      }),
+      RUNS,
+    );
+  });
+
+  it('SAV-13 arbitrary payload bytes with a valid CRC never throw', () => {
+    fc.assert(
+      fc.property(fc.uint8Array({ maxLength: 600 }), (bytes) => {
+        settled(codeForBytes(bytes));
+        settled(codeForBytes(deflateSync(bytes)));
+      }),
+      RUNS,
+    );
+  });
+
+  it('SAV-13 arbitrary JSON in a valid code never throws and never imports', () => {
+    fc.assert(
+      fc.property(fc.jsonValue({ maxDepth: 6 }), (v) => {
+        expect(settled(syncCode(v)).ok).toBe(false);
+      }),
+      RUNS,
+    );
+  });
+
+  it('SAV-13 a valid save with one field replaced by arbitrary JSON never throws', () => {
+    const keys = Object.keys(sample());
+    fc.assert(
+      fc.property(fc.constantFrom(...keys), fc.jsonValue({ maxDepth: 4 }), (k, v) => {
+        settled(syncCode({ ...sample(), [k]: v }));
+      }),
+      RUNS,
+    );
+  });
+
+  it('SAV-13 any one-character change to a code is rejected or decodes to the same save', () => {
+    const code = encodeSave(sample());
+    const same = decodeSave(code);
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.';
+    fc.assert(
+      fc.property(
+        fc.nat({ max: code.length - 1 }),
+        fc.constantFrom(...alphabet.split('')),
+        (i, ch) => {
+          const r = settled(code.slice(0, i) + ch + code.slice(i + 1));
+          if (r.ok) expect(r).toEqual(same);
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it('SAV-13 deeply nested JSON is rejected without throwing', () => {
+    const deep = '['.repeat(200_000) + ']'.repeat(200_000);
+    expect(decodeSave(codeForBytes(deflateSync(strToU8(deep))))).toEqual({
+      ok: false,
+      error: 'SCHEMA',
+    });
+  });
+
+  it('SAV-13 an over-long code is rejected before it is decoded', () => {
+    const long = `BB1.${'A'.repeat(MAX_CODE_LENGTH)}.00000000`;
+    expect(decodeSave(long)).toEqual({ ok: false, error: 'SCHEMA' });
+    // Whitespace does not count toward the limit.
+    const spaced = encodeSave(sample()).split('').join(' '.repeat(80));
+    expect(spaced.length).toBeGreaterThan(MAX_CODE_LENGTH);
+    expect(decodeSave(spaced).ok).toBe(true);
+  });
+
+  it('SAV-13 a deflate bomb is rejected without inflating it all', () => {
+    // 64 MiB of zeros deflates to ~65 KB; a few hundred KB inflates to gigabytes.
+    const bomb = deflateSync(new Uint8Array(MAX_INFLATED_BYTES * 4));
+    const code = codeForBytes(bomb);
+    expect(code.length).toBeLessThan(MAX_CODE_LENGTH);
+    expect(decodeSave(code)).toEqual({ ok: false, error: 'SCHEMA' });
+    // A valid save padded past the limit is rejected too.
+    const padded = JSON.stringify({ ...sample(), pad: ' '.repeat(MAX_INFLATED_BYTES) });
+    expect(decodeSave(syncCode(JSON.parse(padded)))).toEqual({ ok: false, error: 'SCHEMA' });
+  });
+
+  it('SAV-13 out-of-range numbers and level ids are rejected', () => {
+    const bad: Array<(s: SaveV2) => void> = [
+      (s) => (s.coins = -1),
+      (s) => (s.coins = 1.5),
+      (s) => (s.coins = MAX_IMPORT_COUNT + 1),
+      (s) => (s.highestUnlocked = 0),
+      (s) => (s.highestUnlocked = 1000),
+      (s) => (s.highestUnlocked = 2.5),
+      (s) => (s.endless = { best: -3, runs: 1 }),
+      (s) => (s.endless = { best: 1, runs: 1e300 }),
+      (s) => (s.levels = { '0': { stars: 1, bestTurns: 3 } }),
+      (s) => (s.levels = { '01': { stars: 1, bestTurns: 3 } }),
+      (s) => (s.levels = { '1000': { stars: 1, bestTurns: 3 } }),
+      (s) => (s.levels = { x: { stars: 1, bestTurns: 3 } }),
+      (s) => (s.levels = { '2': { stars: 1, bestTurns: 0 } }),
+      (s) => (s.levels = { '2': { stars: 1, bestTurns: 1.5 } }),
+      (s) => (s.createdAt = 'x'.repeat(65)),
+    ];
+    for (const change of bad) {
+      const s = sample();
+      change(s);
+      expect(decodeSave(syncCode(s)), change.toString()).toEqual({ ok: false, error: 'SCHEMA' });
+    }
+  });
+
+  it('SAV-13 __proto__ and constructor keys are rejected and never reach a prototype', () => {
+    for (const json of [
+      JSON.stringify(sample()).replace(
+        '"levels":{',
+        '"levels":{"__proto__":{"stars":3,"bestTurns":1},',
+      ),
+      JSON.stringify(sample()).replace('"coins":', '"__proto__":{"polluted":true},"coins":'),
+      JSON.stringify(sample()).replace(
+        '"levels":{',
+        '"levels":{"constructor":{"stars":3,"bestTurns":1},',
+      ),
+    ]) {
+      const r = decodeSave(codeForBytes(deflateSync(strToU8(json))));
+      expect(r.ok).toBe(false);
+      expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+      expect(({} as Record<string, unknown>)['stars']).toBeUndefined();
     }
   });
 });

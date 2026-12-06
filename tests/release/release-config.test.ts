@@ -252,3 +252,73 @@ describe('Test Plan §4.23a app icon (REL-05)', () => {
     expect(icon.equals(readFileSync(master))).toBe(true);
   });
 });
+
+describe('Test Plan §4.23b supply chain (SEC)', () => {
+  const dir = join(ROOT, '.github', 'workflows');
+  const files = readdirSync(dir).filter((f) => f.endsWith('.yml'));
+  const workflow = (f: string) => read(`.github/workflows/${f}`);
+
+  it('SEC-01 every third-party action is pinned to a full commit SHA with its version noted', () => {
+    for (const file of files) {
+      for (const m of workflow(file).matchAll(/^\s*(?:-\s*)?uses:\s*(\S+)(.*)$/gm)) {
+        const ref = m[1] ?? '';
+        if (ref.startsWith('./')) continue;
+        expect(ref, `${file}: ${ref}`).toMatch(/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/);
+        expect(m[2], `${file}: ${ref} needs a # vX.Y.Z comment`).toMatch(/#\s*v\d+(\.\d+)*/);
+      }
+    }
+  });
+
+  it('SEC-01 every workflow defaults to read-only permissions and never runs fork code with secrets', () => {
+    for (const file of files) {
+      const wf = workflow(file);
+      expect(wf, file).toMatch(/^permissions:\s*\n\s+contents:\s*read\s*$/m);
+      expect(triggers(wf), file).not.toMatch(/pull_request_target|workflow_run/);
+      // Checkouts don't leave the token in .git/config for later steps.
+      const checkouts = wf.split(/\n(?=\s*- )/).filter((s) => /uses:\s*actions\/checkout@/.test(s));
+      for (const c of checkouts) expect(c, file).toMatch(/persist-credentials:\s*false/);
+    }
+  });
+
+  it('SEC-01 untrusted event text reaches run steps only through env', () => {
+    const untrusted = /\$\{\{\s*github\.(event\.|head_ref)/;
+    for (const file of files) {
+      for (const line of workflow(file).split('\n')) {
+        if (!untrusted.test(line)) continue;
+        // Allowed: `NAME: ${{ github.event... }}` (an env or with value), never inline in a script.
+        expect(line, `${file}: ${line.trim()}`).toMatch(/^\s+[\w-]+:\s*\$\{\{[^}]*\}\}\s*$/);
+      }
+    }
+  });
+
+  it('SEC-02 CI audits dependencies and fails on high or critical advisories', () => {
+    const ci = jobs(workflow('ci.yml'));
+    const audit = ci.get('audit');
+    expect(audit).toBeDefined();
+    expect(audit).toMatch(/pnpm install --frozen-lockfile/);
+    expect(audit).toMatch(/pnpm audit --audit-level[ =]high/);
+  });
+
+  it('SEC-03 CodeQL scans the TypeScript and the workflows on PRs, main, and weekly', () => {
+    const wf = workflow('codeql.yml');
+    const on = triggers(wf);
+    expect(on).toMatch(/pull_request/);
+    expect(on).toMatch(/push:\s*\n\s+branches:\s*\[\s*main\s*\]/);
+    expect(on).toMatch(/schedule:/);
+    const all = [...jobs(wf).values()];
+    expect(all).toHaveLength(1);
+    const job = all[0] ?? '';
+    expect(job).toMatch(/security-events:\s*write/);
+    expect(job).toMatch(/javascript-typescript/);
+    expect(job).toMatch(/\bactions\b/);
+    expect(job).toMatch(/github\/codeql-action\/init@/);
+    expect(job).toMatch(/github\/codeql-action\/analyze@/);
+  });
+
+  it('SEC-04 Dependabot watches npm, GitHub Actions, Gradle, and Bundler; a security policy exists', () => {
+    const dep = read('.github/dependabot.yml');
+    for (const eco of ['npm', 'github-actions', 'gradle', 'bundler'])
+      expect(dep).toMatch(new RegExp(`package-ecosystem:\\s*${eco}\\b`));
+    expect(read('SECURITY.md')).toMatch(/Report a vulnerability|private vulnerability reporting/i);
+  });
+});

@@ -8,6 +8,20 @@ export type DecodeResult = { ok: true; value: SaveV2 } | { ok: false; error: Imp
 
 const PREFIX = 'BB1';
 
+// Import limits (Tech Spec §6.3). A real code is ~2 KB and inflates to ~6 KB, so these leave
+// lots of headroom while keeping a pasted code from eating memory (deflate bombs) or carrying
+// values the game never writes.
+/** Longest accepted code, whitespace removed. */
+export const MAX_CODE_LENGTH = 32 * 1024;
+/** Most bytes a payload may inflate to. */
+export const MAX_INFLATED_BYTES = 256 * 1024;
+/** Upper bound for coins and Endless stats in an imported save. */
+export const MAX_IMPORT_COUNT = 999_999_999;
+const MAX_LEVEL_ID = 999;
+const MAX_TURNS = 9_999;
+const MAX_TEXT = 64;
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 let table: Uint32Array | null = null;
 
 /** CRC-32 (IEEE) of an ASCII/Latin-1 string. */
@@ -49,21 +63,58 @@ export function encodeSave(save: SaveV2): string {
   return `${PREFIX}.${payload}.${hex8(crc32(payload))}`;
 }
 
-/** Check and decode a pasted code: prefix, then CRC, then version, then schema. */
+/** Inflate into a fixed buffer; null if the data is bad or would pass MAX_INFLATED_BYTES. */
+function boundedInflate(bytes: Uint8Array): Uint8Array | null {
+  // One spare byte: filling the whole buffer means the output was cut short.
+  const out = inflateSync(bytes, { out: new Uint8Array(MAX_INFLATED_BYTES + 1) });
+  return out.length > MAX_INFLATED_BYTES ? null : out;
+}
+
+/** JSON.parse reviver: rejects keys that could reach an object's prototype. */
+function noPrototypeKeys(this: unknown, key: string, value: unknown): unknown {
+  if (FORBIDDEN_KEYS.has(key)) throw new Error('forbidden key');
+  return value;
+}
+
+const isCount = (n: number, max: number) => Number.isSafeInteger(n) && n >= 0 && n <= max;
+const isLevelId = (k: string) => /^[1-9]\d{0,2}$/.test(k);
+
+/** Ranges the game itself never leaves (validateSave checks only the types). */
+function withinImportLimits(s: SaveV2): boolean {
+  return (
+    isCount(s.coins, MAX_IMPORT_COUNT) &&
+    isCount(s.highestUnlocked, MAX_LEVEL_ID) &&
+    s.highestUnlocked >= 1 &&
+    isCount(s.endless.best, MAX_IMPORT_COUNT) &&
+    isCount(s.endless.runs, MAX_IMPORT_COUNT) &&
+    s.createdAt.length <= MAX_TEXT &&
+    s.updatedAt.length <= MAX_TEXT &&
+    Object.entries(s.levels).every(
+      ([id, l]) => isLevelId(id) && isCount(l.bestTurns, MAX_TURNS) && l.bestTurns >= 1,
+    )
+  );
+}
+
+/** Check and decode a pasted code: prefix, then CRC, then version, then schema and limits. */
 export function decodeSave(code: string): DecodeResult {
-  const parts = code.replace(/\s+/g, '').split('.');
+  const compact = code.replace(/\s+/g, '');
+  const parts = compact.split('.');
   if (parts.length !== 3 || parts[0] !== PREFIX) return { ok: false, error: 'PREFIX' };
+  if (compact.length > MAX_CODE_LENGTH) return { ok: false, error: 'SCHEMA' };
   const payload = parts[1] ?? '';
   const crc = parts[2] ?? '';
   if (!/^[0-9a-f]{8}$/i.test(crc) || parseInt(crc, 16) !== crc32(payload))
     return { ok: false, error: 'CRC' };
   let json: unknown;
   try {
-    json = JSON.parse(strFromU8(inflateSync(fromBase64Url(payload))));
+    const bytes = boundedInflate(fromBase64Url(payload));
+    if (bytes === null) return { ok: false, error: 'SCHEMA' };
+    json = JSON.parse(strFromU8(bytes), noPrototypeKeys);
   } catch {
     return { ok: false, error: 'SCHEMA' };
   }
   const r = validateSave(json);
   if (!r.ok) return r;
+  if (!withinImportLimits(r.value)) return { ok: false, error: 'SCHEMA' };
   return { ok: true, value: { ...r.value, activeRun: null } };
 }

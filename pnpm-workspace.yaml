@@ -1,2 +1,6 @@
 onlyBuiltDependencies:
   - esbuild
+overrides:
+  # @capacitor/cli 8.x asks for tar ^7, which has high-severity advisories (pnpm audit);
+  # the CLI only calls tar.extract({ file, cwd }), which tar 8 keeps. Drop when Capacitor moves to tar 8.
+  tar: 8.1.3

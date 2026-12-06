@@ -8,7 +8,7 @@ Read `docs/` before changing anything. The docs are the spec; code follows them.
 3. **Core purity.** `src/core/**` must not import DOM, `pixi.js`, `preact`, `platform`, `meta`, or `app`. No `Math.random`, `Date`, `performance.now`, or trig functions in core (see Tech Spec §1).
 4. **No allocations in `tick()`.** Reuse pooled objects.
 5. **No secrets** in the repo, ever. Use GitHub secrets / OIDC.
-6. Don't add dependencies without noting them in Tech Spec §11.
+6. Don't add dependencies (or `pnpm-workspace.yaml` overrides) without noting them in Tech Spec §11. CI fails on high/critical `pnpm audit` advisories (SEC-02).
 7. No network calls and no hosting. The web build is for dev/tests only (ADR 0007).
 8. All input goes through intents (ADR 0008); never read raw pointer/key events outside `src/input/devices/`.
 
@@ -21,6 +21,7 @@ pnpm bench          # benchmarks (vitest bench)
 pnpm perf           # PRF-01..03 budgets in plain Node (also asserted by tests/bench/perf.test.ts)
 pnpm e2e            # Playwright
 pnpm lint && pnpm typecheck && pnpm depcruise
+pnpm audit --audit-level high   # same gate as the CI audit job
 pnpm sim --seed 1 --turns 50     # headless run summary (from M1)
 pnpm levelgen [--check]          # level pipeline: levels 25–100 + bot solutions (~1 min)
 pnpm brand:icon                  # re-export the app icon from assets/brand/app-icon.svg (REL-05)
