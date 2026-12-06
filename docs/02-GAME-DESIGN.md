@@ -138,7 +138,7 @@ HP is always shown as an integer. A block at HP ≤ 0 is destroyed immediately.
 | Rule ID | Rule |
 |---|---|
 | RULE-PC-01 | A **piece queue** is visible during AIMING: the **active** piece plus the next 2 |
-| RULE-PC-02 | The active piece can be placed on any **empty, on-board** cell in rows 0–8 (not the danger row). A portal needs two distinct empty cells: entry first, then exit |
+| RULE-PC-02 | The active piece can be placed on any **empty, on-board** cell in rows 0–8 (not the danger row); in Endless rows 1–8, because row 0 stays empty (RULE-END-02). A portal needs two distinct empty cells: entry first, then exit |
 | RULE-PC-03 | Placement is **tentative** until you fire: you can move it, rotate it (mirrors), or take it back as often as you want. The aim guide updates live |
 | RULE-PC-04 | Firing commits the placement and the queue advances. If you fire without placing, the active piece stays active for the next turn. Placing is never forced |
 | RULE-PC-05 | Committed pieces stay where they are and advance with the board. Balls can't damage them, and Bombs, Shockwave, and lasers don't affect them. They are non-lethal and leave the bottom silently |
@@ -172,8 +172,8 @@ HP is always shown as an integer. A block at HP ≤ 0 is destroyed immediately.
 
 ## 9. Modes
 ### 9.1 Endless — survive
-- Start: turn 1, 1 ball, `launchX = 350`, meter 0, one generated row placed at row 0, and a fresh piece bag. (RULE-END-01)
-- Each END_TURN spawns a new row at row 0 for turn `turn + 1`. (RULE-END-02)
+- Start: turn 1, 1 ball, `launchX = 350`, meter 0, one generated row placed at row 1, and a fresh piece bag. (RULE-END-01)
+- Each END_TURN spawns a new row at row 1 for turn `turn + 1`. **Row 0 stays empty in Endless**, so balls can always get over the top of the stack and work along the ceiling. (RULE-END-02)
 - **Score = the turn number on which you lost.** The personal best is saved. (RULE-END-03)
 - End-of-run coins = `floor(score / 10)` + coins collected. (RULE-END-04)
 
@@ -289,6 +289,7 @@ Placement feedback: valid cells highlight while dragging; invalid drops snap bac
 | `MAX_STEPS_PER_FRAME` | 16 |
 | `ABILITY_CHARGE_PER_BALL` | 20 |
 | `ENDLESS_START_LAUNCH_X` | 350 |
+| `ENDLESS_SPAWN_ROW` | 1 (row 0 stays empty) |
 | `LEVEL_DEFAULT_START_ROW` | 4 |
 | `CLUSTER_DIRS` | (−0.6, −0.8), (0.6, −0.8) |
 | `AIM_GUIDE_STUB` | 120 |
@@ -318,3 +319,4 @@ SFX only, at most 14 sounds and 150 KB total, made with jsfxr or taken from Kenn
 |---|---|
 | 2026-12-05 | v1: ricochet breaker, levels won by clearing blocks |
 | 2026-12-05 | v2: **Build & Break** pieces (§7) and **Target Core** levels (§6.3, §9.2) to differentiate from Bricks N Balls. Golden Core added to Endless. TV input and layout designed (§10.2–10.3) |
+| 2026-12-06 | Endless spawns at row 1 and row 0 stays empty (no pieces either), so there is always a lane over the top (LAN playtest feedback) |

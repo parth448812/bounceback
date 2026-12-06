@@ -233,7 +233,7 @@ Each RESOLVING tick, before substeps: if `ballsToLaunch > 0 && launchCooldown ==
 | phase ≠ AIMING | `WRONG_PHASE` |
 | queue empty | `NO_PIECE` |
 | `p.type ≠ queue[0]` | `TYPE_MISMATCH` |
-| any cell outside rows 0–8 or cols 0–6 | `OUT_OF_RANGE` |
+| any cell outside rows 0–8 (Endless: 1–8) or cols 0–6 | `OUT_OF_RANGE` |
 | any cell not `empty` in `grid` | `CELL_OCCUPIED` |
 | portal entry == exit | `SAME_CELL` |
 
@@ -281,7 +281,7 @@ Bonus balls spawned during a substep take the next free pool slot and first move
 2. Moving blocks: on-board rows only (off-board Moving blocks keep their direction and don't move), top→bottom. Within a row, right-movers are processed right→left and left-movers left→right. Any non-empty cell blocks a move.
 3. Advance. Row 9 cells first, left→right, per GDD §5.1 (lethal block → `lost='crushed'`; core → `lost='coreLost'`; portal leaving → mark its pair for removal). Then shift (or reveal a hidden row), then remove marked portal partners.
 4. If lost: phase LOST, emit `lost{turn, reason}` (`crushed` takes precedence if both happen). Stop.
-5. Endless: `spawnRow(turn + 1, rngBoard)` into row 0 (§5.7).
+5. Endless: `spawnRow(turn + 1, rngBoard)` into row 1 (`ENDLESS_SPAWN_ROW`, §5.7); row 0 stays empty (RULE-END-02).
 6. `ballCount += ballsGainedThisTurn`; reset.
 7. `launchX = nextLaunchX ?? launchX`.
 8. `turn++`; `turbo = false`; `meterFullEmitted` reset if not full; reset the per-turn fields (`turnTick = 0`, `ballsToLaunch = 0`, `launchCooldown = 0`, `aimDir = null`, `nextLaunchX = null`, `activeShot = {damage: 1, pierce: false}`) so the AIMING state is fully described by the snapshot; phase AIMING; emit `turnEnded{turn: the turn that ended}`, `rowsAdvanced` (+`rowSpawned{turn: the new turn}`).

@@ -145,7 +145,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 |---|---|
 | TRN-01 | AIMING → RESOLVING → AIMING; turn 1 → 2; one `turnEnded` |
 | TRN-02 | Used laser in row 3 removed; unused laser in row 9 discarded on advance; unused laser in row 5 → row 6 |
-| TRN-03 | Every entity moves down one row; Endless fills row 0, Levels don't |
+| TRN-03 | Every entity moves down one row; Endless fills row 1 and leaves row 0 empty (also at run start), Levels don't spawn |
 | TRN-04 | `S5` in row 9 survives the turn → LOST, `lost{reason:'crushed'}` |
 | TRN-05 | Steel in row 9 → removed, no loss |
 | TRN-06 | Ring in row 9 auto-collected (+1 ball next turn); coin auto-collected |
@@ -172,7 +172,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | ID | Spec |
 |---|---|
 | PCE-01 | Endless start: `pieceQueue()` has 3 entries, only Bumper/Mirror (locked types absent) |
-| PCE-02 | `setPlacement` with a type ≠ `queue[0]` → `TYPE_MISMATCH`; row 9 → `OUT_OF_RANGE`; occupied cell → `CELL_OCCUPIED`; portal entry = exit → `SAME_CELL`; in RESOLVING → `WRONG_PHASE`; empty queue → `NO_PIECE` |
+| PCE-02 | `setPlacement` with a type ≠ `queue[0]` → `TYPE_MISMATCH`; row 9 (and row 0 in Endless) → `OUT_OF_RANGE`; occupied cell → `CELL_OCCUPIED`; portal entry = exit → `SAME_CELL`; in RESOLVING → `WRONG_PHASE`; empty queue → `NO_PIECE` |
 | PCE-03 | A tentative placement is not in `grid`; `clearPlacement` removes it; a second `setPlacement` replaces the first |
 | PCE-04 | `fire` with a tentative placement → written into `grid`, `pieceCommitted` emitted, queue advances by one, `piecesPlaced` +1 |
 | PCE-05 | `fire` without a placement → queue unchanged (active piece carries over) |
@@ -277,7 +277,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | GLD-04 | Abilities used ≥ 2× each |
 | GLD-05 | Endless seed 3 with a placement every turn (all piece types), 60 turns |
 
-Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <reason>` commit. Expected regenerations: M2 (the piece bag draws from `rngPieces` at run start and enters the hash) and M4 (the generator gains the RULE-GEN-05..08 draws, which changes every spawned row).
+Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <reason>` commit. Expected regenerations: M2 (the piece bag draws from `rngPieces` at run start and enters the hash), M3 (Endless spawns at row 1, RULE-END-02) and M4 (the generator gains the RULE-GEN-05..08 draws, which changes every spawned row).
 
 ### 4.17 Meta (M3 save basics; M6 rest)
 | ID | Spec |
@@ -314,7 +314,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | INP-03 | Invalid pointer aim or dragging below the launch line → no `fire` |
 | INP-04 | pointercancel → IDLE, no fire; a second simultaneous pointer is ignored |
 | INP-05 | Any intent during RESOLVING other than Turbo/Recall/Pause is ignored |
-| INP-06 | Placement controller: the cursor clamps to rows 0–8, cols 0–6; `Place` on an invalid cell is refused (no core call succeeds) |
+| INP-06 | Placement controller: the cursor clamps to rows 0–8 (Endless: 1–8), cols 0–6; `Place` on an invalid cell is refused (no core call succeeds) |
 | INP-07 | Portal flow: PLACING_ENTRY → PLACING_EXIT → `setPlacement({type:'portal', entry, exit})` |
 
 ### 4.19 Layout (M3 phone; M9 tv)
