@@ -345,6 +345,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | HAP-02 | `feedbackFor`: ring and coin → light + their SFX, laser and bomb → medium + laser/boom, ability → medium, booster → light; blockHit → no haptic; `HapticGate.play('medium')` throttled to one per 90 ms independently of light |
 | DNG-02 | `dangerPulse(now, reduced)`: stays in [0.35, 1], repeats every 800 ms, peaks at 0 ms; with Reduced motion it is always 1 |
 | FX-12 | `TrailBuffer`: a position is kept only after the ball moved ≥ 14 units since the last kept one, and when it moved further in one frame the gap is filled with positions every 14 units along the segment; a move longer than `TRAIL_JUMP` (300, a portal) restarts the trail at the new position; at most `length` (≤ 10) newest are kept, newest first; `clear(slot)` empties a slot; slots are independent; `trailDot(k, n)` alpha and scale fall with k and stay in (0, 1]; no allocation after construction |
+| FX-13 | `trailStyle`: alpha and scale match `trailDot` for a plain trail; `grow` makes older dots bigger; `size` scales them; `zigzag` alternates the sideways offset sign; `drift` stays within ±drift; `spin` turns the rotation with time; `flicker` keeps alpha in (0, base]; under Reduced motion rotation from spin and flicker are off; palette index cycles with k |
 | FX-06 | Guide dots: spaced 26 units along the path (across bounces), none on a portal jump; the phase shifts every dot forward; radius and alpha never increase along the path; a bounce ring at each interior point that isn't a portal jump; the end marker is the last point |
 
 ### 4.20 App shell (M3)
@@ -386,12 +387,13 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-14 | Pre-run sheet lists only unlocked abilities with the last one used preselected; Start begins Endless with the choice and remembers it. With a single ability unlocked, tapping the Core skips the sheet |
 | DNG-04 | Game screen: with `hud.danger` true the `.game` root has the `danger` class and a status banner reads "Danger"; it is gone when false |
 | UI-11 | Settings lists the owned themes (the four built-ins plus bought shop themes) by name with the current one checked; choosing one calls `onChange({ theme })` and persists |
-| UI-22 | Shop: Back and the coin balance in the header; tabs Balls / Trails / Themes (`role=tab`, `aria-selected`) switch the item list; each item shows its name, a preview and Buy (price) / Equip / Equipped (`aria-pressed`); Equip calls `onEquip(id)`; Home has a **Shop** button; Reduced motion adds `still` |
+| UI-22 | Shop: Back and the coin balance in the header; tabs Balls / Trails / Themes (`role=tab`, `aria-selected`) switch the item list; each item shows its name, a preview and Buy (price) / Equip / Equipped (`aria-pressed`); Equip calls `onEquip(id)`; art skins and shaped trails preview as inline SVG; Home has a **Shop** button; Reduced motion adds `still` |
 | UI-23 | Settings save group: Export shows the code from `exportCode()` in a read-only box with Copy; Import passes the pasted text to `onImport` and shows its error message (one per error code) or "Save imported"; Privacy and Credits open pages with a Back button that returns to the settings list |
 | UI-24 | Endless results show the coins earned ("+n coins") |
 | THM-01 | Built-in themes are exactly Midnight, Sage, Sand, Origami Dusk (free); the shop themes are Deep Sea, Lagoon, Ember, Peach, Nebula, Lilac (300 each, three light/dark pairs); default Midnight; every theme defines every Pixi and CSS token, a 6-color block ramp, and valid colors |
 | THM-02 | In every theme, the HP text color drawn on each ramp step has contrast ≥ 3:1 |
-| COS-01 | Cosmetics catalog: 20 ball skins priced 50–500 and 10 trails priced 100–400 (plus the free Classic and None), unique `ball.*`/`trail.*` ids and names, valid colors, patterns in the allowed set, trail lengths 1–10; `cosmeticKind(id)` and `isCosmeticId` recognize balls, trails and shop themes only |
+| COS-01 | Cosmetics catalog: 40 ball skins priced 50–600 and 22 trails priced 100–500 (plus the free Classic and None), unique `ball.*`/`trail.*` ids and names, valid colors, patterns in the allowed set, trail lengths 1–10; `cosmeticKind(id)` and `isCosmeticId` recognize balls, trails and shop themes only |
+| COS-02 | Art: every art skin has SVG markup made only of `circle`, `path`, `polygon` and `rect` elements with numeric coordinates inside the −32…32 box and either a `spin` ≥ 0 or `face`; every trail shape in `TRAIL_SHAPES` has markup, filled white; every shaped trail names a known shape and its palette colors are valid |
 | THM-03 | `applyTheme(root, id)` sets every CSS token as a custom property and `data-theme`; switching replaces all values |
 
 ### 4.22 End-to-end (M3 onward)
@@ -482,6 +484,6 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M3b | REL-01..04, E2E-13, then a signed TestFlight upload from CI (ADR 0005) and the native smoke checklist (Release doc §2.6) |
 | M4 | UI-13/14, DNG-01..04, LOOP-05, FX-07..11, HAP-01/02, CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, SNP-04 (level snapshots), GLD-03, BAL-02..04, ECO-01..04 (level progression, pulled forward from M6), FSM-04, E2E-05, UI-05/10/17/18/19 |
-| M6 | SAV-05/07/11/12, ECO-05..07, COS-01, THM-01/02 (shop themes), FX-12, UI-04/06/07/11/22/23/24, E2E-14/15 |
+| M6 | SAV-05/07/11/12, ECO-05..07, COS-01/02, THM-01/02 (shop themes), FX-12/13, UI-04/06/07/11/22/23/24, E2E-14/15 |
 | M7 | E2E-07, PRF-04, device checklist |
 | M9 | LAY-04, TV-01..08, NAT-03 |

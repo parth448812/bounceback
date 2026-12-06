@@ -350,8 +350,8 @@ Every theme's HP text keeps at least 3:1 contrast against each ramp color (WCAG 
 
 | Shop item | Count at launch | Price range |
 |---|---|---|
-| Ball skins | 20 | 50–500 |
-| Trails | 10 | 100–400 |
+| Ball skins | 40 (20 color skins + 20 art skins) | 50–600 |
+| Trails | 22 (10 dot trails + 12 shaped trails) | 100–500 |
 | Themes (light + dark variants) | 6 | 300 each |
 
 Cosmetics only, and nothing affects gameplay. Defaults: "Classic" ball, no trail, "Midnight" theme. The four built-in themes (§11.1) are free; shop themes are extra. The free Classic ball and "None" trail are owned from the start and are not counted above.
@@ -367,6 +367,20 @@ Cosmetics only, and nothing affects gameplay. Defaults: "Classic" ball, no trail
 | 400 | Pearl (ring), Obsidian (ring) |
 | 500 | Gold (halo), Galaxy (dot) |
 
+**Art skins** are small drawings (the same vector art in the game and the Shop). Most spin as the ball flies (turns per second in brackets); the Eyeball looks where it's going. Under Reduced motion nothing spins.
+
+| Price | Art skins |
+|---|---|
+| 150 | Tennis (0.6) |
+| 200 | Smiley, Bullseye |
+| 250 | 8-Ball (0.5), Basketball (0.6), Watermelon (0.5) |
+| 300 | Yin Yang (0.5), Soccer (0.6), Donut (0.4), Moon (0.2), Flower (0.5) |
+| 350 | Eyeball (faces its direction), Sun (0.3) |
+| 400 | Shuriken (2.5), Planet (ringed), Gem (0.6) |
+| 450 | Fireball (1), Atom (0.8) |
+| 500 | Saw Blade (3) |
+| 600 | Vortex (1.2) |
+
 **Trails**: a fading tail of soft dots behind every flying ball, sampled by distance (one dot every 14 units along the ball's path, so frame rate doesn't change its look; a portal jump restarts it), newest largest. Not drawn in performance mode.
 
 | Price | Trails (color, length in dots) |
@@ -376,6 +390,17 @@ Cosmetics only, and nothing affects gameplay. Defaults: "Classic" ball, no trail
 | 200 | Glow (theme accent, 7), Echo (the equipped ball's color, 7) |
 | 300 | Comet (white, 10), Gilded (gold, 9) |
 | 400 | Rainbow (hue cycles along the tail, 10) |
+
+**Shaped trails** leave shapes instead of dots, with their own effects: *grow* (older shapes get bigger as they fade, like smoke or bubbles), *spin*, *drift* (shapes scatter a little to the sides), *zigzag* (alternate sides, like a bolt), *flicker* (twinkle), and *face* (point back along the path, like flames). Spin and flicker stop under Reduced motion.
+
+| Price | Shaped trails (shape, effects) |
+|---|---|
+| 250 | Sparkle (4-point sparks, white and gold; drift, flicker), Bubbles (hollow rings; grow, drift), Smoke (soft puffs, greys; grow) |
+| 300 | Pixel (squares, greens), Hearts (pinks; drift) |
+| 350 | Confetti (rainbow bits; spin, drift), Stardust (5-point stars, gold/violet/cyan; spin), Snowfall (snowflakes; spin, drift) |
+| 400 | Inferno (flames from yellow to red; face, flicker) |
+| 450 | Lightning (electric sparks; zigzag, flicker), Shuriken (spinning ninja stars) |
+| 500 | Neon (soft glow in the theme accent, long) |
 
 **Rules.** RULE-META-01: buying needs coins ≥ price and an item not yet owned (`INSUFFICIENT_COINS`, `ALREADY_OWNED`); success subtracts the price, owns the item and equips it. RULE-META-02: only owned items can be equipped (`NOT_OWNED`); equipping a theme sets the Settings theme. RULE-META-03: Endless end: coins += floor(score / 10) + coins collected in the run (Golden Cores included); best only increases; runs += 1. RULE-META-04: Reset progress (after two confirmations) restores a fresh save, coins, levels, Endless stats, unlocks, cosmetics and the saved run included, but keeps Settings; a theme that is no longer owned falls back to Midnight.
 
@@ -392,6 +417,7 @@ SFX only, at most 14 sounds and 150 KB total, made with jsfxr or taken from Kenn
 | 2026-12-06 | **Kill row:** a lethal block that reaches row 11 ends the run (it used to have to pass row 11), so the bottom row is never occupied; the danger pulse moves to row 10 (LAN playtest feedback) |
 | 2026-12-06 | Board grows from 7×10 to **9×12** (900 × 1200 units; danger row 11) so blocks are smaller and the board looks less toy-like. Row generation rules unchanged (LAN playtest feedback) |
 | 2026-12-06 | M4: the row generator chooses block columns from all 9 columns (it still used the old board's 7, so columns 7–8 never got blocks); a Cluster destroyed by Shockwave while aiming releases no balls |
+| 2026-12-06 | M6 playtest: 20 art ball skins (spinning yin yang, shuriken, eyeball and more) and 12 shaped trails with effects |
 | 2026-12-06 | M6 Meta & shop: Shop screen and item lists (20 balls, 10 trails, 6 themes), ball skin patterns and trails, purchase/equip/Endless coin rules (RULE-META-01..04), Settings save group (export/import messages, reset), Privacy and Credits pages, Endless results show coins |
 | 2026-12-06 | M5 Levels: level start state (RULE-LVL-01), level runs aren't resumable (RULE-LVL-09), Home gets a Levels button, map and level results detailed; star coins and ability unlocks (ECO-01..04) land with levels instead of M6 |
 | 2026-12-06 | **Danger warning** is much stronger (red cell glow, bottom band, screen vignette, banner, warning haptic) and ball flight is interpolated between ticks (M4 TestFlight playtest feedback) |
