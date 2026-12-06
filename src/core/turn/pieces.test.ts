@@ -64,6 +64,7 @@ describe('piece queue and placement (GDD §7, Tech Spec §5.1, §5.6)', () => {
     });
     for (const at of [
       { row: 9, col: 2 },
+      { row: 0, col: 2 }, // Endless keeps row 0 empty (RULE-END-02)
       { row: -1, col: 2 },
       { row: 3, col: 7 },
       { row: 3, col: -1 },

@@ -9,7 +9,7 @@ import {
   STRAIGHT_UP,
   ticksUntil,
 } from '../../../tests/support/index';
-import { SnapshotError, type GameEvent } from '../index';
+import { SnapshotError, createRun, type GameEvent } from '../index';
 
 const E = '. . . . . . .';
 const rows = (spec: Record<number, string>, n = 10): string[] =>
@@ -34,17 +34,26 @@ describe('turn engine (Tech Spec §5)', () => {
     expect(run.state.turn).toBe(2);
   });
 
-  it('TRN-03 every entity moves down one row; Endless fills row 0', () => {
-    const run = scenario({ rows: rows({ 0: '. S5 . . . . .', 3: '. . . . . + .' }) });
+  it('TRN-03 every entity moves down one row; Endless fills row 1 and leaves row 0 empty', () => {
+    const run = scenario({ rows: rows({ 1: '. S5 . . . . .', 3: '. . . . . + .' }) });
     fireAndResolve(run, STRAIGHT_UP);
-    expect(rowCodes(run, 1)).toEqual(['.', 'S5', '.', '.', '.', '.', '.']);
+    expect(rowCodes(run, 2)).toEqual(['.', 'S5', '.', '.', '.', '.', '.']);
     expect(rowCodes(run, 4)).toEqual(['.', '.', '.', '.', '.', '+', '.']);
-    const cell = run.state.grid[1 * 7 + 1];
+    const cell = run.state.grid[2 * 7 + 1];
     expect(cell?.kind === 'block' && cell.id).toBe(1);
-    const row0 = rowCodes(run, 0);
-    expect(row0.filter((c) => c.startsWith('S')).length).toBeGreaterThanOrEqual(2);
-    expect(row0.filter((c) => c === '+')).toHaveLength(1);
-    expect(row0.filter((c) => c.startsWith('S')).every((c) => c === 'S2' || c === 'S4')).toBe(true);
+    expect(rowCodes(run, 0)).toEqual(E.split(' '));
+    const row1 = rowCodes(run, 1);
+    expect(row1.filter((c) => c.startsWith('S')).length).toBeGreaterThanOrEqual(2);
+    expect(row1.filter((c) => c === '+')).toHaveLength(1);
+    expect(row1.filter((c) => c.startsWith('S')).every((c) => c === 'S2' || c === 'S4')).toBe(true);
+  });
+
+  it('TRN-03 an Endless run starts with its first row at row 1 and row 0 empty', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const run = createRun({ mode: { kind: 'endless' }, seed, ability: 'powerShot' });
+      expect(rowCodes(run, 0)).toEqual(E.split(' '));
+      expect(rowCodes(run, 1).filter((c) => c.startsWith('S')).length).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it('TRN-03 Levels advance without spawning', () => {

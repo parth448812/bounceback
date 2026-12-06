@@ -12,12 +12,12 @@ function setup(queue: PieceType[] = ['mirror', 'bumper'], rows: string[] = []) {
 const tentative = (r: Run) => r.state.pieces.tentative;
 
 describe('placement controller (Tech Spec §7.3)', () => {
-  it('INP-06 the cursor clamps to rows 0–8 and cols 0–6', () => {
+  it('INP-06 the cursor clamps to rows 1–8 (Endless) and cols 0–6', () => {
     const { pc } = setup();
     pc.handle({ t: 'PlaceMode', on: true });
     expect(pc.state).toBe('PLACING');
     for (let i = 0; i < 20; i++) pc.handle({ t: 'CursorMove', dx: -1, dy: -1 });
-    expect(pc.cursor).toEqual({ row: 0, col: 0 });
+    expect(pc.cursor).toEqual({ row: 1, col: 0 });
     for (let i = 0; i < 20; i++) pc.handle({ t: 'CursorMove', dx: 1, dy: 1 });
     expect(pc.cursor).toEqual({ row: 8, col: 6 });
   });
