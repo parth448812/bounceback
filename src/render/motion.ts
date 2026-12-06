@@ -382,3 +382,56 @@ export function trailDot(k: number, n: number, out: { alpha: number; scale: numb
   out.alpha = 0.55 * (1 - f);
   out.scale = 1 - 0.55 * f;
 }
+
+/** Trail effects (GDD §13): the subset of a TrailDef the styling needs. */
+export interface TrailFx {
+  length: number;
+  grow?: boolean;
+  spin?: number;
+  drift?: number;
+  zigzag?: number;
+  flicker?: boolean;
+  size?: number;
+}
+
+export interface TrailDotStyle {
+  alpha: number;
+  scale: number;
+  rotation: number;
+  /** Sideways offset (world units, perpendicular to the path). */
+  side: number;
+  /** Palette index. */
+  color: number;
+}
+
+const DRIFT = [0.6, -0.9, 0.3, 1, -0.5, -0.2, 0.8, -1, 0.1, -0.7] as const;
+
+/** 0…1 from an integer (a cheap deterministic hash; render only). */
+function hash01(i: number): number {
+  let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+/** Style of trail dot k (1 = newest) of n at time `now` (ms). */
+export function trailStyle(
+  fx: TrailFx,
+  k: number,
+  n: number,
+  now: number,
+  reduced: boolean,
+  out: TrailDotStyle,
+): void {
+  const f = k / (n + 1);
+  out.alpha = 0.55 * (1 - f);
+  out.scale = (fx.grow ? 0.45 + 0.8 * f : 1 - 0.55 * f) * (fx.size ?? 1);
+  const spin = fx.spin ?? 0;
+  out.rotation = spin > 0 ? k * 0.7 + (reduced ? 0 : (now / 1000) * spin * Math.PI * 2) : 0;
+  if (fx.zigzag) out.side = k % 2 === 1 ? fx.zigzag : -fx.zigzag;
+  else if (fx.drift) out.side = fx.drift * (DRIFT[k % DRIFT.length] ?? 0);
+  else out.side = 0;
+  if (fx.flicker && !reduced) out.alpha *= 0.45 + 0.55 * hash01(Math.floor(now / 60) + k * 13);
+  out.color = k - 1;
+}

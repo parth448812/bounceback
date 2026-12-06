@@ -7,6 +7,7 @@ import {
   type BallSkin,
   type TrailDef,
 } from '../../content/cosmetics';
+import { trailShapeSvg } from '../../content/art';
 import { THEME_IDS, THEMES, type ThemeId } from '../../content/themes';
 import { itemState, type ItemState } from '../../meta/economy';
 
@@ -45,14 +46,34 @@ export function ballCss(b: BallSkin): string {
       return `linear-gradient(${f} 50%, ${s} 50%)`;
     case 'halo':
       return `radial-gradient(circle, ${f} 0 71%, ${s} 73%)`;
+    case 'art':
+      return f;
   }
 }
 
+/** A ball skin preview: CSS for the colour skins, the shared SVG art for art skins. */
+function BallPreview({ skin, cls }: { skin: BallSkin; cls: string }) {
+  if (skin.art) {
+    const spin = skin.spin ?? 0;
+    return (
+      <span
+        class={`${cls} prev-art${spin > 0 ? ' spin' : ''}`}
+        style={spin > 0 ? { '--spin': `${(1 / spin).toFixed(2)}s` } : undefined}
+      >
+        <svg viewBox="-32 -32 64 64" dangerouslySetInnerHTML={{ __html: skin.art }} />
+      </span>
+    );
+  }
+  return <span class={cls} style={{ background: ballCss(skin) }} />;
+}
+
 function trailColor(t: TrailDef, k: number, ball: string): string {
-  if (t.color === 'accent') return 'var(--accent)';
-  if (t.color === 'ball') return ball;
-  if (t.color === 'rainbow') return hex(RAINBOW[k % RAINBOW.length] ?? 0xffffff);
-  return hex(t.color);
+  const c = t.color;
+  if (c === 'accent') return 'var(--accent)';
+  if (c === 'ball') return ball;
+  if (c === 'rainbow') return hex(RAINBOW[k % RAINBOW.length] ?? 0xffffff);
+  if (typeof c === 'number') return hex(c);
+  return hex(c[k % c.length] ?? 0xffffff);
 }
 
 interface Item {
@@ -66,30 +87,42 @@ function items(tab: Tab, ballSkin: BallSkin): Item[] {
     return BALLS.map((b) => ({
       id: b.id,
       name: b.name,
-      preview: <span class="prev-ball" style={{ background: ballCss(b) }} />,
+      preview: <BallPreview skin={b} cls="prev-ball" />,
     }));
   if (tab === 'trails') {
-    const ball = ballCss(ballSkin);
     const ballMain = ballSkin.fill === null ? 'var(--ball)' : hex(ballSkin.fill);
-    return TRAILS.map((t) => ({
-      id: t.id,
-      name: t.name,
-      preview: (
-        <span class="prev-trail">
-          <b style={{ background: ball }} />
-          {Array.from({ length: Math.min(t.length, 7) }, (_, k) => (
-            <i
-              key={k}
-              style={{
-                background: trailColor(t, k, ballMain),
-                opacity: 0.55 * (1 - (k + 1) / (t.length + 1)) + 0.15,
-                scale: `${1 - (0.55 * (k + 1)) / (t.length + 1)}`,
-              }}
-            />
-          ))}
-        </span>
-      ),
-    }));
+    return TRAILS.map((t) => {
+      const shown = Math.min(t.length, 7);
+      const st = { alpha: 0, scale: 0, rotation: 0, side: 0, color: 0 };
+      return {
+        id: t.id,
+        name: t.name,
+        preview: (
+          <span class={`prev-trail${t.spin ? ' spin' : ''}`}>
+            <BallPreview skin={ballSkin} cls="prev-head" />
+            {Array.from({ length: shown }, (_, k) => {
+              trailPreviewStyle(t, k + 1, st);
+              return (
+                <i
+                  key={k}
+                  style={{
+                    opacity: Math.min(1, st.alpha + 0.2),
+                    transform: `translateY(${(st.side * 0.5).toFixed(1)}px) rotate(${st.rotation.toFixed(2)}rad) scale(${st.scale.toFixed(2)})`,
+                  }}
+                >
+                  <svg
+                    viewBox="-32 -32 64 64"
+                    dangerouslySetInnerHTML={{
+                      __html: trailShapeSvg(t.shape ?? 'dot', trailColor(t, k, ballMain)),
+                    }}
+                  />
+                </i>
+              );
+            })}
+          </span>
+        ),
+      };
+    });
   }
   return THEME_IDS.map((id) => {
     const t = THEMES[id];
@@ -106,6 +139,20 @@ function items(tab: Tab, ballSkin: BallSkin): Item[] {
       ),
     };
   });
+}
+
+/** Static preview styling of trail dot k, mirroring the renderer's trailStyle (Tech Spec §7.5). */
+function trailPreviewStyle(
+  t: TrailDef,
+  k: number,
+  out: { alpha: number; scale: number; rotation: number; side: number },
+): void {
+  const f = k / (t.length + 1);
+  out.alpha = 0.55 * (1 - f);
+  out.scale = (t.grow ? 0.45 + 0.8 * f : 1 - 0.55 * f) * (t.size ?? 1);
+  out.rotation = t.spin ? k * 0.7 : 0;
+  const drift = [0.6, -0.9, 0.3, 1, -0.5, -0.2, 0.8, -1, 0.1, -0.7][k % 10] ?? 0;
+  out.side = t.zigzag ? (k % 2 === 1 ? t.zigzag : -t.zigzag) : (t.drift ?? 0) * drift;
 }
 
 function ItemButton(p: { name: string; state: ItemState; onBuy: () => void; onEquip: () => void }) {

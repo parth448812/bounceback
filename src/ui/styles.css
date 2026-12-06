@@ -1564,26 +1564,44 @@ button.danger-outline {
   display: flex;
   flex-direction: row-reverse;
   align-items: center;
-  gap: 2px;
 }
-.prev-trail i,
-.prev-trail b {
+/* row-reverse: the ball sits on the right, the newest (largest) shape right behind it. */
+.prev-trail .prev-head {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--on-panel) 12%, transparent);
+}
+.prev-trail i {
   display: block;
   flex: none;
   width: 18px;
   height: 18px;
-  border-radius: 50%;
+  margin-right: -5px;
 }
-/* row-reverse: the ball sits on the right, the newest (largest) dot right behind it. */
-.prev-trail i {
-  margin-right: -8px;
+.prev-trail i svg,
+.prev-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
-.prev-trail b {
-  width: 26px;
-  height: 26px;
-  position: relative;
-  z-index: 1;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--on-panel) 12%, transparent);
+.prev-art {
+  display: grid;
+}
+.prev-trail .prev-head.prev-art,
+.prev-ball.prev-art {
+  box-shadow: none;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.3));
+}
+.prev-art.spin svg {
+  animation: spin var(--spin, 2s) linear infinite;
+}
+.prev-trail.spin i svg {
+  animation: spin 2.4s linear infinite;
 }
 .prev-theme {
   position: relative;

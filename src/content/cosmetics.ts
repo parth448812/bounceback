@@ -1,8 +1,9 @@
 // Shop cosmetics (GDD §13, Tech Spec §7.5): ball skins, trails, and the prices of shop themes.
 // Cosmetic only: nothing here touches gameplay. Pure data.
+import { ballArt, type TrailShape } from './art';
 import { BUILTIN_THEMES, SHOP_THEMES, isThemeId, type ThemeId } from './themes';
 
-export const BALL_PATTERNS = ['solid', 'ring', 'dot', 'half', 'halo'] as const;
+export const BALL_PATTERNS = ['solid', 'ring', 'dot', 'half', 'halo', 'art'] as const;
 export type BallPattern = (typeof BALL_PATTERNS)[number];
 
 export interface BallSkin {
@@ -12,11 +13,17 @@ export interface BallSkin {
   pattern: BallPattern;
   /** Main colour; null = the theme's ball colour (Classic). */
   fill: number | null;
-  /** Second colour (ring, dot, half, halo); ignored by 'solid'. */
+  /** Second colour (ring, dot, half, halo); ignored by 'solid' and 'art'. */
   second: number;
+  /** 'art' skins: SVG markup in a −32…32 box (content/art.ts). */
+  art?: string;
+  /** Turns per second while flying (none under Reduced motion). */
+  spin?: number;
+  /** Rotate to face the direction of travel (the Eyeball). */
+  face?: boolean;
 }
 
-export type TrailColor = number | 'accent' | 'ball' | 'rainbow';
+export type TrailColor = number | 'accent' | 'ball' | 'rainbow' | readonly number[];
 
 export interface TrailDef {
   id: string;
@@ -25,6 +32,22 @@ export interface TrailDef {
   color: TrailColor;
   /** Dots in the tail (0 = no trail). */
   length: number;
+  /** Shape of each dot (default 'dot'). */
+  shape?: TrailShape;
+  /** Older dots get bigger (smoke, bubbles). */
+  grow?: boolean;
+  /** Turns per second. */
+  spin?: number;
+  /** Sideways scatter in world units. */
+  drift?: number;
+  /** Alternating sideways offset in world units (a bolt). */
+  zigzag?: number;
+  /** Twinkle. */
+  flicker?: boolean;
+  /** Point back along the path (flames). */
+  face?: boolean;
+  /** Scale multiplier (default 1). */
+  size?: number;
 }
 
 export const DEFAULT_BALL = 'ball.classic';
@@ -58,6 +81,26 @@ export const NO_TRAIL: TrailDef = {
   length: 0,
 };
 
+/** An art skin; `fill` is its main colour (the launch marker and Echo trail use it). */
+function art(
+  slug: string,
+  name: string,
+  price: number,
+  fill: number,
+  o: { spin?: number; face?: boolean } = {},
+): BallSkin {
+  return {
+    id: `ball.${slug}`,
+    name,
+    price,
+    pattern: 'art',
+    fill,
+    second: fill,
+    art: ballArt(slug),
+    ...o,
+  };
+}
+
 export const BALLS: readonly BallSkin[] = [
   CLASSIC_BALL,
   ball('cherry', 'Cherry', 50, 'solid', 0xff4d5e),
@@ -80,15 +123,37 @@ export const BALLS: readonly BallSkin[] = [
   ball('obsidian', 'Obsidian', 400, 'ring', 0x1c1c22, 0x8a5cff),
   ball('gold', 'Gold', 500, 'halo', 0xffc94d, 0xfff1b0),
   ball('galaxy', 'Galaxy', 500, 'dot', 0x2a1f5c, 0xffffff),
+  // Art skins (GDD §13): spin in turns per second.
+  art('tennis', 'Tennis', 150, 0xd8f03f, { spin: 0.6 }),
+  art('smiley', 'Smiley', 200, 0xffd43b),
+  art('bullseye', 'Bullseye', 200, 0xe03131),
+  art('eightball', '8-Ball', 250, 0x16181d, { spin: 0.5 }),
+  art('basketball', 'Basketball', 250, 0xf08a24, { spin: 0.6 }),
+  art('watermelon', 'Watermelon', 250, 0xff4d6d, { spin: 0.5 }),
+  art('yinyang', 'Yin Yang', 300, 0x16181d, { spin: 0.5 }),
+  art('soccer', 'Soccer', 300, 0xf8f9fa, { spin: 0.6 }),
+  art('donut', 'Donut', 300, 0xff7ab8, { spin: 0.4 }),
+  art('moon', 'Moon', 300, 0xe9ecef, { spin: 0.2 }),
+  art('flower', 'Flower', 300, 0xff8fab, { spin: 0.5 }),
+  art('eyeball', 'Eyeball', 350, 0x339af0, { face: true }),
+  art('sun', 'Sun', 350, 0xffa94d, { spin: 0.3 }),
+  art('shuriken', 'Shuriken', 400, 0xced4da, { spin: 2.5 }),
+  art('planet', 'Planet', 400, 0xf59f4c),
+  art('gem', 'Gem', 400, 0x4dabf7, { spin: 0.6 }),
+  art('fireball', 'Fireball', 450, 0xff6b2b, { spin: 1 }),
+  art('atom', 'Atom', 450, 0x7fd8ff, { spin: 0.8 }),
+  art('saw', 'Saw Blade', 500, 0xadb5bd, { spin: 3 }),
+  art('vortex', 'Vortex', 600, 0xb197fc, { spin: 1.2 }),
 ];
 
-const trail = (slug: string, name: string, price: number, color: TrailColor, length: number) => ({
-  id: `trail.${slug}`,
-  name,
-  price,
-  color,
-  length,
-});
+const trail = (
+  slug: string,
+  name: string,
+  price: number,
+  color: TrailColor,
+  length: number,
+  fx: Omit<TrailDef, 'id' | 'name' | 'price' | 'color' | 'length'> = {},
+): TrailDef => ({ id: `trail.${slug}`, name, price, color, length, ...fx });
 
 export const TRAILS: readonly TrailDef[] = [
   NO_TRAIL,
@@ -102,6 +167,60 @@ export const TRAILS: readonly TrailDef[] = [
   trail('comet', 'Comet', 300, 0xffffff, 10),
   trail('gilded', 'Gilded', 300, 0xffcf4d, 9),
   trail('rainbow', 'Rainbow', 400, 'rainbow', 10),
+  // Shaped trails (GDD §13).
+  trail('sparkle', 'Sparkle', 250, [0xffffff, 0xffe066, 0xfff3bf], 9, {
+    shape: 'spark',
+    drift: 7,
+    flicker: true,
+    size: 1.1,
+  }),
+  trail('bubbles', 'Bubbles', 250, 0x9be7ff, 8, { shape: 'ring', grow: true, drift: 5 }),
+  trail('smoke', 'Smoke', 250, [0xdee2e6, 0xadb5bd, 0x868e96], 9, {
+    shape: 'puff',
+    grow: true,
+    size: 1.2,
+  }),
+  trail('pixel', 'Pixel', 300, [0x8ce99a, 0x51cf66, 0x2b8a3e], 8, { shape: 'square', size: 0.8 }),
+  trail('hearts', 'Hearts', 300, [0xff6b9d, 0xff8fab, 0xf06595], 7, {
+    shape: 'heart',
+    drift: 4,
+  }),
+  trail('confetti', 'Confetti', 350, 'rainbow', 10, {
+    shape: 'confetti',
+    spin: 1.5,
+    drift: 8,
+    size: 0.8,
+  }),
+  trail('stardust', 'Stardust', 350, [0xffd43b, 0xb197fc, 0x66d9e8], 9, {
+    shape: 'star',
+    spin: 0.8,
+  }),
+  trail('snowfall', 'Snowfall', 350, [0xffffff, 0xd0ebff], 8, {
+    shape: 'snow',
+    spin: 0.4,
+    drift: 6,
+  }),
+  trail(
+    'inferno',
+    'Inferno',
+    400,
+    [0xffe066, 0xffc078, 0xff922b, 0xff6b2b, 0xf03e3e, 0xc92a2a],
+    10,
+    {
+      shape: 'flame',
+      face: true,
+      flicker: true,
+      size: 1.25,
+    },
+  ),
+  trail('lightning', 'Lightning', 450, [0xffffff, 0x74c0fc, 0xd0ebff], 10, {
+    shape: 'spark',
+    zigzag: 9,
+    flicker: true,
+    size: 0.9,
+  }),
+  trail('shurikens', 'Shuriken', 450, [0xced4da, 0x868e96], 6, { shape: 'shuriken', spin: 3 }),
+  trail('neon', 'Neon', 500, 'accent', 10, { shape: 'glow', size: 1.6 }),
 ];
 
 /** Rainbow trail colours, newest dot first. */

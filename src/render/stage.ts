@@ -32,10 +32,12 @@ import {
   TrailBuffer,
   dangerPulse,
   guideDots,
-  trailDot,
+  trailStyle,
   type BallTrail,
+  type TrailDotStyle,
   type Sprite,
 } from './motion';
+import { trailShapeSvg, type TrailShape } from '../content/art';
 import {
   CLASSIC_BALL,
   NO_TRAIL,
@@ -137,10 +139,11 @@ export class Renderer {
   private skin: BallSkin = CLASSIC_BALL;
   private trailDef: TrailDef = NO_TRAIL;
   private readonly trails: ParticleContainer;
-  private readonly dotTex: Texture;
+  private dotTex: Texture;
+  private trailShape: TrailShape = 'dot';
+  private readonly dotStyle: TrailDotStyle = { alpha: 0, scale: 0, rotation: 0, side: 0, color: 0 };
   private readonly trailParticles: Particle[] = [];
   private readonly trailBuf = new TrailBuffer(64);
-  private readonly dot = { alpha: 0, scale: 0 };
   private readonly blockViews = new Map<number, BlockView>();
   private frame = 0;
   /** Events consumed so far (debug overlay). */
@@ -156,16 +159,14 @@ export class Renderer {
 
   private constructor(private readonly app: Application) {
     this.ballTex = this.skinTexture(this.skin);
-    const dotG = new Graphics().circle(0, 0, 32).fill(0xffffff);
-    this.dotTex = app.renderer.generateTexture({ target: dotG, resolution: 2 });
-    dotG.destroy();
+    this.dotTex = this.svgTexture(trailShapeSvg('dot', '#ffffff'));
     this.balls = new ParticleContainer({
       texture: this.ballTex,
-      dynamicProperties: { position: true, color: true },
+      dynamicProperties: { position: true, color: true, rotation: true, vertex: true },
     });
     this.trails = new ParticleContainer({
       texture: this.dotTex,
-      dynamicProperties: { position: true, color: true, vertex: true },
+      dynamicProperties: { position: true, color: true, vertex: true, rotation: true },
     });
     this.launchLabel = new BitmapText({
       text: '',
@@ -270,6 +271,15 @@ export class Renderer {
   setCosmetics(ballId: string, trailId: string): void {
     const skin = ballById(ballId) ?? CLASSIC_BALL;
     this.trailDef = trailById(trailId) ?? NO_TRAIL;
+    const shape = this.trailDef.shape ?? 'dot';
+    if (shape !== this.trailShape) {
+      this.trailShape = shape;
+      const old = this.dotTex;
+      this.dotTex = this.svgTexture(trailShapeSvg(shape, '#ffffff'));
+      this.trails.texture = this.dotTex;
+      for (const p of this.trailParticles) p.texture = this.dotTex;
+      old.destroy(true);
+    }
     if (skin.id !== this.skin.id) {
       this.skin = skin;
       const old = this.ballTex;
@@ -284,8 +294,18 @@ export class Renderer {
 
   /** The ball texture: a white disc (tinted per theme) for Classic, the skin's colours otherwise. */
   private skinTexture(skin: BallSkin): Texture {
+    if (skin.art) return this.svgTexture(skin.art);
     const g = new Graphics();
     drawBallSkin(g, 0, 0, 32, skin, 0xffffff);
+    const tex = this.app.renderer.generateTexture({ target: g, resolution: 2 });
+    g.destroy();
+    return tex;
+  }
+
+  /** A texture from art markup in the −32…32 box, centred (an invisible disc pins the bounds). */
+  private svgTexture(markup: string): Texture {
+    const g = new Graphics().circle(0, 0, 32).fill({ color: 0, alpha: 0.001 });
+    g.svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64">${markup}</svg>`);
     const tex = this.app.renderer.generateTexture({ target: g, resolution: 2 });
     g.destroy();
     return tex;
@@ -790,6 +810,13 @@ export class Renderer {
         // Booster: brighter and slightly bigger per bonus level (GDD §11).
         p.tint = b.damageBonus === 0 ? base : mix(base, 0xffffff, 0.3 * b.damageBonus);
         p.scaleX = p.scaleY = (R / 32) * (1 + 0.12 * b.damageBonus);
+        // Art skins spin as they fly (not under Reduced motion); the Eyeball looks ahead.
+        const sk = this.skin;
+        p.rotation = sk.face
+          ? Math.atan2(b.vy, b.vx)
+          : sk.spin && !this.motion.reduced
+            ? (this.now / 1000) * sk.spin * Math.PI * 2 + i * 1.3
+            : 0;
       } else p.alpha = 0;
     }
     this.drawTrails(s, n);
@@ -820,6 +847,7 @@ export class Renderer {
       p.alpha = Math.min(sp.alpha, 0.999);
       p.tint = this.skin.fill === null ? T.ball : 0xffffff;
       p.scaleX = p.scaleY = R / 32;
+      p.rotation = 0;
       k++;
     }
   }
@@ -836,14 +864,21 @@ export class Renderer {
       this.trails.addParticle(p);
     }
     let used = 0;
-    const color =
-      def.color === 'accent'
+    const c0 = def.color;
+    const palette: readonly number[] | null =
+      c0 === 'rainbow' ? RAINBOW : typeof c0 === 'object' ? c0 : null;
+    const single =
+      c0 === 'accent'
         ? T.accent
-        : def.color === 'ball'
+        : c0 === 'ball'
           ? (this.skin.fill ?? T.ball)
-          : def.color === 'rainbow'
-            ? -1
-            : def.color;
+          : typeof c0 === 'number'
+            ? c0
+            : 0xffffff;
+    const reduced = this.motion.reduced;
+    const st = this.dotStyle;
+    // Shapes read at board scale only a bit larger than the ball (Tech Spec §7.5).
+    const unit = (R / 32) * (def.shape === 'dot' ? 1 : SHAPED_TRAIL_SCALE);
     for (let i = 0; i < n && len > 0; i++) {
       const p = this.particles[i];
       const b = s.balls[i];
@@ -854,15 +889,33 @@ export class Renderer {
       // Keep the tail attached: take this frame's position first, then draw what's kept.
       this.trailBuf.push(i, p.x, p.y, len);
       const c = this.trailBuf.count(i);
+      let px = p.x;
+      let py = p.y;
       for (let k = 0; k < c; k++) {
         const d = this.trailParticles[used++];
         if (!d) break;
-        trailDot(k + 1, len, this.dot);
-        d.x = this.trailBuf.x(i, k);
-        d.y = this.trailBuf.y(i, k);
-        d.alpha = this.dot.alpha;
-        d.scaleX = d.scaleY = (R / 32) * this.dot.scale;
-        d.tint = color < 0 ? (RAINBOW[k % RAINBOW.length] ?? 0xffffff) : color;
+        trailStyle(def, k + 1, len, this.now, reduced, st);
+        const x = this.trailBuf.x(i, k);
+        const y = this.trailBuf.y(i, k);
+        // Direction toward the ball (the newer neighbour), for sideways offsets and facing.
+        let dx = px - x;
+        let dy = py - y;
+        const m = Math.sqrt(dx * dx + dy * dy);
+        if (m > 0.001) {
+          dx /= m;
+          dy /= m;
+        } else {
+          dx = 1;
+          dy = 0;
+        }
+        d.x = x - dy * st.side;
+        d.y = y + dx * st.side;
+        d.alpha = st.alpha;
+        d.scaleX = d.scaleY = unit * st.scale;
+        d.rotation = def.face ? Math.atan2(dy, dx) : st.rotation;
+        d.tint = palette ? (palette[st.color % palette.length] ?? 0xffffff) : single;
+        px = x;
+        py = y;
       }
     }
     for (let i = n; i < this.particles.length; i++) this.trailBuf.clear(i);
@@ -889,6 +942,9 @@ function pathKey(p: AimPreview): string {
   for (const q of p.points) k += `${q.x.toFixed(1)},${q.y.toFixed(1)};`;
   return k;
 }
+
+/** Shaped trails (shape ≠ dot) draw this much larger than plain dots. */
+const SHAPED_TRAIL_SCALE = 1.5;
 
 /** HP tier on a log scale (1, 2–3, 4–7, 8–15, 16–31, 32+), so a block's colour is stable. */
 function hpTier(hp: number): number {
@@ -940,6 +996,10 @@ function drawBallSkin(
     case 'halo':
       g.circle(x, y, r).fill(skin.second);
       g.circle(x, y, r * 0.72).fill(fill);
+      return;
+    case 'art':
+      // The launch marker: a plain disc in the skin's main colour.
+      g.circle(x, y, r).fill(fill);
       return;
   }
 }
