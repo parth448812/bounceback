@@ -345,6 +345,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | FSM-01 | Table-driven legal transitions; illegal ones throw (dev) / are ignored (prod) |
 | FSM-02 | Background during GAME → PAUSED + save flushed |
 | FSM-03 | Foreground stays PAUSED |
+| FSM-04 | Levels flow: Home → map → level (locked levels refuse); a level run never touches the Endless `activeRun`; a win records stars/coins, unlocks the next level and shows level results (Next plays it); a loss shows the reason and changes no progress; Retry and Pause › Restart replay the level; Map returns; clearing 10 unlocks Shockwave and then levels open the pre-run sheet (Back → map); Back to menu from a level → Home |
 | LOOP-01 | 16.667 ms frames at 1× → 2 ticks/frame |
 | LOOP-02 | Multiplier 3 → 6 ticks/frame |
 | LOOP-03 | 5 s gap → ≤ 16 ticks, accumulator reset |
@@ -366,7 +367,8 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-07 | Accessible names on all controls; tap targets ≥ 44×44 |
 | UI-08 | Every screen is fully operable by keyboard arrows + Enter + Escape (focus order snapshot per screen) |
 | UI-09 | Piece tray shows the active piece + next 2 with distinct shapes and accessible names |
-| UI-10 | Level loss screen shows the reason ("Crushed" or "Core lost") |
+| UI-10 | Level loss screen shows the reason ("Crushed" or "Core lost") with Retry / Map |
+| UI-17 | Home has a **Levels** button; the HUD title reads "Level n · Turn t" in a level ("Endless · Turn t" otherwise); the level win screen shows the stars (`aria-label` "n stars"), turns, coins won, any unlock message, and Next (only if another level exists) / Retry / Map |
 | UI-12 | Home: the Core is a button named "Endless" that starts a run; the stats strip shows best turn, runs and coins; Reduced motion adds a `still` class that stops the orbit and pulse |
 | UI-15 | Screen changes run through `runTransition`: with `startViewTransition` available and Reduced motion off it calls it and applies the update inside; with Reduced motion on, or without the API, it applies the update directly and synchronously |
 | UI-16 | Home floating blocks: tapping one lowers its number by 1 and marks it hit; at 0 it pops and returns with a new number from 1 to 20; Pause's last button reads "Back to menu" |
@@ -437,9 +439,9 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | ID | Spec |
 |---|---|
 | BAL-01 | Bot v1 (with placements and abilities) over the nightly seed set (`pnpm balance --seeds 24 --cap 400`; a late-game turn with 200+ balls takes seconds to simulate per candidate, so 1 000 seeds don't fit a night): median survival 60–140; p05 ≥ 15 |
-| BAL-02 | Every shipped level is bot-winnable within par2; rolling 10-level mean of par3 non-decreasing (±1) |
-| BAL-03 | levelgen twice → byte-identical `levels.json` |
-| BAL-04 | Every tutorial level (1–24) is solvable by the bot using only its listed pieces |
+| BAL-02 | Every shipped level is bot-winnable within par2 (CI replays `tools/levelgen/solutions.json`; generated levels win exactly at par3); rolling 10-level mean of par3 never drops by more than 1; `target(i)` and pars per Tech Spec §9 |
+| BAL-03 | levelgen twice → byte-identical output: CI builds level 25 twice in-process and compares with the committed files; nightly `pnpm levelgen --check` re-solves all levels |
+| BAL-04 | Every tutorial level (1–24) is solvable by the bot within par2 using only its listed pieces (the bot runs on all 24 in CI) |
 
 ## 5. Manual device QA (each milestone from M3)
 - [ ] TestFlight install launches straight to Home; portrait; no white flash
@@ -462,7 +464,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M3 | INT, INP, LAY-01..03, FX-01..06, FSM, LOOP, ERR, SAV-01..04/06/08/09/10, UI-01..03/08/09/11/12/15/16, THM-01..03, E2E-01..04/06/08/10/11/12 |
 | M3b | REL-01..04, E2E-13, then a signed TestFlight upload from CI (ADR 0005) and the native smoke checklist (Release doc §2.6) |
 | M4 | UI-13/14, DNG-01..04, LOOP-05, FX-07, HAP-01, CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
-| M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, GLD-03, BAL-02..04, E2E-05, UI-05/10 |
-| M6 | SAV-05/07, ECO, UI-04/06/07 |
+| M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, SNP-04 (level snapshots), GLD-03, BAL-02..04, ECO-01..04 (level progression, pulled forward from M6), FSM-04, E2E-05, UI-05/10/17 |
+| M6 | SAV-05/07, ECO-05..07, UI-04/06/07 |
 | M7 | E2E-07, PRF-04, device checklist |
 | M9 | LAY-04, TV-01..08, NAT-03 |

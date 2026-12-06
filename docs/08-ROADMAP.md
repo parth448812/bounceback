@@ -61,8 +61,10 @@ Core entity + sink/lose rules → level format + parser (incl. `K`, pieces, port
 
 **DoD:** 100 levels validated (BAL-02/03); E2E-05; tutorial playtested on device.
 
+**Status 2026-12-06:** code done (core Core/levels, 24 tutorial levels, level bot + levelgen, levels 25–100, map, level results, unlocks; level progression ECO-01..04 pulled forward from M6). Remaining for the DoD: Parth's on-device tutorial playtest.
+
 ## M6 — Meta & shop
-Economy + progression → cosmetics content → shop UI → full settings → export/import → reset → migrations framework + fixtures → privacy & credits screens.
+Economy (Endless coins, ECO-05..07; level progression already landed in M5) → cosmetics content → shop UI → full settings → export/import → reset → migrations framework + fixtures → privacy & credits screens.
 
 **DoD:** SAV/ECO/UI tests green; shop themes join the theme catalog. (The four built-in themes and the Settings theme picker were pulled forward into M3 on 2026-12-06 at Parth's request.)
 

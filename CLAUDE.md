@@ -22,7 +22,7 @@ pnpm perf           # PRF-01..03 budgets in plain Node (also asserted by tests/b
 pnpm e2e            # Playwright
 pnpm lint && pnpm typecheck && pnpm depcruise
 pnpm sim --seed 1 --turns 50     # headless run summary (from M1)
-pnpm levelgen --from 25 --to 100 # level pipeline (from M5)
+pnpm levelgen [--check]          # level pipeline: levels 25–100 + bot solutions (~1 min)
 pnpm golden:update  # only with a documented reason
 ```
 
@@ -39,4 +39,4 @@ pnpm golden:update  # only with a documented reason
 - World units, not pixels, everywhere in core and input (see GDD §3).
 
 ## Current milestone
-M3 — First playable (M0 done 2026-12-05, M1 done 2026-12-05, M2 done 2026-12-05; update this line as milestones complete).
+M5 — Target Core levels: code landed 2026-12-06, tutorial playtest on device pending (M0–M2 done 2026-12-05; M3 and M4 shipped to TestFlight 2026-12-06; update this line as milestones complete).
