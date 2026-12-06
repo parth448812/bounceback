@@ -342,7 +342,7 @@ describe('M6 economy, shop, import and reset in the app', () => {
     expect(store.get().coins).toBe(10 + earned);
   });
 
-  it('UI-19 shop flow: Home → Shop → buy/equip → Home; purchases persist at once', async () => {
+  it('UI-22 shop flow: Home → Shop → buy/equip → Home; purchases persist at once', async () => {
     const { app, store, platform } = setup({ coins: 400 });
     app.openShop();
     expect(app.fsm.state).toBe('SHOP');

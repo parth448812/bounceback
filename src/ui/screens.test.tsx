@@ -586,7 +586,7 @@ function unnamedControls(root: Element): string[] {
 }
 
 describe('M6 shop and settings (GDD §10.1, §13)', () => {
-  it('UI-19 Shop: header, tabs, items with Buy / Equip / Equipped', () => {
+  it('UI-22 Shop: header, tabs, items with Buy / Equip / Equipped', () => {
     const onBuy = vi.fn();
     const onEquip = vi.fn();
     const onBack = vi.fn();
@@ -621,7 +621,7 @@ describe('M6 shop and settings (GDD §10.1, §13)', () => {
     expect(container.querySelector('.shop.still')).toBeNull();
   });
 
-  it('UI-19 Shop: Reduced motion stills it; Home has a Shop button', () => {
+  it('UI-22 Shop: Reduced motion stills it; Home has a Shop button', () => {
     const r = render(<Shop {...shopBase} reducedMotion />);
     expect(r.container.querySelector('.shop.still')).not.toBeNull();
     r.unmount();
@@ -685,7 +685,7 @@ describe('M6 shop and settings (GDD §10.1, §13)', () => {
     expect(onReset).toHaveBeenCalledOnce();
   });
 
-  it('UI-20 Export shows the code; Import reports each error or success', () => {
+  it('UI-23 Export shows the code; Import reports each error or success', () => {
     const onImport = vi.fn((code: string) =>
       code === 'good' ? null : (code as 'PREFIX' | 'CRC' | 'VERSION' | 'SCHEMA'),
     );
@@ -723,7 +723,7 @@ describe('M6 shop and settings (GDD §10.1, §13)', () => {
     }
   });
 
-  it('UI-20 Privacy and Credits pages open and return', () => {
+  it('UI-23 Privacy and Credits pages open and return', () => {
     render(
       <Settings
         settings={settingsBase}
@@ -744,7 +744,7 @@ describe('M6 shop and settings (GDD §10.1, §13)', () => {
     expect(screen.getByRole('switch', { name: /sound/i })).toBeTruthy();
   });
 
-  it('UI-21 Endless results show the coins earned', () => {
+  it('UI-24 Endless results show the coins earned', () => {
     render(
       <Results score={23} best={30} newBest={false} coins={7} onPlayAgain={noop} onHome={noop} />,
     );
