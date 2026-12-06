@@ -15,19 +15,10 @@ export function endTurn(h: TurnHost, recalled: boolean): void {
   const s = h.state;
   const ev = h.events;
 
-  // (3) Advance: resolve row 9 left → right, then shift (or reveal a hidden row).
-  let crushed = false;
+  // (3) Advance: resolve anything still in row 11 (hand-built states only), shift (or reveal a
+  // hidden row), then resolve what just reached row 11 and empty it (kill row, RULE-BOARD-02).
   const bottom = (ROWS - 1 + s.offRows) * COLS;
-  for (let c = 0; c < COLS; c++) {
-    const cell = s.grid[bottom + c];
-    if (cell === undefined) continue;
-    if (cell.kind === 'block') {
-      if (cell.type !== 'steel') crushed = true;
-    } else if (cell.kind === 'pickup' && cell.type === 'ring') {
-      s.ballsGainedThisTurn++;
-      ev.pickupCollected(cell.id, cell.type, true);
-    }
-  }
+  let crushed = resolveBottom(s, ev, bottom);
   if (s.offRows > 0) {
     s.grid.length -= COLS;
     s.offRows--;
@@ -35,6 +26,10 @@ export function endTurn(h: TurnHost, recalled: boolean): void {
     for (let i = s.grid.length - 1; i >= COLS; i--) s.grid[i] = s.grid[i - COLS] ?? EMPTY;
     for (let c = 0; c < COLS; c++) s.grid[c] = EMPTY;
   }
+  const killRow = (ROWS - 1 + s.offRows) * COLS;
+  if (resolveBottom(s, ev, killRow)) crushed = true;
+  // On a loss the killer stays visible in row 11; otherwise the kill row is emptied.
+  if (!crushed) for (let c = 0; c < COLS; c++) s.grid[killRow + c] = EMPTY;
 
   // (4) Lose check.
   if (crushed) {
@@ -74,4 +69,20 @@ export function endTurn(h: TurnHost, recalled: boolean): void {
   ev.turnEnded(ended, recalled);
   ev.rowsAdvanced();
   if (endless) ev.rowSpawned(s.turn);
+}
+
+/** GDD §5.1 for the COLS cells of the bottom row starting at `at`. Returns true if crushed. */
+function resolveBottom(s: RunState, ev: EventBuffer, at: number): boolean {
+  let crushed = false;
+  for (let c = 0; c < COLS; c++) {
+    const cell = s.grid[at + c];
+    if (cell === undefined) continue;
+    if (cell.kind === 'block') {
+      if (cell.type !== 'steel') crushed = true;
+    } else if (cell.kind === 'pickup' && cell.type === 'ring') {
+      s.ballsGainedThisTurn++;
+      ev.pickupCollected(cell.id, cell.type, true);
+    }
+  }
+  return crushed;
 }
