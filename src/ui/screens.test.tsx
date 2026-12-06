@@ -69,6 +69,24 @@ describe('UI screens (GDD §10.1)', () => {
     expect(r.container.querySelector('.home.still')).not.toBeNull();
   });
 
+  it('UI-16 tapping a floating block knocks its number down and pops it at 0', () => {
+    const { container } = render(<Home {...homeProps} hasActiveRun={false} />);
+    const floaters = () => Array.from(container.querySelectorAll<HTMLElement>('.floater'));
+    expect(floaters()).toHaveLength(6);
+    const two = floaters().find((f) => f.textContent === '2');
+    expect(two).toBeTruthy();
+    const i = floaters().indexOf(two as HTMLElement);
+    fireEvent.click(two as HTMLElement);
+    expect(floaters()[i]?.textContent).toBe('1');
+    expect(floaters()[i]?.classList.contains('hit')).toBe(true);
+    fireEvent.click(floaters()[i] as HTMLElement);
+    const after = floaters()[i];
+    expect(after?.classList.contains('popped')).toBe(true);
+    const n = Number(after?.textContent);
+    expect(n).toBeGreaterThanOrEqual(1);
+    expect(n).toBeLessThanOrEqual(20);
+  });
+
   it('UI-02 Settings toggles persist to the save', async () => {
     const storage = new FakeStorage();
     const clock = new FakeClock(0);
@@ -173,7 +191,7 @@ describe('UI screens (GDD §10.1)', () => {
       [
         'pause',
         () => <Pause onResume={noop} onRestart={noop} onSettings={noop} onQuit={noop} />,
-        ['Resume', 'Restart', 'Settings', 'Quit'],
+        ['Resume', 'Restart', 'Settings', 'Back to menu'],
       ],
       [
         'results',
@@ -211,7 +229,7 @@ describe('UI screens (GDD §10.1)', () => {
     );
     focusFirst(container);
     navigate(container, 'up'); // wraps to the last
-    expect(document.activeElement?.textContent).toBe('Quit');
+    expect(document.activeElement?.textContent).toBe('Back to menu');
     const tabbable = container.querySelectorAll('[tabindex="0"]');
     expect(tabbable).toHaveLength(1);
     selectFocused(container);
