@@ -31,21 +31,24 @@ How the game gets from the repo onto your iPhone (and later Android and Google T
 | Register the bundle ID | Certificates, Identifiers & Profiles → Identifiers | `com.parthpatel.bounceback` (explicit) |
 | Create the app record | App Store Connect → Apps → + | Name (store-unique; fallbacks in PRD Q3), English (US), the bundle ID, SKU `bounceback-ios` |
 | API key | App Store Connect → Users and Access → Integrations → App Store Connect API | Role **App Manager**; download the `.p8` once; note the Key ID and Issuer ID |
-| Certs repo | GitHub | Private `bounceback-certs` for fastlane match |
-| Secrets | Repo → Settings → Environments → `release` | See [CI/CD §4](05-CI-CD.md#4-supply-chain--secrets) |
+| Certs repo | GitHub | Private, empty `bounceback-certs` for fastlane match, plus a fine-grained PAT with Contents read/write on that repo only |
+| Release environment | Repo → Settings → Environments → `release` | Required reviewer: you; deployment branches and tags: `main` and `v*` |
+| Secrets | Repo → Settings → Environments → `release` → Environment secrets | See [CI/CD §4](05-CI-CD.md#4-supply-chain--secrets) |
+| Internal testing group | App Store Connect → the app → TestFlight → Internal Testing | Add yourself once; later builds go to the group automatically |
 
 ### 2.3 Signing without a Mac
-Run `ios-bootstrap.yml` (manual) once in write mode. On the macOS runner, `fastlane match appstore` uses the API key to create your **Apple Distribution certificate** and **App Store provisioning profile**, encrypts them, and stores them in the certs repo. Every later build reads them (`readonly: true`).
+Run `ios-bootstrap.yml` (Actions → ios-bootstrap → Run workflow, then approve the `release` deployment) once in write mode. On the macOS runner, `fastlane match appstore` uses the API key to create your **Apple Distribution certificate** and **App Store provisioning profile**, encrypts them, and stores them in the certs repo. Every later build reads them (`readonly: true`).
 
 ### 2.4 The iOS project
 - Generated once with `npx cap add ios` (at M0, on Linux; no Mac needed because Capacitor 8 uses Swift Package Manager) and committed.
+- iPhone only (`TARGETED_DEVICE_FAMILY = 1`; an iPad layout is backlog), so the store needs no iPad screenshots.
 - Info.plist: portrait only, `UIRequiresFullScreen = YES`, `ITSAppUsesNonExemptEncryption = NO`, launch screen in the theme color.
 - `AppDelegate`: set the audio session to `.ambient` so the silent switch mutes the game.
 - Toolchain constraints: Capacitor 8 needs Xcode 26+, and App Store uploads must be built with the Xcode 26 / iOS 26 SDK. The `macos-26` runner provides both. Minimum iOS: 17.
 - App icon: one 1024×1024 PNG with no transparency.
 
 ### 2.5 Getting a build on your phone
-1. Merge the release-please PR → tag `vX.Y.Z` → `ios.yml` uploads to TestFlight.
+1. Merge the release-please PR → it tags `vX.Y.Z` and calls `ios-release.yml` → approve the `release` deployment in the Actions run → it uploads to TestFlight. (Actions → ios-release → Run workflow also works, for re-uploading the current version with a new build number.)
 2. App Store Connect processes the build (minutes to an hour).
 3. TestFlight → Internal Testing → add yourself (internal testing has no Apple review).
 4. Install the **TestFlight** app on your iPhone → accept → install Bounceback.

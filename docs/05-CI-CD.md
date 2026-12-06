@@ -9,7 +9,7 @@ flowchart LR
   MAIN["Push to main"] --> CI
   MAIN --> AND["android.yml (ubuntu)<br/>debug APK artifact (phone flavor)"]
   MAIN --> IOSB["ios.yml build-only (macos-26)<br/>simulator build smoke"]
-  TAG["Tag vX.Y.Z<br/>(release-please)"] --> IOS["ios.yml release (macos-26)<br/>fastlane: match → build → TestFlight"]
+  TAG["Release created vX.Y.Z<br/>(release-please)"] --> IOS["ios-release.yml (macos-26, env release)<br/>fastlane: match → build → TestFlight"]
   TAG --> ANDR["android.yml release<br/>signed AAB (+ Play internal track, optional)"]
   NIGHT["nightly.yml (cron)"] --> N1["balance sim · level pack bot validation<br/>levelgen determinism · mutation tests<br/>iOS simulator + Android emulator smoke screenshots"]
 ```
@@ -21,8 +21,8 @@ flowchart LR
 | `android.yml` | push to main | `ubuntu-latest` | build web → `cap sync android` → `./gradlew assemblePhoneDebug` → upload `bounceback-phone-debug.apk` as an artifact (sideload on any Android device for free) |
 | `android.yml` (release) | tag `v*` | `ubuntu-latest` | `bundlePhoneRelease` (and `bundleTvRelease` from M9) signed with the upload key → attach AABs to the GitHub Release; optional fastlane `supply` to the Play internal track |
 | `ios.yml` (build-only) | push to main | `macos-26` | build web → `cap sync ios` → `xcodebuild` for the iOS Simulator (unsigned) → proves the native project compiles |
-| `ios.yml` (release) | tag `v*`, manual | `macos-26` | build web → `cap sync ios` → `fastlane ios beta`: `setup_ci`, `app_store_connect_api_key`, `match(type: "appstore", readonly: true)`, `increment_build_number(GITHUB_RUN_NUMBER)`, `build_app`, `upload_to_testflight` |
-| `ios-bootstrap.yml` | manual, once (M3b) | `macos-26` | `match` in write mode to create certs. Not needed for `ios/` itself: Capacitor 8 uses Swift Package Manager, so `cap add ios` ran on Linux at M0 and `ios/` is committed |
+| `ios-release.yml` | called by `release-please.yml` when a release is created; tag `v*` pushed by a person; manual | `macos-26`, environment `release` | build web → `cap sync ios` → `bundle exec fastlane ios beta`: `setup_ci`, `app_store_connect_api_key`, `match(type: "appstore", readonly: true)`, switch the App target to manual signing with the match profile, version = `package.json` version, build number = latest TestFlight build + 1, `build_app`, `upload_to_testflight` (doesn't wait for processing). Tags created by release-please use `GITHUB_TOKEN`, which triggers no workflows, so release-please calls this workflow directly |
+| `ios-bootstrap.yml` | manual, once (M3b), and again when the distribution cert expires (yearly) | `macos-26`, environment `release` | `bundle exec fastlane ios bootstrap`: `match` in write mode creates the Apple Distribution cert and App Store profile and pushes them, encrypted, to `bounceback-certs`. Not needed for `ios/` itself: Capacitor 8 uses Swift Package Manager, so `cap add ios` ran on Linux at M0 and `ios/` is committed |
 | `nightly.yml` | cron 03:17 ET, manual | ubuntu + macos | BAL-01..03 (balance bot, level pack, levelgen determinism); Stryker mutation (core, report only); NAT-01 iOS simulator launch + screenshot; NAT-02 Android emulator launch + screenshot |
 | `release-please.yml` | push to main | `ubuntu-latest` | Maintains the release PR and changelog; merging it tags `vX.Y.Z` |
 
@@ -43,12 +43,13 @@ Standard GitHub-hosted runners, including macOS, are free and unlimited on **pub
 ## 4. Supply chain & secrets
 - Actions pinned by commit SHA; Dependabot for npm, GitHub Actions, Gradle, and Bundler.
 - `permissions:` minimal per job (`contents: read` by default).
-- Secrets in GitHub encrypted secrets, scoped to a `release` environment that requires your approval.
+- Secrets in GitHub encrypted secrets, scoped to a `release` environment that requires your approval (Settings → Environments → `release` → Required reviewers: you; deployment branches and tags: `main` and `v*`). Only jobs with `environment: release` can read them (REL-04), and fork PRs never can.
+- Fastlane runs from the committed `Gemfile.lock` (`bundle exec`), so CI never resolves gems on the fly.
 
 | Secret | Purpose | Added at |
 |---|---|---|
-| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | App Store Connect API key (no Apple password or 2FA in CI) | M3b |
-| `MATCH_GIT_URL`, `MATCH_PASSWORD`, `MATCH_GIT_BASIC_AUTHORIZATION` | fastlane match certs repo (**private** `bounceback-certs`) | M3b |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | App Store Connect API key (no Apple password or 2FA in CI). `ASC_KEY_P8` is the full text of the `.p8` file, including the BEGIN/END lines | M3b |
+| `MATCH_GIT_URL`, `MATCH_PASSWORD`, `MATCH_GIT_BASIC_AUTHORIZATION` | fastlane match certs repo (**private** `bounceback-certs`). URL is the HTTPS clone URL; password is a long random passphrase that encrypts the certs (keep a copy in a password manager); basic auth is base64 of `<github-user>:<fine-grained PAT>` where the PAT has Contents read/write on `bounceback-certs` only | M3b |
 | `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Android upload key | M3 |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Google Play uploads (optional) | M8 |
 

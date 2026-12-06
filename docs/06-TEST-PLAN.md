@@ -389,6 +389,15 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | NAT-02 | Android emulator: phone debug APK installs, launches, Home visible |
 | NAT-03 | (M9) Android TV emulator: tv debug APK appears in the leanback launcher and launches |
 
+### 4.23a Release config (M3b)
+Static checks on the native project, fastlane, and workflows (`tests/release/release-config.test.ts`). The real proof is the first signed TestFlight upload (ADR 0005 exit criterion).
+| ID | Spec |
+|---|---|
+| REL-01 | The bundle ID `com.parthpatel.bounceback` is identical in `capacitor.config.ts`, every `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode project, `fastlane/Appfile`, and `fastlane/Matchfile` |
+| REL-02 | The iOS app is iPhone-only (`TARGETED_DEVICE_FAMILY = 1`), minimum iOS 17, portrait only, `UIRequiresFullScreen = YES`, `ITSAppUsesNonExemptEncryption = NO`, and version/build come from `$(MARKETING_VERSION)` / `$(CURRENT_PROJECT_VERSION)` |
+| REL-03 | Fastlane: the `beta` lane runs `match` readonly (`appstore`), authenticates only with the `ASC_*` API key, and uploads to TestFlight; only the `bootstrap` lane runs `match` in write mode. The Gemfile pins fastlane exactly and `Gemfile.lock` covers macOS platforms |
+| REL-04 | Workflows: every job that reads a secret other than `GITHUB_TOKEN` declares `environment: release`; `ios-release.yml` runs on tag `v*`, manual dispatch, and `workflow_call`; `release-please.yml` calls it when a release is created (tags pushed with `GITHUB_TOKEN` trigger no workflows); `ios-bootstrap.yml` is manual only |
+
 ### 4.24 TV (M9)
 | ID | Spec |
 |---|---|
@@ -438,6 +447,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M1 | UTL, EVT-01, RNG, VEC/GEO, CON-01..04/08, LCH, AIM-03..09, PHY-01..07/09..14, TRN-01/03/04/06 (ring only)/07/08/09/10, SPD-01..06, BLK-01, PU-01/06/07, GEN-01..03 (square-only), SNP-01..04, HSH-01, GLD-01, PRF-01..03 (no pieces) |
 | M2 | CON-10..13, AIM-06 (pieces)/11, PHY-15..16, PCE-01..05/11 (Bumper/Mirror only: every 3-draw refill holds 1 Bumper + 2 Mirrors)/13, TRN-12, SNP-02 (pieces)/05, PRF-01 (with 9 pieces) |
 | M3 | INT, INP, LAY-01..03, FX-01..06, FSM, LOOP, ERR, SAV-01..04/06/08/09/10, UI-01..03/08/09/11, THM-01..03, E2E-01..04/06/08/10/11/12 |
+| M3b | REL-01..04, then a signed TestFlight upload from CI (ADR 0005) and the native smoke checklist (Release doc §2.6) |
 | M4 | CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, GLD-03, BAL-02..04, E2E-05, UI-05/10 |
 | M6 | SAV-05/07, ECO, UI-04/06/07 |

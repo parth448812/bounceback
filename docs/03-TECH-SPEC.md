@@ -467,6 +467,6 @@ Validated at load by a hand-written guard: exactly one `K`, matching `PA`/`PZ` d
 | @commitlint/cli, @commitlint/config-conventional | 21.3.0 | Conventional Commits check | MIT | M0 |
 | tsx | 4.23.15 | Runs TypeScript tools (`tools/*.ts`) on Windows and CI | MIT | M0 |
 | @types/node | 22.x | Node types for tools/configs | MIT | M0 |
-| fastlane (Ruby, CI only) | — | iOS/Android build + upload | MIT | M3b |
+| fastlane (Ruby gem via Bundler, CI only; `Gemfile.lock` committed) | 2.242.0 | iOS signing (`match`), build, TestFlight upload (Android upload from M8) | MIT | M3b |
 
-Runtime: Node 22 LTS (required by Capacitor 8; Capacitor 9 needs Node 24, so stay on 8 until a deliberate upgrade), pnpm 10 via corepack (`packageManager` in `package.json`). CI-only tools: actionlint 1.7.12 (`go run`), GitHub Actions pinned by commit SHA.
+Runtime: Node 22 LTS (required by Capacitor 8; Capacitor 9 needs Node 24, so stay on 8 until a deliberate upgrade), pnpm 10 via corepack (`packageManager` in `package.json`). CI-only tools: actionlint 1.7.12 (`go run`), Ruby 3.3 + Bundler on macOS runners for fastlane (`ruby/setup-ruby`), GitHub Actions pinned by commit SHA.
