@@ -1,0 +1,79 @@
+import { describe, expect, it, vi } from 'vitest';
+import { AIM_TABLE, createRun, type Run } from '../core/index';
+import { AimController } from './aim';
+
+const run = (): Run => createRun({ mode: { kind: 'endless' }, seed: 1, ability: 'powerShot' });
+
+describe('aim controller (Tech Spec §7.3)', () => {
+  it('INP-01 aimIndex defaults to 164 and clamps to [0, 328]', () => {
+    const aim = new AimController();
+    expect(aim.aimIndex).toBe(164);
+    expect(aim.current()).toEqual({ x: 0, y: -1 });
+    aim.handle({ t: 'AimStep', n: 1000 });
+    expect(aim.aimIndex).toBe(328);
+    aim.handle({ t: 'AimStep', n: -1 });
+    expect(aim.aimIndex).toBe(327);
+    aim.handle({ t: 'AimStep', n: -5000 });
+    expect(aim.aimIndex).toBe(0);
+  });
+
+  it('INP-01 step input fires exactly AIM_TABLE[aimIndex]', () => {
+    const r = run();
+    const spy = vi.spyOn(r, 'fire');
+    const aim = new AimController();
+    aim.handle({ t: 'AimStep', n: 7 });
+    expect(aim.fire(r)).toBe(true);
+    expect(spy).toHaveBeenCalledWith(AIM_TABLE[171]);
+    expect(r.state.phase).toBe('RESOLVING');
+  });
+
+  it('INP-02 the last device type wins', () => {
+    const aim = new AimController();
+    const free = { x: 120, y: -300 };
+    aim.handle({ t: 'AimSet', dir: free });
+    expect(aim.current()).toEqual(free);
+    aim.handle({ t: 'AimStep', n: 1 });
+    const stepped = aim.current();
+    expect(AIM_TABLE).toContain(stepped);
+    expect(stepped).toBe(AIM_TABLE[aim.aimIndex]);
+    aim.handle({ t: 'AimSet', dir: free });
+    expect(aim.current()).toEqual(free);
+  });
+
+  it('INP-02 switching from pointer to steps starts from the nearest table entry', () => {
+    const aim = new AimController();
+    aim.handle({ t: 'AimSet', dir: { x: -1, y: -1 } }); // 135°
+    aim.handle({ t: 'AimStep', n: 0 });
+    expect(aim.aimIndex).toBe(254);
+  });
+
+  it('INP-03 an invalid pointer aim or a drag below the launch line never fires', () => {
+    const r = run();
+    const spy = vi.spyOn(r, 'fire');
+    const aim = new AimController();
+    for (const dir of [
+      { x: 1, y: 0 },
+      { x: 10, y: -1 },
+      { x: 0, y: 50 },
+      { x: 0, y: 0 },
+    ]) {
+      aim.handle({ t: 'AimSet', dir });
+      expect(aim.current()).toBeNull();
+      expect(aim.fire(r)).toBe(false);
+    }
+    aim.handle({ t: 'AimSet', dir: { x: 0, y: -10 } });
+    aim.handle({ t: 'AimCancel' });
+    expect(aim.current()).toBeNull();
+    expect(aim.fire(r)).toBe(false);
+    expect(spy).not.toHaveBeenCalled();
+    expect(r.state.phase).toBe('AIMING');
+  });
+
+  it('INP-03 the guide comes from run.aimPreview with the chosen mode', () => {
+    const r = run();
+    const aim = new AimController();
+    expect(aim.preview(r, 'short')).toEqual(r.aimPreview({ x: 0, y: -1 }, 'short'));
+    aim.handle({ t: 'AimSet', dir: { x: 1, y: 0 } });
+    expect(aim.preview(r, 'long')).toBeNull();
+  });
+});

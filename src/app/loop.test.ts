@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import { Loop } from './loop';
+
+function setup(mult = 1) {
+  let frames: ((now: number) => void)[] = [];
+  let ticks = 0;
+  let after = 0;
+  let m = mult;
+  const loop = new Loop({
+    raf: (cb) => {
+      frames.push(cb);
+      return frames.length;
+    },
+    caf: () => {
+      frames = [];
+    },
+    step: () => {
+      ticks++;
+    },
+    multiplier: () => m,
+    afterFrame: () => {
+      after++;
+    },
+  });
+  return {
+    loop,
+    /** Run the scheduled frame callback at `now`; returns ticks it ran. */
+    frame(now: number): number {
+      const cb = frames.shift();
+      if (!cb) throw new Error('no frame scheduled');
+      const before = ticks;
+      cb(now);
+      return ticks - before;
+    },
+    scheduled: () => frames.length,
+    afterCount: () => after,
+    setMult: (x: number) => {
+      m = x;
+    },
+  };
+}
+
+describe('game loop (Tech Spec §7.1)', () => {
+  it('LOOP-01 16.667 ms frames at 1× → 2 ticks per frame', () => {
+    const s = setup();
+    s.loop.start();
+    expect(s.frame(0)).toBe(0);
+    let now = 0;
+    for (let i = 0; i < 60; i++) {
+      now += 16.667;
+      expect(s.frame(now)).toBe(2);
+    }
+    expect(s.afterCount()).toBe(61);
+  });
+
+  it('LOOP-02 multiplier 3 → 6 ticks per frame', () => {
+    const s = setup(3);
+    s.loop.start();
+    s.frame(1000);
+    let now = 1000;
+    for (let i = 0; i < 30; i++) {
+      now += 16.667;
+      expect(s.frame(now)).toBe(6);
+    }
+  });
+
+  it('LOOP-03 a 5 s gap runs at most 16 ticks and resets the accumulator', () => {
+    const s = setup();
+    s.loop.start();
+    s.frame(0);
+    expect(s.frame(5000)).toBe(16);
+    expect(s.loop.accumulator).toBe(0);
+    expect(s.frame(5016.667)).toBe(2);
+  });
+
+  it('LOOP-04 stopped (paused / menus) → no rAF scheduled and late frames do nothing', () => {
+    const s = setup();
+    s.loop.start();
+    s.frame(0);
+    s.frame(16.667);
+    expect(s.scheduled()).toBe(1);
+    s.loop.stop();
+    expect(s.scheduled()).toBe(0);
+    expect(s.loop.running).toBe(false);
+    // Restarting does not replay the time spent stopped.
+    s.loop.start();
+    s.loop.start(); // idempotent
+    expect(s.scheduled()).toBe(1);
+    expect(s.frame(60_000)).toBe(0);
+    expect(s.frame(60_016.667)).toBe(2);
+  });
+
+  it('LOOP-04 a frame that arrives after stop does not reschedule', () => {
+    let pending: ((now: number) => void) | undefined;
+    let rafCalls = 0;
+    const loop = new Loop({
+      raf: (cb) => {
+        pending = cb;
+        rafCalls++;
+        return 1;
+      },
+      caf: () => undefined, // a platform that can't cancel
+      step: () => undefined,
+      multiplier: () => 1,
+      afterFrame: () => undefined,
+    });
+    loop.start();
+    loop.stop();
+    pending?.(16);
+    expect(rafCalls).toBe(1);
+  });
+});

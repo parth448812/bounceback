@@ -1,0 +1,169 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FakeClock } from '../../tests/support/fakes';
+import { SaveStore, defaultSave } from '../meta/save';
+import { FakeStorage } from '../platform/fake';
+import { Tray } from './components/Tray';
+import { focusFirst, navigate, selectFocused } from './focus';
+import { Home } from './screens/Home';
+import { Pause } from './screens/Pause';
+import { Results } from './screens/Results';
+import { Settings } from './screens/Settings';
+
+afterEach(cleanup);
+
+const noop = () => undefined;
+const homeProps = { best: 12, onEndless: noop, onResume: noop, onSettings: noop };
+const settingsBase = defaultSave('2026-12-06T00:00:00.000Z').settings;
+
+function focusOrder(root: HTMLElement): string[] {
+  focusFirst(root);
+  const names: string[] = [];
+  for (let i = 0; i < 20; i++) {
+    const el = document.activeElement as HTMLElement | null;
+    const name = el?.getAttribute('aria-label') ?? el?.textContent ?? '';
+    if (names.includes(name)) break;
+    names.push(name.trim());
+    navigate(root, 'down');
+  }
+  return names;
+}
+
+describe('UI screens (GDD §10.1)', () => {
+  it('UI-01 Home shows "Resume run" iff there is an active run', () => {
+    const { unmount } = render(<Home {...homeProps} hasActiveRun={false} />);
+    expect(screen.queryByRole('button', { name: /resume run/i })).toBeNull();
+    unmount();
+    const onResume = vi.fn();
+    render(<Home {...homeProps} hasActiveRun onResume={onResume} />);
+    fireEvent.click(screen.getByRole('button', { name: /resume run/i }));
+    expect(onResume).toHaveBeenCalledOnce();
+  });
+
+  it('UI-02 Settings toggles persist to the save', async () => {
+    const storage = new FakeStorage();
+    const clock = new FakeClock(0);
+    const store = new SaveStore(storage, clock, defaultSave('2026-12-06T00:00:00.000Z'));
+    const view = () => (
+      <Settings
+        settings={store.get().settings}
+        version="0.0.0"
+        onChange={(patch) => {
+          store.update((s) => {
+            Object.assign(s.settings, patch);
+          });
+          rerender(view());
+        }}
+        onBack={noop}
+      />
+    );
+    const { rerender } = render(view());
+    const sound = screen.getByRole('switch', { name: /sound/i });
+    expect(sound.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(sound);
+    expect(screen.getByRole('switch', { name: /sound/i }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    fireEvent.click(screen.getByRole('switch', { name: /haptics/i }));
+    fireEvent.click(screen.getByRole('button', { name: /aim guide/i }));
+    fireEvent.click(screen.getByRole('switch', { name: /reduced motion/i }));
+    fireEvent.click(screen.getByRole('switch', { name: /left-handed/i }));
+    await store.flush();
+    const saved = JSON.parse(storage.data.get('bb.save') ?? 'null') as ReturnType<
+      typeof defaultSave
+    >;
+    expect(saved.settings).toMatchObject({
+      sound: true,
+      haptics: false,
+      aimGuide: 'long',
+      reducedMotion: true,
+      leftHanded: true,
+    });
+    expect(screen.getByText(/version 0\.0\.0/i)).toBeTruthy();
+  });
+
+  it('UI-03 "New best!" only when the score beats the best', () => {
+    const { unmount } = render(
+      <Results score={10} best={10} newBest={false} onPlayAgain={noop} onHome={noop} />,
+    );
+    expect(screen.queryByText(/new best/i)).toBeNull();
+    expect(screen.getByText('10', { selector: '[data-testid="score"]' })).toBeTruthy();
+    unmount();
+    render(<Results score={11} best={11} newBest onPlayAgain={noop} onHome={noop} />);
+    expect(screen.getByText(/new best/i)).toBeTruthy();
+  });
+
+  it('UI-08 every screen is operable with arrows + Enter + Escape (focus order)', () => {
+    const cases: [string, () => preact.JSX.Element, string[]][] = [
+      ['home', () => <Home {...homeProps} hasActiveRun={false} />, ['Endless', 'Settings']],
+      [
+        'home+resume',
+        () => <Home {...homeProps} hasActiveRun />,
+        ['Resume run', 'Endless', 'Settings'],
+      ],
+      [
+        'pause',
+        () => <Pause onResume={noop} onRestart={noop} onSettings={noop} onQuit={noop} />,
+        ['Resume', 'Restart', 'Settings', 'Quit'],
+      ],
+      [
+        'results',
+        () => <Results score={4} best={9} newBest={false} onPlayAgain={noop} onHome={noop} />,
+        ['Play again', 'Home'],
+      ],
+      [
+        'settings',
+        () => (
+          <Settings settings={settingsBase} version="0.0.0" onChange={noop} onBack={noop} />
+        ),
+        ['Sound', 'Haptics', 'Aim guide: Short', 'Reduced motion', 'Left-handed HUD', 'Back'],
+      ],
+    ];
+    for (const [name, el, order] of cases) {
+      const { container, unmount } = render(el());
+      expect(focusOrder(container), name).toEqual(order);
+      unmount();
+    }
+  });
+
+  it('UI-08 Nav wraps, Select activates the focused control, roving tabindex', () => {
+    const onQuit = vi.fn();
+    const { container } = render(
+      <Pause onResume={noop} onRestart={noop} onSettings={noop} onQuit={onQuit} />,
+    );
+    focusFirst(container);
+    navigate(container, 'up'); // wraps to the last
+    expect(document.activeElement?.textContent).toBe('Quit');
+    const tabbable = container.querySelectorAll('[tabindex="0"]');
+    expect(tabbable).toHaveLength(1);
+    selectFocused(container);
+    expect(onQuit).toHaveBeenCalledOnce();
+  });
+
+  it('UI-08 Pause Restart asks for confirmation first', () => {
+    const onRestart = vi.fn();
+    render(<Pause onResume={noop} onRestart={onRestart} onSettings={noop} onQuit={noop} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+    expect(onRestart).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /confirm restart/i }));
+    expect(onRestart).toHaveBeenCalledOnce();
+  });
+
+  it('UI-09 the tray shows the active piece + next 2 with distinct shapes and names', () => {
+    render(<Tray queue={['mirror', 'bumper', 'mirror']} active />);
+    const active = screen.getByRole('img', { name: 'Active piece: Mirror' });
+    expect(active.getAttribute('data-shape')).toBe('mirror');
+    expect(screen.getByRole('img', { name: 'Next: Bumper' }).getAttribute('data-shape')).toBe(
+      'bumper',
+    );
+    expect(screen.getByRole('img', { name: 'Then: Mirror' })).toBeTruthy();
+    expect(active.querySelector('svg line')).not.toBeNull();
+    expect(screen.getByRole('img', { name: 'Next: Bumper' }).querySelector('svg circle')).not.toBeNull();
+  });
+
+  it('UI-09 an empty queue shows "No pieces"', () => {
+    render(<Tray queue={[]} active={false} />);
+    expect(screen.getByText(/no pieces/i)).toBeTruthy();
+  });
+});
