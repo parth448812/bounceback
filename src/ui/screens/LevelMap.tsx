@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { focusables } from '../focus';
+import { firstVisit, phaseVar } from '../transition';
 
 export interface LevelNodeView {
   id: number;
@@ -77,6 +78,11 @@ function Lock() {
  */
 export function LevelMap({ levels, reducedMotion = false, onPlay, onBack }: LevelMapProps) {
   const ref = useRef<HTMLElement>(null);
+  // Set once per mount: the intro plays on the first visit only, loops keep their phase (UI-19).
+  const [motion] = useState(() => ({
+    intro: firstVisit('LEVEL_MAP'),
+    phase: phaseVar(performance.now()),
+  }));
   const highest = levels.reduce((m, l) => (l.unlocked ? Math.max(m, l.id) : m), 1);
   const stars = levels.reduce((s, l) => s + l.stars, 0);
   const maxStars = levels.length * 3;
@@ -97,7 +103,8 @@ export function LevelMap({ levels, reducedMotion = false, onPlay, onBack }: Leve
   }, [highest]);
   return (
     <main
-      class={`screen level-map${reducedMotion ? ' still' : ''}`}
+      class={`screen level-map${reducedMotion ? ' still' : ''}${motion.intro ? ' intro' : ''}`}
+      style={{ '--phase': motion.phase }}
       data-screen="LEVEL_MAP"
       data-testid="level-map"
       ref={ref}
@@ -124,7 +131,7 @@ export function LevelMap({ levels, reducedMotion = false, onPlay, onBack }: Leve
           </span>
         </div>
       </header>
-      <div class="map-scroll">
+      <div class="map-scroll" data-keep-scroll>
         <div class="map-track" style={{ height: `${levels.length * ROW}px` }}>
           <svg
             class="map-trail"

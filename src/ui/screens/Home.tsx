@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { firstVisit, phaseVar } from '../transition';
 
 export interface HomeProps {
   hasActiveRun: boolean;
@@ -34,6 +35,11 @@ export function Home(p: HomeProps) {
   const [floaters, setFloaters] = useState<Floater[]>(() =>
     FLOATERS.map(([, , , hp]) => ({ hp, hits: 0, popped: 0 })),
   );
+  // Set once per mount: the intro plays on the first visit only, loops keep their phase (UI-19).
+  const [motion] = useState(() => ({
+    intro: firstVisit('HOME'),
+    phase: phaseVar(performance.now()),
+  }));
   // UI-16: a tap knocks 1 off; at 0 the block pops and returns with a fresh number.
   const hit = (i: number) => {
     setFloaters((fs) =>
@@ -46,7 +52,8 @@ export function Home(p: HomeProps) {
   };
   return (
     <main
-      class={`screen home${p.reducedMotion ? ' still' : ''}`}
+      class={`screen home${p.reducedMotion ? ' still' : ''}${motion.intro ? ' intro' : ''}`}
+      style={{ '--phase': motion.phase }}
       data-testid="home"
       data-screen="HOME"
     >

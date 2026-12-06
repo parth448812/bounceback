@@ -506,7 +506,6 @@ button:focus-visible {
   font-weight: 900;
   letter-spacing: -0.01em;
   color: var(--fg);
-  animation: title-in 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
 }
 .core-stage {
   position: relative;
@@ -527,7 +526,7 @@ button:focus-visible {
   border-radius: 50%;
   border: 1.5px dashed var(--accent);
   translate: -50% -50%;
-  animation: spin 40s linear infinite;
+  animation: spin 40s linear var(--phase, 0s) infinite;
 }
 .core-orbits .r1 {
   width: 52%;
@@ -551,7 +550,7 @@ button:focus-visible {
   position: absolute;
   inset: 4%;
   border-radius: 50%;
-  animation: spin 9s linear infinite;
+  animation: spin 9s linear var(--phase, 0s) infinite;
 }
 .orbit.o2 {
   inset: 14%;
@@ -617,7 +616,7 @@ button:focus-visible {
   pointer-events: auto;
   cursor: pointer;
   user-select: none;
-  animation: float-pulse 3.2s ease-in-out var(--delay) infinite;
+  animation: float-pulse 3.2s ease-in-out calc(var(--delay) + var(--phase, 0s)) infinite;
 }
 .floater.hit {
   animation:
@@ -645,7 +644,7 @@ button:focus-visible {
 /* Children pulse, not the button, so its hit box stays still. */
 .core-button::before,
 .core-button i {
-  animation: pulse 2.4s ease-in-out infinite;
+  animation: pulse 2.4s ease-in-out var(--phase, 0s) infinite;
 }
 .core-button::before {
   content: '';
@@ -675,7 +674,7 @@ button:focus-visible {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
-  animation: breathe 2.4s ease-in-out infinite;
+  animation: breathe 2.4s ease-in-out var(--phase, 0s) infinite;
 }
 .resume-pill {
   min-width: 200px;
@@ -689,13 +688,11 @@ button:focus-visible {
   border-radius: 20px;
   padding: 12px 0;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
-  animation: rise-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
 }
 .home-stats div {
   display: flex;
   flex-direction: column;
   align-items: center;
-  animation: stat-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
 }
 .home-stats div:nth-child(1) {
   animation-delay: 0.25s;
@@ -806,52 +803,66 @@ button:focus-visible {
 }
 
 /* ---- screen transitions (GDD §10.1, UI-15) ------------------------------------------------ */
-::view-transition-old(root) {
-  animation: vt-out 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+/* Crossfade (Tech Spec §7.5): the outgoing UI's clone fades out above the live screen. */
+.ui-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
 }
-::view-transition-new(root) {
-  animation: vt-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+.ui-fade * {
+  pointer-events: none !important;
+}
+.ui-fade .panel {
+  animation: none;
+}
+.ui-fade.fading {
+  animation: fade-out 0.2s cubic-bezier(0.4, 0, 0.9, 0.6) both;
 }
 .panel {
-  view-transition-name: panel;
+  animation: panel-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-::view-transition-new(panel) {
-  animation: panel-in 0.36s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
-}
-::view-transition-old(panel) {
-  animation: panel-out 0.2s cubic-bezier(0.4, 0, 1, 1) both;
-}
-/* Without the View Transitions API, screens and panels still animate in. */
-html:not(.vt) .screen {
-  animation: vt-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-html:not(.vt) .panel {
-  animation: panel-in 0.36s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
-}
-html.reduce-motion .screen,
 html.reduce-motion .panel {
   animation: none;
 }
-@keyframes vt-out {
+@keyframes fade-out {
   to {
     opacity: 0;
-    scale: 0.96;
   }
 }
-@keyframes vt-in {
-  from {
-    opacity: 0;
-    scale: 1.04;
-  }
+/* Entrance animations play on a screen's first visit per session only (GDD §10.1, UI-19). */
+.home.intro .home-title {
+  animation: title-in 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
+}
+.home.intro .home-stats {
+  animation: rise-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+}
+.home.intro .home-stats div {
+  animation-name: stat-pop;
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1.4);
+  animation-fill-mode: both;
+}
+.level-map.intro .map-header {
+  animation: title-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
+}
+.level-map.intro .map-progress span {
+  animation: bar-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
+}
+.level-map.intro .node-body {
+  animation: node-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.35) calc(var(--i) * 45ms) both;
+}
+.level-map.intro .node-stars i.on {
+  animation: stat-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.5) calc(var(--i) * 45ms + 0.3s + var(--d))
+    both;
+}
+.level-map.intro .map-callout {
+  animation:
+    callout-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.35s both,
+    bob 2.4s ease-in-out calc(0.85s + var(--phase, 0s)) infinite;
 }
 @keyframes panel-in {
   from {
-    opacity: 0;
-    translate: 0 40vh;
-  }
-}
-@keyframes panel-out {
-  to {
     opacity: 0;
     translate: 0 40vh;
   }
@@ -883,7 +894,7 @@ html.reduce-motion .panel {
       color-mix(in srgb, var(--accent) 12%, transparent),
       transparent 70%
     );
-  animation: map-drift 40s linear infinite;
+  animation: map-drift 40s linear var(--phase, 0s) infinite;
 }
 .map-header {
   position: relative;
@@ -898,7 +909,6 @@ html.reduce-motion .panel {
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--fg) 10%, transparent);
-  animation: title-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
 }
 .map-header h2 {
   margin: 0;
@@ -939,7 +949,6 @@ html.reduce-motion .panel {
   border-radius: 3px;
   background: linear-gradient(90deg, var(--accent), #ffc53d);
   transform-origin: left;
-  animation: bar-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
 }
 .map-scroll {
   position: relative;
@@ -972,7 +981,7 @@ html.reduce-motion .panel {
   stroke: color-mix(in srgb, var(--fg) 26%, transparent);
   stroke-width: 4;
   stroke-dasharray: 1 13;
-  animation: march 1.2s linear infinite;
+  animation: march 1.2s linear var(--phase, 0s) infinite;
 }
 .trail-glow {
   stroke: var(--accent);
@@ -992,6 +1001,11 @@ html.reduce-motion .panel {
 .map-path li {
   position: relative;
   height: 84px;
+}
+/* Off-screen rows skip rendering; the current row keeps its orbit and callout unclipped. */
+.map-path li:not(:has(.current)) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 84px;
 }
 .map-node {
   position: absolute;
@@ -1036,7 +1050,6 @@ html.reduce-motion .panel {
   inset: 0;
   display: grid;
   place-items: center;
-  animation: node-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.35) calc(var(--i) * 45ms) both;
 }
 .node-face {
   position: relative;
@@ -1088,8 +1101,6 @@ html.reduce-motion .panel {
 .node-stars i.on {
   color: #ffc53d;
   text-shadow: 0 0 6px rgba(255, 197, 61, 0.7);
-  animation: stat-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.5) calc(var(--i) * 45ms + 0.3s + var(--d))
-    both;
 }
 .map-node.perfect .node-face {
   box-shadow:
@@ -1110,7 +1121,7 @@ html.reduce-motion .panel {
     )
     no-repeat;
   background-size: 300% 100%;
-  animation: shine 3.6s ease-in-out calc(var(--i) * 0.3s) infinite;
+  animation: shine 3.6s ease-in-out calc(var(--i) * 0.3s + var(--phase, 0s)) infinite;
 }
 .map-node.locked {
   cursor: default;
@@ -1136,7 +1147,7 @@ html.reduce-motion .panel {
   box-shadow:
     0 0 0 5px color-mix(in srgb, var(--accent) 30%, transparent),
     0 0 28px var(--accent);
-  animation: pulse 2.4s ease-in-out infinite;
+  animation: pulse 2.4s ease-in-out var(--phase, 0s) infinite;
 }
 .map-node.current .node-face b {
   font-size: 1.6rem;
@@ -1147,7 +1158,7 @@ html.reduce-motion .panel {
   inset: 0;
   border-radius: 50%;
   border: 3px solid var(--accent);
-  animation: ripple 2.4s ease-out infinite;
+  animation: ripple 2.4s ease-out var(--phase, 0s) infinite;
 }
 .node-ring {
   position: absolute;
@@ -1155,13 +1166,13 @@ html.reduce-motion .panel {
   border-radius: 50%;
   border: 1.5px dashed var(--accent);
   opacity: 0.6;
-  animation: spin 14s linear infinite;
+  animation: spin 14s linear var(--phase, 0s) infinite;
 }
 .node-orbit {
   position: absolute;
   inset: -14px;
   border-radius: 50%;
-  animation: spin 2.8s linear infinite;
+  animation: spin 2.8s linear var(--phase, 0s) infinite;
 }
 .node-orbit b {
   position: absolute;
@@ -1189,9 +1200,7 @@ html.reduce-motion .panel {
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
   pointer-events: none;
   white-space: nowrap;
-  animation:
-    callout-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.35s both,
-    bob 2.4s ease-in-out 0.85s infinite;
+  animation: bob 2.4s ease-in-out var(--phase, 0s) infinite;
 }
 .map-path li.left .map-callout {
   left: calc(var(--x) + 58px);
