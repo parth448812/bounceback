@@ -243,7 +243,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | GEN-03 | (property) HP ∈ {turn, 2·turn}; bomb HP = ceil(1.5·HP) |
 | GEN-04 | (property) no Triangle < 5, Laser < 10, Bomb < 15, Cluster < 20, Steel < 25, Moving < 35 |
 | GEN-05 | (property) ≤ 1 Steel per row |
-| GEN-06 | Statistical (20 000 rows at turn 100): heavy 0.35 ± 0.02, coin 0.25 ± 0.02, laser 0.15 ± 0.02 |
+| GEN-06 | Statistical (20 000 rows at turn 101, not a Golden Core turn, so a coin and a laser always find a free column): heavy 0.35 ± 0.02, coin 0.25 ± 0.02, laser 0.15 ± 0.02 |
 | GEN-07 | Golden Core present iff turn % 10 = 0 (when an empty column exists) |
 
 ### 4.14 Levels (M5)
