@@ -159,7 +159,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | Core | M1–M2 | Simulation incl. pieces, fully tested, headless | $0 |
 | First playable | M3 | M3a: Endless over LAN on iPhone ($0) → decision → M3b: TestFlight | **$99/yr if approved** |
 | Content | M4–M6 | Specials, Target Core levels, meta | — |
-| Polish | M7 | Audio, accessibility, perf, remaining juice (the core juice pass landed early, 2026-12-06) | — |
+| Polish | M7 | Audio, accessibility, perf, remaining juice (the core juice pass landed early; the rest, synthesized SFX and the VoiceOver pass landed 2026-12-06) | — |
 | Store | M8 | App Store submission; optional Google Play | +$25 optional |
 | TV | M9 (post-v1) | Google TV flavor | — |
 

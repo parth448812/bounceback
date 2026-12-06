@@ -19,7 +19,7 @@ flowchart LR
 ## 2. Workflows
 | Workflow | Trigger | Runner | Steps |
 |---|---|---|---|
-| `ci.yml` | PR, push | `ubuntu-latest` | pnpm install (frozen, cached) → ESLint → `tsc -b` (incl. DOM-less `tsconfig.core.json`) → dependency-cruiser → Vitest (unit + property + golden) with coverage gates → `vite build` (phone and tv form factors) → bundle-size check → Playwright (WebKit iPhone profile + Chromium; TV landscape profile from M9) → `tests-first` check → upload reports. A separate `audit` job runs `pnpm audit --audit-level high` (all dependencies, dev tools included) and fails on any high or critical advisory (SEC-02) |
+| `ci.yml` | PR, push | `ubuntu-latest` | pnpm install (frozen, cached) → ESLint → `tsc -b` (incl. DOM-less `tsconfig.core.json`) → dependency-cruiser → Vitest (unit + property + golden) with coverage gates → `vite build` (phone and tv form factors) → bundle-size check → Playwright (WebKit iPhone profile + Chromium; TV landscape profile from M9) → `tests-first` check → upload reports (coverage, Playwright report, E2E-07 actual images and baselines). A separate `audit` job runs `pnpm audit --audit-level high` (all dependencies, dev tools included) and fails on any high or critical advisory (SEC-02) |
 | `codeql.yml` | PR, push to main, Mondays 09:41 UTC, manual | `ubuntu-latest` | CodeQL `security-extended` queries for `javascript-typescript` (app, tools, tests) and `actions` (the workflows), no build needed (`build-mode: none`); results go to the repo's Security › Code scanning tab. Only this job gets `security-events: write` (SEC-03) |
 | `android.yml` | push to main | `ubuntu-latest` | build web → `cap sync android` → `./gradlew assemblePhoneDebug` → upload `bounceback-phone-debug.apk` as an artifact (sideload on any Android device for free) |
 | `android.yml` (release) | tag `v*` | `ubuntu-latest` | `bundlePhoneRelease` (and `bundleTvRelease` from M9) signed with the upload key → attach AABs to the GitHub Release; optional fastlane `supply` to the Play internal track |
@@ -39,7 +39,7 @@ Standard GitHub-hosted runners, including macOS (`xcode-27` is the macOS 27 imag
 | Boundaries | dependency-cruiser zero violations |
 | Bundle size | JS ≤ 400 KB gz; total ≤ 1.5 MB gz |
 | Benchmarks | `tick()` ≤ 0.6 ms median and ≤ 20% regression vs baseline |
-| E2E + visual | 100% pass (visual diffs require an explicit baseline update commit) |
+| E2E + visual | 100% pass (visual diffs require an explicit baseline update commit). E2E-07 baselines are per browser and OS and come from the Ubuntu runner: when a screen changes on purpose (or a new one is added), the failing run's `reports` artifact holds the new images (`test-results/**/*-actual.png`, or `e2e/visual.spec.ts-snapshots/` for a missing baseline); copy them into `e2e/visual.spec.ts-snapshots/` named `<screen>-<tone>-<project>-linux.png` and commit with the reason. `pnpm e2e:update-visual` does the same on a Linux machine with CI's fonts. Windows-made baselines never match CI |
 | tests-first | Source changes under `src/**` include test changes (or label `no-test-needed` + reason) |
 | Workflow lint | `actionlint` clean |
 | Dependency audit | `pnpm audit --audit-level high` clean (SEC-02) |

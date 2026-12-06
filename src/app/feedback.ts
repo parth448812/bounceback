@@ -12,6 +12,7 @@ const f = (haptic: Feedback['haptic'], sfx: SfxId | null): Feedback =>
 const NONE = f(null, null);
 const HIT = f(null, 'hit');
 const POP = f('light', 'pop');
+const BOING = f(null, 'boing');
 const RING = f('light', 'ring');
 const COIN = f('light', 'coin');
 const LASER = f('medium', 'laser');
@@ -26,6 +27,8 @@ export function feedbackFor(e: GameEvent): Feedback {
   switch (e.t) {
     case 'blockHit':
       return HIT;
+    case 'ballBounced':
+      return e.surface === 'bumper' ? BOING : NONE;
     case 'blockDestroyed':
       return POP;
     case 'pickupCollected':

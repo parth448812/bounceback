@@ -10,3 +10,21 @@ const noop = (): void => undefined;
 export function enableActiveStates(doc: ListenerTarget): void {
   doc.addEventListener('touchstart', noop, { passive: true });
 }
+
+export interface GestureTarget extends ListenerTarget {
+  removeEventListener(type: string, fn: () => void): void;
+}
+
+const GESTURES = ['pointerdown', 'touchend', 'keydown'] as const;
+
+/**
+ * Web Audio may only start inside a user gesture (iOS WebKit), so the audio context is unlocked
+ * on the first press or key. Like enableActiveStates it reads nothing from the event (ADR 0008).
+ */
+export function onFirstGesture(doc: GestureTarget, cb: () => void): void {
+  const fire = (): void => {
+    for (const t of GESTURES) doc.removeEventListener(t, fire);
+    cb();
+  };
+  for (const t of GESTURES) doc.addEventListener(t, fire, { passive: true });
+}

@@ -5,6 +5,8 @@ const config: CapacitorConfig = {
   appId: 'com.parthpatel.bounceback',
   appName: 'Bounceback',
   webDir: 'dist',
+  // Midnight navy behind the web view until the page paints (no white flash, REL-06).
+  backgroundColor: '#0b0f1c',
 };
 
 export default config;

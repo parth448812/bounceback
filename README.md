@@ -173,7 +173,7 @@ Version **0.3.0** ([changelog](CHANGELOG.md)). Endless mode is playable on iPhon
 | M4 Specials | All blocks and pickups, abilities, Booster / Portal / Splitter | ✅ Built (balance tuning after playtests) |
 | M5 Target Core levels | Hidden Core levels, tutorial, level generator, 100 levels, map | ✅ Built (tutorial playtest on device pending) |
 | M6 Meta & shop | Coins, cosmetics, save export/import | ✅ Built |
-| M7 Polish | Audio, accessibility, on-device performance | Planned |
+| M7 Polish | Audio, accessibility, on-device performance | ✅ Built (device perf check and daily use pending) |
 | M8 Store release | App Store submission | Planned |
 | M9 Google TV | Landscape layout, D-pad and gamepad, sideload | Planned (after v1) |
 

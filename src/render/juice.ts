@@ -170,3 +170,97 @@ export function hitPulse(now: number, start: number, reduced: boolean): number {
   if (t < 0 || t >= 1) return 1;
   return 1 + 0.06 * Math.sin(Math.PI * t);
 }
+
+export const SQUASH_MS = 60;
+
+/** Bumper squash (GDD §11): wide and short at the middle of a 60 ms hit, 1×1 outside it. */
+export function squash(
+  now: number,
+  start: number,
+  reduced: boolean,
+  out: { sx: number; sy: number },
+): void {
+  const t = (now - start) / SQUASH_MS;
+  if (reduced || t < 0 || t >= 1) {
+    out.sx = 1;
+    out.sy = 1;
+    return;
+  }
+  const k = 0.15 * Math.sin(Math.PI * t);
+  out.sx = 1 + k;
+  out.sy = 1 - k;
+}
+
+export const IMPLODE_MS = 500;
+export const DESAT_MS = 400;
+
+/**
+ * Core sunk (GDD §11): the Core shrinks to nothing (ease-in) while a ring flash grows out of it;
+ * `ring` is 0..1 of its reach, `alpha` fades both. Reduced motion: already gone (the flash stays).
+ */
+export function implode(
+  now: number,
+  start: number,
+  reduced: boolean,
+  out: { core: number; ring: number; alpha: number },
+): void {
+  const t = reduced ? 1 : Math.min(1, Math.max(0, (now - start) / IMPLODE_MS));
+  const c = Math.min(1, t * 1.6);
+  out.core = 1 - c * c;
+  out.ring = 1 - (1 - t) * (1 - t);
+  out.alpha = 1 - t;
+}
+
+/** Lose (GDD §11): board desaturation 0 → 1 over 400 ms, eased out; Reduced motion → at once. */
+export function desaturation(now: number, start: number, reduced: boolean): number {
+  if (now < start) return 0;
+  if (reduced) return 1;
+  const t = Math.min(1, (now - start) / DESAT_MS);
+  return 1 - (1 - t) * (1 - t);
+}
+
+export const PERF_WINDOW_MS = 3000;
+export const PERF_FRAME_MS = 20;
+/** Frames longer than this are pauses (backgrounded tab, debugger), not slowness. */
+const PERF_GAP_MS = 250;
+
+/**
+ * Performance mode (Tech Spec §7.5): on for TV, and on (for the session) once the average frame
+ * over a 3 s window of play exceeds 20 ms.
+ */
+export class PerfMonitor {
+  on: boolean;
+  private last = -1;
+  private sum = 0;
+  private n = 0;
+
+  constructor(forced: boolean) {
+    this.on = forced;
+  }
+
+  /** Call once per rendered frame with the frame time; returns `on`. */
+  frame(now: number): boolean {
+    if (this.on) return true;
+    const dt = this.last < 0 ? -1 : now - this.last;
+    this.last = now;
+    if (dt <= 0 || dt > PERF_GAP_MS) return false;
+    this.sum += dt;
+    this.n++;
+    if (this.sum >= PERF_WINDOW_MS) {
+      if (this.sum / this.n > PERF_FRAME_MS) this.on = true;
+      this.sum = 0;
+      this.n = 0;
+    }
+    return this.on;
+  }
+
+  /** The loop stopped (menus): the next frame starts a fresh measurement. */
+  pause(): void {
+    this.last = -1;
+  }
+}
+
+/** Sparks per burst: ×0.3 in performance mode, at least 1. */
+export function sparkCount(n: number, perf: boolean): number {
+  return perf ? Math.max(1, Math.round(n * 0.3)) : n;
+}

@@ -21,6 +21,7 @@
     "bench": "vitest bench --run",
     "perf": "node --expose-gc --import tsx tools/perf.ts",
     "e2e": "playwright test",
+    "e2e:update-visual": "playwright test e2e/visual.spec.ts --update-snapshots",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc -b",

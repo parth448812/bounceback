@@ -30,6 +30,7 @@ export function LevelResults(p: LevelResultsProps) {
           <p
             class="stars"
             data-testid="stars"
+            role="img"
             aria-label={`${p.stars} star${p.stars === 1 ? '' : 's'}`}
           >
             {[1, 2, 3].map((k) => (

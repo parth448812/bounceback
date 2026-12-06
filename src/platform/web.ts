@@ -1,5 +1,6 @@
 // Web adapters: Vite dev server (phone over LAN) and Playwright only. Never deployed (ADR 0007).
-import type { Audio, Clock, FormFactor, Lifecycle, Platform, Storage } from './types';
+import type { Clock, FormFactor, Lifecycle, Platform, Storage } from './types';
+import { WebAudioSfx, browserAudioContext } from './webAudio';
 
 class LocalStorage implements Storage {
   get(k: string): Promise<string | null> {
@@ -37,19 +38,6 @@ class WebLifecycle implements Lifecycle {
   }
 }
 
-/** Sound effects arrive in M7; until then audio is a silent stub. */
-class SilentAudio implements Audio {
-  unlock(): Promise<void> {
-    return Promise.resolve();
-  }
-  play(): void {
-    /* M7 */
-  }
-  setEnabled(): void {
-    /* M7 */
-  }
-}
-
 export const browserClock: Clock = {
   now: () => performance.now(),
   setTimeout: (cb, ms) => window.setTimeout(cb, ms),
@@ -65,11 +53,15 @@ export function randomSeed(): number {
 }
 
 export function createWebPlatform(formFactor: FormFactor): Platform {
+  const audio = new WebAudioSfx(browserAudioContext);
+  const lifecycle = new WebLifecycle();
+  lifecycle.onBackground(() => void audio.suspend());
+  lifecycle.onForeground(() => void audio.resume());
   return {
     storage: new LocalStorage(),
     haptics: { impact: () => undefined, warning: () => undefined },
-    audio: new SilentAudio(),
-    lifecycle: new WebLifecycle(),
+    audio,
+    lifecycle,
     clock: browserClock,
     isNative: false,
     formFactor,

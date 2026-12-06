@@ -78,7 +78,12 @@ export interface AppView {
   lastAbility: AbilityId;
   /** The first-time tour to show now (GDD §10.1), if any. */
   tour: 'home' | 'game' | null;
+  /** The run just ended and its finale (GDD §11) plays before the results. */
+  finale: 'won' | 'lost' | null;
 }
+
+/** How long the Game screen holds after a win (Core implode) or loss (desaturate) — GDD §11. */
+export const FINALE_MS = { won: 700, lost: 650 } as const;
 
 export class AppController {
   readonly fsm: Fsm;
@@ -92,6 +97,7 @@ export class AppController {
   private toast: string | null = null;
   private listeners: (() => void)[] = [];
   private settingsReturn: 'HOME' | 'PAUSED' = 'HOME';
+  private finale: 'won' | 'lost' | null = null;
   /** Test hook: fixed seed for the next Endless run (E2E only). */
   nextSeed: number | null = null;
 
@@ -104,7 +110,7 @@ export class AppController {
 
   boot(): void {
     this.d.platform.lifecycle.onBackground(() => {
-      if (this.fsm.state === 'GAME') this.fsm.go('PAUSED');
+      if (this.fsm.state === 'GAME' && !this.finale) this.fsm.go('PAUSED');
       void this.d.store.flush();
     });
     this.d.platform.lifecycle.onForeground(() => {
@@ -137,6 +143,7 @@ export class AppController {
           : this.fsm.state === 'GAME' && !s.onboarding.game
             ? 'game'
             : null,
+      finale: this.finale,
     };
   }
 
@@ -314,7 +321,7 @@ export class AppController {
   }
 
   pause(): void {
-    if (this.fsm.state === 'GAME') this.fsm.go('PAUSED');
+    if (this.fsm.state === 'GAME' && !this.finale) this.fsm.go('PAUSED');
   }
 
   resume(): void {
@@ -471,6 +478,24 @@ export class AppController {
 
   // ---- internals -----------------------------------------------------------------------------
 
+  /**
+   * The run ended (progress already saved): hold the Game screen for the finale, then show the
+   * results. Reduced motion goes straight there.
+   */
+  private toResults(kind: 'won' | 'lost'): void {
+    if (this.d.store.get().settings.reducedMotion) {
+      this.fsm.go('RESULTS');
+      return;
+    }
+    this.finale = kind;
+    this.notify();
+    this.d.platform.clock.setTimeout(() => {
+      this.finale = null;
+      if (this.fsm.state === 'GAME') this.fsm.go('RESULTS');
+      else this.notify();
+    }, FINALE_MS[kind]);
+  }
+
   private levelWon(id: number, turns: number, stars: 1 | 2 | 3): void {
     let res = { coins: 0, unlockedLevel: null as number | null, ability: null as AbilityId | null };
     const collected = this.session?.run.state.coinsThisRun ?? 0;
@@ -496,7 +521,7 @@ export class AppController {
       hasNext: id < LEVEL_COUNT,
       unlocked: res.ability === null ? null : `${ABILITY_NAME[res.ability]} unlocked!`,
     };
-    this.fsm.go('RESULTS');
+    this.toResults('won');
   }
 
   private begin(session: GameSession, saveNow = true): void {
@@ -544,7 +569,7 @@ export class AppController {
             hasNext: false,
             unlocked: null,
           };
-          this.fsm.go('RESULTS');
+          this.toResults('lost');
           return;
         }
         const collected = this.session?.run.state.coinsThisRun ?? 0;
@@ -555,7 +580,7 @@ export class AppController {
         });
         this.results = { score, ...res };
         void this.d.store.flush();
-        this.fsm.go('RESULTS');
+        this.toResults('lost');
       },
       onToast: (msg: string) => {
         this.showToast(msg);

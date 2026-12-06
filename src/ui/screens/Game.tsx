@@ -84,14 +84,19 @@ export function Game({
             <rect x="14" y="5" width="4" height="14" rx="1" />
           </svg>
         </button>
-        <div class="hud-title" data-testid="turn">
+        {/* VoiceOver hears each new turn (NFR-08, UI-29). */}
+        <div class="hud-title" data-testid="turn" aria-live="polite">
           {hud.level === null ? 'Endless' : `Level ${hud.level}`} · Turn {hud.turn}
         </div>
-        <div class="hud-coins" aria-label={`${hud.coins} coins`}>
-          $&nbsp;{hud.coins}
+        <div class="hud-coins" data-testid="hud-coins">
+          <span aria-hidden="true">$&nbsp;</span>
+          {hud.coins}
+          <span class="sr-only"> coins</span>
         </div>
-        <div class="hud-balls" aria-label={`${hud.balls} balls`}>
-          ●&nbsp;{hud.balls}
+        <div class="hud-balls" data-testid="hud-balls">
+          <span aria-hidden="true">●&nbsp;</span>
+          {hud.balls}
+          <span class="sr-only"> balls</span>
         </div>
       </header>
       <div class="tray-area" data-testid="tray-area">

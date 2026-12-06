@@ -13,7 +13,7 @@ import {
 } from '../core/index';
 import { GamepadDevice } from '../input/devices/gamepad';
 import { KeysDevice } from '../input/devices/keys';
-import { enableActiveStates } from '../input/devices/press';
+import { enableActiveStates, onFirstGesture } from '../input/devices/press';
 import { PointerDevice } from '../input/devices/pointer';
 import type { InputMode, Intent } from '../input/intents';
 import { SaveStore, loadSave } from '../meta/save';
@@ -29,6 +29,8 @@ import { applyTheme } from '../ui/theme';
 import { AppController } from './app';
 import { LogBuffer } from './errors';
 import { feedbackFor } from './feedback';
+import { SfxGate } from './sfxGate';
+import { PerfMonitor } from '../render/juice';
 import { HapticGate } from './haptics';
 import { Loop } from './loop';
 
@@ -104,6 +106,10 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     if (!onboarding.game) app.finishTour('game');
   }
   enableActiveStates(document);
+  // Web Audio starts only inside a user gesture (GDD §14); Sound stays off until the player
+  // turns it on, but the context is ready by then.
+  platform.audio.setEnabled(store.get().settings.sound);
+  onFirstGesture(document, () => void platform.audio.unlock());
 
   const renderer = await Renderer.create(stage);
   renderer.setTheme(store.get().settings.theme);
@@ -200,6 +206,10 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   const inDanger = (st: RunState): boolean =>
     (st.phase === 'AIMING' || st.phase === 'RESOLVING') && dangerColumns(st, dangerScratch) > 0;
   const haptics = new HapticGate(platform.haptics, () => store.get().settings.haptics);
+  const sfx = new SfxGate(platform.audio, () => store.get().settings.sound);
+  // Performance mode (Tech Spec §7.5): always on TV, else once play runs slow for 3 s.
+  const perf = new PerfMonitor(platform.formFactor === 'tv');
+  renderer.setPerformanceMode(perf.on);
   const trail = new BallTrail();
   const hud = (): HudView | null => {
     const s = app.session;
@@ -280,13 +290,13 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       const s = app.session;
       if (!s) return;
       const events = s.endFrame();
-      renderer.consume(events, platform.clock.now());
       const now = platform.clock.now();
-      const sound = store.get().settings.sound;
+      if (!perf.on && perf.frame(now)) renderer.setPerformanceMode(true);
+      renderer.consume(events, now);
       for (const e of events) {
         const fb = feedbackFor(e);
         if (fb.haptic) haptics.play(fb.haptic, now);
-        if (fb.sfx && sound) platform.audio.play(fb.sfx);
+        if (fb.sfx) sfx.play(fb.sfx, now);
         if (e.t === 'turnEnded' && s.run.state.phase === 'AIMING')
           haptics.turnStart(s.run.state.turn, inDanger(s.run.state));
       }
@@ -298,7 +308,10 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     pointer.reset();
     keys.releaseAll();
     if (to === 'GAME') loop.start();
-    else loop.stop();
+    else {
+      loop.stop();
+      perf.pause();
+    }
     drawNow();
   });
 

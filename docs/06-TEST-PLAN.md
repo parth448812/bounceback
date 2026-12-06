@@ -323,6 +323,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | INP-06 | Placement controller: the cursor clamps to rows 0–10 (Endless: 1–10), cols 0–8; `Place` on an invalid cell is refused (no core call succeeds) |
 | INP-07 | Portal flow: PLACING_ENTRY → PLACING_EXIT → `setPlacement({type:'portal', entry, exit})` |
 | INP-08 | A `pointerdown` whose target is inside a `[data-pointer-ignore]` element (the coach card) starts no gesture and isn't `preventDefault`ed, so its buttons click normally; elsewhere input is unchanged |
+| INP-09 | `onFirstGesture(doc, cb)`: listens for `pointerdown`, `touchend` and `keydown` (passive), calls back once on the first, reads nothing from the event, and removes all three listeners |
 
 ### 4.19 Layout (M3 phone; M9 tv)
 | ID | Spec |
@@ -345,10 +346,13 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | FX-09 | `Shake`: offset 0 with no kicks; right after a kick its size is ≤ the kick, 0 after 220 ms; kicks add up to at most 18; Reduced motion → always 0 |
 | FX-10 | `FloatTexts`: a "+1" rises 60 units and fades to 0 over 600 ms; at most 8 alive (oldest reused) |
 | FX-11 | `breathe(now, id)` stays in [0.92, 1.08] and differs by id; `hitPulse(now, start)` is 1 before the hit and after 80 ms, peaks at 1.06 at 40 ms; Reduced motion → 1 |
-| HAP-02 | `feedbackFor`: ring and coin → light + their SFX, laser and bomb → medium + laser/boom, ability → medium, booster → light; blockHit → no haptic; `HapticGate.play('medium')` throttled to one per 90 ms independently of light |
+| HAP-02 | `feedbackFor`: ring and coin → light + their SFX, laser and bomb → medium + laser/boom, ability → medium, booster → light; blockHit → no haptic; a `ballBounced` on a bumper → `boing` (no haptic), other bounces → nothing; `HapticGate.play('medium')` throttled to one per 90 ms independently of light |
 | DNG-02 | `dangerPulse(now, reduced)`: stays in [0.35, 1], repeats every 800 ms, peaks at 0 ms; with Reduced motion it is always 1 |
 | FX-12 | `TrailBuffer`: a position is kept only after the ball moved ≥ 14 units since the last kept one, and when it moved further in one frame the gap is filled with positions every 14 units along the segment; a move longer than `TRAIL_JUMP` (300, a portal) restarts the trail at the new position; at most `length` (≤ 10) newest are kept, newest first; `clear(slot)` empties a slot; slots are independent; `trailDot(k, n)` alpha and scale fall with k and stay in (0, 1]; no allocation after construction |
 | FX-13 | `trailStyle`: alpha and scale match `trailDot` for a plain trail; `grow` makes older dots bigger; `size` scales them; `zigzag` alternates the sideways offset sign; `drift` stays within ±drift; `spin` turns the rotation with time; `flicker` keeps alpha in (0, base]; under Reduced motion rotation from spin and flicker are off; palette index cycles with k |
+| FX-14 | `squash(now, start, reduced)`: 1×1 before the hit and from 60 ms on; at 30 ms (1.15, 0.85); Reduced motion → 1×1 |
+| FX-15 | `implode`: at 0 ms core 1, ring 0, alpha 1; over 500 ms the core scale never grows and the ring never shrinks; at 500 ms core 0 and alpha 0; Reduced motion → core 0 at once. `desaturation`: 0 before the loss, between 0.5 and 1 at 200 ms, 1 from 400 ms; Reduced motion → 1 |
+| FX-16 | `PerfMonitor`: 16.7 ms frames never turn performance mode on; a 2 s gap is ignored; 25 ms frames turn it on after 3–3.1 s and it stays on when frames speed up; a 150 ms hitch every 60 fast frames doesn't; forced on for TV. `sparkCount(n, perf)` = n, or round(0.3n) ≥ 1 in performance mode |
 | FX-06 | Guide dots: spaced 26 units along the path (across bounces), none on a portal jump; the phase shifts every dot forward; radius and alpha never increase along the path; a bounce ring at each interior point that isn't a portal jump; the end marker is the last point |
 
 ### 4.20 App shell (M3)
@@ -365,6 +369,10 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | LOOP-05 | `alpha()` is the leftover accumulator over one tick, in [0, 1): 0 right after start, 0.5 after a 12.5 ms frame at 1× (1 tick run, 4.17 ms left) |
 | HAP-01 | `HapticGate`: block-destroyed impacts are throttled to one per 90 ms; nothing plays with the Haptics setting off |
 | DNG-03 | `HapticGate.turnStart(danger)`: a warning haptic once per turn when that turn starts in danger, none when not in danger or haptics are off |
+| FSM-05 | Run finale: winning a level saves progress at once but stays on GAME with `finale: 'won'` for `FINALE_MS.won`, then RESULTS; Pause and background don't pause it meanwhile; with Reduced motion a run goes to RESULTS at once (losses use `FINALE_MS.lost`) |
+| SFX-01 | Synthesized SFX: every `SfxId` (12, ≤ 14) has a recipe; each renders 30–900 ms with a peak in (0.05, 1], first and last samples near 0 (no click), the same samples every time; all 12 together ≤ 150 KB as 16-bit samples |
+| SFX-02 | `SfxGate`: a sound replays only after its minimum gap; at most 8 voices at once; nothing with Sound off |
+| SFX-03 | `WebAudioSfx` (fake `AudioContext`): nothing plays before `unlock` or while disabled; `unlock` creates and resumes one context and builds 12 buffers once; `suspend` silences it until `resume`; no Web Audio → silent, no throw |
 | ERR-01 | Injected invariant violation (prod) → last snapshot restored, toast emitted |
 
 ### 4.21 UI components (M3–M6)
@@ -416,7 +424,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | E2E-04 | Mid-run reload → Resume → `__bb.state()` hash equals the pre-reload snapshot hash |
 | E2E-05 | Level 1 via test hook: sink the Core → results with stars → level 2 unlocked |
 | E2E-06 | A full session (menu → endless 3 turns → level 1 → shop → settings) makes zero network requests after initial load |
-| E2E-07 | Visual snapshots (light + dark): Home, Map, Game with tentative piece + guide (seeded), Results, Shop, Settings |
+| E2E-07 | Visual snapshots (light = Sand, dark = Midnight, Reduced motion on): Home, Settings (version masked), Shop, Game with a tentative Bumper + guide (seed 5), Map, level 1 Results; max 1% differing pixels. Baselines in `e2e/visual.spec.ts-snapshots/`, made on the Ubuntu CI runner for both projects |
 | E2E-08 | Emulated safe-area insets don't overlap any HUD/tray element |
 | E2E-09 | Release build contains no `__bb`/test-hook strings |
 | E2E-10 | Placement take-back: drag a placed piece back to the tray → it's back in the queue; the guide updates |
@@ -427,6 +435,8 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | E2E-16 | First-time tours: a fresh load (no `?tour=off`) shows the Home tour over the Core; Next × 3 then "Let's play" closes it; after a reload it doesn't show; starting Endless shows the game coach on the piece card; dragging the piece onto the board moves it to the aim step; Skip tour closes it and it stays closed after a reload |
 | E2E-17 | Button press: holding the mouse down on Home's Settings button gives a computed `scale` below 1; after release it returns to 1 |
 | E2E-18 | Home's Settings button never overlaps the title: on 375×667, 390×844 and 440×956 its box ends above the title's box (0.6.0 iPhone feedback) |
+| UI-29 | VoiceOver (NFR-08): no unnamed control on the Game HUD (danger, resolving, ability ready), level win/loss, both tour cards, Home, Shop, Settings, Results, Pause or the map; no `aria-label` on a role-less `div`/`span`/`p` (VoiceOver ignores it); the HUD coins and balls read "2 coins", "5 balls" (symbols `aria-hidden`); the turn line is `aria-live="polite"` |
+| UI-30 | D-pad focus order on the menus UI-08 doesn't cover: Shop starts on Back then the Balls / Trails / Themes tabs; the pre-run sheet ends on Back after Start; the level loss screen is Retry, Map |
 | E2E-13 | Safe-area insets that change after load with no `resize` event (the native WKWebView reports them late; seen on TestFlight build 1) re-lay out the game: the HUD, Pause, and tray move clear of the new insets |
 
 ### 4.23 Native smoke (nightly from M0)
@@ -445,6 +455,7 @@ Static checks on the native project, fastlane, and workflows (`tests/release/rel
 | REL-03 | Fastlane: the `beta` lane runs `match` readonly (`appstore`), authenticates only with the `ASC_*` API key, and uploads to TestFlight; only the `bootstrap` lane runs `match` in write mode. The Gemfile pins fastlane exactly and `Gemfile.lock` covers macOS platforms |
 | REL-04 | Workflows: every job that reads a secret other than `GITHUB_TOKEN` declares `environment: release`; `ios-release.yml` runs on tag `v*`, manual dispatch, and `workflow_call`; every iOS job runs on the `xcode-27` image (iOS 27 SDK, required for uploads from April 2027); `release-please.yml` calls it with `secrets: inherit` when a release is created (tags pushed with `GITHUB_TOKEN` trigger no workflows, and without `inherit` the called job sees the `release` environment's secrets as empty); `ios-bootstrap.yml` is manual only |
 | REL-05 | App icon: `AppIcon.appiconset/Contents.json` lists exactly one universal iOS 1024×1024 image; that PNG is 1024×1024, 8-bit RGB with no alpha (IHDR colour type 2), and byte-identical to `assets/brand/app-icon-1024.png` (exported from `assets/brand/app-icon.svg`) |
+| REL-06 | Launch screen: `LaunchScreen.storyboard` has no image view and no system background, only a view in sRGB Midnight navy `#0b0f1c`; `Splash.imageset` is gone; Info.plist names `LaunchScreen`; `capacitor.config.ts` `backgroundColor` and `index.html`'s `<html style>` use the same navy |
 
 ### 4.23b Supply chain and workflow security
 Static checks on `.github/` (`tests/release/release-config.test.ts`), with the live gates in CI/CD §3–4.
@@ -510,5 +521,5 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M6 | SAV-05/07/11/12, ECO-05..07, COS-01/02, THM-01/02 (shop themes), FX-12/13, UI-04/06/07/11/22/23/24, E2E-14/15 |
 | Security hardening (2026-12-06, before main protection) | SAV-13, SEC-01..04 |
 | 0.5.0 feedback | SAV-05 (v2 → v3)/14, INP-08, UI-25..28, TOUR-01..04, E2E-16..18 (onboarding and button feel) |
-| M7 | E2E-07, PRF-04, device checklist |
+| M7 | FX-14..16, FSM-05, SFX-01..03, HAP-02 (bumper boing), INP-09, UI-29/30, REL-06, E2E-07, PRF-04 (manual), device checklist (§5) |
 | M9 | LAY-04, TV-01..08, NAT-03 |

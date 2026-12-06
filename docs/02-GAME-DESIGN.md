@@ -263,7 +263,7 @@ Placement feedback: valid cells highlight while dragging; invalid drops snap bac
 | Menus | Standard focus navigation; every control is reachable by D-pad | Same |
 
 ## 11. Feel ("juice") — reduced or disabled by Reduced motion
-With Reduced motion on: recall, landing and row slides are instant, the guide dots stand still, pickups don't breathe, and there is no screen shake or particles (flashes and beams still show briefly). Satisfying feedback is a core goal: every trigger gets a visible burst, and the strong ones a shake and a haptic.
+With Reduced motion on: recall, landing and row slides are instant, the guide dots stand still, pickups don't breathe, bumpers don't squash, and there is no screen shake or particles (flashes and beams still show briefly); the Core vanishes at once, a lost board turns grey at once, and the results show without the finale hold. Satisfying feedback is a core goal: every trigger gets a visible burst, and the strong ones a shake and a haptic.
 | Event | Feedback |
 |---|---|
 | Ball hits block | Block scale pulse 1.0→1.06→1.0 (80 ms), tick SFX |
@@ -274,13 +274,13 @@ With Reduced motion on: recall, landing and row slides are instant, the guide do
 | Laser fires | Full-length beam with a white-hot core and wide glow (320 ms), sparks along the beam, small screen shake, laser SFX, medium haptic |
 | Bomb explodes | White flash on the 3×3 area, expanding blast ring, 16 shards, strong screen shake, boom SFX, medium haptic |
 | Splitter / Cluster bonus ball | Spark burst where the new ball appears, split SFX |
-| Bumper hit | Bumper squash (60 ms), boing SFX |
+| Bumper hit | Bumper squash: wider and shorter for 60 ms (up to 15%), boing SFX |
 | Portal travel | Quick fade-out at the entry, fade-in at the exit, with a short trail |
 | Booster | Ball tints brighter and grows slightly per bonus level; a ring burst and sparks at the ball, boost SFX, light haptic |
 | Ability activated | Full-board flash in the accent color, screen shake, ability SFX, medium haptic |
-| **Core sunk** | All balls freeze, the Core implodes into a ring flash, 300 ms slow-mo, triumphant SFX, medium haptic |
+| **Core sunk** | The board flashes in the Core's color, the Core shrinks to nothing (500 ms) while a ring flash grows out of it with 16 sparks, triumphant SFX, medium haptic. The finished board holds for 700 ms before the results (the balls stop with the run) |
 | Danger row | Nothing extra while safe (no permanent line). While a lethal block or the Core sits in row 10 (the next advance puts it in the kill row): its cell glows red with a red outline, a red band and a dotted red line cover the bottom two rows, the screen edges get a red vignette, a "Danger" banner shows above the board, and a warning haptic plays once at the start of that turn. Everything pulses about once a second; Reduced motion keeps it steady |
-| Lose | Board desaturates, 400 ms slowdown, results slide up |
+| Lose | The board drains to grey over 400 ms and holds for 650 ms before the results. Nothing can pause the run during this finale |
 | Ball flight | Balls are drawn between simulation ticks (interpolated), so flight looks smooth on 60 Hz and 120 Hz screens |
 | Recall | Every in-flight ball glides back to the launch point along a straight path, eased in and out (420 ms, up to 120 ms stagger between balls), fading in the last fifth. The board doesn't jump: the row advance plays as the slide below |
 | Ball lands | The landed ball slides along the floor to the next launch point (200 ms, ease-out) (RULE-LAND-02) |
@@ -409,7 +409,7 @@ Cosmetics only, and nothing affects gameplay. Defaults: "Classic" ball, no trail
 **Rules.** RULE-META-01: buying needs coins ≥ price and an item not yet owned (`INSUFFICIENT_COINS`, `ALREADY_OWNED`); success subtracts the price, owns the item and equips it. RULE-META-02: only owned items can be equipped (`NOT_OWNED`); equipping a theme sets the Settings theme. RULE-META-03: Endless end: coins += floor(score / 10) + coins collected in the run (Golden Cores included); best only increases; runs += 1. RULE-META-04: Reset progress (after two confirmations) restores a fresh save, coins, levels, Endless stats, unlocks, cosmetics and the saved run included, but keeps Settings; a theme that is no longer owned falls back to Midnight.
 
 ## 14. Audio
-SFX only, at most 14 sounds and 150 KB total, made with jsfxr or taken from Kenney CC0 packs. Muted by default. On iOS the audio session is set to *ambient*, so the silent switch mutes the game.
+SFX only, at most 14 sounds and 150 KB total. They are synthesized when the game starts from jsfxr-style recipes (wave, pitch slide, envelope, arpeggio, vibrato, low-pass) in `src/platform/synth.ts`, so the app ships no audio files and the 150 KB is the rendered samples' size (SFX-01). The 12 sounds: hit (soft tick), pop (block destroyed), boing (bumper), ring, coin (two-note chime), laser (falling zap), boom (filtered noise), boost (rising buzz), split, portal (warble), core (triumphant two-note chord) and ability (rising sweep). Each has a minimum gap between plays and at most 8 play at once, so a 300-ball turn doesn't turn into noise. Muted by default (Settings › Sound). On iOS the audio session is set to *ambient*, so the silent switch mutes the game and music from other apps keeps playing.
 
 ## 15. Design changelog
 | Date | Change |
@@ -418,6 +418,7 @@ SFX only, at most 14 sounds and 150 KB total, made with jsfxr or taken from Kenn
 | 2026-12-05 | v2: **Build & Break** pieces (§7) and **Target Core** levels (§6.3, §9.2) to differentiate from Bricks N Balls. Golden Core added to Endless. TV input and layout designed (§10.2–10.3) |
 | 2026-12-06 | Endless spawns at row 1 and row 0 stays empty (no pieces either), so there is always a lane over the top (LAN playtest feedback) |
 | 2026-12-06 | Smoother feel: eased recall glide, landed-ball slide, row-advance slide, richer aim guide (§11) (LAN playtest feedback) |
+| 2026-12-06 | M7 polish: synthesized SFX (§14), bumper squash, Core implode and lose desaturate with a short finale before the results (§11), Midnight launch screen |
 | 2026-12-06 | **Kill row:** a lethal block that reaches row 11 ends the run (it used to have to pass row 11), so the bottom row is never occupied; the danger pulse moves to row 10 (LAN playtest feedback) |
 | 2026-12-06 | Board grows from 7×10 to **9×12** (900 × 1200 units; danger row 11) so blocks are smaller and the board looks less toy-like. Row generation rules unchanged (LAN playtest feedback) |
 | 2026-12-06 | M4: the row generator chooses block columns from all 9 columns (it still used the old board's 7, so columns 7–8 never got blocks); a Cluster destroyed by Shockwave while aiming releases no balls |

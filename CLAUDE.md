@@ -20,6 +20,7 @@ pnpm test:watch
 pnpm bench          # benchmarks (vitest bench)
 pnpm perf           # PRF-01..03 budgets in plain Node (also asserted by tests/bench/perf.test.ts)
 pnpm e2e            # Playwright
+pnpm e2e:update-visual           # rewrite E2E-07 baselines (Linux/CI fonts only; see CI/CD §3)
 pnpm lint && pnpm typecheck && pnpm depcruise
 pnpm audit --audit-level high   # same gate as the CI audit job
 pnpm sim --seed 1 --turns 50     # headless run summary (from M1)
@@ -42,4 +43,4 @@ pnpm golden:update  # only with a documented reason
 - World units, not pixels, everywhere in core and input (see GDD §3).
 
 ## Current milestone
-M6 — Meta & shop: code landed 2026-12-06, on-device look pending (M0–M2 done 2026-12-05; M3 and M4 shipped to TestFlight 2026-12-06; M5 levels built, tutorial playtest on device pending; update this line as milestones complete).
+M7 — Polish: code landed 2026-12-06 (juice finale, synthesized SFX, VoiceOver pass, performance mode, launch screen, E2E-07 baselines); PRF-04 and two weeks of daily device use pending (M0–M2 done 2026-12-05; M3 and M4 shipped to TestFlight 2026-12-06; M5 tutorial playtest and M6 on-device look pending; update this line as milestones complete).

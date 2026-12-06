@@ -4,6 +4,7 @@ import 'pixi.js/unsafe-eval';
 import {
   Application,
   BitmapText,
+  ColorMatrixFilter,
   Container,
   Graphics,
   Particle,
@@ -26,7 +27,19 @@ import {
   type RunState,
 } from '../core/index';
 import type { Layout } from './layout';
-import { FloatTexts, Shake, Sparks, breathe, hitPulse } from './juice';
+import {
+  FloatTexts,
+  IMPLODE_MS,
+  SQUASH_MS,
+  Shake,
+  Sparks,
+  breathe,
+  desaturation,
+  hitPulse,
+  implode,
+  sparkCount,
+  squash,
+} from './juice';
 import {
   Motion,
   TrailBuffer,
@@ -123,6 +136,18 @@ export class Renderer {
   private readonly pickups = new Graphics();
   private readonly pickupSpots = new Map<number, PickupSpot>();
   private readonly sparks = new Sparks();
+  /** Performance mode (Tech Spec §7.5): fewer sparks, no trails. */
+  private perf = false;
+  /** Bumper id → when a ball last hit it (squash, GDD §11). */
+  private readonly squashes = new Map<number, number>();
+  private readonly squashOut = { sx: 1, sy: 1 };
+  /** Where the Core was last drawn (events carry no position) and the implosion, if any. */
+  private readonly coreSpot = { x: -1, y: -1, golden: false };
+  private readonly implodeFx = { x: 0, y: 0, color: 0, start: -1 };
+  private readonly implodeOut = { core: 1, ring: 0, alpha: 1 };
+  /** Lose finale: the board desaturates (GDD §11). */
+  private lostAt = -1;
+  private readonly desat = new ColorMatrixFilter();
   private readonly shake = new Shake();
   private readonly shakeOut = { x: 0, y: 0 };
   private readonly floats = new FloatTexts();
@@ -257,6 +282,29 @@ export class Renderer {
     this.pendingBallFx.length = 0;
     this.pickupSpots.clear();
     this.fx.clear();
+    this.squashes.clear();
+    this.coreSpot.x = -1;
+    this.implodeFx.start = -1;
+    this.lostAt = -1;
+    this.board.filters = [];
+  }
+
+  /** Performance mode (Tech Spec §7.5): sparks ×0.3 and no trails. */
+  setPerformanceMode(on: boolean): void {
+    this.perf = on;
+  }
+
+  private spark(
+    x: number,
+    y: number,
+    n: number,
+    speed: number,
+    lifeMs: number,
+    color: number,
+    size: number,
+    now: number,
+  ): void {
+    this.sparks.burst(x, y, sparkCount(n, this.perf), speed, lifeMs, color, size, now);
   }
 
   /** Settings → Reduced motion (GDD §11): glides and slides become instant, the guide stands still. */
@@ -338,15 +386,21 @@ export class Renderer {
           break;
         // A crushing loss advances the rows without a rowsAdvanced event; slide those too.
         case 'rowsAdvanced':
+          this.motion.advance(now);
+          break;
         case 'lost':
           this.motion.advance(now);
+          this.lostAt = now;
+          break;
+        case 'ballBounced':
+          if (e.surface === 'bumper' && e.entityId !== undefined && !rm)
+            this.squashes.set(e.entityId, now);
           break;
         case 'blockHit': {
           const v = this.blockViews.get(e.blockId);
           if (!v) break;
           v.hitAt = now;
-          if (e.by === 'laser' && !rm)
-            this.sparks.burst(v.g.x, v.g.y, 6, 420, 260, T.laser, 7, now);
+          if (e.by === 'laser' && !rm) this.spark(v.g.x, v.g.y, 6, 420, 260, T.laser, 7, now);
           break;
         }
         case 'blockDestroyed': {
@@ -354,8 +408,8 @@ export class Renderer {
           const color = this.blockViews.get(e.blockId)?.color ?? T.steel;
           const x = e.col * 100 + 50;
           const y = e.row * 100 + 50;
-          this.sparks.burst(x, y, 8, 620, 360, color, 13, now);
-          this.sparks.burst(x, y, 4, 380, 300, 0xffffff, 6, now);
+          this.spark(x, y, 8, 620, 360, color, 13, now);
+          this.spark(x, y, 4, 380, 300, 0xffffff, 6, now);
           break;
         }
         case 'pickupCollected': {
@@ -363,11 +417,11 @@ export class Renderer {
           if (!p || rm || e.auto) break;
           if (p.type === 'ring') {
             this.addFx('burst', p.x, p.y, now, 380, T.ring);
-            this.sparks.burst(p.x, p.y, 10, 520, 420, T.ring, 9, now);
+            this.spark(p.x, p.y, 10, 520, 420, T.ring, 9, now);
             this.floats.spawn(p.x, p.y - 20, '+1', T.ring, now);
           } else if (p.type === 'coin') {
             this.addFx('burst', p.x, p.y, now, 320, T.coin);
-            this.sparks.burst(p.x, p.y, 10, 480, 380, T.coin, 8, now);
+            this.spark(p.x, p.y, 10, 480, 380, T.coin, 8, now);
             this.floats.spawn(p.x, p.y - 20, '+1', T.coin, now);
           }
           break;
@@ -378,7 +432,7 @@ export class Renderer {
           if (e.type !== 'laserV') this.addFx('beamH', x, y, now, 320, T.laser);
           if (e.type !== 'laserH') this.addFx('beamV', x, y, now, 320, T.laser);
           if (rm) break;
-          this.sparks.burst(x, y, 12, 700, 340, T.laser, 9, now);
+          this.spark(x, y, 12, 700, 340, T.laser, 9, now);
           this.shake.kick(3, now);
           break;
         }
@@ -388,8 +442,8 @@ export class Renderer {
           this.addFx('area', x, y, now, 220, 0xffffff);
           this.addFx('blast', x, y, now, 380, T.danger);
           if (rm) break;
-          this.sparks.burst(x, y, 16, 900, 460, T.danger, 14, now);
-          this.sparks.burst(x, y, 8, 500, 360, 0xffffff, 8, now);
+          this.spark(x, y, 16, 900, 460, T.danger, 14, now);
+          this.spark(x, y, 8, 500, 360, 0xffffff, 8, now);
           this.shake.kick(12, now);
           break;
         }
@@ -406,10 +460,19 @@ export class Renderer {
           this.addFx('flash', 0, 0, now, 340, T.accent);
           this.shake.kick(8, now);
           break;
-        case 'coreSunk':
-          this.addFx('flash', 0, 0, now, 340, T.accent);
+        case 'coreSunk': {
+          const c = e.golden ? T.coin : T.core;
+          this.addFx('flash', 0, 0, now, 340, c);
+          if (this.coreSpot.x >= 0) {
+            this.implodeFx.x = this.coreSpot.x;
+            this.implodeFx.y = this.coreSpot.y;
+            this.implodeFx.color = c;
+            this.implodeFx.start = now;
+            if (!rm) this.spark(this.coreSpot.x, this.coreSpot.y, 16, 760, 480, c, 12, now);
+          }
           this.shake.kick(10, now);
           break;
+        }
         default:
           break;
       }
@@ -444,8 +507,8 @@ export class Renderer {
       if (!b) continue;
       if (p.kind === 'boost') {
         this.addFx('burst', b.x, b.y, this.now, 300, T.accent);
-        this.sparks.burst(b.x, b.y, 8, 420, 300, T.accent, 7, this.now);
-      } else this.sparks.burst(b.x, b.y, 8, 380, 280, T.bonusBall, 7, this.now);
+        this.spark(b.x, b.y, 8, 420, 300, T.accent, 7, this.now);
+      } else this.spark(b.x, b.y, 8, 380, 280, T.bonusBall, 7, this.now);
     }
     this.pendingBallFx.length = 0;
     const g = this.fx.clear();
@@ -497,6 +560,23 @@ export class Renderer {
       }
     }
     this.fxList.length = w;
+    const im = this.implodeFx;
+    if (im.start >= 0) {
+      const o = this.implodeOut;
+      implode(this.now, im.start, this.motion.reduced, o);
+      if (this.now - im.start >= IMPLODE_MS) im.start = -1;
+      else {
+        if (o.core > 0) {
+          g.circle(im.x, im.y, 40 * o.core).fill({ color: im.color, alpha: 0.3 });
+          g.circle(im.x, im.y, 13 * o.core + 4).fill({ color: 0xffffff, alpha: o.core });
+        }
+        g.circle(im.x, im.y, 30 + 220 * o.ring).stroke({
+          color: im.color,
+          width: 14 * o.alpha + 2,
+          alpha: o.alpha,
+        });
+      }
+    }
     this.sparks.each(this.now, (x, y, a, size, color) => {
       g.rect(x - size / 2, y - size / 2, size, size).fill({ color, alpha: a });
     });
@@ -540,6 +620,11 @@ export class Renderer {
     this.drawGuide(s, o.guide);
     this.drawBalls(s, o);
     this.drawFx(s);
+    if (this.lostAt >= 0) {
+      this.desat.reset();
+      this.desat.saturate(-desaturation(now, this.lostAt, this.motion.reduced) * 0.85, false);
+      if (this.board.filters.length === 0) this.board.filters = [this.desat];
+    }
     this.render();
   }
 
@@ -645,7 +730,13 @@ export class Renderer {
   /** Pickups, pieces, the launch marker: few and slow-changing, so redrawn only when they change. */
   private drawEntities(s: RunState, o: Overlay): void {
     const t = s.pieces.tentative;
-    const key = `${s.turn}|${s.phase}|${s.launchX}|${s.nextLaunchX}|${s.ballCount}|${JSON.stringify(t)}|${o.dimTentative}|${entitySig(s)}`;
+    // Squashing bumpers redraw every frame for their 60 ms (GDD §11).
+    let sq = '';
+    for (const [id, at] of this.squashes) {
+      if (this.now - at >= SQUASH_MS) this.squashes.delete(id);
+      else sq += `${id}@${Math.round(this.now - at)},`;
+    }
+    const key = `${s.turn}|${s.phase}|${s.launchX}|${s.nextLaunchX}|${s.ballCount}|${JSON.stringify(t)}|${o.dimTentative}|${entitySig(s)}|${sq}`;
     if (key === this.entityKey) return;
     this.entityKey = key;
     const g = this.entities.clear();
@@ -655,7 +746,19 @@ export class Renderer {
         continue;
       const row = Math.floor(i / COLS) - s.offRows;
       if (row < 0) continue;
-      drawCellEntity(g, cell, row, i % COLS, 1);
+      const col = i % COLS;
+      if (cell.kind === 'core') {
+        this.coreSpot.x = col * 100 + 50;
+        this.coreSpot.y = row * 100 + 50;
+        this.coreSpot.golden = cell.golden;
+      }
+      if (cell.kind === 'piece' && cell.type === 'bumper') {
+        const at = this.squashes.get(cell.id);
+        squash(this.now, at ?? -1e9, this.motion.reduced, this.squashOut);
+        drawPiece(g, 'bumper', row, col, undefined, 1, this.squashOut.sx, this.squashOut.sy);
+        continue;
+      }
+      drawCellEntity(g, cell, row, col, 1);
     }
     if (t) {
       const alpha = o.dimTentative ? 0.35 : 0.75;
@@ -855,7 +958,7 @@ export class Renderer {
   /** Trails (GDD §13): fading dots at each live ball's recent positions (no allocation once warm). */
   private drawTrails(s: RunState, n: number): void {
     const def = this.trailDef;
-    const len = def.length;
+    const len = this.perf ? 0 : def.length;
     this.trailBuf.ensure(n);
     const need = len === 0 ? 0 : n * len;
     while (this.trailParticles.length < need) {
@@ -1135,6 +1238,8 @@ function drawPiece(
   col: number,
   dir: '/' | '\\' | undefined,
   alpha: number,
+  sx = 1,
+  sy = 1,
 ): void {
   const x0 = col * 100;
   const y0 = row * 100;
@@ -1142,9 +1247,18 @@ function drawPiece(
   const cy = y0 + 50;
   switch (type) {
     case 'bumper':
-      g.circle(cx, cy + 4, 31).fill({ color: T.shadow, alpha: T.shadowAlpha * 0.6 * alpha });
-      g.circle(cx, cy, 31).fill({ color: T.bumper, alpha });
-      g.circle(cx, cy, 11).fill({ color: T.board, alpha });
+      if (sx === 1 && sy === 1) {
+        g.circle(cx, cy + 4, 31).fill({ color: T.shadow, alpha: T.shadowAlpha * 0.6 * alpha });
+        g.circle(cx, cy, 31).fill({ color: T.bumper, alpha });
+        g.circle(cx, cy, 11).fill({ color: T.board, alpha });
+        return;
+      }
+      g.ellipse(cx, cy + 4, 31 * sx, 31 * sy).fill({
+        color: T.shadow,
+        alpha: T.shadowAlpha * 0.6 * alpha,
+      });
+      g.ellipse(cx, cy, 31 * sx, 31 * sy).fill({ color: T.bumper, alpha });
+      g.ellipse(cx, cy, 11 * sx, 11 * sy).fill({ color: T.board, alpha });
       return;
     case 'mirror':
       if (dir === '\\') g.moveTo(x0 + 10, y0 + 10).lineTo(x0 + 90, y0 + 90);

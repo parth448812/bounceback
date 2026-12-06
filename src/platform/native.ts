@@ -4,8 +4,13 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Preferences } from '@capacitor/preferences';
 import type { FormFactor, Platform } from './types';
 import { browserClock, randomSeed } from './web';
+import { WebAudioSfx, browserAudioContext } from './webAudio';
 
 export function createNativePlatform(formFactor: FormFactor): Platform {
+  // Web Audio inside WKWebView, under the `.ambient` session AppDelegate sets (GDD §14).
+  const audio = new WebAudioSfx(browserAudioContext);
+  void App.addListener('pause', () => void audio.suspend());
+  void App.addListener('resume', () => void audio.resume());
   return {
     storage: {
       get: async (key) => (await Preferences.get({ key })).value,
@@ -20,12 +25,7 @@ export function createNativePlatform(formFactor: FormFactor): Platform {
         void Haptics.notification({ type: NotificationType.Warning });
       },
     },
-    audio: {
-      unlock: () => Promise.resolve(),
-      play: () => undefined,
-      // Sound effects arrive in M7.
-      setEnabled: () => undefined,
-    },
+    audio,
     lifecycle: {
       onBackground: (cb) => {
         void App.addListener('pause', cb);
