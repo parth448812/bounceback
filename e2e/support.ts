@@ -7,6 +7,12 @@ export type Pt = { x: number; y: number };
 export async function open(page: Page, query = ''): Promise<void> {
   await page.goto(`/${query}`);
   await page.waitForFunction(() => window.__bb?.ready === true);
+  await settled(page);
+}
+
+/** Wait until no screen transition (GDD §10.1) is running, so hit-testing sees the real page. */
+export async function settled(page: Page): Promise<void> {
+  await page.waitForFunction(() => document.documentElement.dataset['transitioning'] === undefined);
 }
 
 export async function startEndless(page: Page, seed: number): Promise<void> {
@@ -15,6 +21,7 @@ export async function startEndless(page: Page, seed: number): Promise<void> {
   }, seed);
   await page.getByRole('button', { name: 'Endless' }).click();
   await expect(page.getByTestId('game')).toBeVisible();
+  await settled(page);
 }
 
 export function state(page: Page) {

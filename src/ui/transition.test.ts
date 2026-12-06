@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { runTransition, type TransitionDoc } from './transition';
 
 describe('screen transitions (GDD §10.1)', () => {
-  it('UI-15 uses startViewTransition when available and motion is on, else applies directly', async () => {
+  it('UI-15 uses startViewTransition when available and motion is on, else applies directly', () => {
     const update = vi.fn(() => Promise.resolve());
     const start = vi.fn((cb: () => Promise<void>) => {
       void cb();

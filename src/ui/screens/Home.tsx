@@ -1,3 +1,5 @@
+import { useState } from 'preact/hooks';
+
 export interface HomeProps {
   hasActiveRun: boolean;
   best: number;
@@ -19,8 +21,28 @@ const FLOATERS: readonly (readonly [number, number, 1 | 2 | 3 | 4, number, numbe
   [16, 90, 1, 2, 7],
 ];
 
+interface Floater {
+  hp: number;
+  /** Bumped on every tap so the punch animation restarts. */
+  hits: number;
+  popped: number;
+}
+
 /** Home (GDD §10.1): the Core hero. Tapping the Core starts Endless. */
 export function Home(p: HomeProps) {
+  const [floaters, setFloaters] = useState<Floater[]>(() =>
+    FLOATERS.map(([, , , hp]) => ({ hp, hits: 0, popped: 0 })),
+  );
+  // UI-16: a tap knocks 1 off; at 0 the block pops and returns with a fresh number.
+  const hit = (i: number) => {
+    setFloaters((fs) =>
+      fs.map((f, j) => {
+        if (j !== i) return f;
+        if (f.hp > 1) return { ...f, hp: f.hp - 1, hits: f.hits + 1 };
+        return { hp: 1 + Math.floor(Math.random() * 20), hits: 0, popped: f.popped + 1 };
+      }),
+    );
+  };
   return (
     <main
       class={`screen home${p.reducedMotion ? ' still' : ''}`}
@@ -40,24 +62,33 @@ export function Home(p: HomeProps) {
           <div class="orbit o2">
             <b />
             <b />
+          </div>
+          <div class="orbit o3">
             <b />
           </div>
-          {FLOATERS.map(([x, y, step, hp, tilt], i) => (
-            <span
-              key={i}
-              class="floater"
-              style={{
-                left: `${x}%`,
-                top: `${y}%`,
-                background: `var(--ramp-${step})`,
-                color: `var(--ramp-ink-${step})`,
-                '--tilt': `${tilt}deg`,
-                animationDelay: `${-i * 0.7}s`,
-              }}
-            >
-              {hp}
-            </span>
-          ))}
+          {FLOATERS.map(([x, y, step, , tilt], i) => {
+            const f = floaters[i] ?? { hp: 1, hits: 0, popped: 0 };
+            const cls = f.popped > 0 && f.hits === 0 ? ' popped' : f.hits > 0 ? ' hit' : '';
+            return (
+              <span
+                key={`${i}-${f.popped}-${f.hits}`}
+                class={`floater${cls}`}
+                style={{
+                  left: `${x}%`,
+                  top: `${y}%`,
+                  background: `var(--ramp-${step})`,
+                  color: `var(--ramp-ink-${step})`,
+                  '--tilt': `${tilt}deg`,
+                  '--delay': `${-i * 0.7}s`,
+                }}
+                onClick={() => {
+                  hit(i);
+                }}
+              >
+                {f.hp}
+              </span>
+            );
+          })}
         </div>
         <button type="button" class="core-button" aria-label="Endless" onClick={p.onEndless}>
           <i />

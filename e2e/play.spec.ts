@@ -80,7 +80,7 @@ test('E2E-06 a session makes zero network requests after the initial load', asyn
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('switch', { name: 'Sound' }).click();
   await page.getByRole('button', { name: 'Back' }).click();
-  await page.getByRole('button', { name: 'Quit' }).click();
+  await page.getByRole('button', { name: 'Back to menu' }).click();
   await expect(page.getByTestId('home')).toBeVisible();
   // Level 1 and the Shop arrive in M5/M6; extend this flow then.
   expect(requests).toEqual([]);

@@ -50,7 +50,7 @@ export function Pause(p: PauseProps) {
             Settings
           </button>
           <button type="button" onClick={p.onQuit}>
-            Quit
+            Back to menu
           </button>
         </nav>
       </section>
