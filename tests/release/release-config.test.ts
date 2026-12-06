@@ -291,6 +291,13 @@ describe('Test Plan §4.23b supply chain (SEC)', () => {
     }
   });
 
+  it('SEC-01 visual-baselines is manual only and pushes only to its own branch, never main', () => {
+    const wf = workflow('visual-baselines.yml');
+    expect(triggers(wf).trim()).toBe('workflow_dispatch:');
+    expect(wf).toMatch(/HEAD:refs\/heads\/visual-baselines\s*$/m);
+    expect(wf).not.toMatch(/refs\/heads\/main|HEAD:main/);
+  });
+
   it('SEC-02 CI audits dependencies and fails on high or critical advisories', () => {
     const ci = jobs(workflow('ci.yml'));
     const audit = ci.get('audit');

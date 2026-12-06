@@ -1,0 +1,48 @@
+name: visual-baselines
+
+# E2E-07 (CI/CD §3): regenerates the visual baselines on the same Ubuntu image CI compares on, and
+# pushes them to the `visual-baselines` branch (never main) for review and cherry-picking.
+# Manual only: Actions → visual-baselines → Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-baselines
+  cancel-in-progress: true
+
+jobs:
+  baselines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Regenerate E2E-07 baselines
+        env:
+          CI: 'true'
+        run: |
+          rm -rf e2e/visual.spec.ts-snapshots
+          pnpm e2e:update-visual
+      - name: Push to the visual-baselines branch
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add e2e/visual.spec.ts-snapshots
+          git commit -m "test(e2e): E2E-07 regenerate visual baselines on the CI runner"
+          git push --force "https://x-access-token:${TOKEN}@github.com/${REPO}.git" HEAD:refs/heads/visual-baselines

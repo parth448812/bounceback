@@ -461,7 +461,7 @@ Static checks on the native project, fastlane, and workflows (`tests/release/rel
 Static checks on `.github/` (`tests/release/release-config.test.ts`), with the live gates in CI/CD §3–4.
 | ID | Spec |
 |---|---|
-| SEC-01 | Every third-party `uses:` in every workflow is pinned to a 40-hex commit SHA with a `# vX.Y.Z` comment; every workflow has top-level `permissions: contents: read`; no workflow triggers on `pull_request_target` or `workflow_run`; every `actions/checkout` sets `persist-credentials: false`; `${{ github.event.* }}` / `github.head_ref` appear only as whole `key: ${{ … }}` values (env/with), never inside a script |
+| SEC-01 | Every third-party `uses:` in every workflow is pinned to a 40-hex commit SHA with a `# vX.Y.Z` comment; every workflow has top-level `permissions: contents: read`; no workflow triggers on `pull_request_target` or `workflow_run`; every `actions/checkout` sets `persist-credentials: false`; `${{ github.event.* }}` / `github.head_ref` appear only as whole `key: ${{ … }}` values (env/with), never inside a script; `visual-baselines.yml` is `workflow_dispatch` only and pushes only to `refs/heads/visual-baselines`, never main |
 | SEC-02 | `ci.yml` has an `audit` job that installs from the frozen lockfile and runs `pnpm audit --audit-level high` |
 | SEC-03 | `codeql.yml` runs on PRs, pushes to `main`, and a weekly schedule; one job with `security-events: write` analysing `javascript-typescript` and `actions` with `github/codeql-action` `init` + `analyze` |
 | SEC-04 | `.github/dependabot.yml` covers `npm`, `github-actions`, `gradle`, and `bundler`; `SECURITY.md` points reporters to private vulnerability reporting |
