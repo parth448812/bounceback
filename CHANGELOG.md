@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.1](https://github.com/parth448812/bounceback/compare/v0.7.0...v0.7.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **ui:** the whole Aim guide row toggles Short and Long ([e56d287](https://github.com/parth448812/bounceback/commit/e56d287a3f5907581749f13c089152bd7116ac6b))
+* **ui:** UI-02/08/28 the whole Aim guide row toggles Short and Long ([3c9d225](https://github.com/parth448812/bounceback/commit/3c9d225242e1055312a74764da4184b048424d91))
+
 ## [0.7.0](https://github.com/parth448812/bounceback/compare/v0.6.0...v0.7.0) (2026-12-06)
 
 
