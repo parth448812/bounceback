@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/parth448812/bounceback/compare/v0.5.0...v0.6.0) (2026-12-06)
+
+
+### Features
+
+* **meta,input,ui,app:** SAV-05/13 INP-08 UI-25..28 TOUR-01..04 onboarding and button feel ([209c022](https://github.com/parth448812/bounceback/commit/209c0224179675b00bdfca259ebd932a76c8ae87))
+* onboarding tours, Home nav tiles, piece dock, Settings restyle, button press feel ([f9bffdf](https://github.com/parth448812/bounceback/commit/f9bffdfb79fb885fb25702817803e9021f9ef273))
+
+
+### Bug Fixes
+
+* **meta:** SAV-13 cap save-code size, inflate, prototype keys and value ranges ([38aba19](https://github.com/parth448812/bounceback/commit/38aba198c162eefb0db5cc8c781ab2b6ea34e468))
+
 ## [0.5.0](https://github.com/parth448812/bounceback/compare/v0.4.0...v0.5.0) (2026-12-06)
 
 
