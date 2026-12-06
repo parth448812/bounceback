@@ -41,6 +41,8 @@ export interface PhysicsHost extends EffectsHost {
   readonly view: GridView;
   /** A regular or bonus ball left play (landed). */
   onBallGone(): void;
+  /** A ball entered the level Core: the level is won (RULE-CORE-02, Tech Spec §5.3). */
+  sinkCore(ballId: number): void;
 }
 
 /** What happened in a substep (used by the aim preview). */
@@ -242,8 +244,11 @@ function triggers(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo): void
           s.coinsThisRun += GOLDEN_CORE_COINS;
           shockwave(h, 'goldenCore');
           h.events.coreSunk(b.id, true);
+        } else {
+          // Every ball is gone and the phase is WON: nothing else this substep (COR-01).
+          h.sinkCore(b.id);
+          return;
         }
-        // The level Core (K) arrives with Levels in M5.
       } else if (cell.type === 'booster') {
         if (b.damageBonus < BOOSTER_MAX_BONUS) {
           b.damageBonus = b.damageBonus === 0 ? 1 : 2;

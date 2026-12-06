@@ -213,6 +213,13 @@ export class EventBuffer {
     e.ids = ids;
   }
 
+  won(turnsUsed: number, stars: 1 | 2 | 3): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'won', (): Ev<'won'> => ({ t: 'won', turnsUsed: 0, stars: 1 }));
+    e.turnsUsed = turnsUsed;
+    e.stars = stars;
+  }
+
   lost(turn: number, reason: LoseReason): void {
     const i = this.slot(false);
     const e = this.put(i, 'lost', (): Ev<'lost'> => ({

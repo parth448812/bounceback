@@ -15,4 +15,5 @@ export {
 } from './balance';
 export { dangerColumns } from './board/danger';
 export { stateHash } from './hash';
-export { createRun, restoreRun, __testing } from './turn/run';
+export { createRun, restoreRun, __testing, type LevelLookup } from './turn/run';
+export { LevelError, levelLayout, parseLevel, parseQueueCode, starsFor } from './board/level';

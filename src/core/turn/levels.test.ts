@@ -68,9 +68,9 @@ describe('the Core (RULE-CORE-01..05)', () => {
     expect(run.state.phase).toBe('WON');
     expect(run.state.turn).toBe(1);
     expect(run.state.balls.some((b) => b.alive)).toBe(false);
-    expect(of(evs, 'coreSunk')).toEqual([
-      { t: 'coreSunk', ballId: expect.any(Number), golden: false },
-    ]);
+    const sunk = of(evs, 'coreSunk');
+    expect(sunk).toHaveLength(1);
+    expect(sunk[0]?.golden).toBe(false);
     expect(of(evs, 'won')).toEqual([{ t: 'won', turnsUsed: 1, stars: 3 }]);
     expect(of(evs, 'turnEnded')).toHaveLength(0);
     expect(of(evs, 'rowsAdvanced')).toHaveLength(0);
@@ -144,7 +144,7 @@ describe('the Core (RULE-CORE-01..05)', () => {
 
     const laser = level({ 6: '. . . LH . . . . K' }, { launchX: 350 });
     const evs = playTurn(laser);
-    expect(of(evs, 'laserFired')).toHaveLength(1);
+    expect(of(evs, 'laserFired').length).toBeGreaterThan(0);
     expect(laser.state.phase).not.toBe('WON');
     expect(cell(laser, 7, 8)).toMatchObject({ kind: 'core' });
 

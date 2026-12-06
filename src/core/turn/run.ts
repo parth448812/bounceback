@@ -14,6 +14,7 @@ import {
   ENDLESS_SPAWN_ROW,
 } from '../balance';
 import { parseCell, snapshotCode } from '../board/codes';
+import { levelLayout, starsFor } from '../board/level';
 import { EMPTY } from '../board/grid';
 import { GridView } from '../board/view';
 import { spawnRow } from '../board/spawn';
@@ -37,6 +38,7 @@ import {
   type PlaceError,
   type Placement,
   type GameEvent,
+  type LevelDef,
   type Result,
   type Run,
   type RunConfig,
@@ -181,6 +183,20 @@ class RunImpl implements Run, PhysicsHost {
 
   onBallGone(): void {
     this.aliveCount--;
+  }
+
+  /** RULE-CORE-02: remove every ball, launch no more, WON (Tech Spec §5.3). */
+  sinkCore(ballId: number): void {
+    const s = this.state;
+    const balls = s.balls;
+    for (let i = 0; i < this.slotsUsed; i++) (balls[i] as Ball).alive = false;
+    this.aliveCount = 0;
+    s.ballsToLaunch = 0;
+    s.phase = 'WON';
+    this.events.coreSunk(ballId, false);
+    const mode = this.config.mode;
+    const stars = mode.kind === 'level' ? starsFor(mode.level, s.turn) : 1;
+    this.events.won(s.turn, stars);
   }
 
   // ---- pool -------------------------------------------------------------------------------
@@ -391,6 +407,7 @@ class RunImpl implements Run, PhysicsHost {
       for (let i = 0; i < n; i++) {
         const b = balls[i] as Ball;
         if (b.alive) substep(this, b, false, info);
+        if ((s.phase as RunState['phase']) === 'WON') return; // the Core was sunk (COR-01)
       }
       processExplosions(this);
     }
@@ -438,7 +455,10 @@ class RunImpl implements Run, PhysicsHost {
     const p = s.pieces;
     return {
       v: 2,
-      config: { mode: 'endless' },
+      config:
+        this.config.mode.kind === 'level'
+          ? { mode: 'level', levelId: this.config.mode.level.id }
+          : { mode: 'endless' },
       seed: this.config.seed,
       ability: this.config.ability,
       turn: s.turn,
@@ -465,9 +485,9 @@ class RunImpl implements Run, PhysicsHost {
   }
 }
 
-/** Start a run (RULE-END-01). Level runs arrive with level content in M5. */
+/** Start a run: Endless (RULE-END-01) or a level (RULE-LVL-01, Tech Spec §9). */
 export function createRun(cfg: RunConfig): Run {
-  if (cfg.mode.kind !== 'endless') throw new Error('level runs arrive in M5');
+  if (cfg.mode.kind === 'level') return createLevelRun(cfg, cfg.mode.level);
   const rngBoard = seedRng(cfg.seed);
   const grid: Cell[] = Array.from({ length: ROWS * COLS }, () => EMPTY);
   const nextEntityId = spawnRow(1, rngBoard, grid, ENDLESS_SPAWN_ROW * COLS, 1);
@@ -484,6 +504,33 @@ export function createRun(cfg: RunConfig): Run {
       nextEntityId,
     }),
   );
+}
+
+/** Level start: the layout (ids row-major from 1), level balls, launchX 450, turn 1. */
+function createLevelRun(cfg: RunConfig, level: LevelDef): Run {
+  const { codes, offRows } = levelLayout(level);
+  const { grid, nextId } = parseGrid(codes, 1);
+  const state = initialState({
+    grid,
+    offRows,
+    turn: 1,
+    ballCount: level.balls,
+    launchX: ENDLESS_START_LAUNCH_X,
+    rngBoard: seedRng(cfg.seed),
+    rngPieces: seedRng(piecesSeed(cfg.seed)),
+    nextEntityId: nextId,
+  });
+  state.pieces.nextPortalPair = firstFreePair(grid);
+  return withStartQueue({ ...cfg }, state);
+}
+
+/** Placed portals are numbered after any pre-placed pair (RULE-PC-13). */
+function firstFreePair(grid: readonly Cell[]): number {
+  let max = 0;
+  for (const c of grid)
+    if (c.kind === 'piece' && (c.type === 'portalEntry' || c.type === 'portalExit'))
+      max = Math.max(max, c.pair);
+  return max + 1;
 }
 
 /** Parse grid codes; codes without "#id" get ids row-major from `firstId`. */
@@ -507,9 +554,16 @@ function withStartQueue(cfg: RunConfig, state: RunState): RunImpl {
   return new RunImpl(cfg, state);
 }
 
-export function restoreRun(snap: RunSnapshot): Run {
+/** Level content lookup for restoring level snapshots (the core bundles no levels). */
+export type LevelLookup = (id: number) => LevelDef | undefined;
+
+export function restoreRun(snap: RunSnapshot, levels?: LevelLookup): Run {
   if ((snap.v as number) !== 2) throw new SnapshotError('VERSION');
-  if (snap.config.mode !== 'endless') throw new SnapshotError('UNKNOWN_LEVEL');
+  let level: LevelDef | undefined;
+  if (snap.config.mode === 'level') {
+    level = levels?.(snap.config.levelId);
+    if (level?.id !== snap.config.levelId) throw new SnapshotError('UNKNOWN_LEVEL');
+  }
   if (snap.grid.length !== (ROWS + snap.offRows) * COLS) throw new SnapshotError('VERSION');
   const { grid } = parseGrid(snap.grid, 1);
   const state = initialState({
@@ -533,7 +587,11 @@ export function restoreRun(snap: RunSnapshot): Run {
   state.coinsThisRun = snap.coinsThisRun;
   state.stats = { ...snap.stats };
   const run = new RunImpl(
-    { mode: { kind: 'endless' }, seed: snap.seed, ability: snap.ability },
+    {
+      mode: level === undefined ? { kind: 'endless' } : { kind: 'level', level },
+      seed: snap.seed,
+      ability: snap.ability,
+    },
     state,
   );
   if (hashState(run.config, run.state, false) !== snap.hash)
