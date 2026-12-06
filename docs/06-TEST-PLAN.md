@@ -361,6 +361,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-08 | Every screen is fully operable by keyboard arrows + Enter + Escape (focus order snapshot per screen) |
 | UI-09 | Piece tray shows the active piece + next 2 with distinct shapes and accessible names |
 | UI-10 | Level loss screen shows the reason ("Crushed" or "Core lost") |
+| UI-12 | Home: the Core is a button named "Endless" that starts a run; the stats strip shows best turn, runs and coins; Reduced motion adds a `still` class that stops the orbit and pulse |
 | UI-11 | Settings lists the four themes by name with the current one checked; choosing one calls `onChange({ theme })` and persists |
 | THM-01 | Theme catalog is exactly Midnight, Sage, Sand, Origami Dusk; default Midnight; every theme defines every Pixi and CSS token, a 6-color block ramp, and valid colors |
 | THM-02 | In every theme, the HP text color drawn on each ramp step has contrast ≥ 3:1 |
@@ -447,7 +448,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M0 | AIMT-01..04, AIM-01/02 (pulled forward: AIMT-04 needs `isValidAim`), a smoke unit test, NAT-01/02, E2E-01 (hello screen), E2E-09 skeleton |
 | M1 | UTL, EVT-01, RNG, VEC/GEO, CON-01..04/08, LCH, AIM-03..09, PHY-01..07/09..14, TRN-01/03/04/06 (ring only)/07/08/09/10, SPD-01..06, BLK-01, PU-01/06/07, GEN-01..03 (square-only), SNP-01..04, HSH-01, GLD-01, PRF-01..03 (no pieces) |
 | M2 | CON-10..13, AIM-06 (pieces)/11, PHY-15..16, PCE-01..05/11 (Bumper/Mirror only: every 3-draw refill holds 1 Bumper + 2 Mirrors)/13, TRN-12, SNP-02 (pieces)/05, PRF-01 (with 9 pieces) |
-| M3 | INT, INP, LAY-01..03, FX-01..06, FSM, LOOP, ERR, SAV-01..04/06/08/09/10, UI-01..03/08/09/11, THM-01..03, E2E-01..04/06/08/10/11/12 |
+| M3 | INT, INP, LAY-01..03, FX-01..06, FSM, LOOP, ERR, SAV-01..04/06/08/09/10, UI-01..03/08/09/11/12, THM-01..03, E2E-01..04/06/08/10/11/12 |
 | M3b | REL-01..04, E2E-13, then a signed TestFlight upload from CI (ADR 0005) and the native smoke checklist (Release doc §2.6) |
 | M4 | CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, GLD-03, BAL-02..04, E2E-05, UI-05/10 |

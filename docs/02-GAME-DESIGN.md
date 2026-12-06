@@ -225,7 +225,7 @@ Designed at **440 × 956 pt** (iPhone 16 Pro Max), scaling down to 375 × 667 (i
 | Screen | Contents |
 |---|---|
 | Boot | Logo, ~300 ms max |
-| Home | **Play** (level map), **Endless**, **Shop**, **Settings**. "Resume run" banner when a snapshot exists. Coins top-right |
+| Home | **The Core** hero: the title, then a large pulsing Core in the theme accent with balls orbiting it and a few tilted blocks floating around. Tapping the Core starts **Endless** ("Tap the Core to play"). "Resume run" pill when a snapshot exists. A stats strip (best turn, runs, coins) and an icon row (**Settings**; **Play**/level map and **Shop** join it in M5/M6). Orbit and pulse stop under Reduced motion. Everything follows the selected theme (§11.1) |
 | Level Map | Vertical winding path of nodes, scrolled to the newest unlocked level. Nodes show stars |
 | Pre-run sheet | Ability picker (unlocked only), Start |
 | Game | **Top HUD:** pause, mode + turn/level, coins. **Board.** **Piece tray** (above the bottom bar): active piece card + next 2. Drag the active piece onto the board; tap a placed mirror to rotate it; drag a placed piece back to the tray to take it back. **Bottom bar:** ball count at the launch point, ability button with meter ring (left), fast-forward + recall (right, while resolving). Left-handed setting mirrors the bars |
