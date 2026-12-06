@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0](https://github.com/parth448812/bounceback/compare/v0.4.0...v0.5.0) (2026-12-06)
+
+
+### Features
+
+* **content,render,ui:** COS-01/02 FX-13 UI-22 art skins and shaped trails ([bcc0cd6](https://github.com/parth448812/bounceback/commit/bcc0cd61c59f9eb94f72fc73ae50b65fef0d7f34))
+* **meta,ui,render:** M6 meta & shop (SAV-05/07/11/12 ECO-05..07 COS-01 FX-12 UI-04/06/07/11/22/23/24) ([b1ea07c](https://github.com/parth448812/bounceback/commit/b1ea07c6a4e3aed0cd2c0245670a3ac9742d1a6f))
+* **release:** Bank Shot app icon (REL-05) ([8eb4b4e](https://github.com/parth448812/bounceback/commit/8eb4b4e26640b0e1c4f292d205172e02b6a3a7c1))
+* **release:** REL-05 Bank Shot app icon from assets/brand master ([83d8e40](https://github.com/parth448812/bounceback/commit/83d8e4031b455219e13d302008cf85c36bc5fa87))
+* **render:** FX-08..11, HAP-02 readable pickups, satisfying triggers ([b898346](https://github.com/parth448812/bounceback/commit/b8983460294180e5c191e125757d012e27c7a400))
+* **ui:** UI-15, UI-19 seamless crossfade, intros once, menu loops keep phase ([ed1fc57](https://github.com/parth448812/bounceback/commit/ed1fc57d9f883d9caa6f80243666e9bf50460876))
+
 ## [0.4.0](https://github.com/parth448812/bounceback/compare/v0.3.0...v0.4.0) (2026-12-06)
 
 
