@@ -168,9 +168,11 @@ describe('piece queue and placement (GDD §7, Tech Spec §5.1, §5.6)', () => {
     expect(of(events(run), 'pieceCommitted')).toEqual([]);
   });
 
-  it('PCE-11 (property, M2 Bumper/Mirror only) every refill of 3 draws holds 1 Bumper + 2 Mirrors', () => {
+  it('PCE-11 (property) every refill deals each unlocked type with its multiplicity; locked types never', () => {
+    const unlock = { bumper: 1, mirror: 1, booster: 8, portal: 15, splitter: 25 } as const;
+    const mult = { bumper: 1, mirror: 2, booster: 1, portal: 1, splitter: 1 } as const;
     fc.assert(
-      fc.property(arb.seed, fc.integer({ min: 1, max: 200 }), (seed, turn) => {
+      fc.property(arb.seed, fc.integer({ min: 1, max: 60 }), (seed, turn) => {
         const rng = seedRng(seed);
         const pieces: RunState['pieces'] = {
           queue: [],
@@ -180,15 +182,36 @@ describe('piece queue and placement (GDD §7, Tech Spec §5.1, §5.6)', () => {
           tentative: null,
           nextPortalPair: 1,
         };
+        const types = (Object.keys(unlock) as PieceType[]).filter((t) => unlock[t] <= turn);
+        const size = types.reduce((n, t) => n + mult[t], 0);
         for (let refill = 0; refill < 10; refill++) {
           const drawn: PieceType[] = [];
-          for (let i = 0; i < 3; i++) drawn.push(drawPiece(pieces, turn, rng));
-          expect(drawn.filter((t) => t === 'bumper')).toHaveLength(1);
-          expect(drawn.filter((t) => t === 'mirror')).toHaveLength(2);
+          for (let i = 0; i < size; i++) drawn.push(drawPiece(pieces, turn, rng));
+          for (const t of Object.keys(unlock) as PieceType[])
+            expect(drawn.filter((x) => x === t)).toHaveLength(unlock[t] <= turn ? mult[t] : 0);
         }
       }),
       { numRuns: 100 },
     );
+    // Thresholds: Booster joins on turn 8, Portal on 15, Splitter on 25.
+    const bagAt = (turn: number): PieceType[] => {
+      const p: RunState['pieces'] = {
+        queue: [],
+        bag: [],
+        bagPos: 0,
+        levelRemaining: [],
+        tentative: null,
+        nextPortalPair: 1,
+      };
+      drawPiece(p, turn, seedRng(1));
+      return [...p.bag].sort();
+    };
+    expect(bagAt(7)).toEqual(['bumper', 'mirror', 'mirror']);
+    expect(bagAt(8)).toEqual(['booster', 'bumper', 'mirror', 'mirror']);
+    expect(bagAt(14)).not.toContain('portal');
+    expect(bagAt(15)).toContain('portal');
+    expect(bagAt(24)).not.toContain('splitter');
+    expect(bagAt(25)).toEqual(['booster', 'bumper', 'mirror', 'mirror', 'portal', 'splitter']);
   });
 
   it('PCE-11 the queue keeps 3 entries and deals the bag in order across commits', () => {

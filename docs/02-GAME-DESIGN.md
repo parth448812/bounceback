@@ -110,7 +110,7 @@ Trigger test (pickups, Core, trigger pieces): a trigger fires when a ball's cent
 | Triangle | `T` + `NE/NW/SE/SW` | Right triangle; the named corner is the right angle | n | Yes | The hypotenuse deflects at 45° | RULE-BLK-02 |
 | Bomb | `B` | Square + icon | n | Yes | When destroyed, destroys all blocks in the 8 surrounding cells (Steel included; pickups, pieces, and the Core untouched). Neighbor Bombs chain, processed breadth-first, row-major within each wave | RULE-BLK-03 |
 | Steel | `X` | Square, metallic | ∞ | **No** | Balls bounce off it. Lasers don't affect it. Only Bomb blasts and Shockwave destroy it. Removed when it reaches the bottom row | RULE-BLK-04 |
-| Cluster | `C` | Square + dots | n | Yes | When destroyed, releases 2 **bonus balls** from its center, moving (−0.6, −0.8) and (0.6, −0.8) | RULE-BLK-05 |
+| Cluster | `C` | Square + dots | n | Yes | When destroyed while balls are in flight, releases 2 **bonus balls** from its center, moving (−0.6, −0.8) and (0.6, −0.8). A Cluster destroyed by Shockwave during AIMING releases nothing | RULE-BLK-05 |
 | Moving | `M<` / `M>` | Square + arrows | n | Yes | At END_TURN step 2, shifts one column in its direction if that cell is empty; otherwise reverses direction and tries once more; otherwise stays (direction stays reversed). Pieces and the Core count as occupied | RULE-BLK-06 |
 
 HP is always shown as an integer. A block at HP ≤ 0 is destroyed immediately.
@@ -184,13 +184,13 @@ HP is always shown as an integer. A block at HP ≤ 0 is destroyed immediately.
 | Rule ID | Rule |
 |---|---|
 | RULE-GEN-01 | Block count k = clamp(randInt(2, 4) + floor(turn / 20), 2, 6) |
-| RULE-GEN-02 | Choose k distinct columns (Fisher–Yates over [0..6], take the first k) |
+| RULE-GEN-02 | Choose k distinct columns (Fisher–Yates over [0..8], all 9 columns, take the first k) |
 | RULE-GEN-03 | Base HP = turn. Each block independently has probability p = min(0.10 + turn/400, 0.35) of being "heavy" (HP = 2 × turn) |
 | RULE-GEN-04 | Exactly one +1 ring in a random empty column |
 | RULE-GEN-05 | If the turn is a multiple of 10: a Golden Core in a random empty column (if any) |
 | RULE-GEN-06 | With probability 0.25, a coin in a random empty column (if any) |
 | RULE-GEN-07 | From turn 10, with probability 0.15, a laser (H/V/X equally likely) in a random empty column (if any) |
-| RULE-GEN-08 | Per-block type roll, first match wins: Steel 4% if turn ≥ 25 and no Steel in this row yet; Bomb 6% if turn ≥ 15; Cluster 5% if turn ≥ 20; Moving 5% if turn ≥ 35 (direction 50/50); Triangle 15% if turn ≥ 5 (orientation uniform); otherwise Square |
+| RULE-GEN-08 | Per-block type roll, blocks in the order their columns were chosen, first match wins: Steel 4% if turn ≥ 25 and no Steel in this row yet; Bomb 6% if turn ≥ 15; Cluster 5% if turn ≥ 20; Moving 5% if turn ≥ 35 (direction 50/50); Triangle 15% if turn ≥ 5 (orientation uniform); otherwise Square. Each eligible type is one independent `chance(p)` draw, in that order |
 | RULE-GEN-09 | "HP" means the value rolled in RULE-GEN-03. Bomb HP = `ceil(1.5 × HP)`. Triangle, Cluster, and Moving use HP unchanged |
 
 Difficulty targets (checked by the bot nightly): median bot survival 60–140 turns; under 5% of runs end before turn 15.
@@ -342,3 +342,4 @@ SFX only, at most 14 sounds and 150 KB total, made with jsfxr or taken from Kenn
 | 2026-12-06 | Smoother feel: eased recall glide, landed-ball slide, row-advance slide, richer aim guide (§11) (LAN playtest feedback) |
 | 2026-12-06 | **Kill row:** a lethal block that reaches row 11 ends the run (it used to have to pass row 11), so the bottom row is never occupied; the danger pulse moves to row 10 (LAN playtest feedback) |
 | 2026-12-06 | Board grows from 7×10 to **9×12** (900 × 1200 units; danger row 11) so blocks are smaller and the board looks less toy-like. Row generation rules unchanged (LAN playtest feedback) |
+| 2026-12-06 | M4: the row generator chooses block columns from all 9 columns (it still used the old board's 7, so columns 7–8 never got blocks); a Cluster destroyed by Shockwave while aiming releases no balls |

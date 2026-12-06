@@ -177,14 +177,14 @@ colliders (on-board rows only; tentative placement included via overlay):
     pick deepest (tie → lower row, lower col; within a cell only one collider exists)
     if none: break
     hit += cand
-    if cand is block and pierce and cand.type ≠ steel:
-        if cand.id ∉ ball.insidePierce: damage(cand, ball)
-        continue                                               // no push-out, no reflection
     push out: (x,y) += n·(depth + 1e-6)
     if v·n < 0: v = v − 2(v·n)n; enforceMinVy(v); renormalize(v)
     if cand is block: damage(cand, ball)                       // steel: no-op
     emit ballBounced(surface)
-  if pierce: ball.insidePierce = ids of non-steel blocks currently overlapped
+  (while piercing, non-steel blocks are skipped as colliders above)
+  if pierce: for each non-steel block overlapping the ball (3×3 cells, row-major):
+              if its id ∉ ball.insidePierce: damage(block, ball)
+            ball.insidePierce = ids of the non-steel blocks overlapped
   if any collider was hit: walls again (same clamp and reflection as above; a bumper or mirror
     beside a wall or the ceiling leaves a gap narrower than the ball, so a push-out can cross it)
 triggers: §5.3   (may teleport, spawn, boost, collect, or sink the Core)
@@ -210,7 +210,7 @@ damage(block, src):
   if block.hp ≤ 0: destroy(block, cause)
 destroy(block, cause): cell = empty; stats.blocksDestroyed++; emit blockDestroyed
   bomb    → enqueue explosion
-  cluster → spawn 2 bonus balls at cell center with CLUSTER_DIRS·12 (emit bonusBallSpawned ×2)
+  cluster → if RESOLVING: spawn 2 bonus balls at cell center with CLUSTER_DIRS·12 (emit bonusBallSpawned ×2)
 explosions: after the current substep's ball loop; BFS by wave, row-major within a wave.
   Each destroys every block in its 8 on-board neighbours (steel included; off-board rows are untouched, RULE-BOARD-07). Pickups, pieces, cores untouched.
 ```
@@ -278,7 +278,7 @@ Bonus balls spawned during a substep take the next free pool slot and first move
 
 `endTurn` follows RULE-TURN-03 exactly:
 1. Remove lasers with `firedThisTurn`; reset the flag on the rest.
-2. Moving blocks: on-board rows only (off-board Moving blocks keep their direction and don't move), top→bottom. Within a row, right-movers are processed right→left and left-movers left→right. Any non-empty cell blocks a move.
+2. Moving blocks: on-board rows only (off-board Moving blocks keep their direction and don't move), top→bottom. Within a row, right-movers are processed first, right→left, then left-movers, left→right; each block moves at most once per END_TURN (a right-mover that reversed and moved left is not moved again). Any non-empty cell, and the board edge, blocks a move.
 3. Advance. Resolve any cells still in row 11 (only possible in hand-built states), then shift (or reveal a hidden row), then resolve the cells that just reached row 11, left→right, per GDD §5.1 (lethal block → `lost='crushed'`; core → `lost='coreLost'`; portal → mark its pair for removal) and empty row 11. Then remove marked portal partners. Row 11 is therefore empty at every turn start (kill row, RULE-BOARD-02).
 4. If lost: phase LOST, emit `lost{turn, reason}` (`crushed` takes precedence if both happen). Stop.
 5. Endless: `spawnRow(turn + 1, rngBoard)` into row 1 (`ENDLESS_SPAWN_ROW`, §5.7); row 0 stays empty (RULE-END-02).
@@ -287,12 +287,12 @@ Bonus balls spawned during a substep take the next free pool slot and first move
 8. `turn++`; `turbo = false`; `meterFullEmitted` reset if not full; reset the per-turn fields (`turnTick = 0`, `ballsToLaunch = 0`, `launchCooldown = 0`, `aimDir = null`, `nextLaunchX = null`, `activeShot = {damage: 1, pierce: false}`) so the AIMING state is fully described by the snapshot; phase AIMING; emit `turnEnded{turn: the turn that ended}`, `rowsAdvanced` (+`rowSpawned{turn: the new turn}`).
 
 ### 5.6 Piece queue
-- **Endless:** `refillBag()` builds the multiset `[bumper, mirror, mirror, booster, portal, splitter]` minus types whose unlock turn > current `turn`, shuffles with `rngPieces`, and sets `bagPos = 0`. The visible `queue` is kept at length 3 by drawing `bag[bagPos++]`, refilling when exhausted. A newly unlocked type appears from the next refill on. Until M4 turns the turn unlocks on, Booster/Portal/Splitter stay locked at every turn, so the M2 bag is `[bumper, mirror, mirror]` (Roadmap M2).
+- **Endless:** `refillBag()` builds the multiset `[bumper, mirror, mirror, booster, portal, splitter]` minus types whose unlock turn > current `turn`, shuffles with `rngPieces`, and sets `bagPos = 0`. The visible `queue` is kept at length 3 by drawing `bag[bagPos++]`, refilling when exhausted. A newly unlocked type appears from the next refill on (the refill uses the turn on which the bag ran out).
 - **Levels:** `queue` = first 3 of `level.pieces`; `levelRemaining` = the rest. Advancing shifts `queue` and pulls from `levelRemaining`.
 - Advancing happens only when a placement is committed (RULE-PC-04).
 
 ### 5.7 Row generator
-Exactly GDD RULE-GEN-01…09, drawing from `rngBoard` in the listed order. Empty columns for the ring, Golden Core, coin, and laser are picked by `randInt` over the list of currently empty columns (ascending).
+Exactly GDD RULE-GEN-01…09, drawing from `rngBoard` in the listed order. Empty columns for the ring, Golden Core, coin, and laser are picked by `randInt` over the list of currently empty columns (ascending). Draw order in detail: `randInt(2,4)` (k) → shuffle of `[0..8]` → one `chance(pHeavy)` per block → ring column → (turn % 10 = 0) Golden Core column → `chance(0.25)` then, if it hit and a column is empty, the coin column → (turn ≥ 10) `chance(0.15)` then, if it hit and a column is empty, `randInt(0,2)` for H/V/X and the laser column → per block in column-choice order, one `chance` per eligible special (Steel, Bomb, Cluster, Moving, Triangle) until one hits, then `randInt(0,3)` for a Triangle's orientation (NE, NW, SE, SW) or `chance(0.5)` for a Moving block's direction (true = right).
 
 ### 5.8 Abilities
 `activateAbility()`: AIMING and `charge ≥ cap` and `pendingAbility === null`. Power Shot/Pierce set `pendingAbility`. Shockwave runs immediately: find the largest on-board row index containing a block, destroy every block in it (cause `shockwave`; Bombs explode; explosion queue processed immediately). Then `charge = 0`.

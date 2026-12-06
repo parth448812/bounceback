@@ -9,6 +9,8 @@ import {
   SEAM_R,
   SEAM_U,
   squareContact,
+  triangleContact,
+  triangleVertices,
 } from './contact';
 
 // Block at (row 0, col 1) ⇒ box (104,4)–(196,96) (Test Plan §4.3).
@@ -180,5 +182,63 @@ describe('piece contacts (M2)', () => {
     expect(seg).toEqual([110, 10, 190, 90]);
     mirrorSegment(3, 5, '\\', seg);
     expect(seg).toEqual([510, 310, 590, 390]);
+  });
+});
+
+describe('triangle contacts (M4, RULE-BLK-02)', () => {
+  function tri(shape: 'triNE' | 'triNW' | 'triSE' | 'triSW', px: number, py: number) {
+    const c = newContact();
+    return triangleContact(px, py, shape, X0, Y0, X1, Y1, R, c) ? c : null;
+  }
+
+  it('CON-05 triSW: ball (160,50) → n ≈ (0.70710678, -0.70710678), depth ≈ 4.92893', () => {
+    const c = tri('triSW', 160, 50);
+    expect(c?.nx).toBeCloseTo(0.70710678, 8);
+    expect(c?.ny).toBeCloseTo(-0.70710678, 8);
+    expect(c?.depth).toBeCloseTo(4.92893, 5);
+  });
+
+  it('CON-06 triSW: ball (94,60) → n = (-1,0)', () => {
+    const c = tri('triSW', 94, 60);
+    expect(c?.nx).toBe(-1);
+    expect(c?.ny).toBe(0);
+    expect(c?.depth).toBeCloseTo(2, 9);
+  });
+
+  it('CON-07 triSW: ball (180,20) in the empty half → null', () => {
+    expect(tri('triSW', 180, 20)).toBeNull();
+  });
+
+  it('CON-08 triangles: exact vertices and a ball inside give unit, non-NaN normals', () => {
+    for (const shape of ['triNE', 'triNW', 'triSE', 'triSW'] as const) {
+      for (const [px, py] of [
+        [X0, Y0],
+        [X1, Y0],
+        [X0, Y1],
+        [X1, Y1],
+        [150, 50],
+      ] as const) {
+        const c = tri(shape, px, py);
+        if (c === null) continue;
+        expect(Number.isNaN(c.nx) || Number.isNaN(c.ny)).toBe(false);
+        expect(Math.hypot(c.nx, c.ny)).toBeCloseTo(1, 12);
+      }
+    }
+    // Inside triSW near its bottom edge: pushed down out of the bottom face.
+    expect(tri('triSW', 120, 90)).toMatchObject({ nx: 0, ny: 1 });
+  });
+
+  it('CON-09 vertex lists of all four orientations (right angle first)', () => {
+    const out = [0, 0, 0, 0, 0, 0];
+    const table = {
+      triNE: [196, 4, 196, 96, 104, 4],
+      triNW: [104, 4, 104, 96, 196, 4],
+      triSE: [196, 96, 196, 4, 104, 96],
+      triSW: [104, 96, 104, 4, 196, 96],
+    } as const;
+    for (const shape of ['triNE', 'triNW', 'triSE', 'triSW'] as const) {
+      triangleVertices(shape, X0, Y0, X1, Y1, out);
+      expect(out, shape).toEqual(table[shape]);
+    }
   });
 });

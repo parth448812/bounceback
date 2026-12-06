@@ -34,6 +34,84 @@ describe('cell codes (GDD §9.2, Tech Spec §6.1; M1 subset)', () => {
     for (const bad of ['S0', 'S05', 'Q3', '.#3', 'S5#0', 'S5#x', '', 'S5/0']) {
       expect(() => parseCell(bad), bad).toThrow();
     }
-    expect(() => formatCell({ kind: 'core', id: 1, golden: false })).toThrow(/no code/);
+  });
+
+  it('SNP-01 M4 codes (blocks, pickups, cores, pieces) round-trip with ids', () => {
+    const codes = [
+      'TNE5/9#3',
+      'TNW1/1#4',
+      'TSE7/7#5',
+      'TSW2/4#6',
+      'B12/12#7',
+      'X#8',
+      'C7/9#9',
+      'M>5/5#10',
+      'M<3/4#11',
+      '$#12',
+      'LH#13',
+      'LV#14',
+      'LX#15',
+      'G#16',
+      'K#17',
+      'PD#18',
+      'PS#19',
+      'PA1#20',
+      'PZ1#21',
+      'PA12#22',
+      'PZ12#23',
+    ];
+    for (const code of codes) expect(snapshotCode(parseCell(code).cell), code).toBe(code);
+    expect(parseCell('TNE5').cell).toEqual({
+      kind: 'block',
+      id: 0,
+      type: 'triangle',
+      hp: 5,
+      maxHp: 5,
+      shape: 'triNE',
+    });
+    expect(parseCell('X').cell).toMatchObject({ kind: 'block', type: 'steel', hp: Infinity });
+    expect(parseCell('M<4').cell).toMatchObject({ type: 'moving', moveDir: -1, shape: 'square' });
+    expect(parseCell('M>4').cell).toMatchObject({ type: 'moving', moveDir: 1 });
+    expect(parseCell('LX').cell).toEqual({
+      kind: 'pickup',
+      id: 0,
+      type: 'laserX',
+      firedThisTurn: false,
+    });
+    expect(parseCell('G').cell).toEqual({ kind: 'core', id: 0, golden: true });
+    expect(parseCell('K').cell).toEqual({ kind: 'core', id: 0, golden: false });
+    expect(parseCell('PA3').cell).toEqual({ kind: 'piece', id: 0, type: 'portalEntry', pair: 3 });
+    expect(parseCell('PZ3').cell).toEqual({ kind: 'piece', id: 0, type: 'portalExit', pair: 3 });
+    for (const [code, out] of [
+      ['TSW4', 'TSW4'],
+      ['B6/9', 'B6/9'],
+      ['X', 'X'],
+      ['C3', 'C3'],
+      ['M>2', 'M>2'],
+      ['$', '$'],
+      ['LV', 'LV'],
+      ['PD', 'PD'],
+      ['PS', 'PS'],
+      ['PA2', 'PA2'],
+      ['PZ2', 'PZ2'],
+      ['G', 'G'],
+    ] as const)
+      expect(formatCell(parseCell(code).cell)).toBe(out);
+    for (const bad of [
+      'T5',
+      'TXX5',
+      'M5',
+      'M^5',
+      'L',
+      'LQ',
+      'PA',
+      'PA0',
+      'PZ',
+      'X5',
+      'B0',
+      'C',
+      'KK',
+    ])
+      expect(() => parseCell(bad), bad).toThrow();
   });
 });
