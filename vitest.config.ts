@@ -5,7 +5,7 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
-      include: ['src/**/*.test.ts', 'tests/**/*.test.ts', 'tools/**/*.test.ts'],
+      include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.ts', 'tools/**/*.test.ts'],
       benchmark: { include: ['src/**/*.bench.ts', 'tests/bench/**/*.bench.ts'] },
       environment: 'node',
       setupFiles: ['tests/setup/fast-check.ts'],

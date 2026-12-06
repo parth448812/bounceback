@@ -18,6 +18,8 @@
     "skipLibCheck": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
     "paths": {
       "@core/*": ["./src/core/*"],
       "@app/*": ["./src/app/*"]

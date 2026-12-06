@@ -374,8 +374,12 @@ devices (src/input/devices/)          intents (src/input/intents.ts)            
   keyboard / D-pad       ─┼──────────▶  PlaceMode(on/off) | CursorMove(dx,dy)  ──▶    placement.ts → run.setPlacement / clearPlacement
   gamepad (Gamepad API)  ─┘             Place | Rotate | TakeBack | Ability          hud.ts       → recall / turbo / ability / pause
                                         Turbo | Recall | Pause | Back
+                                        AimCancel | CursorTo(cell|null)          (pointer)
+                                        Nav(dir) | Select                        (menus)
 ```
-- **Pointer mapping:** drag on the board = `AimSet`; drag from the tray = placement drag (hover cell = `CursorMove` to that cell; drop = `Place`); tap on a placed mirror = `Rotate`; drag a placed piece back to the tray = `TakeBack`.
+Devices read the current **input mode** (`aim`, `place`, `resolving`, `menu`) to pick an intent. Hold timers (key repeat, hold-to-recall) use the platform `Clock`, so tests drive them with `FakeClock`.
+- **Pointer mapping:** drag on the board = `AimSet` (release = `Fire`; `pointercancel` = `AimCancel`); drag from the tray = placement drag (hover cell = `CursorTo(cell)`, or `CursorTo(null)` off the board; drop on a cell = `Place`; drop elsewhere = `PlaceMode(off)`); tap on a placed mirror = `Rotate`; drag a placed piece to another cell = `Place`, back to the tray = `TakeBack`. Only one pointer is tracked at a time.
+- **Menus:** devices emit `Nav(up|down|left|right)`, `Select`, and `Back` when the input mode is `menu`; the UI focus manager (roving tabindex) consumes them, so menus never read raw keys either.
 - **Key mapping (D-pad/remote/keyboard):** ArrowLeft/Right = `AimStep(∓1)` with hold-repeat (first repeat after 400 ms at 60 ms intervals; step 1 for the first 400 ms of holding, then 6 = 3°). Enter/Select = `Fire` (aim mode) / `Place` (place mode). ArrowUp = `PlaceMode(on)`. Escape/Back = `Back` (leave place mode, otherwise `Pause`). ArrowDown held 500 ms during resolve = `Recall`. Select during resolve = `Turbo` toggle.
 - **Gamepad mapping:** per GDD §10.3, using the standard Gamepad API mapping, polled once per frame.
 - The **aim controller** keeps `aimIndex` (0..328, default 164 = straight up) for step-based input and a free vector for pointer input. The last input type wins. Step input always fires `AIM_TABLE[aimIndex]`.
@@ -397,7 +401,8 @@ interface Storage { get(k: string): Promise<string | null>; set(k: string, v: st
 interface Haptics { impact(style: 'light' | 'medium'): void }
 interface Audio { unlock(): Promise<void>; play(id: SfxId): void; setEnabled(on: boolean): void }
 interface Lifecycle { onBackground(cb: () => void): void; onForeground(cb: () => void): void }
-interface Platform { storage: Storage; haptics: Haptics; audio: Audio; lifecycle: Lifecycle;
+interface Clock { now(): number; setTimeout(cb: () => void, ms: number): unknown; clearTimeout(h: unknown): void }
+interface Platform { storage: Storage; haptics: Haptics; audio: Audio; lifecycle: Lifecycle; clock: Clock;
   isNative: boolean; formFactor: 'phone' | 'tv'; randomSeed(): number }
 ```
 - `native` (shipping): `@capacitor/preferences`, `@capacitor/haptics`, `@capacitor/app`. `formFactor` comes from a build-time flag (`VITE_FORM_FACTOR`, set by the Android `tv` flavor's web build).
@@ -443,16 +448,16 @@ Validated at load by a hand-written guard: exactly one `K`, matching `PA`/`PZ` d
 | Package | Version | Purpose | License | Added |
 |---|---|---|---|---|
 | @capacitor/core, /cli, /ios, /android | 8.6.3 | Native shell | MIT | M0 |
-| @capacitor/haptics, /preferences, /app (8.x) | — | Native shell plugins | MIT | M3 |
-| pixi.js 8.x | — | Rendering | MIT | M3 |
-| preact, @preact/signals | — | UI | MIT | M3 |
+| @capacitor/haptics, /preferences, /app | 8.0.2, 8.0.1, 8.1.2 (the 9.x line needs Capacitor 9) | Native shell plugins | MIT | M3 |
+| pixi.js | 8.23.0 | Rendering | MIT | M3 |
+| preact | 11.3.0 | UI (plain hooks; @preact/signals not needed so far) | MIT | M3 |
 | fflate | — | Save export compression | MIT | M6 |
 | vite | 8.4.1 | Build/dev server | MIT | M0 |
 | typescript | 6.0.3 | Language (6.0 is the newest typescript-eslint supports) | Apache-2.0 | M0 |
 | vitest, @vitest/coverage-v8 | 5.1.2 | Unit/property/golden tests, coverage | MIT | M0 |
 | fast-check | 4.11.0 | Property tests | MIT | M0 |
 | happy-dom | 21.0.4 | DOM for component tests | MIT | M0 |
-| @testing-library/preact | — | Component tests | MIT | M3 |
+| @testing-library/preact | 3.2.6 | Component tests | MIT | M3 |
 | @playwright/test | 1.65.2 | E2E | Apache-2.0 | M0 |
 | eslint, @eslint/js, typescript-eslint, eslint-config-prettier, globals | 10.16.0, 10.0.1, 8.74.0, 10.1.9, 17.15.0 | Lint | MIT | M0 |
 | prettier | 3.10.2 | Formatting | MIT | M0 |

@@ -303,7 +303,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | ID | Spec |
 |---|---|
 | INT-01 | Pointer drag on the board → `AimSet(dir)` with dir = finger − launch point in world units |
-| INT-02 | Pointer drag starting on the tray's active piece → `PlaceMode(on)` + `CursorMove` to the hovered cell; drop → `Place`; drop outside the board → cancelled, no placement |
+| INT-02 | Pointer drag starting on the tray's active piece → `PlaceMode(on)` + `CursorTo(hovered cell)`; drop → `Place`; drop outside the board → `PlaceMode(off)`, no placement |
 | INT-03 | Tap on a placed mirror → `Rotate`; drag a placed piece onto the tray → `TakeBack` |
 | INT-04 | ArrowLeft/Right → `AimStep(+1/−1)`; held: first repeat at 400 ms, then every 60 ms, step size 6 once held > 400 ms (FakeClock) |
 | INT-05 | Enter in aim mode → `Fire`; in place mode → `Place`; ArrowUp → `PlaceMode(on)`; Escape → `Back` |
