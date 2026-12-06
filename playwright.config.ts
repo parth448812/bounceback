@@ -5,6 +5,8 @@ const CI = !!process.env['CI'];
 export default defineConfig({
   testDir: './e2e',
   forbidOnly: CI,
+  // A new E2E-07 screen writes its baseline instead of failing (CI/CD §3); changed screens still fail.
+  updateSnapshots: 'missing',
   retries: CI ? 1 : 0,
   reporter: CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
