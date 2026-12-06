@@ -4,9 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FakeClock, FakeStorage } from '../../tests/support/fakes';
 import { SaveStore, defaultSave } from '../meta/save';
 import { Tray } from './components/Tray';
-import { focusFirst, navigate, selectFocused } from './focus';
+import { focusFirst, focusables, navigate, selectFocused } from './focus';
 import { Game } from './screens/Game';
 import { Home } from './screens/Home';
+import { LevelMap } from './screens/LevelMap';
+import { LevelResults } from './screens/LevelResults';
 import { PreRun } from './screens/PreRun';
 import { Pause } from './screens/Pause';
 import { Results } from './screens/Results';
@@ -23,6 +25,7 @@ const homeProps = {
   onEndless: noop,
   onResume: noop,
   onSettings: noop,
+  onLevels: noop,
 };
 const settingsBase = defaultSave('2026-12-06T00:00:00.000Z').settings;
 
@@ -182,11 +185,15 @@ describe('UI screens (GDD §10.1)', () => {
 
   it('UI-08 every screen is operable with arrows + Enter + Escape (focus order)', () => {
     const cases: [string, () => preact.JSX.Element, string[]][] = [
-      ['home', () => <Home {...homeProps} hasActiveRun={false} />, ['Endless', 'Settings']],
+      [
+        'home',
+        () => <Home {...homeProps} hasActiveRun={false} />,
+        ['Endless', 'Levels', 'Settings'],
+      ],
       [
         'home+resume',
         () => <Home {...homeProps} hasActiveRun />,
-        ['Endless', 'Resume run', 'Settings'],
+        ['Endless', 'Resume run', 'Levels', 'Settings'],
       ],
       [
         'pause',
@@ -276,6 +283,7 @@ describe('UI screens (GDD §10.1)', () => {
     portalExit: false,
     ability: { id: 'powerShot' as const, charge: 40, cap: 100, armed: false },
     danger: false,
+    level: null,
   };
   const gameProps = { leftHanded: false, onPause: noop, onTurbo: noop, onRecall: noop };
 
@@ -343,5 +351,106 @@ describe('UI screens (GDD §10.1)', () => {
     expect(onStart).toHaveBeenCalledWith('powerShot');
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it('UI-17 Home has a Levels button; the HUD names the level in a level run', () => {
+    const onLevels = vi.fn();
+    const r = render(<Home {...homeProps} hasActiveRun={false} onLevels={onLevels} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Levels' }));
+    expect(onLevels).toHaveBeenCalledOnce();
+    r.unmount();
+    const g = render(<Game {...gameProps} hud={{ ...hudBase, level: 7 }} onAbility={noop} />);
+    expect(screen.getByTestId('turn').textContent).toBe('Level 7 · Turn 4');
+    g.unmount();
+    render(<Game {...gameProps} hud={hudBase} onAbility={noop} />);
+    expect(screen.getByTestId('turn').textContent).toBe('Endless · Turn 4');
+  });
+
+  const mapLevels = Array.from({ length: 12 }, (_, i) => ({
+    id: i + 1,
+    title: `Level ${i + 1}`,
+    stars: (i < 3 ? 3 - i : 0) as 0 | 1 | 2 | 3,
+    unlocked: i < 5,
+  }));
+
+  it('UI-05 level map: locked nodes are not focusable; it scrolls to and focuses the highest unlocked', () => {
+    const scrolled: string[] = [];
+    const spy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      scrolled.push(this.getAttribute('aria-label') ?? '');
+    });
+    const onPlay = vi.fn();
+    const onBack = vi.fn();
+    const { container } = render(<LevelMap levels={mapLevels} onPlay={onPlay} onBack={onBack} />);
+    const node = (n: number) => screen.getByTestId(`level-${n}`);
+    expect(node(1).getAttribute('aria-label')).toBe('Level 1, 3 stars');
+    expect(node(2).getAttribute('aria-label')).toBe('Level 2, 2 stars');
+    expect(node(5).getAttribute('aria-label')).toBe('Level 5, not cleared');
+    expect(node(6).getAttribute('aria-label')).toBe('Level 6, locked');
+    expect((node(6) as HTMLButtonElement).disabled).toBe(true);
+    expect(focusables(container).map((e) => e.dataset['testid'] ?? e.textContent)).toEqual([
+      'back',
+      'level-1',
+      'level-2',
+      'level-3',
+      'level-4',
+      'level-5',
+    ]);
+    expect(scrolled).toEqual(['Level 5, not cleared']);
+    expect(document.activeElement).toBe(node(5));
+    fireEvent.click(node(6));
+    expect(onPlay).not.toHaveBeenCalled();
+    fireEvent.click(node(2));
+    expect(onPlay).toHaveBeenCalledWith(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(onBack).toHaveBeenCalledOnce();
+    spy.mockRestore();
+  });
+
+  const lr = {
+    level: 4,
+    title: 'Break through',
+    turns: 3,
+    coins: 15,
+    hasNext: true,
+    unlocked: null,
+    onNext: noop,
+    onRetry: noop,
+    onMap: noop,
+  };
+
+  it('UI-10 the level loss screen shows the reason ("Crushed" or "Core lost")', () => {
+    const r = render(<LevelResults {...lr} won={false} stars={0} reason="crushed" />);
+    expect(screen.getByTestId('lose-reason').textContent).toBe('Crushed');
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+    expect(focusOrder(r.container)).toEqual(['Retry', 'Map']);
+    r.unmount();
+    render(<LevelResults {...lr} won={false} stars={0} reason="coreLost" />);
+    expect(screen.getByTestId('lose-reason').textContent).toBe('Core lost');
+  });
+
+  it('UI-17 the level win screen shows stars, turns, coins, unlocks and Next / Retry / Map', () => {
+    const onNext = vi.fn();
+    const r = render(
+      <LevelResults
+        {...lr}
+        won
+        stars={2}
+        reason={null}
+        unlocked="Shockwave unlocked!"
+        onNext={onNext}
+      />,
+    );
+    expect(screen.getByTestId('stars').getAttribute('aria-label')).toBe('2 stars');
+    expect(screen.getByText(/cleared in 3 turns/i)).toBeTruthy();
+    expect(screen.getByText('+15 coins')).toBeTruthy();
+    expect(screen.getByText('Shockwave unlocked!')).toBeTruthy();
+    expect(focusOrder(r.container)).toEqual(['Next', 'Retry', 'Map']);
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(onNext).toHaveBeenCalledOnce();
+    r.unmount();
+    render(<LevelResults {...lr} won stars={3} reason={null} hasNext={false} />);
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
   });
 });

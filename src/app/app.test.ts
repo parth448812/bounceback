@@ -177,6 +177,141 @@ describe('menu Back (UI-08)', () => {
   });
 });
 
+describe('levels flow (FSM-04)', () => {
+  /** Level 1 is an open shot: straight up from the start sinks the Core on turn 1. */
+  const sinkLevel = (app: AppController): void => {
+    const s = app.session ?? fail();
+    s.input.handle({ t: 'Fire' });
+    resolve(s.run);
+    s.endFrame();
+  };
+
+  it('FSM-04 Home → Levels → level 1 starts a level run and leaves the Endless snapshot alone', () => {
+    const { app, store } = setup();
+    app.startEndless();
+    const endless = store.get().activeRun ?? fail();
+    app.pause();
+    app.quit();
+    app.openLevels();
+    expect(app.fsm.state).toBe('LEVEL_MAP');
+    const map = app.view().levelMap;
+    expect(map.levels).toHaveLength(100);
+    expect(map.levels[0]).toEqual({ id: 1, title: 'Sink the Core', stars: 0, unlocked: true });
+    expect(map.levels[1]?.unlocked).toBe(false);
+    expect(app.playLevel(2)).toBe(false); // locked
+    expect(app.fsm.state).toBe('LEVEL_MAP');
+    expect(app.playLevel(1)).toBe(true);
+    expect(app.fsm.state).toBe('GAME');
+    const run = app.session?.run ?? fail();
+    expect(run.config.mode.kind).toBe('level');
+    expect(app.view().level).toBe(1);
+    expect(store.get().activeRun).toEqual(endless);
+    app.levelsBack(); // only from the map
+    expect(app.fsm.state).toBe('GAME');
+  });
+
+  it('FSM-04 sinking the Core records stars and coins, unlocks the next level, and Next plays it', () => {
+    const { app, store } = setup();
+    app.openLevels();
+    app.playLevel(1);
+    sinkLevel(app);
+    expect(app.fsm.state).toBe('RESULTS');
+    expect(app.view().results).toBeNull();
+    expect(app.view().levelResults).toEqual({
+      level: 1,
+      title: 'Sink the Core',
+      won: true,
+      stars: 3,
+      turns: 1,
+      coins: 20,
+      reason: null,
+      hasNext: true,
+      unlocked: null,
+    });
+    expect(store.get().levels['1']).toEqual({ stars: 3, bestTurns: 1 });
+    expect(store.get().highestUnlocked).toBe(2);
+    expect(store.get().coins).toBe(20);
+    expect(store.get().activeRun).toBeNull();
+    app.nextLevel();
+    expect(app.fsm.state).toBe('GAME');
+    const mode = app.session?.run.config.mode;
+    expect(mode?.kind === 'level' ? mode.level.id : 0).toBe(2);
+  });
+
+  it('FSM-04 a loss shows the reason and changes no progress; Retry restarts, Map returns', () => {
+    const { app, store } = setup();
+    app.openLevels();
+    app.playLevel(1);
+    const s = app.session ?? fail();
+    const grid = s.run.state.grid;
+    const steel = { kind: 'block', id: 900, type: 'steel', hp: Infinity, maxHp: Infinity } as const;
+    grid[5 * 9 + 4] = { ...steel, shape: 'square' };
+    grid[11 * 9 + 0] = {
+      kind: 'block',
+      id: 901,
+      type: 'square',
+      hp: 99,
+      maxHp: 99,
+      shape: 'square',
+    };
+    s.input.handle({ t: 'Fire' });
+    resolve(s.run);
+    s.endFrame();
+    expect(app.fsm.state).toBe('RESULTS');
+    expect(app.view().levelResults).toMatchObject({ level: 1, won: false, reason: 'crushed' });
+    expect(store.get().highestUnlocked).toBe(1);
+    expect(store.get().levels).toEqual({});
+    app.retryLevel();
+    expect(app.fsm.state).toBe('GAME');
+    expect(app.session).not.toBe(s);
+    expect(app.session?.run.state.turn).toBe(1);
+    app.pause();
+    app.restart(); // restarts the same level
+    expect(app.session?.run.config.mode.kind).toBe('level');
+    sinkLevel(app);
+    app.toMap();
+    expect(app.fsm.state).toBe('LEVEL_MAP');
+    expect(app.view().levelMap.levels[0]?.stars).toBe(3);
+    app.back();
+    expect(app.fsm.state).toBe('HOME');
+  });
+
+  it('FSM-04 clearing level 10 unlocks Shockwave; with two abilities a level opens the pre-run sheet', () => {
+    const { app, store } = setup({ highestUnlocked: 10 });
+    app.openLevels();
+    app.playLevel(10);
+    const s = app.session ?? fail();
+    // Sink it directly: put the Core in the ball's path.
+    s.run.state.grid = s.run.state.grid.map((c) => (c.kind === 'core' ? { kind: 'empty' } : c));
+    s.run.state.grid[(9 + s.run.state.offRows) * 9 + 4] = { kind: 'core', id: 950, golden: false };
+    sinkLevel(app);
+    expect(app.view().levelResults).toMatchObject({ won: true, unlocked: 'Shockwave unlocked!' });
+    expect(store.get().abilitiesUnlocked).toEqual(['powerShot', 'shockwave']);
+    app.toMap();
+    app.playLevel(3);
+    expect(app.fsm.state).toBe('PRE_RUN');
+    app.preRunBack();
+    expect(app.fsm.state).toBe('LEVEL_MAP');
+    app.playLevel(3);
+    app.preRunStart('shockwave');
+    expect(app.fsm.state).toBe('GAME');
+    expect(app.session?.run.config.ability).toBe('shockwave');
+    const mode = app.session?.run.config.mode;
+    expect(mode?.kind === 'level' ? mode.level.id : 0).toBe(3);
+  });
+
+  it('FSM-04 Back to menu from a level goes Home and Resume still offers the Endless run only', () => {
+    const { app, store } = setup();
+    app.openLevels();
+    app.playLevel(1);
+    app.pause();
+    app.quit();
+    expect(app.fsm.state).toBe('HOME');
+    expect(store.get().activeRun).toBeNull();
+    expect(app.view().hasActiveRun).toBe(false);
+  });
+});
+
 function fail(): never {
   throw new Error('missing');
 }
