@@ -2,6 +2,8 @@
 import fc from 'fast-check';
 import {
   AIM_TABLE,
+  COLS,
+  ROWS,
   __testing,
   createRun,
   stateHash,
@@ -14,7 +16,7 @@ import {
 export { __testing };
 
 export interface ScenarioOpts {
-  /** Rows from the top logical row (−offRows) down; each a string of 7 space-separated codes or an array. */
+  /** Rows from the top logical row (−offRows) down; each a string of COLS (9) space-separated codes or an array. */
   rows?: readonly (string | readonly string[])[];
   balls?: number;
   launchX?: number;
@@ -104,12 +106,12 @@ export function dirFromDegrees(deg: number): Vec2 {
 
 export const STRAIGHT_UP: Vec2 = { x: 0, y: -1 };
 
-/** Codes of the 7 cells of logical row `row`, without entity ids. */
+/** Codes of the COLS cells of logical row `row`, without entity ids. */
 export function rowCodes(run: Run, row: number): string[] {
   const s = run.state;
   const out: string[] = [];
-  for (let c = 0; c < 7; c++) {
-    const cell = s.grid[(row + s.offRows) * 7 + c];
+  for (let c = 0; c < COLS; c++) {
+    const cell = s.grid[(row + s.offRows) * COLS + c];
     if (cell === undefined) throw new Error(`row ${row} out of range`);
     if (cell.kind === 'empty') out.push('.');
     else if (cell.kind === 'block') out.push(`S${cell.hp}`);
@@ -142,7 +144,7 @@ export const arb = {
         return { x: d.x * len, y: d.y * len };
       }),
   ),
-  /** Board rows 0–8 of squares (hp 1–9) and rings; row 9 left empty. */
+  /** Board rows 0–10 of squares (hp 1–9) and rings; the danger row (11) left empty. */
   boardRows: fc.array(
     fc.array(
       fc.oneof(
@@ -150,11 +152,11 @@ export const arb = {
         { weight: 3, arbitrary: fc.integer({ min: 1, max: 9 }).map((n) => `S${n}`) },
         { weight: 1, arbitrary: fc.constant('+') },
       ),
-      { minLength: 7, maxLength: 7 },
+      { minLength: COLS, maxLength: COLS },
     ),
-    { minLength: 9, maxLength: 9 },
+    { minLength: ROWS - 1, maxLength: ROWS - 1 },
   ),
-  /** Board rows 0–8 of squares, rings, bumpers and mirrors; row 9 left empty. */
+  /** Board rows 0–10 of squares, rings, bumpers and mirrors; the danger row left empty. */
   pieceBoardRows: fc.array(
     fc.array(
       fc.oneof(
@@ -164,9 +166,9 @@ export const arb = {
         { weight: 1, arbitrary: fc.constant('PB') },
         { weight: 1, arbitrary: fc.constantFrom('PM/', 'PM\\') },
       ),
-      { minLength: 7, maxLength: 7 },
+      { minLength: COLS, maxLength: COLS },
     ),
-    { minLength: 9, maxLength: 9 },
+    { minLength: ROWS - 1, maxLength: ROWS - 1 },
   ),
 };
 

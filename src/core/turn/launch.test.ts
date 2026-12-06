@@ -30,17 +30,17 @@ describe('launching and firing (Tech Spec §4.5, §5.2)', () => {
     }
   });
 
-  it('LCH-03 balls spawn at (launchX, 988)', () => {
+  it('LCH-03 balls spawn at (launchX, 1188)', () => {
     const run = scenario({ launchX: 123 });
     run.fire(STRAIGHT_UP);
     run.tick();
     const b = run.state.balls[0];
     // One tick = two half-steps of 6 from the spawn point.
-    expect(b).toMatchObject({ x: 123, y: 976, alive: true });
+    expect(b).toMatchObject({ x: 123, y: 1176, alive: true });
   });
 
   it('AIM-03 an invalid fire returns INVALID_AIM and leaves the hash unchanged', () => {
-    const run = scenario({ rows: ['. S3 . . . . +'] });
+    const run = scenario({ rows: ['. S3 . . . . + . .'] });
     const before = stateHash(run);
     expect(run.fire({ x: 1, y: 0 })).toEqual({ ok: false, error: 'INVALID_AIM' });
     expect(run.fire({ x: 0, y: 0 })).toEqual({ ok: false, error: 'INVALID_AIM' });

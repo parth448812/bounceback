@@ -11,8 +11,8 @@ import {
 } from '../../../tests/support/index';
 import { SnapshotError, createRun, type GameEvent } from '../index';
 
-const E = '. . . . . . .';
-const rows = (spec: Record<number, string>, n = 10): string[] =>
+const E = '. . . . . . . . .';
+const rows = (spec: Record<number, string>, n = 12): string[] =>
   Array.from({ length: n }, (_, i) => spec[i] ?? E);
 const of = <T extends GameEvent['t']>(evs: GameEvent[], t: T) =>
   evs.filter((e): e is Extract<GameEvent, { t: T }> => e.t === t);
@@ -35,11 +35,11 @@ describe('turn engine (Tech Spec §5)', () => {
   });
 
   it('TRN-03 every entity moves down one row; Endless fills row 1 and leaves row 0 empty', () => {
-    const run = scenario({ rows: rows({ 1: '. S5 . . . . .', 3: '. . . . . + .' }) });
+    const run = scenario({ rows: rows({ 1: '. S5 . . . . . . .', 3: '. . . . . + . . .' }) });
     fireAndResolve(run, STRAIGHT_UP);
-    expect(rowCodes(run, 2)).toEqual(['.', 'S5', '.', '.', '.', '.', '.']);
-    expect(rowCodes(run, 4)).toEqual(['.', '.', '.', '.', '.', '+', '.']);
-    const cell = run.state.grid[2 * 7 + 1];
+    expect(rowCodes(run, 2)).toEqual(['.', 'S5', '.', '.', '.', '.', '.', '.', '.']);
+    expect(rowCodes(run, 4)).toEqual(['.', '.', '.', '.', '.', '+', '.', '.', '.']);
+    const cell = run.state.grid[2 * 9 + 1];
     expect(cell?.kind === 'block' && cell.id).toBe(1);
     expect(rowCodes(run, 0)).toEqual(E.split(' '));
     const row1 = rowCodes(run, 1);
@@ -57,24 +57,28 @@ describe('turn engine (Tech Spec §5)', () => {
   });
 
   it('TRN-03 Levels advance without spawning', () => {
-    const run = scenario({ mode: 'level', rows: rows({ 0: '. S5 . . . . .' }) });
+    const run = scenario({ mode: 'level', rows: rows({ 0: '. S5 . . . . . . .' }) });
     fireAndResolve(run, STRAIGHT_UP);
     expect(rowCodes(run, 0)).toEqual(E.split(' '));
-    expect(rowCodes(run, 1)).toEqual(['.', 'S5', '.', '.', '.', '.', '.']);
+    expect(rowCodes(run, 1)).toEqual(['.', 'S5', '.', '.', '.', '.', '.', '.', '.']);
     expect(of(events(run), 'rowSpawned')).toEqual([]);
   });
 
   it('TRN-03 hidden rows scroll in: offRows shrinks by one per advance', () => {
-    const run = scenario({ mode: 'level', offRows: 2, rows: ['S1 . . . . . .', '. S2 . . . . .'] });
+    const run = scenario({
+      mode: 'level',
+      offRows: 2,
+      rows: ['S1 . . . . . . . .', '. S2 . . . . . . .'],
+    });
     fireAndResolve(run, STRAIGHT_UP);
     expect(run.state.offRows).toBe(1);
-    expect(run.state.grid).toHaveLength(11 * 7);
-    expect(rowCodes(run, -1)).toEqual(['S1', '.', '.', '.', '.', '.', '.']);
-    expect(rowCodes(run, 0)).toEqual(['.', 'S2', '.', '.', '.', '.', '.']);
+    expect(run.state.grid).toHaveLength(13 * 9);
+    expect(rowCodes(run, -1)).toEqual(['S1', '.', '.', '.', '.', '.', '.', '.', '.']);
+    expect(rowCodes(run, 0)).toEqual(['.', 'S2', '.', '.', '.', '.', '.', '.', '.']);
   });
 
-  it('TRN-04 an S5 in row 9 that survives the turn → LOST crushed', () => {
-    const run = scenario({ rows: rows({ 9: 'S5 . . . . . .' }) });
+  it('TRN-04 an S5 in row 11 that survives the turn → LOST crushed', () => {
+    const run = scenario({ rows: rows({ 11: 'S5 . . . . . . . .' }) });
     fireAndResolve(run, STRAIGHT_UP);
     expect(run.state.phase).toBe('LOST');
     expect(run.state.loseReason).toBe('crushed');
@@ -84,11 +88,13 @@ describe('turn engine (Tech Spec §5)', () => {
     expect(run.fire(STRAIGHT_UP)).toEqual({ ok: false, error: 'WRONG_PHASE' });
   });
 
-  it('TRN-12 pieces in row 9 are removed silently on advance', () => {
-    const run = scenario({ rows: rows({ 8: '. PM/ . . . . .', 9: 'PB . . . . . PM\\' }) });
+  it('TRN-12 pieces in row 11 are removed silently on advance', () => {
+    const run = scenario({
+      rows: rows({ 10: '. PM/ . . . . . . .', 11: 'PB . . . . . PM\\ . .' }),
+    });
     fireAndResolve(run, STRAIGHT_UP);
     expect(run.state.phase).toBe('AIMING');
-    expect(rowCodes(run, 9)).toEqual(['.', 'PM/', '.', '.', '.', '.', '.']);
+    expect(rowCodes(run, 11)).toEqual(['.', 'PM/', '.', '.', '.', '.', '.', '.', '.']);
     const evs = events(run);
     expect(evs.map((e) => e.t)).toEqual([
       'ballLaunched',
@@ -100,8 +106,8 @@ describe('turn engine (Tech Spec §5)', () => {
     ]);
   });
 
-  it('TRN-06 a ring in row 9 is auto-collected on advance (+1 ball next turn)', () => {
-    const run = scenario({ rows: rows({ 9: '+ . . . . . .' }) });
+  it('TRN-06 a ring in row 11 is auto-collected on advance (+1 ball next turn)', () => {
+    const run = scenario({ rows: rows({ 11: '+ . . . . . . . .' }) });
     fireAndResolve(run, STRAIGHT_UP);
     expect(run.state.ballCount).toBe(2);
     expect(of(events(run), 'pickupCollected')).toEqual([
@@ -110,7 +116,7 @@ describe('turn engine (Tech Spec §5)', () => {
   });
 
   it('TRN-07 a ring collected mid-turn does not change the balls fired this turn', () => {
-    const run = scenario({ balls: 2, rows: rows({ 5: '. . . + . . .' }) });
+    const run = scenario({ balls: 2, rows: rows({ 5: '. . . + . . . . .' }) });
     fireAndResolve(run, STRAIGHT_UP);
     const evs = events(run);
     expect(of(evs, 'ballLaunched')).toHaveLength(2);

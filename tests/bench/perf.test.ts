@@ -30,7 +30,7 @@ describe('performance budgets', () => {
   it('PRF-01 tick() with 300 balls, a full block field and 9 pieces: median ≤ 0.6 ms', () => {
     expect(perf.aliveBalls).toBeGreaterThan(250);
     expect(perf.pieces).toBe(9);
-    expect(perf.blocks).toBe(47);
+    expect(perf.blocks).toBe(70);
     expect(perf.tickMedianMs).toBeLessThanOrEqual(0.6);
   });
 

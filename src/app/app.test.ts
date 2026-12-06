@@ -106,7 +106,7 @@ describe('app shell (Tech Spec §7.4)', () => {
     const s = app.session ?? fail();
     // Fill row 9 with a block that cannot be cleared this turn.
     const grid = s.run.state.grid;
-    grid[9 * 7 + 0] = {
+    grid[11 * 9 + 0] = {
       kind: 'block',
       id: 999,
       type: 'square',

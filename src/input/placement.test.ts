@@ -12,14 +12,14 @@ function setup(queue: PieceType[] = ['mirror', 'bumper'], rows: string[] = []) {
 const tentative = (r: Run) => r.state.pieces.tentative;
 
 describe('placement controller (Tech Spec §7.3)', () => {
-  it('INP-06 the cursor clamps to rows 1–8 (Endless) and cols 0–6', () => {
+  it('INP-06 the cursor clamps to rows 1–10 (Endless) and cols 0–8', () => {
     const { pc } = setup();
     pc.handle({ t: 'PlaceMode', on: true });
     expect(pc.state).toBe('PLACING');
     for (let i = 0; i < 20; i++) pc.handle({ t: 'CursorMove', dx: -1, dy: -1 });
     expect(pc.cursor).toEqual({ row: 1, col: 0 });
     for (let i = 0; i < 20; i++) pc.handle({ t: 'CursorMove', dx: 1, dy: 1 });
-    expect(pc.cursor).toEqual({ row: 8, col: 6 });
+    expect(pc.cursor).toEqual({ row: 10, col: 8 });
   });
 
   it('INP-06 Place on a valid cell sets the tentative placement and returns to IDLE', () => {
@@ -33,9 +33,9 @@ describe('placement controller (Tech Spec §7.3)', () => {
   });
 
   it('INP-06 Place on an invalid cell is refused (occupied, danger row, off board)', () => {
-    const { run, pc } = setup(['bumper'], ['. . S4 . . . .']);
+    const { run, pc } = setup(['bumper'], ['. . S4 . . . . . .']);
     pc.handle({ t: 'PlaceMode', on: true });
-    for (const cell of [{ row: 0, col: 2 }, { row: 9, col: 3 }, null]) {
+    for (const cell of [{ row: 0, col: 2 }, { row: 11, col: 3 }, null]) {
       pc.handle({ t: 'CursorTo', cell });
       expect(pc.cursorValid()).toBe(false);
       pc.handle({ t: 'Place' });
@@ -91,7 +91,7 @@ describe('placement controller (Tech Spec §7.3)', () => {
   });
 
   it('INP-06 ghost describes the cursor piece and its validity', () => {
-    const { pc } = setup(['bumper'], ['. . S4 . . . .']);
+    const { pc } = setup(['bumper'], ['. . S4 . . . . . .']);
     expect(pc.ghost()).toBeNull();
     pc.handle({ t: 'PlaceMode', on: true });
     pc.handle({ t: 'CursorTo', cell: { row: 0, col: 2 } });

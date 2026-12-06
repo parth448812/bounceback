@@ -21,11 +21,11 @@ import {
 } from '../index';
 import { drawPiece } from './pieces';
 
-const E = '. . . . . . .';
+const E = '. . . . . . . . .';
 const endless = (seed = 1): Run =>
   createRun({ mode: { kind: 'endless' }, seed, ability: 'powerShot' });
 const cell = (r: Run, row: number, col: number): Cell => {
-  const c = r.state.grid[(row + r.state.offRows) * 7 + col];
+  const c = r.state.grid[(row + r.state.offRows) * 9 + col];
   if (c === undefined) throw new Error('out of range');
   return c;
 };
@@ -57,16 +57,16 @@ describe('piece queue and placement (GDD §7, Tech Spec §5.1, §5.6)', () => {
   });
 
   it('PCE-02 setPlacement validation errors', () => {
-    const run = withQueue(['bumper', 'mirror'], [E, '. S3 . . . . .']);
+    const run = withQueue(['bumper', 'mirror'], [E, '. S3 . . . . . . .']);
     expect(run.setPlacement({ type: 'mirror', at: { row: 2, col: 2 }, dir: '/' })).toEqual({
       ok: false,
       error: 'TYPE_MISMATCH',
     });
     for (const at of [
-      { row: 9, col: 2 },
+      { row: 11, col: 2 },
       { row: 0, col: 2 }, // Endless keeps row 0 empty (RULE-END-02)
       { row: -1, col: 2 },
-      { row: 3, col: 7 },
+      { row: 3, col: 9 },
       { row: 3, col: -1 },
     ]) {
       expect(run.setPlacement({ type: 'bumper', at })).toEqual({
@@ -196,8 +196,8 @@ describe('piece queue and placement (GDD §7, Tech Spec §5.1, §5.6)', () => {
     const dealt: PieceType[] = [...run.pieceQueue()];
     for (let t = 0; t < 8 && run.state.phase === 'AIMING'; t++) {
       const active = run.pieceQueue()[0];
-      const at = { row: 8, col: t % 7 };
-      if (cell(run, 8, t % 7).kind !== 'empty') continue;
+      const at = { row: 8, col: t % 9 };
+      if (cell(run, 8, t % 9).kind !== 'empty') continue;
       run.setPlacement(
         active === 'mirror' ? { type: 'mirror', at, dir: '/' } : { type: 'bumper', at },
       );
@@ -219,7 +219,7 @@ describe('piece queue and placement (GDD §7, Tech Spec §5.1, §5.6)', () => {
     for (let t = 0; t < 12; t++) {
       if (a.state.phase !== 'AIMING' || b.state.phase !== 'AIMING') break;
       const active = a.pieceQueue()[0];
-      for (let col = 0; col < 7; col++) {
+      for (let col = 0; col < 9; col++) {
         if (cell(a, 7, col).kind !== 'empty') continue;
         const at = { row: 7, col };
         a.setPlacement(

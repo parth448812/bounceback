@@ -28,8 +28,8 @@ function playWithPieces(run: Run, aims: number[], row = 7): string[] {
   for (const i of aims) {
     if (run.state.phase !== 'AIMING') break;
     const active = run.pieceQueue()[0];
-    for (let col = 0; col < 7; col++) {
-      const c = run.state.grid[(row + run.state.offRows) * 7 + col];
+    for (let col = 0; col < 9; col++) {
+      const c = run.state.grid[(row + run.state.offRows) * 9 + col];
       if (c?.kind !== 'empty') continue;
       const at = { row, col };
       run.setPlacement(
@@ -131,7 +131,7 @@ describe('snapshots (Tech Spec §6.1)', () => {
   it('SNP-01 a scenario board with hidden rows round-trips', () => {
     const run = scenario({
       offRows: 2,
-      rows: ['S3 . . . . . .', '. + . . . . .', '. . S7 . . . .'],
+      rows: ['S3 . . . . . . . .', '. + . . . . . . .', '. . S7 . . . . . .'],
       balls: 4,
       launchX: 99,
     });
@@ -144,16 +144,18 @@ describe('snapshots (Tech Spec §6.1)', () => {
   it('SNP-04 snapshot() outside AIMING throws WRONG_PHASE', () => {
     const run = scenario({
       rows: [
-        '. . . . . . .',
-        '. . . . . . .',
-        '. . . . . . .',
-        '. . . . . . .',
-        '. . . . . . .',
-        '. . . . . . .',
-        '. . . . . . .',
-        '. . . . . . .',
-        '. . . . . . .',
-        'S1 . . . . . .',
+        '. . . . . . . . .',
+        '. . . . . . . . .',
+        '. . . . . . . . .',
+        '. . . . . . . . .',
+        '. . . . . . . . .',
+        '. . . . . . . . .',
+        '. . . . . . . . .',
+        '. . . . . . . . .',
+        '. . . . . . . . .',
+        '. . . . . . . . .',
+        '. . . . . . . . .',
+        'S1 . . . . . . . .',
       ],
     });
     fireAndResolve(run, { x: 0, y: -1 });

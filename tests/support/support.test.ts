@@ -14,16 +14,16 @@ import {
 describe('test utilities', () => {
   it('UTL-01 scenario places codes at their logical rows with row-major ids from 1', () => {
     const run = scenario({
-      rows: ['. S5 . . . . +', 'S2 . . . . . .'],
+      rows: ['. S5 . . . . + . .', 'S2 . . . . . . . .'],
       offRows: 1,
       balls: 3,
       launchX: 120,
     });
     const s = run.state;
     expect(s.offRows).toBe(1);
-    expect(s.grid).toHaveLength((10 + 1) * 7);
-    expect(rowCodes(run, -1)).toEqual(['.', 'S5', '.', '.', '.', '.', '+']);
-    expect(rowCodes(run, 0)).toEqual(['S2', '.', '.', '.', '.', '.', '.']);
+    expect(s.grid).toHaveLength((12 + 1) * 9);
+    expect(rowCodes(run, -1)).toEqual(['.', 'S5', '.', '.', '.', '.', '+', '.', '.']);
+    expect(rowCodes(run, 0)).toEqual(['S2', '.', '.', '.', '.', '.', '.', '.', '.']);
     const ids = s.grid.flatMap((c) => (c.kind === 'empty' ? [] : [c.id]));
     expect(ids).toEqual([1, 2, 3]);
     expect(s.nextEntityId).toBe(4);
@@ -34,8 +34,8 @@ describe('test utilities', () => {
   });
 
   it('UTL-01 scenario rejects bad rows', () => {
-    expect(() => scenario({ rows: ['. . .'] })).toThrow(/7/);
-    expect(() => scenario({ rows: ['. . . . . . Q'] })).toThrow();
+    expect(() => scenario({ rows: ['. . .'] })).toThrow(/9/);
+    expect(() => scenario({ rows: ['. . . . . . Q . .'] })).toThrow();
   });
 
   it('UTL-02 fireAndResolve ends the turn; ticksUntil counts ticks', () => {

@@ -95,12 +95,12 @@ test('E2E-10 take-back: drag a placed piece to the tray → back in the queue, g
   const guideBefore = (await state(page)).guide;
 
   // A bumper right in the straight-up path shortens the guide.
-  await touchDrag(page, await center(page, 'tray-active'), await cellCenter(page, 4, 3));
+  await touchDrag(page, await center(page, 'tray-active'), await cellCenter(page, 4, 4));
   const placed = await state(page);
-  expect(placed.tentative).toEqual({ type: 'bumper', at: { row: 4, col: 3 } });
+  expect(placed.tentative).toEqual({ type: 'bumper', at: { row: 4, col: 4 } });
   expect(placed.guide).not.toEqual(guideBefore);
 
-  await touchDrag(page, await cellCenter(page, 4, 3), await center(page, 'tray-active'));
+  await touchDrag(page, await cellCenter(page, 4, 4), await center(page, 'tray-active'));
   const back = await state(page);
   expect(back.tentative).toBeNull();
   expect(back.queue).toEqual(queue);
@@ -125,7 +125,7 @@ test('E2E-11 keyboard only: Endless, place a Mirror, aim, fire, pause via Escape
   await kb.press('ArrowUp');
   await kb.press('Enter'); // place
   let s = await state(page);
-  expect(s.tentative).toEqual({ type: 'mirror', at: { row: 5, col: 2 }, dir: '/' });
+  expect(s.tentative).toEqual({ type: 'mirror', at: { row: 7, col: 3 }, dir: '/' });
   expect(s.placing).toBe('IDLE');
 
   await kb.press('ArrowRight');

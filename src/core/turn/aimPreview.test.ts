@@ -10,7 +10,7 @@ import {
 } from '../../../tests/support/index';
 import { stateHash, type Run, type Vec2 } from '../index';
 
-const EMPTY_ROW = '. . . . . . .';
+const EMPTY_ROW = '. . . . . . . . .';
 
 function bouncesOfFirstBall(run: Run, dir: Vec2, want: number): Vec2[] {
   run.fire(dir);
@@ -28,7 +28,7 @@ function bouncesOfFirstBall(run: Run, dir: Vec2, want: number): Vec2[] {
 
 describe('aim preview (Tech Spec §5.9)', () => {
   it('AIM-05 aimPreview changes no state and emits no events', () => {
-    const run = scenario({ rows: ['. S3 . S1 . . +', EMPTY_ROW, '. . S2 . . . .'] });
+    const run = scenario({ rows: ['. S3 . S1 . . + . .', EMPTY_ROW, '. . S2 . . . . . .'] });
     const before = stateHash(run);
     run.aimPreview(dirFromDegrees(70), 'long');
     run.aimPreview(dirFromDegrees(120), 'short');
@@ -41,14 +41,14 @@ describe('aim preview (Tech Spec §5.9)', () => {
       fc.property(
         arb.boardRows,
         arb.aim,
-        fc.integer({ min: 12, max: 688 }),
+        fc.integer({ min: 12, max: 888 }),
         (rows, aim, launchX) => {
           const run = scenario({ rows, launchX });
           const p = run.aimPreview(aim, 'long');
           expect(p).not.toBeNull();
           if (p === null) return;
           const real = bouncesOfFirstBall(run, aim, 2);
-          expect(p.points[0]).toEqual({ x: launchX, y: 988 });
+          expect(p.points[0]).toEqual({ x: launchX, y: 1188 });
           const c1 = p.points[1];
           const r1 = real[0];
           if (c1 === undefined || r1 === undefined) throw new Error('missing contact');
@@ -65,7 +65,7 @@ describe('aim preview (Tech Spec §5.9)', () => {
       fc.property(
         arb.pieceBoardRows,
         arb.aim,
-        fc.integer({ min: 12, max: 688 }),
+        fc.integer({ min: 12, max: 888 }),
         fc.integer({ min: 0, max: 8 }),
         fc.integer({ min: 0, max: 6 }),
         fc.constantFrom('bumper', '/', '\\'),
@@ -112,7 +112,7 @@ describe('aim preview (Tech Spec §5.9)', () => {
   });
 
   it('AIM-07 the short stub is 120 units; long reaches the second contact', () => {
-    const run = scenario({ rows: [EMPTY_ROW, EMPTY_ROW, '. . . . S9 . .'] });
+    const run = scenario({ rows: [EMPTY_ROW, EMPTY_ROW, '. . . . S9 . . . .'] });
     const dir = dirFromDegrees(60);
     const short = run.aimPreview(dir, 'short');
     expect(short?.points).toHaveLength(3);
@@ -135,7 +135,7 @@ describe('aim preview (Tech Spec §5.9)', () => {
     expect(p?.points).toHaveLength(3);
     expect(p?.points[1]).toEqual({ x: 350, y: 12 });
     expect(p?.points[2]?.x).toBe(350);
-    expect(p?.points[2]?.y).toBeGreaterThanOrEqual(988);
+    expect(p?.points[2]?.y).toBeGreaterThanOrEqual(1188);
   });
 
   it('AIM-08 an invalid aim, or a preview outside AIMING, returns null', () => {
@@ -147,10 +147,10 @@ describe('aim preview (Tech Spec §5.9)', () => {
   });
 
   it('AIM-09 pickups and off-board rows never stop the guide', () => {
-    const ring = scenario({ rows: [EMPTY_ROW, EMPTY_ROW, EMPTY_ROW, '. . . + . . .'] });
+    const ring = scenario({ rows: [EMPTY_ROW, EMPTY_ROW, EMPTY_ROW, '. . . + . . . . .'] });
     expect(ring.aimPreview(STRAIGHT_UP, 'short')?.points[1]).toEqual({ x: 350, y: 12 });
 
-    const off = scenario({ rows: ['S5 S5 S5 S5 S5 S5 S5'], offRows: 1 });
+    const off = scenario({ rows: ['S5 S5 S5 S5 S5 S5 S5 . .'], offRows: 1 });
     expect(off.aimPreview(STRAIGHT_UP, 'short')?.points[1]).toEqual({ x: 350, y: 12 });
   });
 });

@@ -27,7 +27,7 @@ describe('speed controls (GDD §5.2)', () => {
   it('SPD-03 the same inputs at 1× and at forced 4× give identical per-turn hashes', () => {
     const aims = [164, 40, 300, 100, 200, 10, 250, 164, 77, 311];
     const play = (turbo: boolean): string[] => {
-      const run = scenario({ seed: 9, balls: 4, rows: ['S1 S2 . S3 . + S1'] });
+      const run = scenario({ seed: 9, balls: 4, rows: ['S1 S2 . S3 . + S1 . .'] });
       const hashes: string[] = [];
       for (const i of aims) {
         if (run.state.phase !== 'AIMING') break;
@@ -66,12 +66,12 @@ describe('speed controls (GDD §5.2)', () => {
   it('SPD-05 rings collected before a recall still count', () => {
     const run: Run = scenario({
       rows: [
-        '. . . . . . .',
-        '. . . . . . .',
-        '. . . . . . .',
-        '. . . . . . .',
-        '. . . . . . .',
-        '. . . + . . .',
+        '. . . . . . . . .',
+        '. . . . . . . . .',
+        '. . . . . . . . .',
+        '. . . . . . . . .',
+        '. . . . . . . . .',
+        '. . . + . . . . .',
       ],
     });
     run.fire(STRAIGHT_UP);

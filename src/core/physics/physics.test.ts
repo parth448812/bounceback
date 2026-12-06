@@ -38,12 +38,12 @@ describe('substep physics (Tech Spec §4.2)', () => {
 
   it('PHY-02 right-wall bounce on tick 2, not tick 1, keeping speed', () => {
     const run = scenario();
-    const b = __testing.placeBall(run, { x: 680, y: 500, vx: 7.2, vy: -9.6 });
+    const b = __testing.placeBall(run, { x: 880, y: 500, vx: 7.2, vy: -9.6 });
     run.tick();
-    expect(b.x).toBeCloseTo(687.2, 9);
+    expect(b.x).toBeCloseTo(887.2, 9);
     expect(of(events(run), 'ballBounced')).toHaveLength(0);
     run.tick();
-    expect(b.x).toBeLessThanOrEqual(688);
+    expect(b.x).toBeLessThanOrEqual(888);
     expect(b.vx).toBeLessThan(0);
     expect(speed(b)).toBeCloseTo(12, 9);
     const bounces = of(events(run), 'ballBounced');
@@ -57,7 +57,7 @@ describe('substep physics (Tech Spec §4.2)', () => {
         arb.boardRows,
         arb.aim,
         fc.integer({ min: 1, max: 4 }),
-        fc.integer({ min: 12, max: 688 }),
+        fc.integer({ min: 12, max: 888 }),
         (rows, aim, balls, launchX) => {
           const run = scenario({ rows, balls, launchX });
           expect(run.fire(aim).ok).toBe(true);
@@ -70,15 +70,15 @@ describe('substep physics (Tech Spec §4.2)', () => {
               expect(Number.isFinite(b.vx) && Number.isFinite(b.vy)).toBe(true);
               expect(Math.abs(speed(b) - 12)).toBeLessThanOrEqual(1e-9);
               expect(b.x).toBeGreaterThanOrEqual(12 - 1e-9);
-              expect(b.x).toBeLessThanOrEqual(688 + 1e-9);
+              expect(b.x).toBeLessThanOrEqual(888 + 1e-9);
               expect(b.y).toBeGreaterThanOrEqual(12 - 1e-9);
-              expect(b.y).toBeLessThanOrEqual(1000);
+              expect(b.y).toBeLessThanOrEqual(1200);
               const s = run.state;
               for (let i = 0; i < s.grid.length; i++) {
                 const c = s.grid[i];
                 if (c?.kind !== 'block') continue;
-                const row = Math.floor(i / 7) - s.offRows;
-                const col = i % 7;
+                const row = Math.floor(i / 9) - s.offRows;
+                const col = i % 9;
                 const x0 = col * 100 + 4;
                 const y0 = row * 100 + 4;
                 const inside = b.x > x0 && b.x < x0 + 92 && b.y > y0 && b.y < y0 + 92;
@@ -98,7 +98,7 @@ describe('substep physics (Tech Spec §4.2)', () => {
         arb.pieceBoardRows,
         arb.aim,
         fc.integer({ min: 1, max: 4 }),
-        fc.integer({ min: 12, max: 688 }),
+        fc.integer({ min: 12, max: 888 }),
         (rows, aim, balls, launchX) => {
           const run = scenario({ rows, balls, launchX });
           expect(run.fire(aim).ok).toBe(true);
@@ -110,14 +110,14 @@ describe('substep physics (Tech Spec §4.2)', () => {
               expect(Number.isFinite(b.x) && Number.isFinite(b.y)).toBe(true);
               expect(Math.abs(speed(b) - 12)).toBeLessThanOrEqual(1e-9);
               expect(b.x).toBeGreaterThanOrEqual(12 - 1e-9);
-              expect(b.x).toBeLessThanOrEqual(688 + 1e-9);
+              expect(b.x).toBeLessThanOrEqual(888 + 1e-9);
               expect(b.y).toBeGreaterThanOrEqual(12 - 1e-9);
-              expect(b.y).toBeLessThanOrEqual(1000);
+              expect(b.y).toBeLessThanOrEqual(1200);
               const s = run.state;
               for (let i = 0; i < s.grid.length; i++) {
                 const c = s.grid[i];
-                const row = Math.floor(i / 7) - s.offRows;
-                const col = i % 7;
+                const row = Math.floor(i / 9) - s.offRows;
+                const col = i % 9;
                 if (c?.kind === 'block') {
                   const x0 = col * 100 + 4;
                   const y0 = row * 100 + 4;
@@ -139,21 +139,23 @@ describe('substep physics (Tech Spec §4.2)', () => {
   });
 
   it('PHY-04 a bumper beside the wall cannot push a ball through it (wedge regression)', () => {
-    const rows = Array.from({ length: 9 }, () => '. . . . . . .');
-    rows[5] = '. . . . . . PB';
+    const rows = Array.from({ length: 9 }, () => '. . . . . . . . .');
+    rows[5] = '. . . . . . . . PB';
     const run = scenario({ rows });
-    const b = __testing.placeBall(run, { x: 685, y: 700, vx: 0, vy: -12 });
+    const b = __testing.placeBall(run, { x: 885, y: 700, vx: 0, vy: -12 });
     for (let i = 0; i < 300 && b.alive; i++) {
       run.tick();
-      expect(b.x).toBeLessThanOrEqual(688);
-      expect(Math.hypot(b.x - 650, b.y - 550)).toBeGreaterThanOrEqual(30);
+      expect(b.x).toBeLessThanOrEqual(888);
+      expect(Math.hypot(b.x - 850, b.y - 550)).toBeGreaterThanOrEqual(30);
       expect(Math.abs(speed(b) - 12)).toBeLessThanOrEqual(1e-9);
     }
     expect(of(events(run), 'ballBounced').some((e) => e.surface === 'bumper')).toBe(true);
   });
 
   it('PHY-15 a ball heading at a bumper center reverses exactly, with no damage events', () => {
-    const run = scenario({ rows: ['. . . . . . .', '. . . . . . .', '. . . PB . . .'] });
+    const run = scenario({
+      rows: ['. . . . . . . . .', '. . . . . . . . .', '. . . PB . . . . .'],
+    });
     run.fire(STRAIGHT_UP);
     const b = ballAt(run);
     ticksUntil(run, () => b.vy > 0, 200);
@@ -163,13 +165,13 @@ describe('substep physics (Tech Spec §4.2)', () => {
     const evs = events(run);
     expect(of(evs, 'ballBounced')[0]).toMatchObject({ surface: 'bumper', entityId: 1 });
     expect(of(evs, 'blockHit')).toEqual([]);
-    expect(run.state.grid[2 * 7 + 3]).toEqual({ kind: 'piece', id: 1, type: 'bumper' });
+    expect(run.state.grid[2 * 9 + 3]).toEqual({ kind: 'piece', id: 1, type: 'bumper' });
   });
 
   it('PHY-16 mirror /: a ball moving straight up into its lower-right face exits right and down', () => {
     // Cell (2,3): segment (310,290)–(390,210); x = 360 meets the lower-right face.
     const run = scenario({
-      rows: ['. . . . . . .', '. . . . . . .', '. . . PM/ . . .'],
+      rows: ['. . . . . . . . .', '. . . . . . . . .', '. . . PM/ . . . . .'],
       launchX: 360,
     });
     run.fire(STRAIGHT_UP);
@@ -183,7 +185,7 @@ describe('substep physics (Tech Spec §4.2)', () => {
 
   it('PHY-06 a bounce that leaves |vy| below the minimum is pushed to exactly the minimum', () => {
     const run = scenario({
-      rows: ['', '', '', '', '', '. . . S9 . . .'].map((r) => r || '. . . . . . .'),
+      rows: ['', '', '', '', '', '. . . S9 . . . . .'].map((r) => r || '. . . . . . . . .'),
     });
     const vy = -0.2;
     const b = __testing.placeBall(run, { x: 280, y: 550, vx: Math.sqrt(144 - vy * vy), vy });
@@ -194,7 +196,7 @@ describe('substep physics (Tech Spec §4.2)', () => {
 
   it('PHY-07 seam smoothing: two adjacent squares act as one flat surface', () => {
     const run = scenario({
-      rows: ['. . . . . . .', '. . . . . . .', '. S5 S5 . . . .'],
+      rows: ['. . . . . . . . .', '. . . . . . . . .', '. S5 S5 . . . . . .'],
       launchX: 200,
     });
     run.fire(STRAIGHT_UP);
@@ -210,7 +212,9 @@ describe('substep physics (Tech Spec §4.2)', () => {
   });
 
   it('PHY-09 an S1 is destroyed on hit and the ball still reflects', () => {
-    const run = scenario({ rows: ['. . . . . . .', '. . . . . . .', '. . . S1 . . .'] });
+    const run = scenario({
+      rows: ['. . . . . . . . .', '. . . . . . . . .', '. . . S1 . . . . .'],
+    });
     run.fire(STRAIGHT_UP);
     const b = ballAt(run);
     ticksUntil(run, () => b.vy > 0, 200);
@@ -222,12 +226,12 @@ describe('substep physics (Tech Spec §4.2)', () => {
       type: 'square',
       cause: 'ball',
     });
-    expect(run.state.grid[2 * 7 + 3]?.kind).toBe('empty');
+    expect(run.state.grid[2 * 9 + 3]?.kind).toBe('empty');
     expect(b.y).toBeGreaterThan(296);
   });
 
   it('PHY-10 two identical balls move identically (no ball–ball collision)', () => {
-    const run = scenario({ rows: ['. S3 . S2 . . .', '. . S4 . . . .'] });
+    const run = scenario({ rows: ['. S3 . S2 . . . . .', '. . S4 . . . . . .'] });
     const a = __testing.placeBall(run, { x: 333, y: 900, vx: -7.2, vy: -9.6 });
     const c = __testing.placeBall(run, { x: 333, y: 900, vx: -7.2, vy: -9.6 });
     for (let i = 0; i < 400 && a.alive; i++) {
@@ -236,7 +240,7 @@ describe('substep physics (Tech Spec §4.2)', () => {
     }
   });
 
-  it('PHY-11 the first regular ball to land sets nextLaunchX, clamped to [12, 688]', () => {
+  it('PHY-11 the first regular ball to land sets nextLaunchX, clamped to [12, 888]', () => {
     const run = scenario();
     __testing.placeBall(run, { x: 100, y: 980, vx: 0, vy: 12 });
     __testing.placeBall(run, { x: 500, y: 900, vx: 0, vy: 12 });
@@ -249,9 +253,9 @@ describe('substep physics (Tech Spec §4.2)', () => {
     expect(low.state.launchX).toBe(12);
 
     const high = scenario();
-    __testing.placeBall(high, { x: 699, y: 985, vx: 0, vy: 12 });
+    __testing.placeBall(high, { x: 899, y: 1185, vx: 0, vy: 12 });
     fireAndResolveFromHere(high);
-    expect(high.state.launchX).toBe(688);
+    expect(high.state.launchX).toBe(888);
   });
 
   it('PHY-12 a bonus ball landing first never sets nextLaunchX', () => {
@@ -266,7 +270,7 @@ describe('substep physics (Tech Spec §4.2)', () => {
   });
 
   it('PHY-14 an exposed corner of a lone block gives a diagonal normal', () => {
-    const rows = ['', '', '', '', '', '. . . S9 . . .'].map((r) => r || '. . . . . . .');
+    const rows = ['', '', '', '', '', '. . . S9 . . . . .'].map((r) => r || '. . . . . . . . .');
     const run = scenario({ rows, launchX: 300 });
     run.fire(STRAIGHT_UP);
     const b = ballAt(run);
@@ -276,7 +280,7 @@ describe('substep physics (Tech Spec §4.2)', () => {
   });
 
   it('PHY-14 a ball clipping a corner at an angle keeps speed and leaves the block', () => {
-    const run = scenario({ rows: ['. . . . . . .', '. . . S9 . . .'] });
+    const run = scenario({ rows: ['. . . . . . . . .', '. . . S9 . . . . .'] });
     fireAndResolve(run, dirFromDegrees(100));
     expect(run.state.phase).toBe('AIMING');
   });

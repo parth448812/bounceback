@@ -12,7 +12,7 @@ const golden = JSON.parse(
 ) as { seeds: number[]; turns: number[]; rows: Record<string, string[]> };
 
 function spawnAt(turn: number, seed: number): Cell[] {
-  const row: Cell[] = Array.from({ length: 7 }, () => EMPTY);
+  const row: Cell[] = Array.from({ length: 9 }, () => EMPTY);
   spawnRow(turn, seedRng(seed), row, 0, 1);
   return row;
 }
@@ -30,13 +30,13 @@ describe('row generator (GDD RULE-GEN-01..04, square-only until M4)', () => {
     }
   });
 
-  it('GEN-02 block count within the clamp formula, exactly one ring, ≤ 7 entities, ids sequential', () => {
+  it('GEN-02 block count within the clamp formula, exactly one ring, ≤ 9 entities, ids sequential', () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 0xffffffff }),
         fc.integer({ min: 1, max: 400 }),
         (seed, turn) => {
-          const row: Cell[] = Array.from({ length: 7 }, () => EMPTY);
+          const row: Cell[] = Array.from({ length: 9 }, () => EMPTY);
           const next = spawnRow(turn, seedRng(seed), row, 0, 100);
           const blocks = row.filter((c) => c.kind === 'block').length;
           const rings = row.filter((c) => c.kind === 'pickup' && c.type === 'ring').length;
@@ -45,7 +45,7 @@ describe('row generator (GDD RULE-GEN-01..04, square-only until M4)', () => {
           expect(blocks).toBeLessThanOrEqual(Math.min(Math.max(4 + bonus, 2), 6));
           expect(rings).toBe(1);
           const ents = row.filter((c) => c.kind !== 'empty');
-          expect(ents.length).toBeLessThanOrEqual(7);
+          expect(ents.length).toBeLessThanOrEqual(9);
           expect(next).toBe(100 + ents.length);
           expect(ents.map((c) => c.id).sort((a, b) => a - b)).toEqual(ents.map((_, i) => 100 + i));
         },
@@ -85,6 +85,6 @@ describe('row generator (GDD RULE-GEN-01..04, square-only until M4)', () => {
     }
     expect(heavy / total).toBeGreaterThan(0.17);
     expect(heavy / total).toBeLessThan(0.23);
-    expect(spawnAt(1, 3).map(formatCell).length).toBe(7);
+    expect(spawnAt(1, 3).map(formatCell).length).toBe(9);
   });
 });

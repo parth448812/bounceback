@@ -13,7 +13,7 @@ function inside(a: Rect, b: Rect): boolean {
 }
 
 describe('phone layout (Tech Spec §7.2)', () => {
-  it('LAY-01 440×956 with insets 62/34: board, tray and HUD do not overlap; aspect 0.7; centered', () => {
+  it('LAY-01 440×956 with insets 62/34: board, tray and HUD do not overlap; aspect 0.75; centered', () => {
     const l = layout({ w: 440, h: 956 }, { top: 62, right: 0, bottom: 34, left: 0 }, 'phone');
     const rects = [l.hudRect, l.boardRect, l.trayRect, l.bottomBarRect];
     for (let i = 0; i < rects.length; i++)
@@ -25,9 +25,9 @@ describe('phone layout (Tech Spec §7.2)', () => {
       }
     const safe = { x: 0, y: 62, w: 440, h: 956 - 62 - 34 };
     for (const r of rects) expect(inside(r, safe)).toBe(true);
-    expect(l.boardRect.w / l.boardRect.h).toBeCloseTo(0.7, 9);
+    expect(l.boardRect.w / l.boardRect.h).toBeCloseTo(0.75, 9);
     expect(l.boardRect.x + l.boardRect.w / 2).toBeCloseTo(220, 9);
-    expect(l.boardRect.w).toBeCloseTo(700 * l.scale, 9);
+    expect(l.boardRect.w).toBeCloseTo(900 * l.scale, 9);
     expect(l.boardRect.w).toBeLessThanOrEqual(440 - 24 + 1e-9);
     expect(l.hudRect.h).toBe(64);
     expect(l.trayRect.h).toBe(84);
@@ -35,9 +35,9 @@ describe('phone layout (Tech Spec §7.2)', () => {
     expect(l.trayRect.y + l.trayRect.h).toBeCloseTo(l.bottomBarRect.y, 9);
   });
 
-  it('LAY-02 375×667 fits with scale > 0.4', () => {
+  it('LAY-02 375×667 fits with scale > 0.33', () => {
     const l = layout({ w: 375, h: 667 }, { top: 20, right: 0, bottom: 0, left: 0 }, 'phone');
-    expect(l.scale).toBeGreaterThan(0.4);
+    expect(l.scale).toBeGreaterThan(0.33);
     expect(l.boardRect.y).toBeGreaterThanOrEqual(l.hudRect.y + l.hudRect.h);
     expect(l.boardRect.y + l.boardRect.h).toBeLessThanOrEqual(l.trayRect.y + 1e-9);
     expect(l.bottomBarRect.y + l.bottomBarRect.h).toBeLessThanOrEqual(667 + 1e-9);
@@ -65,8 +65,8 @@ describe('phone layout (Tech Spec §7.2)', () => {
   it('LAY-03 cellAtScreen maps the board to cells and returns null outside it', () => {
     const l = layout({ w: 440, h: 956 }, { top: 62, right: 0, bottom: 34, left: 0 }, 'phone');
     expect(cellAtScreen(l, worldToScreen(l, { x: 150, y: 250 }))).toEqual({ row: 2, col: 1 });
-    expect(cellAtScreen(l, worldToScreen(l, { x: 699, y: 999 }))).toEqual({ row: 9, col: 6 });
+    expect(cellAtScreen(l, worldToScreen(l, { x: 899, y: 1199 }))).toEqual({ row: 11, col: 8 });
     expect(cellAtScreen(l, worldToScreen(l, { x: -1, y: 50 }))).toBeNull();
-    expect(cellAtScreen(l, worldToScreen(l, { x: 50, y: 1001 }))).toBeNull();
+    expect(cellAtScreen(l, worldToScreen(l, { x: 50, y: 1201 }))).toBeNull();
   });
 });
