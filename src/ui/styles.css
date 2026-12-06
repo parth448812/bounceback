@@ -506,6 +506,7 @@ button:focus-visible {
   font-weight: 900;
   letter-spacing: -0.01em;
   color: var(--fg);
+  animation: title-in 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
 }
 .core-stage {
   position: relative;
@@ -521,57 +522,86 @@ button:focus-visible {
 }
 .core-orbits .ring {
   position: absolute;
-  inset: 50%;
+  left: 50%;
+  top: 50%;
   border-radius: 50%;
   border: 1.5px dashed var(--accent);
   translate: -50% -50%;
+  animation: spin 40s linear infinite;
 }
 .core-orbits .r1 {
   width: 52%;
   height: 52%;
-  opacity: 0.45;
+  opacity: 0.5;
 }
 .core-orbits .r2 {
   width: 72%;
   height: 72%;
-  opacity: 0.3;
+  opacity: 0.32;
+  animation-direction: reverse;
+  animation-duration: 55s;
 }
 .core-orbits .r3 {
   width: 92%;
   height: 92%;
-  opacity: 0.16;
+  opacity: 0.18;
 }
+/* Orbits: each spins a ring-sized box; balls sit on its edge with a comet trail behind them. */
 .orbit {
   position: absolute;
-  inset: 0;
-  animation: orbit 18s linear infinite;
+  inset: 4%;
+  border-radius: 50%;
+  animation: spin 9s linear infinite;
 }
 .orbit.o2 {
-  inset: 10%;
-  animation-duration: 11s;
-  animation-direction: reverse;
+  inset: 14%;
+  animation-duration: 6s;
+}
+.orbit.o3 {
+  inset: 24%;
+  animation-duration: 4.2s;
+}
+.orbit::before,
+.orbit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from -70deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--ball) 55%, transparent) 70deg,
+    transparent 70.5deg
+  );
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+}
+.orbit::after {
+  rotate: 180deg;
+}
+.orbit.o3::after {
+  display: none;
 }
 .orbit b {
   position: absolute;
-  width: 3.2%;
-  aspect-ratio: 1;
+  left: 50%;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  translate: -50% -50%;
   border-radius: 50%;
   background: var(--ball);
-  box-shadow: 0 0 10px var(--ball);
-}
-.orbit b:nth-child(1) {
-  left: 50%;
-  top: 4%;
+  box-shadow:
+    0 0 8px var(--ball),
+    0 0 18px color-mix(in srgb, var(--ball) 60%, transparent);
 }
 .orbit b:nth-child(2) {
-  left: 8%;
-  top: 62%;
-  width: 2.4%;
+  top: 100%;
+  width: 7px;
+  height: 7px;
 }
-.orbit b:nth-child(3) {
-  left: 84%;
-  top: 70%;
-  width: 2%;
+.orbit.o3 b {
+  width: 6px;
+  height: 6px;
 }
 .floater {
   position: absolute;
@@ -581,10 +611,23 @@ button:focus-visible {
   display: grid;
   place-items: center;
   font-weight: 800;
-  font-size: clamp(0.7rem, 3.6vw, 1rem);
+  font-size: clamp(0.8rem, 4.2vw, 1.15rem);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
   rotate: var(--tilt);
-  animation: bob 4.2s ease-in-out infinite;
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  animation: float-pulse 3.2s ease-in-out var(--delay) infinite;
+}
+.floater.hit {
+  animation:
+    punch 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.4),
+    float-pulse 3.2s ease-in-out 0.32s infinite;
+}
+.floater.popped {
+  animation:
+    pop-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) both,
+    float-pulse 3.2s ease-in-out 0.45s infinite;
 }
 .core-button {
   position: relative;
@@ -617,6 +660,10 @@ button:focus-visible {
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 28px var(--accent);
+  transition: scale 0.12s;
+}
+.core-button:active i {
+  scale: 0.8;
 }
 .core-button:focus-visible {
   border: 3px solid var(--focus);
@@ -628,6 +675,7 @@ button:focus-visible {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
+  animation: breathe 2.4s ease-in-out infinite;
 }
 .resume-pill {
   min-width: 200px;
@@ -641,11 +689,22 @@ button:focus-visible {
   border-radius: 20px;
   padding: 12px 0;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+  animation: rise-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
 }
 .home-stats div {
   display: flex;
   flex-direction: column;
   align-items: center;
+  animation: stat-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+.home-stats div:nth-child(1) {
+  animation-delay: 0.25s;
+}
+.home-stats div:nth-child(2) {
+  animation-delay: 0.35s;
+}
+.home-stats div:nth-child(3) {
+  animation-delay: 0.45s;
 }
 .home-stats b {
   font-family: var(--font-display);
@@ -663,7 +722,7 @@ button:focus-visible {
   display: flex;
   gap: 14px;
 }
-@keyframes orbit {
+@keyframes spin {
   to {
     rotate: 360deg;
   }
@@ -673,18 +732,127 @@ button:focus-visible {
     scale: 1.06;
   }
 }
-@keyframes bob {
+@keyframes float-pulse {
+  0%,
+  100% {
+    scale: 1;
+    translate: 0 0;
+  }
   50% {
-    translate: 0 -6%;
+    scale: 1.22;
+    translate: 0 -8%;
+  }
+}
+@keyframes punch {
+  0% {
+    scale: 1.5;
+    filter: brightness(1.6);
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes pop-in {
+  0% {
+    scale: 0;
+    opacity: 0;
+  }
+  70% {
+    scale: 1.3;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes title-in {
+  from {
+    opacity: 0;
+    translate: 0 -24px;
+    scale: 0.9;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 20px;
+  }
+}
+@keyframes stat-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
   }
 }
 .home.still *,
-.home.still *::before {
+.home.still *::before,
+.home.still *::after,
+.reduce-motion .home *,
+.reduce-motion .home *::before,
+.reduce-motion .home *::after {
   animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .home *,
-  .home *::before {
+  .home *::before,
+  .home *::after {
     animation: none !important;
+  }
+}
+
+/* ---- screen transitions (GDD §10.1, UI-15) ------------------------------------------------ */
+::view-transition-old(root) {
+  animation: vt-out 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(root) {
+  animation: vt-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.panel {
+  view-transition-name: panel;
+}
+::view-transition-new(panel) {
+  animation: panel-in 0.36s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+::view-transition-old(panel) {
+  animation: panel-out 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+}
+/* Without the View Transitions API, screens and panels still animate in. */
+html:not(.vt) .screen {
+  animation: vt-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+html:not(.vt) .panel {
+  animation: panel-in 0.36s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+html.reduce-motion .screen,
+html.reduce-motion .panel {
+  animation: none;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    scale: 1.04;
+  }
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    translate: 0 40vh;
+  }
+}
+@keyframes panel-out {
+  to {
+    opacity: 0;
+    translate: 0 40vh;
   }
 }

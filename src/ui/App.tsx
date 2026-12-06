@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { focusFirst } from './focus';
 import type { UiModel } from './model';
+import { runTransition } from './transition';
 import { Game } from './screens/Game';
 import { Home } from './screens/Home';
 import { Pause } from './screens/Pause';
@@ -10,9 +11,32 @@ import { Settings } from './screens/Settings';
 
 export function App({ model }: { model: UiModel }) {
   const [, setTick] = useState(0);
+  const lastScreen = useRef(model.view().screen);
+  /** Resolves the running view transition's update once the new screen has rendered. */
+  const pending = useRef<(() => void) | null>(null);
   useEffect(() => {
     const bump = () => {
-      setTick((n) => n + 1);
+      const view = model.view();
+      if (view.screen === lastScreen.current) {
+        setTick((n) => n + 1);
+        return;
+      }
+      lastScreen.current = view.screen;
+      // Screen changes animate (GDD §10.1, UI-15).
+      runTransition(
+        document,
+        view.settings.reducedMotion,
+        () =>
+          new Promise<void>((resolve) => {
+            pending.current?.();
+            pending.current = resolve;
+            setTick((n) => n + 1);
+            setTimeout(() => {
+              if (pending.current === resolve) pending.current = null;
+              resolve();
+            }, 300);
+          }),
+      );
     };
     const off = model.subscribe(bump);
     bump(); // catch changes made before this effect subscribed
@@ -24,6 +48,11 @@ export function App({ model }: { model: UiModel }) {
   // Menus get focus on entry so a D-pad or keyboard works immediately (UI-08). Layout effect:
   // focus must land before the next key press, not after the next paint.
   useLayoutEffect(() => {
+    pending.current?.();
+    pending.current = null;
+    const html = document.documentElement;
+    html.classList.toggle('reduce-motion', v.settings.reducedMotion);
+    html.classList.toggle('vt', 'startViewTransition' in document);
     const el = ref.current?.querySelector(`[data-screen="${v.screen}"]`);
     if (el && v.screen !== 'GAME') focusFirst(el);
   }, [v.screen]);

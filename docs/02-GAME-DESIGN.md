@@ -225,16 +225,18 @@ Designed at **440 × 956 pt** (iPhone 16 Pro Max), scaling down to 375 × 667 (i
 | Screen | Contents |
 |---|---|
 | Boot | Logo, ~300 ms max |
-| Home | **The Core** hero: the title, then a large pulsing Core in the theme accent with balls orbiting it and a few tilted blocks floating around. Tapping the Core starts **Endless** ("Tap the Core to play"). "Resume run" pill when a snapshot exists. A stats strip (best turn, runs, coins) and an icon row (**Settings**; **Play**/level map and **Shop** join it in M5/M6). Orbit and pulse stop under Reduced motion. Everything follows the selected theme (§11.1) |
+| Home | **The Core** hero: the title, then a large pulsing Core in the theme accent inside slowly counter-rotating dashed rings, with glowing balls visibly orbiting it (each with a short comet trail) and six tilted blocks floating around it whose numbers pulse bigger and smaller. Tapping a floating block knocks 1 off its number with a punch; at 0 it pops and comes back with a new number. Stats pop in one after another. Tapping the Core starts **Endless** ("Tap the Core to play"). "Resume run" pill when a snapshot exists. A stats strip (best turn, runs, coins) and an icon row (**Settings**; **Play**/level map and **Shop** join it in M5/M6). All of this motion stops under Reduced motion. Everything follows the selected theme (§11.1) |
 | Level Map | Vertical winding path of nodes, scrolled to the newest unlocked level. Nodes show stars |
 | Pre-run sheet | Ability picker (unlocked only, last used preselected), Start. Skipped when only one ability is unlocked (until Shockwave unlocks at level 10, that is every run) |
 | Game | **Top HUD:** pause, mode + turn/level, coins. **Board.** **Piece tray** (above the bottom bar): active piece card + next 2. Drag the active piece onto the board; tap a placed mirror to rotate it; drag a placed piece back to the tray to take it back. **Bottom bar:** ball count at the launch point, ability button with meter ring (left), fast-forward + recall (right, while resolving). Left-handed setting mirrors the bars |
-| Pause | Resume, Restart (confirm), Settings, Quit (Endless keeps its snapshot) |
+| Pause | Resume, Restart (confirm), Settings, **Back to menu** (returns Home; Endless keeps its snapshot) |
 | Results | Win: stars, coins, Next / Retry / Map. Lose (Level): reason ("Crushed" or "Core lost"), Retry / Map. Lose (Endless): score, best, "New best!", coins, Play again / Home |
 | Shop | Tabs: Balls, Trails, Themes. Preview, price, Buy/Equip |
 | Settings | Sound (default **off**), Haptics (default on), Aim guide (Short/Long), Reduced motion, Theme (Midnight / Sage / Sand / Origami Dusk; default **Midnight**, see §11.1), Left-handed HUD, Export/Import save, Reset progress, Privacy, Credits, version |
 
 Placement feedback: valid cells highlight while dragging; invalid drops snap back. The aim guide always reflects the tentative placement.
+
+**Screen transitions:** every screen change animates in about 300 ms instead of cutting: the old screen fades and shrinks slightly while the new one fades in from a slight zoom, and the Pause panel slides up from the bottom (and back down on resume) over a fading backdrop. They use the View Transitions API where the web view supports it (iOS 18+), and a CSS enter animation otherwise. Reduced motion turns them off.
 
 **Interruptions:** backgrounding pauses and saves. Returning shows the Pause overlay; it never auto-resumes into a moving turn.
 
