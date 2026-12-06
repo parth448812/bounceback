@@ -18,6 +18,7 @@ import {
   LAUNCH_Y,
   ROWS,
   type AimPreview,
+  type BlockCell,
   type Cell,
   type GameEvent,
   type PieceType,
@@ -54,8 +55,18 @@ export interface Overlay {
 interface BlockView {
   g: Graphics;
   label: BitmapText;
-  hp: number;
+  /** What the graphics were drawn for (hp, type, shape, direction); '' forces a redraw. */
+  key: string;
   seen: number;
+}
+
+/** A short-lived effect drawn on the FX layer (GDD §11; skipped under Reduced motion). */
+interface Fx {
+  kind: 'beamH' | 'beamV' | 'blast' | 'ring' | 'flash';
+  x: number;
+  y: number;
+  start: number;
+  ms: number;
 }
 
 export class Renderer {
@@ -66,6 +77,9 @@ export class Renderer {
   private readonly entities = new Graphics();
   private readonly ghost = new Graphics();
   private readonly guide = new Graphics();
+  private readonly fx = new Graphics();
+  private readonly fxList: Fx[] = [];
+  private readonly pendingPortals: number[] = [];
   private readonly launch = new Graphics();
   private readonly launchLabel: BitmapText;
   private readonly balls: ParticleContainer;
@@ -113,6 +127,7 @@ export class Renderer {
       this.guide,
       this.launch,
       this.balls,
+      this.fx,
       this.launchLabel,
     );
     app.stage.addChild(this.board);
@@ -155,6 +170,9 @@ export class Renderer {
     this.motion.clear();
     this.pendingRecall = false;
     this.pendingLands.length = 0;
+    this.fxList.length = 0;
+    this.pendingPortals.length = 0;
+    this.fx.clear();
   }
 
   /** Settings → Reduced motion (GDD §11): glides and slides become instant, the guide stands still. */
@@ -169,7 +187,7 @@ export class Renderer {
     T = THEMES[id].pixi;
     this.bg.clear();
     this.drawBackground();
-    for (const v of this.blockViews.values()) v.hp = Number.NaN;
+    for (const v of this.blockViews.values()) v.key = '';
     this.launchLabel.tint = T.text;
     this.entityKey = '';
     this.guideKey = '';
@@ -185,7 +203,68 @@ export class Renderer {
       else if (e.t === 'ballLanded') this.pendingLands.push(e.x);
       // A crushing loss advances the rows without a rowsAdvanced event; slide those too.
       else if (e.t === 'rowsAdvanced' || e.t === 'lost') this.motion.advance(now);
+      else if (this.motion.reduced) continue;
+      else if (e.t === 'laserFired') {
+        const x = e.col * 100 + 50;
+        const y = e.row * 100 + 50;
+        if (e.type !== 'laserV') this.addFx('beamH', x, y, now, 260);
+        if (e.type !== 'laserH') this.addFx('beamV', x, y, now, 260);
+      } else if (e.t === 'bombExploded')
+        this.addFx('blast', e.col * 100 + 50, e.row * 100 + 50, now, 320);
+      else if (e.t === 'portalTravel') this.pendingPortals.push(e.pair);
+      else if (e.t === 'coreSunk' || (e.t === 'abilityActivated' && e.id === 'shockwave'))
+        this.addFx('flash', 0, 0, now, 300);
     }
+  }
+
+  private addFx(kind: Fx['kind'], x: number, y: number, start: number, ms: number): void {
+    if (this.fxList.length < 64) this.fxList.push({ kind, x, y, start, ms });
+  }
+
+  /** Transient effects: laser beams, bomb blasts, portal rings, flashes. */
+  private drawFx(s: RunState): void {
+    for (const pair of this.pendingPortals) {
+      for (let i = 0; i < s.grid.length; i++) {
+        const c = s.grid[i];
+        if (c?.kind !== 'piece' || (c.type !== 'portalEntry' && c.type !== 'portalExit')) continue;
+        if (c.pair !== pair) continue;
+        const row = Math.floor(i / COLS) - s.offRows;
+        this.addFx('ring', (i % COLS) * 100 + 50, row * 100 + 50, this.now, 240);
+      }
+    }
+    this.pendingPortals.length = 0;
+    const g = this.fx.clear();
+    let w = 0;
+    for (const f of this.fxList) {
+      const t = (this.now - f.start) / f.ms;
+      if (t >= 1 || t < 0) continue;
+      this.fxList[w++] = f;
+      const a = 1 - t;
+      switch (f.kind) {
+        case 'beamH':
+          g.rect(0, f.y - 7, W, 14).fill({ color: T.laser, alpha: 0.55 * a });
+          break;
+        case 'beamV':
+          g.rect(f.x - 7, 0, 14, H).fill({ color: T.laser, alpha: 0.55 * a });
+          break;
+        case 'blast': {
+          const r = 60 + 110 * t;
+          g.roundRect(f.x - r, f.y - r, 2 * r, 2 * r, 24).stroke({
+            color: T.danger,
+            width: 10 * a,
+            alpha: a,
+          });
+          break;
+        }
+        case 'ring':
+          g.circle(f.x, f.y, 30 + 30 * t).stroke({ color: T.portal, width: 6, alpha: a });
+          break;
+        case 'flash':
+          g.rect(0, 0, W, H).fill({ color: T.accent, alpha: 0.18 * a });
+          break;
+      }
+    }
+    this.fxList.length = w;
   }
 
   draw(s: RunState, o: Overlay, now: number): void {
@@ -210,6 +289,7 @@ export class Renderer {
     this.drawGhost(o.ghost);
     this.drawGuide(s, o.guide);
     this.drawBalls(s);
+    this.drawFx(s);
     this.render();
   }
 
@@ -255,7 +335,7 @@ export class Renderer {
               fontWeight: 'bold',
             },
           }),
-          hp: -1,
+          key: '',
           seen: 0,
         };
         v.label.anchor.set(0.5);
@@ -266,14 +346,17 @@ export class Renderer {
       v.seen = this.frame;
       const x = col * 100 + 4;
       const y = row * 100 + 4;
-      if (v.hp !== cell.hp) {
-        v.hp = cell.hp;
-        drawBlock(v.g.clear(), cell.hp);
+      const key = `${cell.hp}|${cell.type}|${cell.shape}|${cell.moveDir ?? 0}`;
+      if (v.key !== key) {
+        v.key = key;
+        drawBlock(v.g.clear(), cell);
         v.label.text = Number.isFinite(cell.hp) ? String(cell.hp) : '';
         v.label.tint = hpTextColor(T, hpTier(cell.hp));
+        v.label.scale.set(cell.shape === 'square' ? 1 : 0.75);
       }
       v.g.position.set(x, y);
-      v.label.position.set(x + BLOCK / 2, y + BLOCK / 2);
+      const lp = labelPos(cell);
+      v.label.position.set(x + lp[0], y + lp[1]);
     }
     for (const [id, v] of this.blockViews) {
       if (v.seen === this.frame) continue;
@@ -300,8 +383,9 @@ export class Renderer {
     if (t) {
       const alpha = o.dimTentative ? 0.35 : 0.75;
       if (t.type === 'portal') {
-        drawPiece(g, 'portal', t.entry.row, t.entry.col, undefined, alpha);
-        drawPiece(g, 'portal', t.exit.row, t.exit.col, undefined, alpha);
+        const pair = s.pieces.nextPortalPair;
+        drawPortal(g, t.entry.row, t.entry.col, true, pair, alpha);
+        drawPortal(g, t.exit.row, t.exit.col, false, pair, alpha);
       } else
         drawPiece(g, t.type, t.at.row, t.at.col, t.type === 'mirror' ? t.dir : undefined, alpha);
     }
@@ -384,7 +468,10 @@ export class Renderer {
         p.x = b.x;
         p.y = b.y;
         p.alpha = 1;
-        p.tint = b.bonus ? T.bonusBall : T.ball;
+        const base = b.bonus ? T.bonusBall : T.ball;
+        // Booster: brighter and slightly bigger per bonus level (GDD §11).
+        p.tint = b.damageBonus === 0 ? base : mix(base, 0xffffff, 0.3 * b.damageBonus);
+        p.scaleX = p.scaleY = (R / 32) * (1 + 0.12 * b.damageBonus);
       } else p.alpha = 0;
     }
     // Gliding balls (recall, landing) take the free particles.
@@ -413,6 +500,7 @@ export class Renderer {
       // Just under 1, so a glide is never mistaken for a live ball by the next recall.
       p.alpha = Math.min(sp.alpha, 0.999);
       p.tint = T.ball;
+      p.scaleX = p.scaleY = R / 32;
       k++;
     }
   }
@@ -446,10 +534,70 @@ function shade(c: number, k: number): number {
   return (ch((c >> 16) & 0xff) << 16) | (ch((c >> 8) & 0xff) << 8) | ch(c & 0xff);
 }
 
-/** One block in local coordinates (0..BLOCK), in the theme's block style. */
-function drawBlock(g: Graphics, hp: number): void {
-  const steel = !Number.isFinite(hp);
+/** Mix two 0xRRGGBB colours (k = 0 → a, 1 → b). */
+function mix(a: number, b: number, k: number): number {
+  const ch = (sh: number) => {
+    const x = (a >> sh) & 0xff;
+    const y = (b >> sh) & 0xff;
+    return Math.round(x + (y - x) * Math.min(1, k)) << sh;
+  };
+  return ch(16) | ch(8) | ch(0);
+}
+
+/** Triangle vertices in local block coordinates, right angle first (RULE-BLK-02). */
+function triPoints(shape: BlockCell['shape']): number[] {
+  const B = BLOCK;
+  switch (shape) {
+    case 'triNE':
+      return [B, 0, B, B, 0, 0];
+    case 'triNW':
+      return [0, 0, 0, B, B, 0];
+    case 'triSE':
+      return [B, B, B, 0, 0, B];
+    default:
+      return [0, B, 0, 0, B, B];
+  }
+}
+
+/** Where a block's HP label sits (triangles: toward the right angle, on the filled half). */
+function labelPos(c: BlockCell): [number, number] {
+  if (c.shape === 'square') return [BLOCK / 2, BLOCK / 2];
+  const p = triPoints(c.shape);
+  const cx = ((p[0] as number) * 2 + (p[2] as number) + (p[4] as number)) / 4;
+  const cy = ((p[1] as number) * 2 + (p[3] as number) + (p[5] as number)) / 4;
+  return [cx, cy];
+}
+
+/** One block in local coordinates (0..BLOCK), in the theme's block style, with its type marks. */
+function drawBlock(g: Graphics, cell: BlockCell): void {
+  const hp = cell.hp;
+  const steel = cell.type === 'steel';
   const color = steel ? T.steel : (T.blockRamp[hpTier(hp)] ?? T.steel);
+  if (cell.shape !== 'square') {
+    const p = triPoints(cell.shape);
+    if (T.blockStyle === 'origami') {
+      // Two facets folded along the line from the right angle to the hypotenuse midpoint.
+      const mx = ((p[2] as number) + (p[4] as number)) / 2;
+      const my = ((p[3] as number) + (p[5] as number)) / 2;
+      g.poly(p.map((v, i) => v + (i % 2 === 0 ? 3 : 7))).fill({
+        color: T.shadow,
+        alpha: T.shadowAlpha,
+      });
+      g.poly([p[0] as number, p[1] as number, p[2] as number, p[3] as number, mx, my]).fill(
+        shade(color, 1.12),
+      );
+      g.poly([p[0] as number, p[1] as number, mx, my, p[4] as number, p[5] as number]).fill(
+        shade(color, 0.8),
+      );
+      return;
+    }
+    g.poly(p.map((v, i) => (i % 2 === 1 ? v + 5 : v))).fill({
+      color: T.shadow,
+      alpha: T.shadowAlpha * 0.6,
+    });
+    g.poly(p).fill(color);
+    return;
+  }
   if (T.blockStyle === 'origami') {
     g.rect(3, 7, BLOCK, BLOCK).fill({ color: T.shadow, alpha: T.shadowAlpha });
     const ax = steel ? BLOCK / 2 : BLOCK * 0.42;
@@ -459,21 +607,47 @@ function drawBlock(g: Graphics, hp: number): void {
     g.poly([BLOCK, BLOCK, 0, BLOCK, ax, ay]).fill(shade(color, 0.7));
     g.poly([0, BLOCK, 0, 0, ax, ay]).fill(shade(color, 1.02));
     if (steel) g.rect(30, 30, 32, 32).fill(T.steelMark);
-    return;
+  } else {
+    if (!steel)
+      g.roundRect(0, 5, BLOCK, BLOCK, 18).fill({ color: T.shadow, alpha: T.shadowAlpha * 0.6 });
+    g.roundRect(0, 0, BLOCK, BLOCK, 18).fill(color);
+    if (steel) {
+      const c = BLOCK / 2;
+      g.moveTo(c - 13, c - 13)
+        .lineTo(c + 13, c + 13)
+        .moveTo(c + 13, c - 13)
+        .lineTo(c - 13, c + 13)
+        .stroke({ color: T.steelMark, width: 6, cap: 'round' });
+      return;
+    }
+    g.roundRect(5, 4, BLOCK - 10, 38, 14).fill({ color: 0xffffff, alpha: T.highlightAlpha });
   }
-  if (!steel)
-    g.roundRect(0, 5, BLOCK, BLOCK, 18).fill({ color: T.shadow, alpha: T.shadowAlpha * 0.6 });
-  g.roundRect(0, 0, BLOCK, BLOCK, 18).fill(color);
-  if (steel) {
-    const c = BLOCK / 2;
-    g.moveTo(c - 13, c - 13)
-      .lineTo(c + 13, c + 13)
-      .moveTo(c + 13, c - 13)
-      .lineTo(c - 13, c + 13)
-      .stroke({ color: T.steelMark, width: 6, cap: 'round' });
-    return;
+  // Type marks in the HP text colour, so they keep the label's contrast on every ramp step.
+  const mark = { color: hpTextColor(T, hpTier(hp)), alpha: 0.9 };
+  switch (cell.type) {
+    case 'bomb':
+      // A bomb with a fuse in the top-right corner.
+      g.circle(73, 21, 9).fill(mark);
+      g.moveTo(79, 14)
+        .lineTo(85, 7)
+        .stroke({ ...mark, width: 3, cap: 'round' });
+      return;
+    case 'cluster':
+      for (const x of [30, 46, 62]) g.circle(x, 77, 5).fill(mark);
+      return;
+    case 'moving': {
+      // An arrow along the bottom edge, pointing the way it will move.
+      const d = cell.moveDir ?? 1;
+      const y = 79;
+      g.moveTo(BLOCK / 2 - 14 * d, y)
+        .lineTo(BLOCK / 2 + 8 * d, y)
+        .stroke({ ...mark, width: 4, cap: 'round' });
+      g.poly([BLOCK / 2 + 16 * d, y, BLOCK / 2 + 6 * d, y - 7, BLOCK / 2 + 6 * d, y + 7]).fill(mark);
+      return;
+    }
+    default:
+      return;
   }
-  g.roundRect(5, 4, BLOCK - 10, 38, 14).fill({ color: 0xffffff, alpha: T.highlightAlpha });
 }
 
 function drawCellEntity(g: Graphics, cell: Cell, row: number, col: number, alpha: number): void {
@@ -481,8 +655,20 @@ function drawCellEntity(g: Graphics, cell: Cell, row: number, col: number, alpha
   const cy = row * 100 + 50;
   if (cell.kind === 'pickup') {
     if (cell.type === 'ring') g.circle(cx, cy, 18).stroke({ color: T.ring, width: 7 });
-    else if (cell.type === 'coin') g.circle(cx, cy, 16).fill(T.coin);
-    else g.circle(cx, cy, 16).stroke({ color: T.laser, width: 6 });
+    else if (cell.type === 'coin') {
+      g.circle(cx, cy, 17).fill(T.coin);
+      g.circle(cx, cy, 9).stroke({ color: shade(T.coin, 0.7), width: 3 });
+    } else {
+      // Laser: a diamond core with arms along the row (H), the column (V) or both (X).
+      const a = cell.firedThisTurn ? 0.45 : 1;
+      if (cell.type !== 'laserV') g.moveTo(cx - 34, cy).lineTo(cx + 34, cy);
+      if (cell.type !== 'laserH') g.moveTo(cx, cy - 34).lineTo(cx, cy + 34);
+      g.stroke({ color: T.laser, width: 6, alpha: a, cap: 'round' });
+      g.poly([cx, cy - 14, cx + 14, cy, cx, cy + 14, cx - 14, cy]).fill({
+        color: T.laser,
+        alpha: a,
+      });
+    }
   } else if (cell.kind === 'core') {
     const c = cell.golden ? T.coin : T.core;
     g.circle(cx, cy, 40).fill({ color: c, alpha: 0.18 });
@@ -491,7 +677,7 @@ function drawCellEntity(g: Graphics, cell: Cell, row: number, col: number, alpha
   } else if (cell.kind === 'piece') {
     if (cell.type === 'mirror') drawPiece(g, 'mirror', row, col, cell.dir, alpha);
     else if (cell.type === 'portalEntry' || cell.type === 'portalExit')
-      drawPiece(g, 'portal', row, col, undefined, alpha);
+      drawPortal(g, row, col, cell.type === 'portalEntry', cell.pair, alpha);
     else drawPiece(g, cell.type, row, col, undefined, alpha);
   }
 }
@@ -538,4 +724,30 @@ function drawPiece(
       g.stroke({ color: T.splitter, width: 7, alpha });
       return;
   }
+}
+
+/**
+ * Portal: the entry is a filled swirl (balls go in), the exit a hollow ring with an outward
+ * arrowhead (balls come out). Dots under it (1–4) tell pairs apart without relying on colour.
+ */
+function drawPortal(
+  g: Graphics,
+  row: number,
+  col: number,
+  entry: boolean,
+  pair: number,
+  alpha: number,
+): void {
+  const cx = col * 100 + 50;
+  const cy = row * 100 + 46;
+  g.ellipse(cx, cy, 32, 20).stroke({ color: T.portal, width: 7, alpha });
+  if (entry) {
+    g.ellipse(cx, cy, 20, 11).fill({ color: T.portal, alpha: alpha * 0.55 });
+    g.ellipse(cx, cy, 9, 5).fill({ color: T.portal, alpha });
+  } else {
+    g.poly([cx, cy - 15, cx + 9, cy - 3, cx - 9, cy - 3]).fill({ color: T.portal, alpha });
+  }
+  const n = ((pair - 1) % 4) + 1;
+  for (let i = 0; i < n; i++)
+    g.circle(cx + (i - (n - 1) / 2) * 12, cy + 34, 4).fill({ color: T.portal, alpha });
 }
