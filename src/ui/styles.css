@@ -1863,10 +1863,8 @@ button.danger-outline {
 .tile-text small {
   font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.2;
   opacity: 0.8;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .tile-badge {
   grid-area: badge;
@@ -1913,10 +1911,14 @@ button.danger-outline {
 .home.intro .home-nav {
   animation: rise-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.3s both;
 }
+/* In the flow above the title (order: -1; DOM-last for D-pad focus), so it can never overlap
+   the title whatever the notch or screen size (E2E-18). */
 .home-top {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 10px);
-  right: 14px;
+  order: -1;
+  align-self: stretch;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 -10px;
 }
 .icon.gear {
   width: auto;
@@ -1988,6 +1990,7 @@ button.danger-outline {
     inset 0 1px 0 color-mix(in srgb, var(--fg) 8%, transparent);
 }
 .set-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2004,11 +2007,62 @@ button.danger-outline {
 .set-row + .set-row {
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--on-panel) 9%, transparent);
 }
-.set-row:focus-visible {
-  box-shadow: inset 0 0 0 3px var(--focus);
+/* Press (GDD §10.1, UI-25): the row stays put inside its card; a rounded highlight fills it,
+   the icon dips and springs back, the chevron nudges right. */
+.set-row::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 35%, transparent);
+  opacity: 0;
+  scale: 0.97;
+  transition:
+    opacity 0.25s ease-out,
+    scale 0.3s cubic-bezier(0.34, 1.8, 0.5, 1);
+  pointer-events: none;
+}
+.set-row > * {
+  position: relative;
 }
 .set-row:active {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  scale: none;
+  filter: none;
+}
+.set-row:active::before {
+  opacity: 1;
+  scale: 1;
+  transition-duration: 70ms;
+}
+.set-row:focus-visible {
+  box-shadow: none;
+}
+.set-row:focus-visible::before {
+  opacity: 1;
+  scale: 1;
+  background: transparent;
+  box-shadow: inset 0 0 0 3px var(--focus);
+}
+.set-icon,
+.chev {
+  transition:
+    scale 0.3s cubic-bezier(0.34, 1.8, 0.5, 1),
+    translate 0.3s cubic-bezier(0.34, 1.8, 0.5, 1);
+}
+.set-row:active .set-icon {
+  scale: 0.86;
+  transition-duration: 70ms;
+}
+.set-row:active .chev {
+  translate: 4px 0;
+  transition-duration: 70ms;
+}
+.set-row:active .switch-knob {
+  width: 30px;
+}
+.set-row:active .switch.on .switch-knob {
+  translate: 16px 0;
 }
 .set-icon {
   flex: none;
@@ -2066,7 +2120,9 @@ button.danger-outline {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-  transition: translate 0.28s cubic-bezier(0.34, 1.6, 0.5, 1);
+  transition:
+    translate 0.28s cubic-bezier(0.34, 1.6, 0.5, 1),
+    width 0.2s ease-out;
 }
 .switch.on .switch-knob {
   translate: 22px 0;
