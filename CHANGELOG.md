@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.0](https://github.com/parth448812/bounceback/compare/v0.6.0...v0.7.0) (2026-12-06)
+
+
+### Features
+
+* **render,app,platform,ui,ios:** FX-14..16 FSM-05 SFX-01..03 INP-09 UI-29/30 REL-06 M7 polish ([8aae26d](https://github.com/parth448812/bounceback/commit/8aae26ddece51f15f49c534f3dfb224441f2abd9))
+
+
+### Bug Fixes
+
+* **ui:** Settings button above the Home title, rounded Settings row press ([e47c9cc](https://github.com/parth448812/bounceback/commit/e47c9cc12a9ca45683139004b4b6518ac7b0e8ca))
+* **ui:** UI-25 E2E-18 Settings button above the Home title and rounded Settings row press ([6b0d0a1](https://github.com/parth448812/bounceback/commit/6b0d0a1613863c25483af1eec5b3c924558a79e4))
+
 ## [0.6.0](https://github.com/parth448812/bounceback/compare/v0.5.0...v0.6.0) (2026-12-06)
 
 
