@@ -142,4 +142,20 @@ describe('pointer device (Tech Spec §7.3)', () => {
       expect(out).toEqual([]);
     }
   });
+
+  it('INT-02 in place mode a touch on the board moves the cursor and its release places (portal exit)', () => {
+    const { dev, out } = setup({ mode: 'place' });
+    const a = at(650, 250);
+    dev.down(1, a.x, a.y);
+    expect(out).toEqual([{ t: 'CursorTo', cell: { row: 2, col: 6 } }]);
+    const b = at(750, 250);
+    dev.move(1, b.x, b.y);
+    dev.up(1, b.x, b.y);
+    expect(out.slice(1)).toEqual([
+      { t: 'CursorTo', cell: { row: 2, col: 7 } },
+      { t: 'CursorTo', cell: { row: 2, col: 7 } },
+      { t: 'Place' },
+    ]);
+    expect(out.some((i) => i.t === 'AimSet' || i.t === 'Fire')).toBe(false);
+  });
 });

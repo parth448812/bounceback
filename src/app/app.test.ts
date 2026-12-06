@@ -140,6 +140,28 @@ describe('app shell (Tech Spec §7.4)', () => {
   });
 });
 
+describe('pre-run sheet (UI-14)', () => {
+  it('UI-14 the Core skips the pre-run sheet with one ability; with more it opens it and remembers the pick', () => {
+    const one = setup();
+    one.app.endless();
+    expect(one.app.fsm.state).toBe('GAME');
+    expect(one.app.session?.run.config.ability).toBe('powerShot');
+
+    const { app, store } = setup({ abilitiesUnlocked: ['powerShot', 'shockwave'] });
+    app.endless();
+    expect(app.fsm.state).toBe('PRE_RUN');
+    expect(app.view().abilities).toEqual(['powerShot', 'shockwave']);
+    app.preRunBack();
+    expect(app.fsm.state).toBe('HOME');
+    app.endless();
+    app.startEndless('shockwave');
+    expect(app.fsm.state).toBe('GAME');
+    expect(app.session?.run.config.ability).toBe('shockwave');
+    expect(store.get().settings.lastAbility).toBe('shockwave');
+    expect(app.view().lastAbility).toBe('shockwave');
+  });
+});
+
 describe('menu Back (UI-08)', () => {
   it('UI-08 Back leaves Settings, resumes from Pause, and goes Home from Results', () => {
     const { app } = setup();

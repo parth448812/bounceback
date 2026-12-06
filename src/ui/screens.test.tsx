@@ -5,7 +5,9 @@ import { FakeClock, FakeStorage } from '../../tests/support/fakes';
 import { SaveStore, defaultSave } from '../meta/save';
 import { Tray } from './components/Tray';
 import { focusFirst, navigate, selectFocused } from './focus';
+import { Game } from './screens/Game';
 import { Home } from './screens/Home';
+import { PreRun } from './screens/PreRun';
 import { Pause } from './screens/Pause';
 import { Results } from './screens/Results';
 import { Settings } from './screens/Settings';
@@ -242,5 +244,75 @@ describe('UI screens (GDD §10.1)', () => {
   it('UI-09 an empty queue shows "No pieces"', () => {
     render(<Tray queue={[]} active={false} />);
     expect(screen.getByText(/no pieces/i)).toBeTruthy();
+  });
+
+  const hudBase = {
+    turn: 4,
+    balls: 5,
+    coins: 2,
+    resolving: false,
+    canRecall: false,
+    turbo: false,
+    queue: ['bumper', 'portal', 'splitter'] as const,
+    placing: false,
+    portalExit: false,
+    ability: { id: 'powerShot' as const, charge: 40, cap: 100, armed: false },
+  };
+  const gameProps = { leftHanded: false, onPause: noop, onTurbo: noop, onRecall: noop };
+
+  it('UI-13 ability button: named with its charge, meter ring, enabled only when full and aiming; coins in the HUD', () => {
+    const onAbility = vi.fn();
+    const { unmount } = render(<Game {...gameProps} hud={hudBase} onAbility={onAbility} />);
+    const btn = screen.getByRole('button', { name: 'Power Shot, 40% charged' });
+    expect((btn as HTMLButtonElement).disabled).toBe(true);
+    expect(btn.querySelector('[data-testid="meter-ring"]')).not.toBeNull();
+    expect(screen.getByLabelText('2 coins')).toBeTruthy();
+    unmount();
+    const full = { ...hudBase, ability: { ...hudBase.ability, charge: 100 } };
+    const r2 = render(<Game {...gameProps} hud={full} onAbility={onAbility} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Power Shot ready' }));
+    expect(onAbility).toHaveBeenCalledOnce();
+    r2.unmount();
+    const armed = { ...hudBase, ability: { ...hudBase.ability, charge: 0, armed: true } };
+    const r3 = render(<Game {...gameProps} hud={armed} onAbility={onAbility} />);
+    expect(screen.getByRole('button', { name: 'Power Shot armed' })).toBeTruthy();
+    r3.unmount();
+    render(<Game {...gameProps} hud={{ ...full, resolving: true }} onAbility={onAbility} />);
+    expect(
+      (screen.getByRole('button', { name: 'Power Shot ready' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
+  it('UI-13 placing a portal entry shows the exit hint', () => {
+    render(
+      <Game
+        {...gameProps}
+        hud={{ ...hudBase, placing: true, portalExit: true }}
+        onAbility={noop}
+      />,
+    );
+    expect(screen.getByRole('status').textContent).toMatch(/exit/i);
+  });
+
+  it('UI-14 the pre-run sheet lists unlocked abilities, preselects the last one, and starts with the choice', () => {
+    const onStart = vi.fn();
+    const onBack = vi.fn();
+    render(
+      <PreRun
+        abilities={['powerShot', 'shockwave']}
+        selected="shockwave"
+        onStart={onStart}
+        onBack={onBack}
+      />,
+    );
+    const radios = screen.getAllByRole('radio');
+    expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual(['Power Shot', 'Shockwave']);
+    expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'true']);
+    expect(screen.queryByRole('radio', { name: 'Pierce' })).toBeNull();
+    fireEvent.click(radios[0] as HTMLElement);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(onStart).toHaveBeenCalledWith('powerShot');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(onBack).toHaveBeenCalledOnce();
   });
 });

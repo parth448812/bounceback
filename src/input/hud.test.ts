@@ -72,4 +72,13 @@ describe('game intent router (Tech Spec §7.3)', () => {
     s.input.handle({ t: 'PlaceMode', on: true });
     expect(s.input.mode()).toBe('place');
   });
+
+  it('ABL-02 the Ability intent activates the equipped ability only when charged and aiming', () => {
+    const s = setup();
+    expect(s.input.handle({ t: 'Ability' })).toBe(false);
+    s.run.state.meter.charge = 60;
+    expect(s.input.handle({ t: 'Ability' })).toBe(true);
+    expect(s.run.state.pendingAbility).toBe('powerShot');
+    expect(s.input.handle({ t: 'Ability' })).toBe(false); // already armed
+  });
 });
