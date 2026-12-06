@@ -29,6 +29,9 @@ const homeProps = {
   onSettings: noop,
   onLevels: noop,
   onShop: noop,
+  nextLevel: 3,
+  stars: 7,
+  maxStars: 300,
 };
 const settingsBase = defaultSave('2026-12-06T00:00:00.000Z').settings;
 const settingsExtra = {
@@ -36,6 +39,7 @@ const settingsExtra = {
   exportCode: () => 'BB1.code.00000000',
   onImport: () => null,
   onReset: noop,
+  onReplayTour: noop,
 };
 const shopBase = {
   coins: 120,
@@ -115,6 +119,37 @@ describe('UI screens (GDD §10.1)', () => {
     spy.mockRestore();
   });
 
+  it('UI-27 Home has big Levels and Shop tiles with progress and coins, and a Settings button', () => {
+    const onLevels = vi.fn();
+    const onShop = vi.fn();
+    const onSettings = vi.fn();
+    render(
+      <Home
+        {...homeProps}
+        hasActiveRun={false}
+        onLevels={onLevels}
+        onShop={onShop}
+        onSettings={onSettings}
+      />,
+    );
+    const levels = screen.getByRole('button', { name: 'Levels' });
+    expect(levels.getAttribute('data-tour')).toBe('levels');
+    expect(levels.classList.contains('nav-tile')).toBe(true);
+    expect(levels.textContent).toMatch(/Level 3/);
+    expect(levels.textContent).toMatch(/7\s*\/\s*300/);
+    const shop = screen.getByRole('button', { name: 'Shop' });
+    expect(shop.getAttribute('data-tour')).toBe('shop');
+    expect(shop.classList.contains('nav-tile')).toBe(true);
+    expect(shop.textContent).toMatch(/31/);
+    const settings = screen.getByRole('button', { name: 'Settings' });
+    expect(settings.getAttribute('data-tour')).toBe('settings');
+    expect(settings.closest('.home-top')).not.toBeNull();
+    fireEvent.click(levels);
+    fireEvent.click(shop);
+    fireEvent.click(settings);
+    expect([onLevels, onShop, onSettings].map((f) => f.mock.calls.length)).toEqual([1, 1, 1]);
+  });
+
   it('UI-16 tapping a floating block knocks its number down and pops it at 0', () => {
     const { container } = render(<Home {...homeProps} hasActiveRun={false} />);
     const floaters = () => Array.from(container.querySelectorAll<HTMLElement>('.floater'));
@@ -159,7 +194,7 @@ describe('UI screens (GDD §10.1)', () => {
       'true',
     );
     fireEvent.click(screen.getByRole('switch', { name: /haptics/i }));
-    fireEvent.click(screen.getByRole('button', { name: /aim guide/i }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Long' }));
     fireEvent.click(screen.getByRole('switch', { name: /reduced motion/i }));
     fireEvent.click(screen.getByRole('switch', { name: /left-handed/i }));
     await store.flush();
@@ -217,6 +252,40 @@ describe('UI screens (GDD §10.1)', () => {
     expect(saved.settings.theme).toBe('origami');
   });
 
+  it('UI-28 Settings: switches, a Short/Long aim guide, Replay tour and a header Back', () => {
+    const onChange = vi.fn();
+    const onReplayTour = vi.fn();
+    const onBack = vi.fn();
+    const { container } = render(
+      <Settings
+        settings={settingsBase}
+        version="0.0.0"
+        {...settingsExtra}
+        onReplayTour={onReplayTour}
+        onChange={onChange}
+        onBack={onBack}
+      />,
+    );
+    for (const name of ['Sound', 'Haptics', 'Reduced motion', 'Left-handed HUD']) {
+      const sw = screen.getByRole('switch', { name });
+      expect(sw.getAttribute('aria-checked')).toMatch(/^(true|false)$/);
+      expect(sw.querySelector('.switch-knob')).not.toBeNull();
+    }
+    const aim = screen.getByRole('radiogroup', { name: 'Aim guide' });
+    const short = screen.getByRole('radio', { name: 'Short' });
+    expect(aim.contains(short)).toBe(true);
+    expect(short.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Long' }));
+    expect(onChange).toHaveBeenCalledWith({ aimGuide: 'long' });
+    fireEvent.click(screen.getByRole('button', { name: 'Replay tour' }));
+    expect(onReplayTour).toHaveBeenCalledOnce();
+    const back = screen.getByRole('button', { name: 'Back' });
+    expect(back.closest('.settings-head')).not.toBeNull();
+    fireEvent.click(back);
+    expect(onBack).toHaveBeenCalledOnce();
+    expect(container.querySelectorAll('.settings-group').length).toBeGreaterThanOrEqual(4);
+  });
+
   it('UI-03 "New best!" only when the score beats the best', () => {
     const { unmount } = render(
       <Results score={10} best={10} newBest={false} coins={1} onPlayAgain={noop} onHome={noop} />,
@@ -266,7 +335,8 @@ describe('UI screens (GDD §10.1)', () => {
         [
           'Sound',
           'Haptics',
-          'Aim guide: Short',
+          'Short',
+          'Long',
           'Reduced motion',
           'Left-handed HUD',
           'Midnight',
@@ -276,6 +346,7 @@ describe('UI screens (GDD §10.1)', () => {
           'Export save',
           'Import save',
           'Reset progress',
+          'Replay tour',
           'Privacy',
           'Credits',
           'Back',
@@ -326,6 +397,22 @@ describe('UI screens (GDD §10.1)', () => {
     ).not.toBeNull();
   });
 
+  it('UI-26 the tray names the active piece with a drag cue and labels the next ones', () => {
+    const { container, rerender } = render(<Tray queue={['mirror', 'bumper', 'booster']} active />);
+    const active = screen.getByTestId('tray-active');
+    expect(active.getAttribute('aria-label')).toBe('Active piece: Mirror');
+    expect(active.textContent).toMatch(/Mirror/);
+    const cue = screen.getByTestId('tray-cue');
+    expect(cue.textContent).toMatch(/drag/i);
+    expect(active.contains(cue)).toBe(true);
+    expect(screen.getByText('Next')).toBeTruthy();
+    expect(container.querySelector('.tray.dim')).toBeNull();
+    rerender(<Tray queue={['mirror', 'bumper', 'booster']} active={false} />);
+    expect(screen.queryByTestId('tray-cue')).toBeNull();
+    expect(container.querySelector('.tray.dim')).not.toBeNull();
+    expect(screen.getByRole('img', { name: 'Active piece: Mirror' })).toBeTruthy();
+  });
+
   it('UI-09 an empty queue shows "No pieces"', () => {
     render(<Tray queue={[]} active={false} />);
     expect(screen.getByText(/no pieces/i)).toBeTruthy();
@@ -341,6 +428,7 @@ describe('UI screens (GDD §10.1)', () => {
     queue: ['bumper', 'portal', 'splitter'] as const,
     placing: false,
     portalExit: false,
+    placed: false,
     ability: { id: 'powerShot' as const, charge: 40, cap: 100, armed: false },
     danger: false,
     level: null,

@@ -10,12 +10,12 @@ import {
   loadSave,
   parseSave,
   resetProgress,
-  type SaveV2,
+  type SaveV3,
 } from './save';
 
 const NOW = Date.UTC(2026, 11, 6, 12, 0, 0);
 
-function valid(patch: Partial<SaveV2> = {}): SaveV2 {
+function valid(patch: Partial<SaveV3> = {}): SaveV3 {
   return { ...defaultSave(new Date(NOW).toISOString()), ...patch };
 }
 
@@ -114,7 +114,7 @@ describe('save basics (Tech Spec §6.3)', () => {
     });
     await store.flush();
     expect(storage.data.get(BACKUP_KEY)).toBe(first);
-    const primary = JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV2;
+    const primary = JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV3;
     expect(primary.coins).toBe(2);
     const order = storage.log.filter((l) => l.op === 'set').map((l) => l.key);
     expect(order).toEqual([BACKUP_KEY, SAVE_KEY]);
@@ -138,7 +138,7 @@ describe('save basics (Tech Spec §6.3)', () => {
     clock.advance(1);
     await store.idle();
     expect(storage.writesTo(SAVE_KEY)).toBe(1);
-    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV2).coins).toBe(9);
+    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV3).coins).toBe(9);
   });
 
   it('SAV-08 flush (background) writes immediately and cancels the pending write', async () => {
@@ -221,6 +221,21 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     expect(resetProgress(s, later).settings.sound).toBe(true);
   });
 
+  it('SAV-13 onboarding: both tours unseen in a fresh save, kept by reset, checked on load', () => {
+    expect(defaultSave(new Date(NOW).toISOString()).onboarding).toEqual({
+      home: false,
+      game: false,
+    });
+    const s = valid({ coins: 40, onboarding: { home: true, game: false } });
+    expect(resetProgress(s, '2026-12-07T00:00:00.000Z').onboarding).toEqual({
+      home: true,
+      game: false,
+    });
+    expect(parseSave(JSON.stringify(s))?.onboarding).toEqual({ home: true, game: false });
+    for (const bad of [undefined, null, { home: true }, { home: 'yes', game: false }])
+      expect(parseSave(JSON.stringify({ ...s, onboarding: bad })), JSON.stringify(bad)).toBeNull();
+  });
+
   it('SAV-07 replace writes at once and keeps the old primary as .bak', async () => {
     const storage = new FakeStorage();
     const clock = new FakeClock(NOW);
@@ -233,6 +248,6 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     await store.replace(valid({ coins: 99 }));
     expect(store.get().coins).toBe(99);
     expect(storage.data.get(BACKUP_KEY)).toBe(old);
-    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV2).coins).toBe(99);
+    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV3).coins).toBe(99);
   });
 });

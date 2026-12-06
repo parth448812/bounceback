@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { equip, itemState, owns, purchase, recordEndless, walletOf } from './economy';
-import { defaultSave, type SaveV2 } from './save';
+import { defaultSave, type SaveV3 } from './save';
 
-const fresh = (coins = 0): SaveV2 => ({ ...defaultSave('2026-12-06T00:00:00.000Z'), coins });
+const fresh = (coins = 0): SaveV3 => ({ ...defaultSave('2026-12-06T00:00:00.000Z'), coins });
 
 describe('economy (GDD §13, RULE-META-01..03)', () => {
   it('ECO-05 purchase errors and success', () => {

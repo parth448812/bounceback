@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createRun } from '../core/index';
 import { crc32, decodeSave, encodeSave } from './exportCode';
 import { SAVE_VERSION } from './migrations';
-import { defaultSave, type SaveV2 } from './save';
+import { defaultSave, type SaveV3 } from './save';
 
-function sample(): SaveV2 {
+function sample(): SaveV3 {
   const s = defaultSave('2026-12-06T00:00:00.000Z');
   s.coins = 321;
   s.levels = { '1': { stars: 3, bestTurns: 1 }, '2': { stars: 1, bestTurns: 6 } };

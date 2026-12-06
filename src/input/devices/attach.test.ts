@@ -22,6 +22,39 @@ function pe(type: string, x: number, y: number, o: Partial<PointerEventInit> = {
 }
 
 describe('DOM wiring of the devices', () => {
+  it('INP-08 a press on a [data-pointer-ignore] element (the coach card) starts no gesture', () => {
+    const el = document.createElement('div');
+    const card = document.createElement('div');
+    card.setAttribute('data-pointer-ignore', '');
+    const btn = document.createElement('button');
+    card.append(btn);
+    el.append(card);
+    document.body.append(el);
+    const out: Intent[] = [];
+    const dev = new PointerDevice(
+      {
+        layout: () => L,
+        mode: (): InputMode => 'aim',
+        launchPoint: () => ({ x: 350, y: 988 }),
+        trayHit: () => null,
+        pieceAt: () => null,
+      },
+      (i) => out.push(i),
+    );
+    const detach = dev.attach(el);
+    const a = worldToScreen(L, { x: 350, y: 500 });
+    const down = pe('pointerdown', a.x, a.y);
+    btn.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(false);
+    btn.dispatchEvent(pe('pointerup', a.x, a.y));
+    expect(out).toEqual([]);
+    // Elsewhere it still aims.
+    el.dispatchEvent(pe('pointerdown', a.x, a.y));
+    expect(out.map((i) => i.t)).toEqual(['AimSet']);
+    detach();
+    el.remove();
+  });
+
   it('INT-01 pointer.attach turns DOM pointer events into intents, and detaches', () => {
     const el = document.createElement('div');
     document.body.append(el);

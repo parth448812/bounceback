@@ -321,6 +321,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | INP-05 | Any intent during RESOLVING other than Turbo/Recall/Pause is ignored |
 | INP-06 | Placement controller: the cursor clamps to rows 0–10 (Endless: 1–10), cols 0–8; `Place` on an invalid cell is refused (no core call succeeds) |
 | INP-07 | Portal flow: PLACING_ENTRY → PLACING_EXIT → `setPlacement({type:'portal', entry, exit})` |
+| INP-08 | A `pointerdown` whose target is inside a `[data-pointer-ignore]` element (the coach card) starts no gesture and isn't `preventDefault`ed, so its buttons click normally; elsewhere input is unchanged |
 
 ### 4.19 Layout (M3 phone; M9 tv)
 | ID | Spec |
@@ -496,6 +497,6 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M4 | UI-13/14, DNG-01..04, LOOP-05, FX-07..11, HAP-01/02, CON-05..07/09, AIM-10, PHY-08/17, TRN-02/05/06 (coin)/13, BLK-02..09, PU-02..05/08, PCE-06..11/14 (PCE-11 with turn unlocks), COR-08/09, ABL, GEN-04..07, GLD-02/04/05, BAL-01 |
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, SNP-04 (level snapshots), GLD-03, BAL-02..04, ECO-01..04 (level progression, pulled forward from M6), FSM-04, E2E-05, UI-05/10/17/18/19 |
 | M6 | SAV-05/07/11/12, ECO-05..07, COS-01/02, THM-01/02 (shop themes), FX-12/13, UI-04/06/07/11/22/23/24, E2E-14/15 |
-| 0.5.0 feedback | SAV-05 (v2 → v3)/13, UI-25..28, TOUR-01..04, E2E-16/17 (onboarding and button feel) |
+| 0.5.0 feedback | SAV-05 (v2 → v3)/13, INP-08, UI-25..28, TOUR-01..04, E2E-16/17 (onboarding and button feel) |
 | M7 | E2E-07, PRF-04, device checklist |
 | M9 | LAY-04, TV-01..08, NAT-03 |

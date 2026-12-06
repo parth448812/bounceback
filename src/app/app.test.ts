@@ -3,11 +3,11 @@ import { FakeClock } from '../../tests/support/fakes';
 import { resolve } from '../../tests/support/index';
 import { stateHash } from '../core/index';
 import { decodeSave, encodeSave } from '../meta/exportCode';
-import { SAVE_KEY, SaveStore, defaultSave, type SaveV2 } from '../meta/save';
+import { SAVE_KEY, SaveStore, defaultSave, type SaveV3 } from '../meta/save';
 import { createFakePlatform } from '../platform/fake';
 import { AppController } from './app';
 
-function setup(save?: Partial<SaveV2>) {
+function setup(save?: Partial<SaveV3>) {
   const clock = new FakeClock(Date.UTC(2026, 11, 6));
   const platform = createFakePlatform({ clock, seed: 42 });
   const store = new SaveStore(platform.storage, clock, {
@@ -355,7 +355,7 @@ describe('M6 economy, shop, import and reset in the app', () => {
     expect(app.equip('ball.classic')).toBeNull();
     expect(app.equip('trail.comet')).toBe('NOT_OWNED');
     await store.idle();
-    const saved = JSON.parse(platform.storage.data.get(SAVE_KEY) ?? 'null') as SaveV2;
+    const saved = JSON.parse(platform.storage.data.get(SAVE_KEY) ?? 'null') as SaveV3;
     expect(saved.coins).toBe(50);
     expect(saved.cosmetics.owned).toContain('theme.ember');
     expect(saved.cosmetics.equipped.ball).toBe('ball.classic');
@@ -385,6 +385,49 @@ describe('M6 economy, shop, import and reset in the app', () => {
     expect(store.get().activeRun).toEqual(run);
     expect(decodeSave(app.exportCode())).toMatchObject({ ok: true, value: { coins: 777 } });
     await store.idle();
+  });
+
+  it('SAV-13 app import keeps the device onboarding flags', () => {
+    const { app, store } = setup({ onboarding: { home: true, game: true } });
+    const other = defaultSave('2026-12-01T00:00:00.000Z');
+    other.coins = 9;
+    expect(app.importCode(encodeSave(other))).toBeNull();
+    expect(store.get().coins).toBe(9);
+    expect(store.get().onboarding).toEqual({ home: true, game: true });
+  });
+
+  it('TOUR-01 the Home tour shows on a fresh save, the game tour on the first run, each once', async () => {
+    const { app, platform, store } = setup();
+    expect(app.view().tour).toBe('home');
+    const writes = platform.storage.writesTo(SAVE_KEY);
+    app.finishTour('home');
+    expect(app.view().tour).toBeNull();
+    expect(store.get().onboarding.home).toBe(true);
+    await store.idle();
+    // Finishing a tour is written at once, not debounced.
+    expect(platform.storage.writesTo(SAVE_KEY)).toBe(writes + 1);
+    app.startEndless();
+    expect(app.view().tour).toBe('game');
+    app.pause();
+    expect(app.view().tour).toBeNull();
+    app.resume();
+    expect(app.view().tour).toBe('game');
+    app.finishTour('game');
+    expect(app.view().tour).toBeNull();
+    expect(store.get().onboarding).toEqual({ home: true, game: true });
+    app.pause();
+    app.quit();
+    expect(app.view().tour).toBeNull();
+  });
+
+  it('TOUR-01 Replay tour clears both flags and goes Home from Settings', () => {
+    const { app, store } = setup({ onboarding: { home: true, game: true } });
+    expect(app.view().tour).toBeNull();
+    app.openSettings();
+    app.replayTour();
+    expect(app.fsm.state).toBe('HOME');
+    expect(store.get().onboarding).toEqual({ home: false, game: false });
+    expect(app.view().tour).toBe('home');
   });
 
   it('SAV-12 app reset clears progress, keeps settings and shows a toast', () => {
