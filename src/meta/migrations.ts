@@ -2,7 +2,7 @@
 // Each step has a fixture pair in ./fixtures (SAV-05). Steps work on plain JSON; the result is
 // validated by save.ts afterwards.
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 type Obj = Record<string, unknown>;
 const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -23,6 +23,8 @@ export const MIGRATIONS: Readonly<Record<number, (old: Obj) => Obj>> = {
       cosmetics: { owned, equipped: { ball: rename(eq['ball']), trail: eq['trail'] } },
     };
   },
+  /** v2 → v3: first-time tour flags; players from before the tours see them once. */
+  2: (old) => ({ ...old, version: 3, onboarding: { home: false, game: false } }),
 };
 
 export type MigrateResult = { ok: true; value: Obj } | { ok: false; error: 'VERSION' | 'SCHEMA' };

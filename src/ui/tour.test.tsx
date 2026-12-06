@@ -44,7 +44,7 @@ describe('first-time tours (GDD §10.1)', () => {
     const { container } = render(
       <Coach steps={HOME_TOUR} modal lastLabel="Let's play" onDone={onDone} />,
     );
-    expect(screen.getByRole('dialog', { name: HOME_TOUR[0]?.title })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: HOME_TOUR[0]?.title ?? '' })).toBeTruthy();
     expect(screen.getByText(HOME_TOUR[0]?.text ?? '')).toBeTruthy();
     expect(screen.getByLabelText('Step 1 of 4')).toBeTruthy();
     // The modal tour takes focus on its primary button.
@@ -69,6 +69,11 @@ describe('first-time tours (GDD §10.1)', () => {
   });
 
   it('TOUR-04 the game coach lets touches through and moves on by itself; Reduced motion hides the finger', () => {
+    const tray = document.createElement('div');
+    tray.setAttribute('data-testid', 'tray-active');
+    const board = document.createElement('div');
+    board.setAttribute('data-tour', 'board');
+    document.body.append(tray, board);
     const onDone = vi.fn();
     const { container, rerender } = render(
       <Coach steps={GAME_TOUR} step={0} lastLabel="Got it" onDone={onDone} />,
@@ -83,5 +88,7 @@ describe('first-time tours (GDD §10.1)', () => {
     rerender(<Coach steps={GAME_TOUR} step={2} lastLabel="Got it" onDone={onDone} />);
     fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
     expect(onDone).toHaveBeenCalledOnce();
+    tray.remove();
+    board.remove();
   });
 });

@@ -13,6 +13,7 @@ import {
 } from '../core/index';
 import { GamepadDevice } from '../input/devices/gamepad';
 import { KeysDevice } from '../input/devices/keys';
+import { enableActiveStates } from '../input/devices/press';
 import { PointerDevice } from '../input/devices/pointer';
 import type { InputMode, Intent } from '../input/intents';
 import { SaveStore, loadSave } from '../meta/save';
@@ -96,6 +97,13 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   const params = new URLSearchParams(location.search);
   const allowOverrides = import.meta.env.DEV || import.meta.env.VITE_TEST_HOOKS === '1';
   const insetOverride = allowOverrides ? params.get('insets') : null;
+  // Dev/E2E only: `?tour=off` starts without the first-time tours (Tech Spec §7.5).
+  if (allowOverrides && params.get('tour') === 'off') {
+    const { onboarding } = store.get();
+    if (!onboarding.home) app.finishTour('home');
+    if (!onboarding.game) app.finishTour('game');
+  }
+  enableActiveStates(document);
 
   const renderer = await Renderer.create(stage);
   renderer.setTheme(store.get().settings.theme);
@@ -134,7 +142,11 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   // ---- input ------------------------------------------------------------------------------
   const mode = (): InputMode =>
     app.fsm.state === 'GAME' && app.session ? app.session.input.mode() : 'menu';
-  const screenEl = () => uiEl.querySelector(`[data-screen="${app.fsm.state}"]`) ?? uiEl;
+  // An open Home tour takes menu input (Back = Skip tour).
+  const screenEl = () =>
+    uiEl.querySelector('.coach.modal .coach-card') ??
+    uiEl.querySelector(`[data-screen="${app.fsm.state}"]`) ??
+    uiEl;
   let hudDirty = true;
   const onIntent = (i: Intent) => {
     if (app.fsm.state === 'GAME' && app.session) {
@@ -145,7 +157,11 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     }
     if (i.t === 'Nav') navigate(screenEl(), i.dir);
     else if (i.t === 'Select') selectFocused(screenEl());
-    else if (i.t === 'Back') app.back();
+    else if (i.t === 'Back') {
+      const skip = uiEl.querySelector<HTMLElement>('.coach.modal .coach-skip');
+      if (skip) skip.click();
+      else app.back();
+    }
   };
   const pointer = new PointerDevice(
     {
@@ -198,6 +214,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       queue: s.run.pieceQueue(),
       placing: s.placement.active(),
       portalExit: s.placement.state === 'PLACING_EXIT',
+      placed: st.pieces.tentative !== null,
       coins: st.coinsThisRun,
       ability: {
         id: s.run.config.ability,
@@ -238,7 +255,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     );
     const h = hud();
     const sig = h
-      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}`
+      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.placed}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}`
       : '';
     if (hudDirty || sig !== hudSig) {
       hudSig = sig;
@@ -370,6 +387,12 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       importCode: (code) => app.importCode(code),
       resetProgress: () => {
         app.resetProgress();
+      },
+      finishTour: (which) => {
+        app.finishTour(which);
+      },
+      replayTour: () => {
+        app.replayTour();
       },
       turbo: () => {
         app.session?.input.handle({ t: 'Turbo' });

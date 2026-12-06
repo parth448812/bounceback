@@ -1,10 +1,10 @@
 // Save export codes (Tech Spec §6.3): "BB1." + base64url(deflateRaw(JSON)) + "." + CRC-32 hex.
 // The CRC covers the payload text, so a damaged code is caught before decoding.
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
-import { validateSave, type SaveV2 } from './save';
+import { validateSave, type SaveV3 } from './save';
 
 export type ImportError = 'PREFIX' | 'CRC' | 'VERSION' | 'SCHEMA';
-export type DecodeResult = { ok: true; value: SaveV2 } | { ok: false; error: ImportError };
+export type DecodeResult = { ok: true; value: SaveV3 } | { ok: false; error: ImportError };
 
 const PREFIX = 'BB1';
 
@@ -44,7 +44,7 @@ function fromBase64Url(s: string): Uint8Array {
 const hex8 = (n: number) => n.toString(16).padStart(8, '0');
 
 /** The save as a code. The in-progress run stays on the device. */
-export function encodeSave(save: SaveV2): string {
+export function encodeSave(save: SaveV3): string {
   const payload = toBase64Url(deflateSync(strToU8(JSON.stringify({ ...save, activeRun: null }))));
   return `${PREFIX}.${payload}.${hex8(crc32(payload))}`;
 }

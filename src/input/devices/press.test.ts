@@ -25,7 +25,9 @@ describe('button press feedback (GDD §10.1, Tech Spec §7.5)', () => {
         },
       },
     );
-    expect(() => (fn as (e: unknown) => void)(untouchable)).not.toThrow();
+    expect(() => {
+      (fn as (e: unknown) => void)(untouchable);
+    }).not.toThrow();
   });
 
   it('UI-25 buttons scale on press through `scale`, springing back; Reduced motion keeps them still', () => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRun } from '../core/index';
 import { FakeClock } from '../../tests/support/fakes';
 import { FakeStorage } from '../platform/fake';
+import { SAVE_VERSION } from './migrations';
 import {
   BACKUP_KEY,
   SAVE_KEY,
@@ -25,7 +26,7 @@ describe('save basics (Tech Spec §6.3)', () => {
     const r = await loadSave(storage, new FakeClock(NOW));
     expect(r.recoveredFrom).toBe('defaults');
     expect(r.corrupt).toBe(false);
-    expect(r.save.version).toBe(2);
+    expect(r.save.version).toBe(SAVE_VERSION);
     expect(r.save.coins).toBe(0);
     expect(r.save.endless).toEqual({ best: 0, runs: 0 });
     expect(r.save.settings.sound).toBe(false);

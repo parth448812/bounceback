@@ -238,8 +238,9 @@ describe('UI screens (GDD §10.1)', () => {
       'Origami Dusk',
     ]);
     const checked = () =>
-      screen
-        .getAllByRole('radio')
+      Array.from(
+        screen.getByRole('radiogroup', { name: /theme/i }).querySelectorAll('[role="radio"]'),
+      )
         .filter((r) => r.getAttribute('aria-checked') === 'true')
         .map((r) => r.getAttribute('aria-label'));
     expect(checked()).toEqual(['Midnight']);

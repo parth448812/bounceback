@@ -87,7 +87,7 @@ describe('save export code (Tech Spec §6.3)', () => {
     const r = decodeSave(await codeFor(JSON.stringify(v1)));
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.value.version).toBe(2);
+      expect(r.value.version).toBe(SAVE_VERSION);
       expect(r.value.cosmetics.equipped).toEqual({ ball: 'ball.classic', trail: 'trail.none' });
       expect(r.value.coins).toBe(321);
     }

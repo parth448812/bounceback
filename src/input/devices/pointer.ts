@@ -118,6 +118,8 @@ export class PointerDevice {
     };
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      // INP-08: overlays such as the first-time coach card keep their own presses.
+      if (e.target instanceof Element && e.target.closest('[data-pointer-ignore]')) return;
       const [x, y] = local(e);
       this.down(e.pointerId, x, y);
       if (this.id === e.pointerId) {
