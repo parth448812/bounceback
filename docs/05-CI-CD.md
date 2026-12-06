@@ -8,8 +8,8 @@ flowchart LR
   PR["Pull request"] --> CI["ci.yml (ubuntu)<br/>lint · typecheck · boundaries · unit/property/golden<br/>coverage gates · build · Playwright · bundle size · tests-first"]
   MAIN["Push to main"] --> CI
   MAIN --> AND["android.yml (ubuntu)<br/>debug APK artifact (phone flavor)"]
-  MAIN --> IOSB["ios.yml build-only (macos-26)<br/>simulator build smoke"]
-  TAG["Release created vX.Y.Z<br/>(release-please)"] --> IOS["ios-release.yml (macos-26, env release)<br/>fastlane: match → build → TestFlight"]
+  MAIN --> IOSB["ios.yml build-only (xcode-27)<br/>simulator build smoke"]
+  TAG["Release created vX.Y.Z<br/>(release-please)"] --> IOS["ios-release.yml (xcode-27, env release)<br/>fastlane: match → build → TestFlight"]
   TAG --> ANDR["android.yml release<br/>signed AAB (+ Play internal track, optional)"]
   NIGHT["nightly.yml (cron)"] --> N1["balance sim · level pack bot validation<br/>levelgen determinism · mutation tests<br/>iOS simulator + Android emulator smoke screenshots"]
 ```
@@ -20,13 +20,13 @@ flowchart LR
 | `ci.yml` | PR, push | `ubuntu-latest` | pnpm install (frozen, cached) → ESLint → `tsc -b` (incl. DOM-less `tsconfig.core.json`) → dependency-cruiser → Vitest (unit + property + golden) with coverage gates → `vite build` (phone and tv form factors) → bundle-size check → Playwright (WebKit iPhone profile + Chromium; TV landscape profile from M9) → `tests-first` check → upload reports |
 | `android.yml` | push to main | `ubuntu-latest` | build web → `cap sync android` → `./gradlew assemblePhoneDebug` → upload `bounceback-phone-debug.apk` as an artifact (sideload on any Android device for free) |
 | `android.yml` (release) | tag `v*` | `ubuntu-latest` | `bundlePhoneRelease` (and `bundleTvRelease` from M9) signed with the upload key → attach AABs to the GitHub Release; optional fastlane `supply` to the Play internal track |
-| `ios.yml` (build-only) | push to main | `macos-26` | build web → `cap sync ios` → `xcodebuild` for the iOS Simulator (unsigned) → proves the native project compiles |
-| `ios-release.yml` | called by `release-please.yml` when a release is created; tag `v*` pushed by a person; manual | `macos-26`, environment `release` | build web → `cap sync ios` → `bundle exec fastlane ios beta`: `setup_ci`, `app_store_connect_api_key`, `match(type: "appstore", readonly: true)`, switch the App target to manual signing with the match profile, version = `package.json` version, build number = latest TestFlight build + 1, `build_app`, `upload_to_testflight` (doesn't wait for processing). Tags created by release-please use `GITHUB_TOKEN`, which triggers no workflows, so release-please calls this workflow directly |
-| `ios-bootstrap.yml` | manual, once (M3b), and again when the distribution cert expires (yearly) | `macos-26`, environment `release` | `bundle exec fastlane ios bootstrap`: `match` in write mode creates the Apple Distribution cert and App Store profile and pushes them, encrypted, to `bounceback-certs`. Not needed for `ios/` itself: Capacitor 8 uses Swift Package Manager, so `cap add ios` ran on Linux at M0 and `ios/` is committed |
+| `ios.yml` (build-only) | push to main | `xcode-27` | build web → `cap sync ios` → `xcodebuild` for the iOS Simulator (unsigned) → proves the native project compiles |
+| `ios-release.yml` | called by `release-please.yml` when a release is created; tag `v*` pushed by a person; manual | `xcode-27`, environment `release` | build web → `cap sync ios` → `bundle exec fastlane ios beta`: `setup_ci`, `app_store_connect_api_key`, `match(type: "appstore", readonly: true)`, switch the App target to manual signing with the match profile, version = `package.json` version, build number = latest TestFlight build + 1, `build_app`, `upload_to_testflight` (doesn't wait for processing). Tags created by release-please use `GITHUB_TOKEN`, which triggers no workflows, so release-please calls this workflow directly |
+| `ios-bootstrap.yml` | manual, once (M3b), and again when the distribution cert expires (yearly) | `xcode-27`, environment `release` | `bundle exec fastlane ios bootstrap`: `match` in write mode creates the Apple Distribution cert and App Store profile and pushes them, encrypted, to `bounceback-certs`. Not needed for `ios/` itself: Capacitor 8 uses Swift Package Manager, so `cap add ios` ran on Linux at M0 and `ios/` is committed |
 | `nightly.yml` | cron 03:17 ET, manual | ubuntu + macos | BAL-01..03 (balance bot, level pack, levelgen determinism); Stryker mutation (core, report only); NAT-01 iOS simulator launch + screenshot; NAT-02 Android emulator launch + screenshot |
 | `release-please.yml` | push to main | `ubuntu-latest` | Maintains the release PR and changelog; merging it tags `vX.Y.Z` |
 
-Standard GitHub-hosted runners, including macOS, are free and unlimited on **public** repositories, which is why the repo is public from day one.
+Standard GitHub-hosted runners, including macOS (`xcode-27` is the macOS 27 image with Xcode 27, so App Store uploads use the iOS 27 SDK), are free and unlimited on **public** repositories, which is why the repo is public from day one.
 
 ## 3. Quality gates (block merge)
 | Gate | Threshold |

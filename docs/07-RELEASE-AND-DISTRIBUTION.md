@@ -44,7 +44,7 @@ Run `ios-bootstrap.yml` (Actions → ios-bootstrap → Run workflow, then approv
 - iPhone only (`TARGETED_DEVICE_FAMILY = 1`; an iPad layout is backlog), so the store needs no iPad screenshots.
 - Info.plist: portrait only, `UIRequiresFullScreen = YES`, `ITSAppUsesNonExemptEncryption = NO`, launch screen in the theme color.
 - `AppDelegate`: set the audio session to `.ambient` so the silent switch mutes the game.
-- Toolchain constraints: Capacitor 8 needs Xcode 26+, and App Store uploads must be built with the Xcode 26 / iOS 26 SDK. The `macos-26` runner provides both. Minimum iOS: 17. **Before April 2027:** Apple will require the iOS 27 SDK (Xcode 27+) for uploads (ITMS-90725 warning on build 1, 2026-12-06, built with the iOS 26.5 SDK). Move `ios-release.yml` to a runner image with Xcode 27 (a `macos-27` label or `xcode-select`) and confirm Capacitor supports it.
+- Toolchain: every iOS job runs on GitHub's `xcode-27` runner image (macOS 27, Xcode 27, iOS 27 SDK; Apple silicon). Apple requires the iOS 27 SDK for uploads from April 2027 (ITMS-90725 warned on builds 1 and 2, made with the iOS 26.x SDK on `macos-26`), so we moved on 2026-12-06. Capacitor 8 needs Xcode 26+. Minimum iOS: 17. When Apple announces the next SDK deadline, move to the next `xcode-NN` label.
 - App icon: one 1024×1024 PNG with no transparency.
 
 ### 2.5 Getting a build on your phone

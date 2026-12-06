@@ -167,10 +167,19 @@ describe('REL-04 workflows', () => {
     expect(on).toMatch(/workflow_dispatch/);
     expect(on).toMatch(/workflow_call/);
     const all = [...jobs(wf).values()];
-    expect(all.some((b) => /runs-on:\s*macos-26/.test(b) && /environment:\s*release/.test(b))).toBe(
+    expect(all.some((b) => /runs-on:\s*xcode-27/.test(b) && /environment:\s*release/.test(b))).toBe(
       true,
     );
     expect(wf).toMatch(/bundle exec fastlane ios beta/);
+  });
+
+  it('REL-04 every iOS job builds on the xcode-27 image (iOS 27 SDK)', () => {
+    for (const file of ['ios.yml', 'ios-release.yml', 'ios-bootstrap.yml', 'nightly.yml']) {
+      for (const [name, body] of jobs(read(`.github/workflows/${file}`))) {
+        if (!/runs-on:\s*(macos|xcode)/.test(body)) continue;
+        expect(body, `${file} job ${name}`).toMatch(/runs-on:\s*xcode-27\s*$/m);
+      }
+    }
   });
 
   it('REL-04 release-please calls ios-release when a release is created', () => {
