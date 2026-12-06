@@ -7,7 +7,8 @@ export interface Feedback {
   readonly sfx: SfxId | null;
 }
 
-const f = (haptic: Feedback['haptic'], sfx: SfxId | null): Feedback => Object.freeze({ haptic, sfx });
+const f = (haptic: Feedback['haptic'], sfx: SfxId | null): Feedback =>
+  Object.freeze({ haptic, sfx });
 const NONE = f(null, null);
 const HIT = f(null, 'hit');
 const POP = f('light', 'pop');
