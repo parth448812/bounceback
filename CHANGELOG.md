@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.1](https://github.com/parth448812/bounceback/compare/v0.1.0...v0.1.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **app:** E2E-13 re-read safe-area insets when the native web view reports them late ([3712171](https://github.com/parth448812/bounceback/commit/3712171510393f3a10a8d20468b6075b42c88fed))
+* **release:** REL-04 pass secrets to the called ios-release workflow ([1d66a40](https://github.com/parth448812/bounceback/commit/1d66a40394da06984e1cecca320ac247b62613f8))
+
 ## 0.1.0 (2026-12-06)
 
 
