@@ -89,6 +89,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
 
   const renderer = await Renderer.create(stage);
   renderer.setTheme(store.get().settings.theme);
+  renderer.setReducedMotion(store.get().settings.reducedMotion);
   let L = layout({ w: 1, h: 1 }, { top: 0, right: 0, bottom: 0, left: 0 }, formFactor);
   const relayout = () => {
     L = layout(
@@ -182,11 +183,15 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       app.fsm.state === 'GAME' || app.fsm.state === 'PAUSED'
         ? s.aim.preview(s.run, store.get().settings.aimGuide)
         : null;
-    renderer.draw(s.run.state, {
-      guide: s.placement.active() ? null : guide,
-      ghost: s.placement.ghost(),
-      dimTentative: s.placement.state === 'PLACING_EXIT',
-    });
+    renderer.draw(
+      s.run.state,
+      {
+        guide: s.placement.active() ? null : guide,
+        ghost: s.placement.ghost(),
+        dimTentative: s.placement.state === 'PLACING_EXIT',
+      },
+      platform.clock.now(),
+    );
     const h = hud();
     const sig = h
       ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}`
@@ -209,7 +214,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       const s = app.session;
       if (!s) return;
       const events = s.endFrame();
-      renderer.consume(events);
+      renderer.consume(events, platform.clock.now());
       if (store.get().settings.haptics && events.some((e) => e.t === 'blockDestroyed'))
         platform.haptics.impact('light');
       drawNow();
@@ -265,6 +270,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
           applyTheme(document.documentElement, p.theme);
           renderer.setTheme(p.theme);
         }
+        if (p.reducedMotion !== undefined) renderer.setReducedMotion(p.reducedMotion);
       },
       turbo: () => {
         app.session?.input.handle({ t: 'Turbo' });

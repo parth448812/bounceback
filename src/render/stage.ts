@@ -22,9 +22,9 @@ import {
   type GameEvent,
   type PieceType,
   type RunState,
-  type Vec2,
 } from '../core/index';
 import type { Layout } from './layout';
+import { Motion, guideDots, type Sprite } from './motion';
 import {
   DEFAULT_THEME,
   THEMES,
@@ -77,6 +77,11 @@ export class Renderer {
   eventsSeen = 0;
   private entityKey = '';
   private guideKey = '';
+  private readonly motion = new Motion();
+  private readonly glideOut: Sprite[] = [];
+  private pendingRecall = false;
+  private readonly pendingLands: number[] = [];
+  private now = 0;
   private ghostKey = '';
 
   private constructor(private readonly app: Application) {
@@ -147,6 +152,16 @@ export class Renderer {
     this.entityKey = '';
     this.guideKey = '';
     this.ghostKey = '';
+    this.motion.clear();
+    this.pendingRecall = false;
+    this.pendingLands.length = 0;
+  }
+
+  /** Settings → Reduced motion (GDD §11): glides and slides become instant, the guide stands still. */
+  setReducedMotion(on: boolean): void {
+    this.motion.reduced = on;
+    if (on) this.motion.clear();
+    this.guideKey = '';
   }
 
   /** Switch theme live (GDD §11.1): redraw the background and invalidate every cached view. */
@@ -162,13 +177,34 @@ export class Renderer {
     this.render();
   }
 
-  /** Juice (GDD §11) arrives in M7; M3 only counts events and syncs state in draw(). */
-  consume(events: readonly GameEvent[]): void {
+  /** Motion juice (GDD §11): recall glides, landing slides, row slides. The rest arrives in M7. */
+  consume(events: readonly GameEvent[], now: number): void {
     this.eventsSeen += events.length;
+    for (const e of events) {
+      if (e.t === 'turnEnded' && e.recalled) this.pendingRecall = true;
+      else if (e.t === 'ballLanded') this.pendingLands.push(e.x);
+      // A crushing loss advances the rows without a rowsAdvanced event; slide those too.
+      else if (e.t === 'rowsAdvanced' || e.t === 'lost') this.motion.advance(now);
+    }
   }
 
-  draw(s: RunState, o: Overlay): void {
+  draw(s: RunState, o: Overlay, now: number): void {
     this.frame++;
+    this.now = now;
+    const target = s.phase === 'AIMING' ? s.launchX : (s.nextLaunchX ?? s.launchX);
+    if (this.pendingRecall) {
+      // The balls were still drawn last frame: glide them from there.
+      const from: { x: number; y: number }[] = [];
+      for (const p of this.particles) if (p.alpha === 1) from.push({ x: p.x, y: p.y });
+      this.motion.recall(from, { x: target, y: LAUNCH_Y }, now);
+      this.pendingRecall = false;
+    }
+    for (const x of this.pendingLands) this.motion.land(x, target, LAUNCH_Y, now);
+    this.pendingLands.length = 0;
+    const dy = this.motion.slideOffset(now);
+    this.blocks.y = dy;
+    this.labels.y = dy;
+    this.entities.y = dy;
     this.drawBlocks(s);
     this.drawEntities(s, o);
     this.drawGhost(o.ghost);
@@ -300,20 +336,29 @@ export class Renderer {
   }
 
   private drawGuide(s: RunState, p: AimPreview | null): void {
-    const key = s.phase === 'AIMING' && p ? pathKey(p) : '';
+    const phase = this.motion.guidePhase(this.now);
+    const key = s.phase === 'AIMING' && p ? `${pathKey(p)}|${phase.toFixed(1)}` : '';
     if (key === this.guideKey) return;
     this.guideKey = key;
     const g = this.guide.clear();
     if (!key || !p) return;
-    let carry = 0;
-    for (let i = 0; i + 1 < p.points.length; i++) {
-      if (p.portalJumps.includes(i + 1)) continue;
-      const a = p.points[i];
-      const b = p.points[i + 1];
+    // A faint line under the dots, fading segment by segment.
+    const pts = p.points;
+    for (let i = 1; i < pts.length; i++) {
+      if (p.portalJumps.includes(i)) continue;
+      const a = pts[i - 1];
+      const b = pts[i];
       if (!a || !b) continue;
-      carry = dots(g, a, b, carry);
+      g.moveTo(a.x, a.y)
+        .lineTo(b.x, b.y)
+        .stroke({ color: T.guide, width: 5, alpha: 0.25 / i, cap: 'round' });
     }
-    g.fill({ color: T.guide, alpha: 0.9 });
+    const shape = guideDots(pts, p.portalJumps, phase);
+    for (const d of shape.dots) g.circle(d.x, d.y, d.r).fill({ color: T.guide, alpha: d.a });
+    for (const b of shape.bounces)
+      g.circle(b.x, b.y, 11).stroke({ color: T.accent, width: 3.5, alpha: 0.85 });
+    if (shape.end)
+      g.circle(shape.end.x, shape.end.y, R).stroke({ color: T.ball, width: 3, alpha: 0.45 });
   }
 
   private drawBalls(s: RunState): void {
@@ -342,6 +387,34 @@ export class Renderer {
         p.tint = b.bonus ? T.bonusBall : T.ball;
       } else p.alpha = 0;
     }
+    // Gliding balls (recall, landing) take the free particles.
+    const g = this.motion.glides(this.now, this.glideOut);
+    let k = 0;
+    for (let i = 0; i < g; i++) {
+      const sp = this.glideOut[i];
+      if (!sp) continue;
+      while (k < this.particles.length && this.particles[k]?.alpha !== 0) k++;
+      let p = this.particles[k];
+      if (!p) {
+        p = new Particle({
+          texture: this.ballTex,
+          anchorX: 0.5,
+          anchorY: 0.5,
+          scaleX: R / 32,
+          scaleY: R / 32,
+          tint: T.ball,
+          alpha: 0,
+        });
+        this.particles.push(p);
+        this.balls.addParticle(p);
+      }
+      p.x = sp.x;
+      p.y = sp.y;
+      // Just under 1, so a glide is never mistaken for a live ball by the next recall.
+      p.alpha = Math.min(sp.alpha, 0.999);
+      p.tint = T.ball;
+      k++;
+    }
   }
 }
 
@@ -360,17 +433,6 @@ function pathKey(p: AimPreview): string {
   let k = '';
   for (const q of p.points) k += `${q.x.toFixed(1)},${q.y.toFixed(1)};`;
   return k;
-}
-
-const DOT_GAP = 26;
-function dots(g: Graphics, a: Vec2, b: Vec2, carry: number): number {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const len = Math.hypot(dx, dy);
-  if (len === 0) return carry;
-  let d = (DOT_GAP - carry) % DOT_GAP;
-  for (; d <= len; d += DOT_GAP) g.circle(a.x + (dx * d) / len, a.y + (dy * d) / len, 5);
-  return (carry + len) % DOT_GAP;
 }
 
 /** HP tier on a log scale (1, 2–3, 4–7, 8–15, 16–31, 32+), so a block's colour is stable. */

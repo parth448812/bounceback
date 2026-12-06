@@ -118,7 +118,7 @@ describe('motion helpers (GDD §11)', () => {
       { x: 0, y: 1000 },
       { x: 0, y: 900 },
       { x: 100, y: 900 },
-      { x: 500, y: 500 }, // portal jump from here …
+      { x: 500, y: 500 }, // portal jump (index 4) from here …
       { x: 600, y: 500 }, // … to here
       { x: 600, y: 300 },
     ];
@@ -127,7 +127,7 @@ describe('motion helpers (GDD §11)', () => {
     expect(g.dots[0]).toMatchObject({ x: 0, y: 1000 });
     expect(g.dots[1]).toMatchObject({ x: 0, y: 1000 - DOT_GAP });
     for (const d of g.dots) {
-      const onJump = d.y < 900 && d.y > 500 && d.x > 100 && d.x < 500;
+      const onJump = Math.abs(d.y - 500) < 1e-9 && d.x > 500 + 1e-9 && d.x < 600 - 1e-9;
       expect(onJump).toBe(false);
     }
     for (let i = 1; i < g.dots.length; i++) {
