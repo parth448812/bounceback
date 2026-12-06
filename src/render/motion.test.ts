@@ -10,6 +10,7 @@ import {
   RECALL_STAGGER_MS,
   SLIDE_MS,
   TRAIL_MAX,
+  TRAIL_JUMP,
   TRAIL_SPACING,
   TrailBuffer,
   trailDot,
@@ -221,6 +222,20 @@ describe('ball trails (GDD §13, Tech Spec §7.5)', () => {
     expect(t.count(1)).toBe(TRAIL_MAX);
     expect(TRAIL_MAX).toBe(10);
     expect(TRAIL_SPACING).toBe(14);
+  });
+
+  it('FX-08 fills in every 14 units when the ball moved further in one frame; a long jump restarts', () => {
+    const t = new TrailBuffer(1);
+    t.push(0, 0, 0, 10);
+    t.push(0, 70, 0, 10); // a slow frame: 5 positions at 14, 28, 42, 56, 70
+    expect(t.count(0)).toBe(6);
+    expect([t.x(0, 0), t.x(0, 1), t.x(0, 4), t.x(0, 5)]).toEqual([70, 56, 14, 0]);
+    t.push(0, 70, 30, 10); // 30 units down: 2 more, along the segment
+    expect([t.y(0, 0), t.y(0, 1)]).toEqual([28, 14]);
+    // Further than TRAIL_JUMP (a portal): the trail restarts at the new position.
+    t.push(0, 70 + TRAIL_JUMP + 1, 30, 10);
+    expect(t.count(0)).toBe(1);
+    expect(t.x(0, 0)).toBe(70 + TRAIL_JUMP + 1);
   });
 
   it('FX-08 grows to more slots, keeping what it had', () => {

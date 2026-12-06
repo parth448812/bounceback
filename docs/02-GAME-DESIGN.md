@@ -367,7 +367,7 @@ Cosmetics only, and nothing affects gameplay. Defaults: "Classic" ball, no trail
 | 400 | Pearl (ring), Obsidian (ring) |
 | 500 | Gold (halo), Galaxy (dot) |
 
-**Trails**: a fading tail of soft dots behind every flying ball, sampled by distance (one dot each 14 units moved, so frame rate doesn't change its length), newest largest. Not drawn in performance mode.
+**Trails**: a fading tail of soft dots behind every flying ball, sampled by distance (one dot every 14 units along the ball's path, so frame rate doesn't change its look; a portal jump restarts it), newest largest. Not drawn in performance mode.
 
 | Price | Trails (color, length in dots) |
 |---|---|

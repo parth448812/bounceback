@@ -344,7 +344,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | FX-11 | `breathe(now, id)` stays in [0.92, 1.08] and differs by id; `hitPulse(now, start)` is 1 before the hit and after 80 ms, peaks at 1.06 at 40 ms; Reduced motion → 1 |
 | HAP-02 | `feedbackFor`: ring and coin → light + their SFX, laser and bomb → medium + laser/boom, ability → medium, booster → light; blockHit → no haptic; `HapticGate.play('medium')` throttled to one per 90 ms independently of light |
 | DNG-02 | `dangerPulse(now, reduced)`: stays in [0.35, 1], repeats every 800 ms, peaks at 0 ms; with Reduced motion it is always 1 |
-| FX-08 | `TrailBuffer`: a position is kept only after the ball moved ≥ 14 units since the last kept one; at most `length` (≤ 10) newest are kept, newest first; `clear(slot)` empties a slot; slots are independent; `trailDot(k, n)` alpha and scale fall with k and stay in (0, 1]; no allocation after construction |
+| FX-08 | `TrailBuffer`: a position is kept only after the ball moved ≥ 14 units since the last kept one, and when it moved further in one frame the gap is filled with positions every 14 units along the segment; a move longer than `TRAIL_JUMP` (300, a portal) restarts the trail at the new position; at most `length` (≤ 10) newest are kept, newest first; `clear(slot)` empties a slot; slots are independent; `trailDot(k, n)` alpha and scale fall with k and stay in (0, 1]; no allocation after construction |
 | FX-06 | Guide dots: spaced 26 units along the path (across bounces), none on a portal jump; the phase shifts every dot forward; radius and alpha never increase along the path; a bounce ring at each interior point that isn't a portal jump; the end marker is the last point |
 
 ### 4.20 App shell (M3)
