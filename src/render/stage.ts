@@ -25,9 +25,17 @@ import {
   type Vec2,
 } from '../core/index';
 import type { Layout } from './layout';
-import { THEME } from './theme';
+import {
+  DEFAULT_THEME,
+  THEMES,
+  hpTextColor,
+  type PixiTheme,
+  type ThemeId,
+} from '../content/themes';
 
 const BLOCK = 92;
+/** The active theme's Pixi tokens (one renderer per page). */
+let T: PixiTheme = THEMES[DEFAULT_THEME].pixi;
 
 export interface GhostView {
   type: PieceType;
@@ -84,11 +92,12 @@ export class Renderer {
       style: {
         fontFamily: 'system-ui, sans-serif',
         fontSize: 40,
-        fill: THEME.text,
+        fill: 0xffffff,
         fontWeight: 'bold',
       },
     });
     this.launchLabel.anchor.set(0, 0.5);
+    this.launchLabel.tint = T.text;
     this.drawBackground();
     this.board.addChild(
       this.bg,
@@ -140,6 +149,19 @@ export class Renderer {
     this.ghostKey = '';
   }
 
+  /** Switch theme live (GDD §11.1): redraw the background and invalidate every cached view. */
+  setTheme(id: ThemeId): void {
+    T = THEMES[id].pixi;
+    this.bg.clear();
+    this.drawBackground();
+    for (const v of this.blockViews.values()) v.hp = Number.NaN;
+    this.launchLabel.tint = T.text;
+    this.entityKey = '';
+    this.guideKey = '';
+    this.ghostKey = '';
+    this.render();
+  }
+
   /** Juice (GDD §11) arrives in M7; M3 only counts events and syncs state in draw(). */
   consume(events: readonly GameEvent[]): void {
     this.eventsSeen += events.length;
@@ -167,12 +189,14 @@ export class Renderer {
 
   private drawBackground(): void {
     const g = this.bg;
-    g.rect(0, 0, W, H).fill(THEME.board);
-    for (let c = 1; c < COLS; c++) g.moveTo(c * 100, 0).lineTo(c * 100, H);
-    for (let r = 1; r < ROWS; r++) g.moveTo(0, r * 100).lineTo(W, r * 100);
-    g.stroke({ color: THEME.grid, width: 2 });
-    g.rect(0, H - 100, W, 100).fill({ color: THEME.danger, alpha: 0.12 });
-    g.rect(0, 0, W, H).stroke({ color: THEME.frame, width: 4 });
+    g.roundRect(-6, -6, W + 12, H + 12, 30).fill(T.frame);
+    g.roundRect(0, 0, W, H, 24).fill(T.board);
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++) g.roundRect(c * 100 + 8, r * 100 + 8, 84, 84, 18);
+    g.fill(T.slot);
+    g.rect(0, H - 100, W, 100).fill({ color: T.danger, alpha: 0.08 });
+    for (let x = 24; x <= W - 24; x += 14) g.circle(x, H - 100, 2.2);
+    g.fill({ color: T.danger, alpha: 0.7 });
   }
 
   private drawBlocks(s: RunState): void {
@@ -208,9 +232,9 @@ export class Renderer {
       const y = row * 100 + 4;
       if (v.hp !== cell.hp) {
         v.hp = cell.hp;
-        v.g.clear();
-        v.g.roundRect(0, 0, BLOCK, BLOCK, 10).fill(blockColor(cell.hp));
+        drawBlock(v.g.clear(), cell.hp);
         v.label.text = Number.isFinite(cell.hp) ? String(cell.hp) : '';
+        v.label.tint = hpTextColor(T, hpTier(cell.hp));
       }
       v.g.position.set(x, y);
       v.label.position.set(x + BLOCK / 2, y + BLOCK / 2);
@@ -247,7 +271,7 @@ export class Renderer {
     }
     const l = this.launch.clear();
     if (s.phase === 'AIMING') {
-      l.circle(s.launchX, LAUNCH_Y, R).fill(THEME.ball);
+      l.circle(s.launchX, LAUNCH_Y, R).fill(T.ball);
       this.launchLabel.text = `×${s.ballCount}`;
       // Beside the launch point, on the side with more room.
       const right = s.launchX < W - 140;
@@ -256,7 +280,7 @@ export class Renderer {
       this.launchLabel.visible = true;
     } else {
       if (s.nextLaunchX !== null)
-        l.circle(s.nextLaunchX, LAUNCH_Y, R).fill({ color: THEME.ball, alpha: 0.5 });
+        l.circle(s.nextLaunchX, LAUNCH_Y, R).fill({ color: T.ball, alpha: 0.5 });
       this.launchLabel.visible = false;
     }
   }
@@ -270,8 +294,8 @@ export class Renderer {
     const x = gh.at.col * 100;
     const y = gh.at.row * 100;
     g.rect(x + 2, y + 2, 96, 96)
-      .fill({ color: gh.valid ? THEME.valid : THEME.invalid, alpha: 0.25 })
-      .stroke({ color: gh.valid ? THEME.valid : THEME.invalid, width: 4 });
+      .fill({ color: gh.valid ? T.valid : T.invalid, alpha: 0.25 })
+      .stroke({ color: gh.valid ? T.valid : T.invalid, width: 4 });
     drawPiece(g, gh.type, gh.at.row, gh.at.col, gh.dir, 0.9);
   }
 
@@ -289,7 +313,7 @@ export class Renderer {
       if (!a || !b) continue;
       carry = dots(g, a, b, carry);
     }
-    g.fill({ color: THEME.guide, alpha: 0.9 });
+    g.fill({ color: T.guide, alpha: 0.9 });
   }
 
   private drawBalls(s: RunState): void {
@@ -301,7 +325,7 @@ export class Renderer {
         anchorY: 0.5,
         scaleX: R / 32,
         scaleY: R / 32,
-        tint: THEME.ball,
+        tint: T.ball,
         alpha: 0,
       });
       this.particles.push(p);
@@ -315,7 +339,7 @@ export class Renderer {
         p.x = b.x;
         p.y = b.y;
         p.alpha = 1;
-        p.tint = b.bonus ? THEME.bonusBall : THEME.ball;
+        p.tint = b.bonus ? T.bonusBall : T.ball;
       } else p.alpha = 0;
     }
   }
@@ -349,23 +373,59 @@ function dots(g: Graphics, a: Vec2, b: Vec2, carry: number): number {
   return (carry + len) % DOT_GAP;
 }
 
-/** Colour by HP on a log scale (1, 2–3, 4–7, 8–15, 16–31, 32+), so a block's colour is stable. */
-function blockColor(hp: number): number {
-  if (!Number.isFinite(hp)) return THEME.steel;
-  const ramp = THEME.blockRamp;
-  const idx = Math.min(ramp.length - 1, Math.max(0, Math.floor(Math.log2(Math.max(1, hp)))));
-  return ramp[idx] ?? THEME.steel;
+/** HP tier on a log scale (1, 2–3, 4–7, 8–15, 16–31, 32+), so a block's colour is stable. */
+function hpTier(hp: number): number {
+  return Math.min(5, Math.max(0, Math.floor(Math.log2(Math.max(1, hp)))));
+}
+
+/** Multiply an 0xRRGGBB colour's channels by k (clamped). */
+function shade(c: number, k: number): number {
+  const ch = (v: number) => Math.max(0, Math.min(255, Math.round(v * k)));
+  return (ch((c >> 16) & 0xff) << 16) | (ch((c >> 8) & 0xff) << 8) | ch(c & 0xff);
+}
+
+/** One block in local coordinates (0..BLOCK), in the theme's block style. */
+function drawBlock(g: Graphics, hp: number): void {
+  const steel = !Number.isFinite(hp);
+  const color = steel ? T.steel : (T.blockRamp[hpTier(hp)] ?? T.steel);
+  if (T.blockStyle === 'origami') {
+    g.rect(3, 7, BLOCK, BLOCK).fill({ color: T.shadow, alpha: T.shadowAlpha });
+    const ax = steel ? BLOCK / 2 : BLOCK * 0.42;
+    const ay = steel ? BLOCK / 2 : BLOCK * 0.4;
+    g.poly([0, 0, BLOCK, 0, ax, ay]).fill(shade(color, 1.18));
+    g.poly([BLOCK, 0, BLOCK, BLOCK, ax, ay]).fill(shade(color, 0.86));
+    g.poly([BLOCK, BLOCK, 0, BLOCK, ax, ay]).fill(shade(color, 0.7));
+    g.poly([0, BLOCK, 0, 0, ax, ay]).fill(shade(color, 1.02));
+    if (steel) g.rect(30, 30, 32, 32).fill(T.steelMark);
+    return;
+  }
+  if (!steel)
+    g.roundRect(0, 5, BLOCK, BLOCK, 18).fill({ color: T.shadow, alpha: T.shadowAlpha * 0.6 });
+  g.roundRect(0, 0, BLOCK, BLOCK, 18).fill(color);
+  if (steel) {
+    const c = BLOCK / 2;
+    g.moveTo(c - 13, c - 13)
+      .lineTo(c + 13, c + 13)
+      .moveTo(c + 13, c - 13)
+      .lineTo(c - 13, c + 13)
+      .stroke({ color: T.steelMark, width: 6, cap: 'round' });
+    return;
+  }
+  g.roundRect(5, 4, BLOCK - 10, 38, 14).fill({ color: 0xffffff, alpha: T.highlightAlpha });
 }
 
 function drawCellEntity(g: Graphics, cell: Cell, row: number, col: number, alpha: number): void {
   const cx = col * 100 + 50;
   const cy = row * 100 + 50;
   if (cell.kind === 'pickup') {
-    if (cell.type === 'ring') g.circle(cx, cy, 18).stroke({ color: THEME.ring, width: 7 });
-    else if (cell.type === 'coin') g.circle(cx, cy, 16).fill(THEME.coin);
-    else g.circle(cx, cy, 16).stroke({ color: THEME.laser, width: 6 });
+    if (cell.type === 'ring') g.circle(cx, cy, 18).stroke({ color: T.ring, width: 7 });
+    else if (cell.type === 'coin') g.circle(cx, cy, 16).fill(T.coin);
+    else g.circle(cx, cy, 16).stroke({ color: T.laser, width: 6 });
   } else if (cell.kind === 'core') {
-    g.circle(cx, cy, 30).fill(cell.golden ? THEME.coin : THEME.core);
+    const c = cell.golden ? T.coin : T.core;
+    g.circle(cx, cy, 40).fill({ color: c, alpha: 0.18 });
+    g.circle(cx, cy, 28).stroke({ color: c, width: 5 });
+    g.circle(cx, cy, 13).fill(c);
   } else if (cell.kind === 'piece') {
     if (cell.type === 'mirror') drawPiece(g, 'mirror', row, col, cell.dir, alpha);
     else if (cell.type === 'portalEntry' || cell.type === 'portalExit')
@@ -388,23 +448,24 @@ function drawPiece(
   const cy = y0 + 50;
   switch (type) {
     case 'bumper':
-      g.circle(cx, cy, 30)
-        .fill({ color: THEME.bumper, alpha })
-        .stroke({ color: 0xffffff, width: 4, alpha });
+      g.circle(cx, cy + 4, 31).fill({ color: T.shadow, alpha: T.shadowAlpha * 0.6 * alpha });
+      g.circle(cx, cy, 31).fill({ color: T.bumper, alpha });
+      g.circle(cx, cy, 11).fill({ color: T.board, alpha });
       return;
     case 'mirror':
       if (dir === '\\') g.moveTo(x0 + 10, y0 + 10).lineTo(x0 + 90, y0 + 90);
       else g.moveTo(x0 + 10, y0 + 90).lineTo(x0 + 90, y0 + 10);
-      g.stroke({ color: THEME.mirror, width: 10, alpha, cap: 'round' });
+      g.stroke({ color: T.mirror, width: 12, alpha, cap: 'round' });
       return;
     case 'booster':
       g.poly([cx, cy - 26, cx + 24, cy + 20, cx - 24, cy + 20]).fill({
-        color: THEME.booster,
+        color: T.booster,
         alpha,
       });
       return;
     case 'portal':
-      g.ellipse(cx, cy, 30, 18).stroke({ color: THEME.portal, width: 6, alpha });
+      g.ellipse(cx, cy, 31, 19).stroke({ color: T.portal, width: 7, alpha });
+      g.ellipse(cx, cy, 11, 6).fill({ color: T.portal, alpha });
       return;
     case 'splitter':
       g.moveTo(cx, cy + 30)
@@ -412,7 +473,7 @@ function drawPiece(
         .lineTo(cx - 26, cy - 26)
         .moveTo(cx, cy)
         .lineTo(cx + 26, cy - 26);
-      g.stroke({ color: THEME.splitter, width: 7, alpha });
+      g.stroke({ color: T.splitter, width: 7, alpha });
       return;
   }
 }

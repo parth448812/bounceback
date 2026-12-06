@@ -1,0 +1,312 @@
+// Built-in themes (GDD §11.1, Tech Spec §7.5): one catalog feeds the Pixi renderer and the DOM UI.
+// Pure data plus colour math; no imports.
+
+export type ThemeId = 'midnight' | 'sage' | 'sand' | 'origami';
+export const THEME_IDS: readonly ThemeId[] = ['midnight', 'sage', 'sand', 'origami'];
+export const DEFAULT_THEME: ThemeId = 'midnight';
+
+export const PIXI_COLOR_KEYS = [
+  'board',
+  'slot',
+  'frame',
+  'danger',
+  'text',
+  'ball',
+  'bonusBall',
+  'guide',
+  'ring',
+  'coin',
+  'laser',
+  'core',
+  'steel',
+  'steelMark',
+  'bumper',
+  'mirror',
+  'booster',
+  'portal',
+  'splitter',
+  'valid',
+  'invalid',
+  'accent',
+  'hpLight',
+  'hpDark',
+  'shadow',
+] as const;
+export type PixiColorKey = (typeof PIXI_COLOR_KEYS)[number];
+
+export type PixiTheme = Record<PixiColorKey, number> & {
+  /** Block colour by HP tier: 1, 2–3, 4–7, 8–15, 16–31, 32+. */
+  blockRamp: readonly [number, number, number, number, number, number];
+  blockStyle: 'mono' | 'origami';
+  shadowAlpha: number;
+  /** Alpha of the white top highlight on mono blocks. */
+  highlightAlpha: number;
+};
+
+export const CSS_TOKENS = [
+  '--bg',
+  '--panel',
+  '--on-panel',
+  '--fg',
+  '--muted',
+  '--accent',
+  '--on-accent',
+  '--danger',
+  '--focus',
+  '--overlay',
+  '--piece-bumper',
+  '--piece-mirror',
+  '--piece-booster',
+  '--piece-portal',
+  '--piece-splitter',
+] as const;
+export type CssToken = (typeof CSS_TOKENS)[number];
+
+export interface Theme {
+  id: ThemeId;
+  name: string;
+  /** 'light' themes use dark text on light surfaces. */
+  scheme: 'dark' | 'light';
+  pixi: PixiTheme;
+  css: Record<CssToken, string>;
+}
+
+const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+
+function mono(o: {
+  id: ThemeId;
+  name: string;
+  scheme: 'dark' | 'light';
+  bg: string;
+  panel: number;
+  board: number;
+  slot: number;
+  frame: number;
+  ramp: PixiTheme['blockRamp'];
+  fg: number;
+  muted: number;
+  piece: number;
+  accent: number;
+  onAccent: number;
+  danger: number;
+  coin: number;
+  steel: number;
+  steelMark: number;
+  hpLight: number;
+  hpDark: number;
+  ball: number;
+  shadow: number;
+  shadowAlpha: number;
+  highlightAlpha: number;
+}): Theme {
+  return {
+    id: o.id,
+    name: o.name,
+    scheme: o.scheme,
+    pixi: {
+      board: o.board,
+      slot: o.slot,
+      frame: o.frame,
+      danger: o.danger,
+      text: o.fg,
+      ball: o.ball,
+      bonusBall: o.accent,
+      guide: o.piece,
+      ring: o.piece,
+      coin: o.coin,
+      laser: o.danger,
+      core: o.accent,
+      steel: o.steel,
+      steelMark: o.steelMark,
+      bumper: o.piece,
+      mirror: o.piece,
+      booster: o.piece,
+      portal: o.piece,
+      splitter: o.piece,
+      valid: o.accent,
+      invalid: o.danger,
+      accent: o.accent,
+      hpLight: o.hpLight,
+      hpDark: o.hpDark,
+      shadow: o.shadow,
+      blockRamp: o.ramp,
+      blockStyle: 'mono',
+      shadowAlpha: o.shadowAlpha,
+      highlightAlpha: o.highlightAlpha,
+    },
+    css: {
+      '--bg': o.bg,
+      '--panel': hex(o.panel),
+      '--on-panel': hex(o.fg),
+      '--fg': hex(o.fg),
+      '--muted': hex(o.muted),
+      '--accent': hex(o.accent),
+      '--on-accent': hex(o.onAccent),
+      '--danger': hex(o.danger),
+      '--focus': hex(o.accent),
+      '--overlay': o.scheme === 'dark' ? 'rgba(5, 8, 20, 0.7)' : 'rgba(40, 40, 40, 0.35)',
+      '--piece-bumper': hex(o.piece),
+      '--piece-mirror': hex(o.piece),
+      '--piece-booster': hex(o.piece),
+      '--piece-portal': hex(o.piece),
+      '--piece-splitter': hex(o.piece),
+    },
+  };
+}
+
+export const THEMES: Record<ThemeId, Theme> = {
+  midnight: mono({
+    id: 'midnight',
+    name: 'Midnight',
+    scheme: 'dark',
+    bg: 'radial-gradient(120% 80% at 50% 0%, #1b2440, #0b0f1c)',
+    panel: 0x1a2238,
+    board: 0x111729,
+    slot: 0x161d33,
+    frame: 0x232c47,
+    ramp: [0x24304f, 0x2e3d66, 0x3b4e82, 0x5068a6, 0x6f88c7, 0x9db2e6],
+    fg: 0xe9eeff,
+    muted: 0x8a95b8,
+    piece: 0xc9d5f5,
+    accent: 0xffb454,
+    onAccent: 0x1a1206,
+    danger: 0xff6b6b,
+    coin: 0xffb454,
+    steel: 0x0b0f1c,
+    steelMark: 0x2a3554,
+    hpLight: 0xf2f5ff,
+    hpDark: 0x0f1420,
+    ball: 0xffffff,
+    shadow: 0x000000,
+    shadowAlpha: 0.45,
+    highlightAlpha: 0.1,
+  }),
+  sage: mono({
+    id: 'sage',
+    name: 'Sage',
+    scheme: 'light',
+    bg: 'linear-gradient(#eef3ec, #dfe8dc)',
+    panel: 0xffffff,
+    board: 0xf7faf5,
+    slot: 0xedf2ea,
+    frame: 0xdbe5d7,
+    ramp: [0xd3e0cf, 0xb5cbb0, 0x93b18d, 0x6f9370, 0x4f7556, 0x33543d],
+    fg: 0x2b4233,
+    muted: 0x6f8574,
+    piece: 0x2b4233,
+    accent: 0xff6f4f,
+    onAccent: 0xffffff,
+    danger: 0xe5533a,
+    coin: 0xe8a530,
+    steel: 0xcfd6cc,
+    steelMark: 0xf7faf5,
+    hpLight: 0xffffff,
+    hpDark: 0x2b4233,
+    ball: 0x2b4233,
+    shadow: 0x2b4233,
+    shadowAlpha: 0.16,
+    highlightAlpha: 0.3,
+  }),
+  sand: mono({
+    id: 'sand',
+    name: 'Sand',
+    scheme: 'light',
+    bg: 'linear-gradient(#f7efe5, #efe2d2)',
+    panel: 0xffffff,
+    board: 0xfbf6ef,
+    slot: 0xf3eadf,
+    frame: 0xe8dccd,
+    ramp: [0xecd9c3, 0xe2bf9b, 0xd39b6f, 0xbd774b, 0x9a5434, 0x6e3923],
+    fg: 0x5a3420,
+    muted: 0x9a7c66,
+    piece: 0x5a3420,
+    accent: 0x1f8a8a,
+    onAccent: 0xffffff,
+    danger: 0xd9553b,
+    coin: 0xe0a33a,
+    steel: 0xe0d6ca,
+    steelMark: 0xfbf6ef,
+    hpLight: 0xfff8f0,
+    hpDark: 0x5a3420,
+    ball: 0x5a3420,
+    shadow: 0x5a3420,
+    shadowAlpha: 0.16,
+    highlightAlpha: 0.3,
+  }),
+  origami: {
+    id: 'origami',
+    name: 'Origami Dusk',
+    scheme: 'dark',
+    pixi: {
+      board: 0x2a2052,
+      slot: 0x30265c,
+      frame: 0x5b4a8a,
+      danger: 0xff5a6e,
+      text: 0xfff1d6,
+      ball: 0xfff6e0,
+      bonusBall: 0xffcf6b,
+      guide: 0xffe9b0,
+      ring: 0x7fd6c4,
+      coin: 0xffcf6b,
+      laser: 0xff8aa2,
+      core: 0xffcf6b,
+      steel: 0x464a60,
+      steelMark: 0x2f3247,
+      bumper: 0xff8aa2,
+      mirror: 0xeef6ff,
+      booster: 0xff8a64,
+      portal: 0x9a7be0,
+      splitter: 0x7fd6c4,
+      valid: 0x7fd6c4,
+      invalid: 0xff5a6e,
+      accent: 0xffcf6b,
+      hpLight: 0xfffaf0,
+      hpDark: 0x241c4a,
+      shadow: 0x0b0820,
+      blockRamp: [0x7fd6c4, 0xf4c46e, 0xf08c64, 0xe25c78, 0x9664be, 0x4660aa],
+      blockStyle: 'origami',
+      shadowAlpha: 0.5,
+      highlightAlpha: 0,
+    },
+    css: {
+      '--bg': 'linear-gradient(#2a1f5c 0%, #5b3a7a 45%, #c0607a 80%, #f09a6a 100%)',
+      '--panel': '#fffaf0',
+      '--on-panel': '#241c4a',
+      '--fg': '#fff1d6',
+      '--muted': '#d9c7e8',
+      '--accent': '#ffcf6b',
+      '--on-accent': '#241c4a',
+      '--danger': '#ff5a6e',
+      '--focus': '#ffcf6b',
+      '--overlay': 'rgba(20, 12, 45, 0.7)',
+      '--piece-bumper': '#e25c78',
+      '--piece-mirror': '#7a8fa8',
+      '--piece-booster': '#f08c64',
+      '--piece-portal': '#9a7be0',
+      '--piece-splitter': '#3fae98',
+    },
+  },
+};
+
+export function isThemeId(x: unknown): x is ThemeId {
+  return typeof x === 'string' && (THEME_IDS as readonly string[]).includes(x);
+}
+
+/** WCAG relative luminance of 0xRRGGBB. */
+function luminance(c: number): number {
+  const lin = (v: number) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin((c >> 16) & 0xff) + 0.7152 * lin((c >> 8) & 0xff) + 0.0722 * lin(c & 0xff);
+}
+
+/** HP text colour for ramp step i: whichever of the theme's light or dark text reads better. */
+export function hpTextColor(p: PixiTheme, i: number): number {
+  const bg = luminance(p.blockRamp[Math.max(0, Math.min(5, i))] ?? p.blockRamp[0]);
+  const light = luminance(p.hpLight);
+  const dark = luminance(p.hpDark);
+  const cl = (light + 0.05) / (bg + 0.05);
+  const cd = (bg + 0.05) / (dark + 0.05);
+  return cl >= cd ? p.hpLight : p.hpDark;
+}

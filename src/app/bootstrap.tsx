@@ -16,6 +16,7 @@ import { Renderer } from '../render/stage';
 import { App } from '../ui/App';
 import { navigate, selectFocused } from '../ui/focus';
 import type { HudView, UiModel } from '../ui/model';
+import { applyTheme } from '../ui/theme';
 import { AppController } from './app';
 import { LogBuffer } from './errors';
 import { Loop } from './loop';
@@ -70,6 +71,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   const loaded = await loadSave(platform.storage, platform.clock);
   const store = new SaveStore(platform.storage, platform.clock, loaded.save);
   const app = new AppController({ platform, store, dev: import.meta.env.DEV, log });
+  applyTheme(document.documentElement, store.get().settings.theme);
 
   root.replaceChildren();
   root.classList.add('app-root');
@@ -86,6 +88,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   const insetOverride = allowOverrides ? params.get('insets') : null;
 
   const renderer = await Renderer.create(stage);
+  renderer.setTheme(store.get().settings.theme);
   let L = layout({ w: 1, h: 1 }, { top: 0, right: 0, bottom: 0, left: 0 }, formFactor);
   const relayout = () => {
     L = layout(
@@ -258,6 +261,10 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       },
       updateSettings: (p) => {
         app.updateSettings(p);
+        if (p.theme) {
+          applyTheme(document.documentElement, p.theme);
+          renderer.setTheme(p.theme);
+        }
       },
       turbo: () => {
         app.session?.input.handle({ t: 'Turbo' });

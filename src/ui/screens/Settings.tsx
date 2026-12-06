@@ -1,3 +1,4 @@
+import { THEME_IDS, THEMES } from '../../content/themes';
 import type { Settings as S } from '../../meta/save';
 
 export interface SettingsProps {
@@ -23,7 +24,7 @@ function Toggle(p: { label: string; on: boolean; onToggle: () => void }) {
   );
 }
 
-/** Settings basics (M3); export/import, theme, privacy and credits arrive in M6. */
+/** Settings basics and theme picker (M3); export/import, privacy and credits arrive in M6. */
 export function Settings({ settings: s, version, onChange, onBack }: SettingsProps) {
   return (
     <main class="screen settings" data-screen="SETTINGS" data-testid="settings">
@@ -66,6 +67,34 @@ export function Settings({ settings: s, version, onChange, onBack }: SettingsPro
             onChange({ leftHanded: !s.leftHanded });
           }}
         />
+        <div class="theme-picker" role="radiogroup" aria-label="Theme">
+          <span class="theme-label">Theme</span>
+          {THEME_IDS.map((id) => {
+            const t = THEMES[id];
+            const on = s.theme === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={on ? 'true' : 'false'}
+                aria-label={t.name}
+                class={`theme-option${on ? ' on' : ''}`}
+                onClick={() => {
+                  onChange({ theme: id });
+                }}
+              >
+                <span class="theme-swatch" aria-hidden="true">
+                  {t.pixi.blockRamp.slice(1, 5).map((c, i) => (
+                    <i key={i} style={{ background: `#${c.toString(16).padStart(6, '0')}` }} />
+                  ))}
+                  <i style={{ background: t.css['--accent'] }} />
+                </span>
+                <span>{t.name}</span>
+              </button>
+            );
+          })}
+        </div>
         <button type="button" onClick={onBack}>
           Back
         </button>

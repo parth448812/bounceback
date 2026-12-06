@@ -103,7 +103,7 @@ bounceback/
 │   ├── platform/types.ts  platform/native/*  platform/web/*  platform/fake.ts
 │   ├── input/devices/pointer.ts  input/devices/keys.ts  input/devices/gamepad.ts
 │   ├── input/intents.ts  input/aim.ts  input/placement.ts  input/hud.ts
-│   ├── render/stage.ts  render/layout.ts  render/views/*  render/fx/*  render/theme.ts
+│   ├── render/stage.ts  render/layout.ts  render/views/*  render/fx/*
 │   ├── ui/screens/*.tsx  ui/components/*.tsx  ui/focus.ts  ui/styles.css
 │   └── app/fsm.ts  app/loop.ts  app/session.ts  app/errors.ts
 ├── tests/golden/  tests/fixtures/  tests/bench/

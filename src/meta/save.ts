@@ -1,5 +1,6 @@
 // Save data (Tech Spec §6.3): primary → backup → defaults, debounced writes, never throws to the UI.
 import type { AbilityId, RunSnapshot } from '../core/index';
+import { DEFAULT_THEME, isThemeId, type ThemeId } from '../content/themes';
 import type { Clock, Storage } from '../platform/types';
 
 export const SAVE_KEY = 'bb.save';
@@ -12,7 +13,7 @@ export interface Settings {
   haptics: boolean;
   aimGuide: 'short' | 'long';
   reducedMotion: boolean;
-  theme: 'system' | 'light' | 'dark';
+  theme: ThemeId;
   leftHanded: boolean;
   lastAbility: AbilityId;
 }
@@ -50,7 +51,7 @@ export function defaultSave(nowIso: string): SaveV1 {
       haptics: true,
       aimGuide: 'short',
       reducedMotion: false,
-      theme: 'system',
+      theme: DEFAULT_THEME,
       leftHanded: false,
       lastAbility: 'powerShot',
     },
@@ -75,7 +76,6 @@ function isSettings(x: unknown): x is Settings {
     isBool(x['haptics']) &&
     (x['aimGuide'] === 'short' || x['aimGuide'] === 'long') &&
     isBool(x['reducedMotion']) &&
-    (x['theme'] === 'system' || x['theme'] === 'light' || x['theme'] === 'dark') &&
     isBool(x['leftHanded']) &&
     ABILITIES.includes(x['lastAbility'])
   );
@@ -124,6 +124,8 @@ export function parseSave(raw: string): SaveV1 | null {
     isSettings(x['settings']);
   if (!ok) return null;
   const save = x as unknown as SaveV1;
+  // SAV-10: an unknown theme (including the pre-themes system/light/dark) falls back to the default.
+  if (!isThemeId(save.settings.theme)) save.settings.theme = DEFAULT_THEME;
   // SAV-09: an in-progress run in an unsupported snapshot format is dropped; the rest loads.
   const run: unknown = x['activeRun'];
   if (!isObj(run) || run['v'] !== SNAPSHOT_VERSION) save.activeRun = null;
