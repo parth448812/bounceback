@@ -1,59 +1,196 @@
+<div align="center">
+
+<img src="docs/media/hero.png" alt="Bounceback: the Core home screen, an aimed shot, and balls in flight" width="100%">
+
 # Bounceback
 
-**Build the bounce. Break the core.** A portrait, one-thumb ricochet puzzle game for iPhone (Android and Google TV later).
+**Build the bounce. Break the core.**
 
-Every turn you **build** first: place a piece (a bumper, mirror, portal, booster, or splitter) on the board. Then you **break**: aim and fire a volley of balls. In **Levels**, you're not clearing blocks; you're threading a ball into a hidden **Core** before the board crushes you. In **Endless**, you survive as long as you can.
+A portrait, one-thumb ricochet puzzle game for iPhone (Android and Google TV later).
 
-Built to fill 2–20 minutes in a meeting or a line: silent by default, pause anywhere, resume exactly where you left off.
+[![ci](https://github.com/parth448812/bounceback/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/parth448812/bounceback/actions/workflows/ci.yml)
+[![ios](https://github.com/parth448812/bounceback/actions/workflows/ios.yml/badge.svg?branch=main)](https://github.com/parth448812/bounceback/actions/workflows/ios.yml)
+[![android](https://github.com/parth448812/bounceback/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/parth448812/bounceback/actions/workflows/android.yml)
+[![nightly](https://github.com/parth448812/bounceback/actions/workflows/nightly.yml/badge.svg)](https://github.com/parth448812/bounceback/actions/workflows/nightly.yml)
+[![release](https://img.shields.io/github/v/release/parth448812/bounceback?sort=semver&label=release)](CHANGELOG.md)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> **Status:** Planning complete, no implementation yet. Every rule is specified and every test cataloged *before* code is written (strict TDD).
+[How it plays](#how-it-plays) · [Features](#features) · [Themes](#four-themes) · [Run it locally](#run-it-locally) · [Status](#status) · [Docs](#documentation)
 
-## Tech at a glance
-| Layer | Choice |
-|---|---|
-| Language | TypeScript (strict) |
-| Simulation | Custom deterministic physics in a pure-TS `core` (no DOM; fully unit-tested; seeded RNG; no trig) |
-| Rendering | PixiJS v8 (WebGL) |
-| UI | Preact (DOM overlay, D-pad focus-navigable) |
-| Input | Device → intent layer (touch, keyboard/D-pad, gamepad) |
-| Native shell | Capacitor 8: iOS app; Android `phone` and `tv` flavors |
-| Tests | Vitest, fast-check, Playwright (WebKit/Chromium) |
-| CI/CD | GitHub Actions; iOS built and signed on free macOS runners with fastlane → TestFlight |
-| Hosting | None. No website; zero network calls |
+</div>
 
-## Documentation
-| Doc | Answers |
-|---|---|
-| [docs/00-GETTING-STARTED.md](docs/00-GETTING-STARTED.md) | **Start here:** Claude Project, Windows setup, GitHub, Claude Code |
-| [docs/01-PRD.md](docs/01-PRD.md) | What, for whom, what counts as done |
-| [docs/02-GAME-DESIGN.md](docs/02-GAME-DESIGN.md) | Exact rules, numbers, screens, TV controls |
-| [docs/03-TECH-SPEC.md](docs/03-TECH-SPEC.md) | Algorithms, APIs, data models, save format |
-| [docs/04-ARCHITECTURE.md](docs/04-ARCHITECTURE.md) | Modules, boundaries, flows, repo layout |
-| [docs/05-CI-CD.md](docs/05-CI-CD.md) | Build pipelines, quality gates, secrets, dev loops |
-| [docs/06-TEST-PLAN.md](docs/06-TEST-PLAN.md) | TDD workflow + full test catalog |
-| [docs/07-RELEASE-AND-DISTRIBUTION.md](docs/07-RELEASE-AND-DISTRIBUTION.md) | TestFlight, App Store, Android sideload, Google Play, Google TV |
-| [docs/08-ROADMAP.md](docs/08-ROADMAP.md) | Milestones M0–M9 and definitions of done |
-| [docs/09-GAMEDEV-PRIMER.md](docs/09-GAMEDEV-PRIMER.md) | Game-dev, app-store, and TV concepts explained |
-| [docs/adr/](docs/adr/) | Why each big decision was made |
+---
 
-## Costs
-| Item | Cost | When |
+## How it plays
+
+<table>
+<tr>
+<td width="340" valign="top">
+<img src="docs/media/gameplay.gif" alt="One turn: drag a Bumper onto the board, sweep the aim, release, and the volley ricochets through the blocks" width="320">
+</td>
+<td valign="top">
+
+Every turn has two moves.
+
+**1. Build.** Drag the active piece from the tray onto the board: a **Bumper**, **Mirror**, **Booster**, **Portal** pair, or **Splitter**. Tap a placed mirror to flip it. Changed your mind? Drag it back to the tray.
+
+**2. Break.** Drag anywhere to aim. The guide shows the first bounces, including off the piece you just placed. Let go and the whole volley fires from the launch point, one ball after another.
+
+Every hit knocks 1 off a block's number. At 0 it breaks. Grab **+1 rings** for more balls, **coins** for later, and **lasers** that sweep a whole row or column.
+
+When the last ball lands, the board drops one row and a new row appears at the top. If a block reaches the bottom row, the run is over. Your score is the turn you reach.
+
+The same placement and angle from the same state always give the same result. No hidden dice roll mid-shot.
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td align="center" width="25%"><img src="docs/media/home.png" alt="Home screen: a pulsing Core you tap to play" width="200"><br><sub><b>Tap the Core to play.</b><br>Balls orbit it; tap the floating blocks for fun.</sub></td>
+<td align="center" width="25%"><img src="docs/media/aim.png" alt="Aiming: a placed Bumper and the dotted aim guide" width="200"><br><sub><b>Place, then aim.</b><br>The guide previews the shot through your pieces.</sub></td>
+<td align="center" width="25%"><img src="docs/media/fly.png" alt="A volley of balls ricocheting off a bumper" width="200"><br><sub><b>Fire the volley.</b><br>Fast-forward, or Recall to end the turn early.</sub></td>
+<td align="center" width="25%"><img src="docs/media/danger.gif" alt="Danger warning: the bottom row and board edge pulse red" width="200"><br><sub><b>Danger!</b><br>The board pulses (and your phone buzzes) when a block is one row from the end.</sub></td>
+</tr>
+</table>
+
+## Features
+
+**Pieces** (unlock as an Endless run goes on)
+
+| Piece | What it does | Unlocks |
 |---|---|---|
-| Development, public GitHub repo, Actions (incl. macOS runners) | $0 | Always |
-| Playtesting on iPhone via your laptop's dev server (LAN) | $0 | Any time |
-| Android phone / Google TV sideload | $0 | Any time |
-| Apple Developer Program (TestFlight + App Store) | $99 / year | Only after LAN playtesting convinces you (after M3a) |
-| Google Play (phone + TV) | $25 once | Optional |
+| Bumper | A round post; balls bounce off it | Turn 1 |
+| Mirror | A diagonal wall; tap to flip `/` ↔ `\` | Turn 1 |
+| Booster | Balls passing through deal +1 damage for the rest of their flight | Turn 8 |
+| Portal | Enter one cell, come out of another with the same velocity | Turn 15 |
+| Splitter | Each ball through it spawns a mirrored bonus ball | Turn 25 |
 
-## Commands (after M0)
+**Blocks and pickups.** Squares, 45° triangles, Bombs that chain, Steel that can't be broken, Clusters that burst into bonus balls, and Moving blocks that slide each turn. Pickups include +1 rings, coins, H/V/X lasers, and a Golden Core every 10 turns.
+
+**Abilities.** Deal damage to fill the meter ring, then spend it. Power Shot (+1 damage on the next shot) is available from the start. Shockwave and Pierce unlock with Levels.
+
+**Made for a few spare minutes.**
+- One thumb, portrait. Pause anywhere. Every turn is a checkpoint, so closing the app and coming back resumes exactly where you were.
+- Silent by default. Haptics are on, and you can turn them off.
+- Reduced motion, a short or long aim guide, and a left-handed HUD.
+- No account, no ads, no network calls. The app collects no data ([PRIVACY.md](PRIVACY.md)).
+
+**Built to play on a TV later.** All input goes through one intent layer, so touch, keyboard, D-pad and gamepad drive the same game ([ADR 0008](docs/adr/0008-input-intents-tv-ready.md)).
+
+## Four themes
+
+Pick one in **Settings**. Every theme restyles both the board and the menus.
+
+<img src="docs/media/themes.png" alt="The same board in Midnight, Sage, Sand and Origami Dusk" width="100%">
+
+| Theme | Feel |
+|---|---|
+| **Midnight** (default) | Deep navy with a warm amber accent |
+| **Sage** | Soft green on cream |
+| **Sand** | Warm terracotta on sand |
+| **Origami Dusk** | Folded-paper blocks under a purple-to-sunset sky |
+
+## Run it locally
+
+You need **Node 22.12+** and **pnpm** (through Corepack). Everything works the same in PowerShell on Windows and in a Linux or macOS shell.
+
 ```bash
-corepack enable && pnpm install
-pnpm dev            # desktop browser; add --host to open on your iPhone over Wi-Fi
-pnpm test           # unit + property + golden
-pnpm e2e            # Playwright
-pnpm sim --seed 1 --turns 50   # headless run summary
-pnpm perf           # tick/preview/heap budgets
+git clone https://github.com/parth448812/bounceback.git
+cd bounceback
+corepack enable        # on Windows, run this once in an admin terminal
+pnpm install
+pnpm dev               # open the printed URL in a desktop browser
 ```
 
+**Play on your iPhone over Wi-Fi:** run `pnpm dev --host`, then open the "Network" URL in Safari on the phone (same Wi-Fi). If Windows asks, allow Node through the firewall on private networks.
+
+On desktop, drag with the mouse, or play with the keyboard: Left/Right to aim, Up to place the piece (arrows move it, Enter drops it), Enter or Space to fire, Esc to pause.
+
+### Tests and checks
+
+| Command | What it runs |
+|---|---|
+| `pnpm test` | Unit, property (fast-check) and golden replay tests (Vitest) |
+| `pnpm test:watch` | The same, in watch mode |
+| `pnpm e2e` | Playwright end-to-end tests (builds the E2E bundle first) |
+| `pnpm lint && pnpm typecheck && pnpm depcruise` | ESLint + Prettier, TypeScript project build, module boundary rules |
+| `pnpm perf` | Tick, aim preview and heap budgets in plain Node |
+| `pnpm sim --seed 1 --turns 50` | A headless run with a summary |
+| `pnpm balance --seeds 20` | Bot survival stats across seeds |
+| `pnpm build` | Release web bundle in `dist/` (Capacitor copies it into the native apps) |
+
+The project is strict test-first: every rule in the design doc has an ID, and every test name starts with the ID it proves. See the [Test Plan](docs/06-TEST-PLAN.md).
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Language | TypeScript (strict, `noUncheckedIndexedAccess`) |
+| Simulation | Custom deterministic physics in a pure-TS `src/core` (no DOM, seeded RNG, no trig, no allocations per tick, 120 Hz fixed step) |
+| Rendering | PixiJS v8 (WebGL), with render interpolation for smooth balls |
+| UI | Preact DOM overlay, focus-navigable for remotes |
+| Input | Devices → intents (touch, keyboard, D-pad, gamepad) |
+| Native shell | Capacitor 8: iOS app; Android `phone` and `tv` flavors |
+| Tests | Vitest, fast-check, golden replays, Playwright |
+| CI/CD | GitHub Actions; iOS is built and signed on hosted macOS runners with fastlane and shipped to TestFlight; release-please versions each release |
+| Hosting | None. No website and no network calls ([ADR 0007](docs/adr/0007-native-only-no-hosting.md)) |
+
+```
+src/
+  core/      deterministic rules and physics (pure TS, fully unit-tested)
+  input/     devices → intents, aim and placement controllers
+  render/    PixiJS board, pieces, balls, effects
+  ui/        Preact screens: Home, Game, Pause, Settings, Results
+  app/       screen state machine, game loop, session, haptics
+  meta/      save data (versioned, with backup)
+  content/   themes
+  platform/  web / native / fake adapters (storage, haptics, clock)
+tools/       sim, bot, balance, perf, golden and constant generators
+e2e/         Playwright specs
+```
+
+## Status
+
+Version **0.3.0** ([changelog](CHANGELOG.md)). Endless mode is playable on iPhone through TestFlight.
+
+| Milestone | Scope | Status |
+|---|---|---|
+| M0 Foundations | Repo, tooling, CI, unsigned iOS and Android builds | ✅ Done |
+| M1 Core simulation | Endless rules, headless and fully tested | ✅ Done |
+| M2 Build & Break core | Piece queue, placement, Bumper and Mirror | ✅ Done |
+| M3 First playable | Playable over LAN, then TestFlight | ✅ Playable (on TestFlight) |
+| M4 Specials | All blocks and pickups, abilities, Booster / Portal / Splitter | ✅ Built (balance tuning after playtests) |
+| M5 Target Core levels | Hidden Core levels, tutorial, level generator, 100 levels, map | 🚧 In progress |
+| M6 Meta & shop | Coins, cosmetics, save export/import | Planned |
+| M7 Polish | Audio, accessibility, on-device performance | Planned |
+| M8 Store release | App Store submission | Planned |
+| M9 Google TV | Landscape layout, D-pad and gamepad, sideload | Planned (after v1) |
+
+Between releases there were also playtest-driven additions: the four themes, the animated Core home screen, the danger warning, and smoother ball motion. Full plan: [Roadmap](docs/08-ROADMAP.md).
+
+## Documentation
+
+The docs are the spec. Code follows them.
+
+| Doc | Answers |
+|---|---|
+| [00 Getting started](docs/00-GETTING-STARTED.md) | Windows setup, GitHub, working with Claude Code |
+| [01 PRD](docs/01-PRD.md) | What, for whom, and what counts as done |
+| [02 Game design](docs/02-GAME-DESIGN.md) | Exact rules, numbers, screens, themes, TV controls |
+| [03 Tech spec](docs/03-TECH-SPEC.md) | Algorithms, APIs, data models, save format |
+| [04 Architecture](docs/04-ARCHITECTURE.md) | Modules, boundaries, flows, repo layout |
+| [05 CI/CD](docs/05-CI-CD.md) | Pipelines, quality gates, secrets |
+| [06 Test plan](docs/06-TEST-PLAN.md) | TDD workflow and the full test catalog |
+| [07 Release & distribution](docs/07-RELEASE-AND-DISTRIBUTION.md) | TestFlight, App Store, Android sideload, Google Play, Google TV |
+| [08 Roadmap](docs/08-ROADMAP.md) | Milestones M0 to M9 and their definitions of done |
+| [09 Game-dev primer](docs/09-GAMEDEV-PRIMER.md) | Game-dev, app-store and TV concepts explained |
+| [ADRs](docs/adr/) | Why each big decision was made |
+| [Playtest notes](docs/playtest-notes.md) · [Perf log](docs/perf-log.md) | What players said and how fast it runs |
+
+Contributing with an AI assistant? Read [CLAUDE.md](CLAUDE.md) first.
+
 ## License
-MIT (code). Third-party assets in `CREDITS.md`. Privacy policy: `PRIVACY.md` (the app collects no data).
+
+MIT for the code ([LICENSE](LICENSE)). Privacy policy: [PRIVACY.md](PRIVACY.md). The app collects no data.
