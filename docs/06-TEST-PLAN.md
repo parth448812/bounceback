@@ -426,6 +426,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | E2E-15 | Settings › Export save produces a `BB1.` code; after Reset progress (two confirmations) coins are 0; importing the code restores the coins |
 | E2E-16 | First-time tours: a fresh load (no `?tour=off`) shows the Home tour over the Core; Next × 3 then "Let's play" closes it; after a reload it doesn't show; starting Endless shows the game coach on the piece card; dragging the piece onto the board moves it to the aim step; Skip tour closes it and it stays closed after a reload |
 | E2E-17 | Button press: holding the mouse down on Home's Settings button gives a computed `scale` below 1; after release it returns to 1 |
+| E2E-18 | Home's Settings button never overlaps the title: on 375×667, 390×844 and 440×956 its box ends above the title's box (0.6.0 iPhone feedback) |
 | E2E-13 | Safe-area insets that change after load with no `resize` event (the native WKWebView reports them late; seen on TestFlight build 1) re-lay out the game: the HUD, Pause, and tray move clear of the new insets |
 
 ### 4.23 Native smoke (nightly from M0)
@@ -508,6 +509,6 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | M5 | COR-01..07/10, TRN-11/14, LVL, PCE-12, SNP-04 (level snapshots), GLD-03, BAL-02..04, ECO-01..04 (level progression, pulled forward from M6), FSM-04, E2E-05, UI-05/10/17/18/19 |
 | M6 | SAV-05/07/11/12, ECO-05..07, COS-01/02, THM-01/02 (shop themes), FX-12/13, UI-04/06/07/11/22/23/24, E2E-14/15 |
 | Security hardening (2026-12-06, before main protection) | SAV-13, SEC-01..04 |
-| 0.5.0 feedback | SAV-05 (v2 → v3)/14, INP-08, UI-25..28, TOUR-01..04, E2E-16/17 (onboarding and button feel) |
+| 0.5.0 feedback | SAV-05 (v2 → v3)/14, INP-08, UI-25..28, TOUR-01..04, E2E-16..18 (onboarding and button feel) |
 | M7 | E2E-07, PRF-04, device checklist |
 | M9 | LAY-04, TV-01..08, NAT-03 |
