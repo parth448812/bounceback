@@ -74,15 +74,24 @@ describe('shipped levels (BAL-02..04)', () => {
     },
   );
 
-  it('BAL-02 every shipped level is won by its bot solution within par2', SLOW, () => {
+  it('BAL-02 ships 200 levels', () => {
     expect(LEVELS.length).toBe(200);
-    for (const level of LEVELS) {
-      const run = replaySolution(level, movesFor(level.id));
-      expect(run.state.phase, `level ${level.id}`).toBe('WON');
-      expect(run.state.turn, `level ${level.id}`).toBeLessThanOrEqual(level.par2);
-      if (level.id > TUTORIAL.length) expect(run.state.turn, `level ${level.id}`).toBe(level.par3);
-    }
   });
+
+  // Replays run in blocks of 25 so each test stays well inside the timeout on CI runners.
+  it.each([1, 26, 51, 76, 101, 126, 151, 176])(
+    'BAL-02 levels %i+ are won by their bot solutions within par2',
+    SLOW,
+    (from) => {
+      for (const level of LEVELS.slice(from - 1, from + 24)) {
+        const run = replaySolution(level, movesFor(level.id));
+        expect(run.state.phase, `level ${level.id}`).toBe('WON');
+        expect(run.state.turn, `level ${level.id}`).toBeLessThanOrEqual(level.par2);
+        if (level.id > TUTORIAL.length)
+          expect(run.state.turn, `level ${level.id}`).toBe(level.par3);
+      }
+    },
+  );
 
   it('BAL-02 the rolling 10-level mean of par3 never drops by more than 1', () => {
     const par3 = LEVELS.map((l) => l.par3);
