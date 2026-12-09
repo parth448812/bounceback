@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.0](https://github.com/parth448812/bounceback/compare/v0.7.1...v0.8.0) (2026-12-09)
+
+
+### Features
+
+* **app,ui,input,platform:** INP-10 INT-08 UI-31..34 FSM-06 ECO-10 ADS-01 END-04 ([d6cc324](https://github.com/parth448812/bounceback/commit/d6cc3241f25867c1642baf9250fb9df68445736d))
+* **core:** PHY-18 PCE-15 ABL-08 TRN-15 END-01..03 seam hits, splitter, continue ([0fb0899](https://github.com/parth448812/bounceback/commit/0fb0899ef15c7d3a545071df94370de7f19234f3))
+* **levels:** BAL-02/03 levels 101-200 and re-solved 25-100 under the new rules ([581b206](https://github.com/parth448812/bounceback/commit/581b206425b64e27e58a54385d7b22a44effb571))
+* **meta:** SAV-15 ECO-08/09 save v4 difficulty bests, ability and continue prices, spend ([dc061c1](https://github.com/parth448812/bounceback/commit/dc061c17c8392570c1d32202ce8735caf95eac42))
+
+
+### Bug Fixes
+
+* **levels,ui:** LVL-09 UI-35/36 open level 101 after update, map stars, pre-run focus ([ad6a265](https://github.com/parth448812/bounceback/commit/ad6a26573f76c4f25a53d87e77c72a0d3ae324e7))
+* **ui:** UI-07 difficulty pills 44pt tall ([bd84684](https://github.com/parth448812/bounceback/commit/bd8468493ae2f831223bce29790554e5002607f6))
+
 ## [0.7.1](https://github.com/parth448812/bounceback/compare/v0.7.0...v0.7.1) (2026-12-06)
 
 
