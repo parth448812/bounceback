@@ -31,6 +31,8 @@ const homeProps = {
   onSettings: noop,
   onLevels: noop,
   onShop: noop,
+  difficulty: 'easy' as const,
+  onDifficulty: noop,
   nextLevel: 3,
   stars: 7,
   maxStars: 300,
@@ -1070,5 +1072,121 @@ describe('M7 accessibility pass (NFR-08)', () => {
     const lost = render(<LevelResults {...lrBase} won={false} stars={0} reason="crushed" />);
     expect(focusOrder(lost.container)).toEqual(['Retry', 'Map']);
     lost.unmount();
+  });
+});
+
+describe('playtest fixes before M8 (GDD §8, §9.1, §10.1)', () => {
+  const hud = {
+    turn: 4,
+    balls: 5,
+    coins: 2,
+    resolving: false,
+    canRecall: false,
+    turbo: false,
+    queue: ['bumper', 'portal', 'splitter'] as const,
+    placing: false,
+    portalExit: false,
+    placed: false,
+    ability: { id: 'powerShot' as const, charge: 40, cap: 100, armed: false },
+    danger: false,
+    level: null,
+    abilityPrice: 15,
+    wallet: 20,
+  };
+  const props = {
+    leftHanded: false,
+    onPause: noop,
+    onTurbo: noop,
+    onRecall: noop,
+    onAbility: noop,
+    onBuyAbility: noop,
+    onFire: noop,
+  };
+
+  it('UI-31 while aiming the bottom bar has a fine-aim drag bar and a Fire button; both hide while balls fly', () => {
+    const onFire = vi.fn();
+    const { unmount } = render(<Game {...props} hud={hud} onFire={onFire} />);
+    expect(screen.getByTestId('aim-bar').textContent).toMatch(/fine aim/i);
+    fireEvent.click(screen.getByRole('button', { name: 'Fire' }));
+    expect(onFire).toHaveBeenCalledOnce();
+    unmount();
+    render(<Game {...props} hud={{ ...hud, resolving: true }} />);
+    expect(screen.queryByTestId('aim-bar')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Fire' })).toBeNull();
+  });
+
+  it('UI-32 an uncharged ability can be bought with coins; short of coins it is disabled; none when charged or armed', () => {
+    const onBuy = vi.fn();
+    const { unmount } = render(<Game {...props} hud={hud} onBuyAbility={onBuy} />);
+    const buy = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Buy Power Shot for 15 coins',
+    });
+    expect(buy.textContent).toContain('15');
+    fireEvent.click(buy);
+    expect(onBuy).toHaveBeenCalledOnce();
+    unmount();
+    const short = render(<Game {...props} hud={{ ...hud, wallet: 9 }} />);
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Buy Power Shot for 15 coins' })
+        .disabled,
+    ).toBe(true);
+    short.unmount();
+    const full = { ...hud, ability: { ...hud.ability, charge: 100 } };
+    const f = render(<Game {...props} hud={full} />);
+    expect(screen.queryByRole('button', { name: /^Buy / })).toBeNull();
+    f.unmount();
+    render(<Game {...props} hud={{ ...hud, abilityPrice: null }} />);
+    expect(screen.queryByRole('button', { name: /^Buy / })).toBeNull();
+  });
+
+  it('UI-33 Endless results offer Continue for coins (or say how many more), and a rewarded ad when one is available', () => {
+    const onContinue = vi.fn();
+    const onWatchAd = vi.fn();
+    const base = {
+      score: 23,
+      best: 30,
+      newBest: false,
+      coins: 7,
+      onPlayAgain: noop,
+      onHome: noop,
+      onContinue,
+      onWatchAd,
+    };
+    const { unmount } = render(
+      <Results {...base} wallet={60} continuePrice={50} adAvailable={false} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Continue for 50 coins' }));
+    expect(onContinue).toHaveBeenCalledOnce();
+    expect(screen.getByText(/clears the bottom rows/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /watch an ad/i })).toBeNull();
+    unmount();
+    const r2 = render(<Results {...base} wallet={20} continuePrice={50} adAvailable />);
+    const cont = screen.getByRole<HTMLButtonElement>('button', { name: 'Continue for 50 coins' });
+    expect(cont.disabled).toBe(true);
+    expect(cont.textContent).toContain('Need 30 more');
+    fireEvent.click(screen.getByRole('button', { name: 'Watch an ad for 25 coins' }));
+    expect(onWatchAd).toHaveBeenCalledOnce();
+    r2.unmount();
+    render(<Results {...base} wallet={500} continuePrice={null} adAvailable={false} />);
+    expect(screen.queryByRole('button', { name: /^Continue/ })).toBeNull();
+  });
+
+  it('UI-34 Home picks the Endless difficulty (Easy / Medium / Hard) and shows that difficulty’s best', () => {
+    const onDifficulty = vi.fn();
+    render(
+      <Home
+        {...homeProps}
+        hasActiveRun={false}
+        difficulty="medium"
+        onDifficulty={onDifficulty}
+      />,
+    );
+    const group = screen.getByRole('radiogroup', { name: 'Difficulty' });
+    const radios = group.querySelectorAll('[role="radio"]');
+    expect([...radios].map((r) => r.textContent)).toEqual(['Easy', 'Medium', 'Hard']);
+    expect(screen.getByRole('radio', { name: 'Medium' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Hard' }));
+    expect(onDifficulty).toHaveBeenCalledWith('hard');
+    expect(screen.getByTestId('home-stats').textContent).toMatch(/12\s*Best turn · Medium/);
   });
 });

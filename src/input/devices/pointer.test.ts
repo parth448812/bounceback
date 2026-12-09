@@ -23,6 +23,7 @@ function setup(o: { mode?: InputMode; pieces?: Record<string, 'mirror' | 'other'
           ? 'tray'
           : null,
     pieceAt: (c: Cellref) => o.pieces?.[`${c.row},${c.col}`] ?? null,
+    aimBarHit: (p) => p.y >= L.bottomBarRect.y && p.x > 100 && p.x < 340,
   };
   const dev = new PointerDevice(ctx, (i) => out.push(i));
   return { dev, out };
@@ -31,6 +32,24 @@ const at = (x: number, y: number) => worldToScreen(L, { x, y });
 const card = { x: ACTIVE_CARD.x + 30, y: ACTIVE_CARD.y + 30 };
 
 describe('pointer device (Tech Spec §7.3)', () => {
+  it('INT-08 dragging the aim bar → AimNudge of 0.1° per point moved; releasing never fires', () => {
+    const { dev, out } = setup();
+    const y = L.bottomBarRect.y + 40;
+    dev.down(1, 200, y);
+    dev.move(1, 230, y + 15);
+    dev.move(1, 220, y);
+    dev.up(1, 220, y);
+    expect(out).toEqual([
+      { t: 'AimNudge', deg: 3 },
+      { t: 'AimNudge', deg: -1 },
+    ]);
+    // Not while balls fly.
+    const busy = setup({ mode: 'resolving' });
+    busy.dev.down(1, 200, y);
+    busy.dev.move(1, 260, y);
+    expect(busy.out).toEqual([]);
+  });
+
   it('INT-01 drag on the board → AimSet(finger − launch point) in world units', () => {
     const { dev, out } = setup();
     const a = at(350, 500);

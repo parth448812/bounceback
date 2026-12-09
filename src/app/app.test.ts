@@ -479,3 +479,98 @@ describe('M6 economy, shop, import and reset in the app', () => {
     expect(app.fsm.state).toBe('SETTINGS');
   });
 });
+
+describe('playtest fixes before M8 (GDD §8, §9.1, §13)', () => {
+  /** Start Endless and lose it on turn 1 (an S99 in row 11 that can't be cleared). */
+  function loseEndless(app: AppController, clock: FakeClock): void {
+    const s = app.session ?? fail();
+    s.run.state.grid[(s.run.state.offRows + 10) * 9 + 0] = {
+      kind: 'block',
+      id: 999,
+      type: 'square',
+      hp: 99,
+      maxHp: 99,
+      shape: 'square',
+    };
+    s.input.handle({ t: 'AimStep', n: -160 });
+    s.input.handle({ t: 'Fire' });
+    resolve(s.run);
+    s.endFrame();
+    expect(s.run.state.phase).toBe('LOST');
+    clock.advance(FINALE_MS.lost);
+    expect(app.fsm.state).toBe('RESULTS');
+  }
+
+  it('FSM-06 Continue after an Endless loss: pays 50 coins, wipes the bottom rows, plays on; a later loss adds no second run', () => {
+    const { app, store, clock } = setup({ coins: 120 });
+    app.startEndless();
+    loseEndless(app, clock);
+    expect(store.get().endless.runs).toBe(1);
+    expect(app.view().continueOffer).toEqual({ price: 50, adAvailable: false });
+    expect(app.continueRun()).toBe(true);
+    expect(app.fsm.state).toBe('GAME');
+    expect(store.get().coins).toBe(70);
+    const run = app.session?.run ?? fail();
+    expect(run.state.phase).toBe('AIMING');
+    expect(run.state.turn).toBe(2);
+    expect(run.state.revives).toBe(1);
+    expect(store.get().activeRun?.turn).toBe(2);
+    // Lose again: same run, price doubles, no second run counted.
+    loseEndless(app, clock);
+    expect(store.get().endless.runs).toBe(1);
+    expect(app.view().continueOffer?.price).toBe(100);
+    expect(app.continueRun()).toBe(false); // 70 coins < 100
+    expect(app.fsm.state).toBe('RESULTS');
+    // Levels never offer a continue.
+    app.home();
+    app.openLevels();
+    app.playLevel(1);
+    expect(app.view().continueOffer).toBeNull();
+  });
+
+  it('ECO-10 buying an uncharged ability spends its price (15, then 25) and arms it', () => {
+    const { app, store } = setup({ coins: 30 });
+    app.startEndless();
+    expect(app.buyAbility()).toBe(true);
+    expect(store.get().coins).toBe(15);
+    const run = app.session?.run ?? fail();
+    expect(run.state.pendingAbility).toBe('powerShot');
+    expect(app.abilityPrice()).toBe(25);
+    run.fire({ x: 0, y: -1 });
+    resolve(run);
+    app.session?.endFrame();
+    expect(app.buyAbility()).toBe(false); // 15 < 25
+    expect(store.get().coins).toBe(15);
+    expect(run.state.pendingAbility).toBeNull();
+  });
+
+  it('ADS-01 a rewarded ad grants 25 coins only when watched to the end; no ad provider → no offer', async () => {
+    const { app, store, platform } = setup({ coins: 0 });
+    expect(app.view().adAvailable).toBe(false);
+    expect(await app.watchAd()).toBe(false);
+    platform.ads.ready = true;
+    expect(app.view().adAvailable).toBe(true);
+    platform.ads.nextResult = false; // closed early
+    expect(await app.watchAd()).toBe(false);
+    expect(store.get().coins).toBe(0);
+    platform.ads.nextResult = true;
+    expect(await app.watchAd()).toBe(true);
+    expect(store.get().coins).toBe(25);
+  });
+
+  it('END-04 Endless starts at the chosen difficulty; each difficulty keeps its own best', () => {
+    const { app, store, clock } = setup({
+      endless: { best: 40, runs: 3, bestMedium: 0, bestHard: 0 },
+    });
+    expect(app.view().best).toBe(40);
+    app.updateSettings({ difficulty: 'hard' });
+    expect(app.view().best).toBe(0);
+    app.startEndless();
+    const run = app.session?.run ?? fail();
+    expect(run.config.mode).toEqual({ kind: 'endless', difficulty: 'hard' });
+    expect(run.state.turn).toBe(25);
+    loseEndless(app, clock);
+    expect(store.get().endless).toEqual({ best: 40, runs: 4, bestMedium: 0, bestHard: 25 });
+    expect(app.view().results?.best).toBe(25);
+  });
+});
