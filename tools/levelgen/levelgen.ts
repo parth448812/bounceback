@@ -1,5 +1,5 @@
 // Level pipeline (Tech Spec §9):
-//   pnpm levelgen [--from 25] [--to 100] [--workers N] [--check]
+//   pnpm levelgen [--from 25] [--to 200] [--workers N] [--check]
 // Builds levels from..to (generate → bot-validate → par), solves the hand-made tutorial levels
 // (1–24, BAL-04), and writes src/content/levels/levels.json plus the bot's solutions
 // (tools/levelgen/solutions.json, replayed by BAL-02/04 and GLD-03). Output is byte-identical
@@ -108,7 +108,7 @@ if (!isMainThread) {
   parentPort?.postMessage(job.kind === 'gen' ? buildLevel(job.id) : solveTutorial(job.id));
 } else if (process.argv[1]?.endsWith('levelgen.ts')) {
   const from = arg('from', 25);
-  const to = arg('to', 100);
+  const to = arg('to', 200);
   const check = process.argv.includes('--check');
   const jobs: Job[] = [
     ...TUTORIAL.map((t) => ({ kind: 'tut' as const, id: t.id })),
