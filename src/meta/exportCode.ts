@@ -87,6 +87,8 @@ function withinImportLimits(s: SaveV4): boolean {
     s.highestUnlocked >= 1 &&
     isCount(s.endless.best, MAX_IMPORT_COUNT) &&
     isCount(s.endless.runs, MAX_IMPORT_COUNT) &&
+    isCount(s.endless.bestMedium, MAX_IMPORT_COUNT) &&
+    isCount(s.endless.bestHard, MAX_IMPORT_COUNT) &&
     s.createdAt.length <= MAX_TEXT &&
     s.updatedAt.length <= MAX_TEXT &&
     Object.entries(s.levels).every(

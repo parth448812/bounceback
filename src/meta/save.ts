@@ -1,5 +1,5 @@
 // Save data (Tech Spec §6.3): primary → backup → defaults, debounced writes, never throws to the UI.
-import type { AbilityId, RunSnapshot } from '../core/index';
+import type { AbilityId, Difficulty, RunSnapshot } from '../core/index';
 import { DEFAULT_BALL, DEFAULT_TRAIL, cosmeticKind } from '../content/cosmetics';
 import { DEFAULT_THEME, isShopTheme, isThemeId, type ThemeId } from '../content/themes';
 import type { Clock, Storage } from '../platform/types';
@@ -18,16 +18,19 @@ export interface Settings {
   theme: ThemeId;
   leftHanded: boolean;
   lastAbility: AbilityId;
+  /** Endless difficulty picked on Home (RULE-END-05). */
+  difficulty: Difficulty;
 }
 
 export interface SaveV4 {
-  version: 3;
+  version: 4;
   createdAt: string;
   updatedAt: string;
   coins: number;
   levels: Record<string, { stars: 0 | 1 | 2 | 3; bestTurns: number }>;
   highestUnlocked: number;
-  endless: { best: number; runs: number };
+  /** `best` is Easy's; Medium and Hard keep their own (RULE-END-05). */
+  endless: { best: number; runs: number; bestMedium: number; bestHard: number };
   abilitiesUnlocked: AbilityId[];
   /** Owned ball/trail ids and bought shop themes (`theme.<id>`); the theme itself is settings.theme. */
   cosmetics: { owned: string[]; equipped: { ball: string; trail: string } };
@@ -45,7 +48,7 @@ export function defaultSave(nowIso: string): SaveV4 {
     coins: 0,
     levels: {},
     highestUnlocked: 1,
-    endless: { best: 0, runs: 0 },
+    endless: { best: 0, runs: 0, bestMedium: 0, bestHard: 0 },
     abilitiesUnlocked: ['powerShot'],
     cosmetics: {
       owned: [DEFAULT_BALL, DEFAULT_TRAIL],
@@ -59,6 +62,7 @@ export function defaultSave(nowIso: string): SaveV4 {
       theme: DEFAULT_THEME,
       leftHanded: false,
       lastAbility: 'powerShot',
+      difficulty: 'easy',
     },
     onboarding: { home: false, game: false },
     activeRun: null,
@@ -122,6 +126,8 @@ export function validateSave(input: unknown):
     isObj(endless) &&
     isNum(endless['best']) &&
     isNum(endless['runs']) &&
+    isNum(endless['bestMedium']) &&
+    isNum(endless['bestHard']) &&
     Array.isArray(abilities) &&
     abilities.every((a) => ABILITIES.includes(a)) &&
     isObj(cosmetics) &&
@@ -136,6 +142,9 @@ export function validateSave(input: unknown):
   if (!ok) return { ok: false, error: 'SCHEMA' };
   const save = x as unknown as SaveV4;
   normalizeCosmetics(save);
+  // SAV-15: an unknown difficulty loads as Easy.
+  const diff: unknown = save.settings.difficulty;
+  if (diff !== 'easy' && diff !== 'medium' && diff !== 'hard') save.settings.difficulty = 'easy';
   // SAV-10/11: an unknown theme (including the pre-themes system/light/dark), or a shop theme
   // that isn't owned, falls back to the default.
   const theme: unknown = save.settings.theme;
