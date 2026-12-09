@@ -2,6 +2,7 @@
 // the active piece × a fan of aims on cloned runs, plays each turn out headlessly, and keeps the best.
 // Deterministic: no randomness, candidates are enumerated in a fixed order and ties keep the first.
 import {
+  ABILITY_CHARGE_PER_BALL,
   AIM_TABLE,
   COLS,
   ROWS,
@@ -131,7 +132,7 @@ function simulate(
   if (full > trialBalls) {
     run.state.ballCount = trialBalls;
     // Keep the meter's notion of "full" (cap = 20 × ballCount) as in the real run.
-    if (move.ability) run.state.meter.charge = 20 * trialBalls;
+    if (move.ability) run.state.meter.charge = ABILITY_CHARGE_PER_BALL * trialBalls;
   }
   if (move.ability && !run.activateAbility().ok) return -Infinity;
   if (move.placement && !run.setPlacement(move.placement).ok) return -Infinity;
@@ -156,7 +157,7 @@ export function botMove(run: Run, o: BotOptions = {}): BotMove {
   const ability =
     (o.useAbility ?? true) &&
     run.state.pendingAbility === null &&
-    run.state.meter.charge >= 20 * run.state.ballCount;
+    run.state.meter.charge >= ABILITY_CHARGE_PER_BALL * run.state.ballCount;
   const snap = run.snapshot();
   const plans: (Placement | null)[] = placements(run, o.cells ?? 4);
   if (!o.forcePlacement || plans.length === 0) plans.unshift(null);

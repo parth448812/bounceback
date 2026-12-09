@@ -8,7 +8,7 @@ import { SAVE_VERSION, migrate } from './migrations';
 export const SAVE_KEY = 'bb.save';
 export const BACKUP_KEY = 'bb.save.bak';
 export const SAVE_DEBOUNCE_MS = 500;
-const SNAPSHOT_VERSION = 2;
+const SNAPSHOT_VERSION = 3;
 
 export interface Settings {
   sound: boolean;

@@ -62,7 +62,24 @@ export const RECALL_AVAILABLE_TICK = 240;
 export const TURN_HARD_CAP_TICK = 10_800;
 export const MAX_STEPS_PER_FRAME = 16;
 
-export const ABILITY_CHARGE_PER_BALL = 20;
+export const ABILITY_CHARGE_PER_BALL = 10;
+/** Power Shot: damage per hit on the armed shot (RULE-ABL-10). */
+export const POWER_SHOT_DAMAGE = 3;
+/** Pierce: damage per entry on the armed shot (RULE-ABL-12). */
+export const PIERCE_DAMAGE = 2;
+/** Shockwave clears this many of the lowest rows that hold a block (RULE-ABL-11). */
+export const SHOCKWAVE_ROWS = 2;
+/** cos 30° / sin 30°: the Splitter's two bonus balls leave at ±30° (RULE-PC-14). Literals (DET-02). */
+export const SPLIT_COS = 0.8660254037844386;
+export const SPLIT_SIN = 0.5;
+/** Continue after a loss wipes these rows (and the kill row) (RULE-END-06). */
+export const REVIVE_FIRST_ROW = 9;
+/** Endless starts per difficulty (RULE-END-05): turn, ball count, pre-filled rows. */
+export const ENDLESS_DIFFICULTY = Object.freeze({
+  easy: Object.freeze({ turn: 1, balls: 1, rows: 1 }),
+  medium: Object.freeze({ turn: 10, balls: 10, rows: 4 }),
+  hard: Object.freeze({ turn: 25, balls: 25, rows: 6 }),
+});
 export const ENDLESS_START_LAUNCH_X = 450;
 /** Endless rows spawn here; row 0 stays empty so balls can get over the top (RULE-END-02). */
 export const ENDLESS_SPAWN_ROW = 1;

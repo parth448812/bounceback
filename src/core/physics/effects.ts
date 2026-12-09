@@ -173,10 +173,14 @@ export function processExplosions(h: EffectsHost): void {
   }
 }
 
-/** Destroy every block in the lowest on-board row that has one; bombs explode (RULE-ABL-11). */
-export function shockwave(h: EffectsHost, cause: 'shockwave' | 'goldenCore'): void {
+/**
+ * Destroy every block in the lowest `rows` on-board rows that have one; bombs explode after
+ * (Shockwave: 2 rows, RULE-ABL-11; Golden Core: 1 row, RULE-CORE-10).
+ */
+export function shockwave(h: EffectsHost, cause: 'shockwave' | 'goldenCore', rows: number): void {
   const s = h.state;
-  for (let r = ROWS - 1; r >= 0; r--) {
+  let left = rows;
+  for (let r = ROWS - 1; r >= 0 && left > 0; r--) {
     let found = false;
     for (let c = 0; c < COLS; c++) {
       const cell = s.grid[(r + s.offRows) * COLS + c];
@@ -184,7 +188,7 @@ export function shockwave(h: EffectsHost, cause: 'shockwave' | 'goldenCore'): vo
       found = true;
       destroy(h, cell, r, c, cause);
     }
-    if (found) break;
+    if (found) left--;
   }
   processExplosions(h);
 }

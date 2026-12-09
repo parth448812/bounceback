@@ -18,6 +18,8 @@ import {
   PICKUP_RADIUS,
   PUSH_OUT_EPS,
   ROWS,
+  SPLIT_COS,
+  SPLIT_SIN,
 } from '../balance';
 import { EMPTY, isSquareShapedBlock } from '../board/grid';
 import type { GridView } from '../board/view';
@@ -69,6 +71,10 @@ const CORE_R2 = (CORE_RADIUS + R) * (CORE_RADIUS + R);
 const contact = newContact();
 const best = newContact();
 const hitIds = [0, 0, 0];
+/** Blocks damaged by this ball this substep (RULE-FLIGHT-05). */
+const damagedIds = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+const touchCells: Cell[] = [];
+const touchRC = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 const overlapped = [0, 0, 0, 0, 0, 0, 0, 0, 0];
 const seg = [0, 0, 0, 0];
 
@@ -167,7 +173,11 @@ function land(h: PhysicsHost, b: Ball): void {
 }
 
 function inHit(id: number, n: number): boolean {
-  for (let i = 0; i < n; i++) if (hitIds[i] === id) return true;
+  return inList(hitIds, n, id);
+}
+
+function inList(list: number[], n: number, id: number): boolean {
+  for (let i = 0; i < n; i++) if (list[i] === id) return true;
   return false;
 }
 
@@ -242,7 +252,7 @@ function triggers(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo): void
         if (cell.golden) {
           s.grid[at] = EMPTY;
           s.coinsThisRun += GOLDEN_CORE_COINS;
-          shockwave(h, 'goldenCore');
+          shockwave(h, 'goldenCore', 1);
           h.events.coreSunk(b.id, true);
         } else {
           // Every ball is gone and the phase is WON: nothing else this substep (COR-01).
@@ -257,10 +267,13 @@ function triggers(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo): void
       } else if (cell.type === 'splitter') {
         if (!b.bonus && !has(b.splitUsed, cell.id)) {
           b.splitUsed.push(cell.id);
-          const nb = h.spawnBall(cx, cy, -b.vx, b.vy, true);
-          nb.damageBonus = b.damageBonus;
-          nb.insideTriggers.push(cell.id);
-          h.events.bonusBallSpawned(nb.id, 'splitter');
+          split(h, b, cx, cy, cell.id, -1);
+          split(h, b, cx, cy, cell.id, 1);
+          if (!has(s.splitGains, cell.id)) {
+            s.splitGains.push(cell.id);
+            s.ballsGainedThisTurn++;
+            h.events.splitGain(cell.id);
+          }
         }
       } else if (cell.type === 'portalEntry') {
         if (!findExit(h, cell.pair, exitAt)) continue;
@@ -280,6 +293,17 @@ function triggers(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo): void
   const inside = b.insideTriggers;
   for (let i = 0; i < n; i++) inside[i] = overlapped[i] as number;
   inside.length = n;
+}
+
+/** A Splitter bonus ball: `b`'s velocity rotated by ±30° (RULE-PC-14). */
+function split(h: PhysicsHost, b: Ball, cx: number, cy: number, id: number, sign: 1 | -1): void {
+  const s = SPLIT_SIN * sign;
+  const nb = h.spawnBall(cx, cy, b.vx * SPLIT_COS - b.vy * s, b.vx * s + b.vy * SPLIT_COS, true);
+  enforceMinVy(nb);
+  renormalize(nb);
+  nb.damageBonus = b.damageBonus;
+  nb.insideTriggers.push(id);
+  h.events.bonusBallSpawned(nb.id, 'splitter');
 }
 
 /** Pierce (RULE-ABL-12): damage each overlapped non-steel block once per entry. */
@@ -346,12 +370,12 @@ export function substep(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo)
 
   const piercing = !ghost && s.activeShot.pierce;
   let hits = 0;
+  let damaged = 0;
   for (let iter = 0; iter < 3; iter++) {
     const row = Math.floor(b.y / CELL);
     const col = Math.floor(b.x / CELL);
     let found: Cell | null = null;
-    let fr = 0;
-    let fc = 0;
+    let touching = 0;
     for (let r = row - 1; r <= row + 1; r++) {
       if (r < 0 || r >= ROWS) continue;
       for (let c = col - 1; c <= col + 1; c++) {
@@ -361,10 +385,14 @@ export function substep(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo)
         if (piercing && cell.kind === 'block' && cell.type !== 'steel') continue;
         if (inHit(cell.id, hits)) continue;
         if (!colliderContact(h, cell, b, r, c, prevX, prevY)) continue;
+        if (cell.kind === 'block') {
+          touchCells[touching] = cell;
+          touchRC[2 * touching] = r;
+          touchRC[2 * touching + 1] = c;
+          touching++;
+        }
         if (found === null || contact.depth > best.depth + GEOM_EPS) {
           found = cell;
-          fr = r;
-          fc = c;
           best.depth = contact.depth;
           best.nx = contact.nx;
           best.ny = contact.ny;
@@ -383,10 +411,18 @@ export function substep(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo)
       enforceMinVy(b);
       renormalize(b);
     }
+    // Every block the ball touched takes its damage once, in scan order (row-major): a ball in
+    // the seam between two blocks hits both, but bounces once (RULE-FLIGHT-05).
+    if (!ghost) {
+      for (let k = 0; k < touching; k++) {
+        const t = touchCells[k] as Cell;
+        if (t.kind !== 'block' || inList(damagedIds, damaged, t.id)) continue;
+        damagedIds[damaged++] = t.id;
+        ballDamage(h, t, b, touchRC[2 * k] as number, touchRC[2 * k + 1] as number);
+      }
+    }
     let surface: BounceSurface = 'block';
-    if (found.kind === 'block') {
-      if (!ghost) ballDamage(h, found, b, fr, fc);
-    } else surface = found.type === 'mirror' ? 'mirror' : 'bumper';
+    if (found.kind !== 'block') surface = found.type === 'mirror' ? 'mirror' : 'bumper';
     bounced(h, b, surface, found.id, ghost, info);
   }
 

@@ -1,5 +1,5 @@
 // END_TURN (GDD RULE-TURN-03, Tech Spec §5.5).
-import { ABILITY_CHARGE_PER_BALL, COLS, ENDLESS_SPAWN_ROW, ROWS } from '../balance';
+import { ABILITY_CHARGE_PER_BALL, COLS, ENDLESS_SPAWN_ROW, REVIVE_FIRST_ROW, ROWS } from '../balance';
 import { EMPTY } from '../board/grid';
 import { spawnRow } from '../board/spawn';
 import type { EventBuffer } from '../events';
@@ -58,7 +58,45 @@ export function endTurn(h: TurnHost, recalled: boolean): void {
     ev.lost(s.turn, lose);
     return;
   }
+  finishTurn(h, recalled);
+}
 
+/**
+ * Continue after an Endless loss (RULE-END-06): remove everything in rows 9–11 (no bomb blasts or
+ * bonus balls), then finish the lost turn from step (5) as if it had survived.
+ */
+export function reviveTurn(h: TurnHost): void {
+  const s = h.state;
+  s.phase = 'RESOLVING';
+  s.loseReason = null;
+  h.events.revived(s.turn);
+  for (let r = REVIVE_FIRST_ROW; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const at = (r + s.offRows) * COLS + c;
+      const cell = s.grid[at];
+      if (cell === undefined || cell.kind === 'empty') continue;
+      if (cell.kind === 'block') h.events.blockDestroyed(cell.id, r, c, cell.type, 'revive');
+      if (cell.kind === 'piece' && (cell.type === 'portalEntry' || cell.type === 'portalExit'))
+        removePair(s, cell.pair);
+      s.grid[at] = EMPTY;
+    }
+  }
+  s.revives++;
+  finishTurn(h, false);
+}
+
+function removePair(s: RunState, pair: number): void {
+  for (let i = 0; i < s.grid.length; i++) {
+    const c = s.grid[i];
+    if (c?.kind === 'piece' && (c.type === 'portalEntry' || c.type === 'portalExit'))
+      if (c.pair === pair) s.grid[i] = EMPTY;
+  }
+}
+
+/** END_TURN steps (5)–(9). */
+function finishTurn(h: TurnHost, recalled: boolean): void {
+  const s = h.state;
+  const ev = h.events;
   // (5) Endless spawns the next turn's row into row 1; row 0 stays empty (RULE-END-02).
   const endless = h.config.mode.kind === 'endless';
   if (endless)
@@ -85,6 +123,7 @@ export function endTurn(h: TurnHost, recalled: boolean): void {
   s.nextLaunchX = null;
   s.activeShot.damage = 1;
   s.activeShot.pierce = false;
+  s.splitGains.length = 0;
   s.phase = 'AIMING';
   ev.turnEnded(ended, recalled);
   ev.rowsAdvanced();

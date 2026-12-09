@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { render } from 'preact';
 import { version } from '../../package.json';
 import {
+  ABILITY_CHARGE_PER_BALL,
   ENDLESS_LAUNCH_X,
   LAUNCH_Y,
   dangerColumns,
@@ -229,7 +230,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       ability: {
         id: s.run.config.ability,
         charge: st.meter.charge,
-        cap: 20 * st.ballCount,
+        cap: ABILITY_CHARGE_PER_BALL * st.ballCount,
         armed: st.pendingAbility !== null,
       },
       danger: inDanger(st),
