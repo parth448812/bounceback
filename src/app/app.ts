@@ -19,7 +19,7 @@ import {
   type PurchaseError,
 } from '../meta/economy';
 import { decodeSave, encodeSave, type ImportError } from '../meta/exportCode';
-import { recordLevelWin } from '../meta/progression';
+import { reconcileUnlocks, recordLevelWin } from '../meta/progression';
 import { resetProgress, type SaveStore, type Settings } from '../meta/save';
 import { ABILITY_NAME } from '../ui/abilities';
 import type { Platform } from '../platform/types';
@@ -119,6 +119,11 @@ export class AppController {
   }
 
   boot(): void {
+    const r = { opened: false };
+    this.d.store.update((s) => {
+      r.opened = reconcileUnlocks(s, LEVEL_COUNT);
+    });
+    if (r.opened) void this.d.store.flush();
     this.d.platform.lifecycle.onBackground(() => {
       if (this.fsm.state === 'GAME' && !this.finale) this.fsm.go('PAUSED');
       void this.d.store.flush();

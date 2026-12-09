@@ -84,6 +84,8 @@ export function LevelMap({ levels, reducedMotion = false, onPlay, onBack }: Leve
     phase: phaseVar(performance.now()),
   }));
   const highest = levels.reduce((m, l) => (l.unlocked ? Math.max(m, l.id) : m), 1);
+  // The Core marks the next level to play; once the last level is cleared there is none (UI-36).
+  const playNext = levels.find((l) => l.id === highest)?.stars === 0 ? highest : -1;
   const stars = levels.reduce((s, l) => s + l.stars, 0);
   const maxStars = levels.length * 3;
   const trail = mapTrail(
@@ -146,7 +148,7 @@ export function LevelMap({ levels, reducedMotion = false, onPlay, onBack }: Leve
           </svg>
           <ol class="map-path" reversed>
             {[...levels].reverse().map((l) => {
-              const current = l.id === highest;
+              const current = l.id === playNext;
               const x = windX(l.id);
               const cls =
                 'map-node' +

@@ -617,6 +617,18 @@ button:focus-visible {
 }
 .ability-option.on {
   border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel));
+}
+/* Focus on an unchosen ability is a dashed outline, never the chosen look (UI-35). */
+.ability-option:focus-visible:not(.on) {
+  border-color: transparent;
+  box-shadow: none;
+  outline: 2px dashed var(--focus);
+  outline-offset: 2px;
+}
+.ability-check {
+  margin-left: 8px;
+  color: var(--accent);
 }
 .ability-name {
   font-weight: 700;

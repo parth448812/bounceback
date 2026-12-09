@@ -533,9 +533,13 @@ describe('UI screens (GDD §10.1)', () => {
     const pierce = screen.getByRole('radio', { name: 'Pierce' });
     expect(document.activeElement).toBe(pierce);
     expect(pierce.querySelector('.ability-check')).not.toBeNull();
-    expect(screen.getByRole('radio', { name: 'Power Shot' }).querySelector('.ability-check')).toBeNull();
+    expect(
+      screen.getByRole('radio', { name: 'Power Shot' }).querySelector('.ability-check'),
+    ).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Shockwave' }));
-    expect(screen.getAllByRole('radio').filter((r) => r.querySelector('.ability-check'))).toHaveLength(1);
+    expect(
+      screen.getAllByRole('radio').filter((r) => r.querySelector('.ability-check')),
+    ).toHaveLength(1);
   });
 
   it('UI-36 when every unlocked level is cleared the newest one shows its stars, not the Core', () => {

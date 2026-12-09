@@ -56,3 +56,14 @@ export function recordLevelWin(save: SaveV4, w: LevelWinInput): LevelWinResult {
   }
   return { coins, unlockedLevel, unlockedAbility };
 }
+
+/**
+ * RULE-LVL-06 across updates: a save whose newest unlocked level is cleared (it was the last
+ * level when cleared) opens the next one once more levels ship. Returns true if it changed.
+ */
+export function reconcileUnlocks(save: SaveV4, levelCount: number): boolean {
+  const h = save.highestUnlocked;
+  if (h >= levelCount || (save.levels[String(h)]?.stars ?? 0) === 0) return false;
+  save.highestUnlocked = h + 1;
+  return true;
+}
