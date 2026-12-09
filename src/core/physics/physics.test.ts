@@ -194,7 +194,7 @@ describe('substep physics (Tech Spec §4.2)', () => {
     expect(speed(b)).toBeCloseTo(12, 12);
   });
 
-  it('PHY-07 seam smoothing: two adjacent squares act as one flat surface', () => {
+  it('PHY-07 seam smoothing: two adjacent squares act as one flat surface; a seam hit damages both', () => {
     const run = scenario({
       rows: ['. . . . . . . . .', '. . . . . . . . .', '. S5 S5 . . . . . .'],
       launchX: 200,
@@ -206,9 +206,39 @@ describe('substep physics (Tech Spec §4.2)', () => {
     expect(b.vy).toBe(12);
     const evs = events(run);
     const hits = of(evs, 'blockHit');
-    expect(hits).toHaveLength(1);
-    expect(hits[0]).toMatchObject({ blockId: 1, hpAfter: 4 });
+    expect(hits.map((h) => [h.blockId, h.hpAfter])).toEqual([
+      [1, 4],
+      [2, 4],
+    ]);
+    // One bounce, off the first (deepest, then row-major) contact.
+    expect(of(evs, 'ballBounced')).toHaveLength(1);
     expect(of(evs, 'ballBounced')[0]).toMatchObject({ surface: 'block', entityId: 1 });
+  });
+
+  it('PHY-18 a ball touching two blocks at once damages both, from any angle; away from the seam only one', () => {
+    // Diagonal approach into the seam between (2,1) and (2,2): both hit once, one bounce.
+    const vx = 4.8;
+    const vy = -Math.sqrt(144 - vx * vx);
+    const diag = scenario({ rows: ['. . . . . . . . .', '. . . . . . . . .', '. S5 S5 . . . . . .'] });
+    __testing.placeBall(diag, { x: 200 - 132 * (vx / -vy), y: 440, vx, vy });
+    ticksUntil(diag, (r) => (r.state.balls[0]?.vy ?? 0) > 0, 200);
+    const dh = of(events(diag), 'blockHit');
+    expect(dh.map((h) => h.blockId).sort()).toEqual([1, 2]);
+    // Side seam: two blocks stacked in a column, ball moving right into the seam between them.
+    const side = scenario({ rows: ['. . . . . . . . .', '. . . . S5 . . . .', '. . . . S5 . . . .'] });
+    const sy = -3.6;
+    const sx = Math.sqrt(144 - sy * sy);
+    __testing.placeBall(side, { x: 300, y: 200 - sy * (92 / sx), vx: sx, vy: sy });
+    ticksUntil(side, (r) => (r.state.balls[0]?.vx ?? 0) < 0, 200);
+    expect(of(events(side), 'blockHit').map((h) => h.blockId).sort()).toEqual([1, 2]);
+    // 20 units off the seam: only the block under the ball is hit.
+    const off = scenario({
+      rows: ['. . . . . . . . .', '. . . . . . . . .', '. S5 S5 . . . . . .'],
+      launchX: 175,
+    });
+    off.fire(STRAIGHT_UP);
+    ticksUntil(off, (r) => (r.state.balls[0]?.vy ?? 0) > 0, 200);
+    expect(of(events(off), 'blockHit').map((h) => h.blockId)).toEqual([1]);
   });
 
   it('PHY-09 an S1 is destroyed on hit and the ball still reflects', () => {
