@@ -260,6 +260,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 |---|---|
 | LVL-01 | 8 rows with startRow 4 → rows at board rows −3..4; `offRows` = 3 |
 | LVL-02 | Off-board rows are inert for balls and triggers |
+| LVL-09 | A save whose newest unlocked level is cleared (it was the last level when cleared) opens the next level on boot once an update ships more levels; nothing unlocks past the last level |
 | LVL-08 | Off-board rows ignore Bomb blasts (bomb in row 0 leaves row −1 intact), Shockwave, and lasers; an off-board Moving block doesn't move until it is on-board |
 | LVL-03 | Stars: turns = par3 → 3; par3+1 … par2 → 2; > par2 → 1 |
 | LVL-04 | Cell parser round-trips every code (incl. `K`, `PM\`, `PA3`/`PZ3`); rejects `S0`, `Q3`, `TXX5`, unpaired `PA4`, `S5#3`, with row/col in the error |
@@ -456,6 +457,8 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-31 | Game: while aiming the bottom bar shows the "Fine aim" strip and a **Fire** button (calls `fire`); both hidden while resolving |
 | UI-32 | Game: an uncharged ability shows a "Buy <ability> for n coins" chip (disabled when coins are short); none when charged, armed, or no price |
 | UI-33 | Endless results: **Continue for n coins** (disabled with "Need m more" when short), the "Clears the bottom rows" line, **Watch an ad for 25 coins** only when an ad is available; no Continue when the price is null |
+| UI-35 | Pre-run sheet: focus lands on the chosen ability (not the first), and only the chosen one carries the check mark |
+| UI-36 | Level map: when every unlocked level is cleared (the last level), the newest node shows its stars and no Core/callout |
 | UI-34 | Home: an Easy / Medium / Hard radio group (Difficulty) checks the current one and reports a pick; the stats strip reads "Best turn · <difficulty>" |
 | E2E-13 | Safe-area insets that change after load with no `resize` event (the native WKWebView reports them late; seen on TestFlight build 1) re-lay out the game: the HUD, Pause, and tray move clear of the new insets |
 
@@ -542,5 +545,5 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | Security hardening (2026-12-06, before main protection) | SAV-13, SEC-01..04 |
 | 0.5.0 feedback | SAV-05 (v2 → v3)/14, INP-08, UI-25..28, TOUR-01..04, E2E-16..18 (onboarding and button feel) |
 | M7 | FX-14..16, FSM-05, SFX-01..03, HAP-02 (bumper boing), INP-09, UI-29/30, REL-06, E2E-07, PRF-04 (manual), device checklist (§5) |
-| Playtest fixes before M8 (2026-12-09) | PHY-07/18, PCE-10/14/15, ABL-01..05/08, TRN-15, END-01..04, SAV-05 (v3 → v4)/13/15, ECO-07..10, FSM-06, ADS-01, INT-08, INP-10, UI-08/31..34, LVL-05, BAL-02/03 (levels 101–200), GLD-01..05 regenerated |
+| Playtest fixes before M8 (2026-12-09) | PHY-07/18, PCE-10/14/15, ABL-01..05/08, TRN-15, END-01..04, SAV-05 (v3 → v4)/13/15, ECO-07..10, FSM-06, ADS-01, INT-08, INP-10, UI-08/31..36, LVL-05/09, BAL-02/03 (levels 101–200), GLD-01..05 regenerated |
 | M9 | LAY-04, TV-01..08, NAT-03 |

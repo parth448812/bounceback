@@ -248,6 +248,16 @@ describe('levels flow (FSM-04)', () => {
     expect(app.fsm.state).toBe('GAME');
   });
 
+  it('LVL-09 a save that cleared the old last level opens the next one on boot', () => {
+    const levels: SaveV4['levels'] = {};
+    for (let id = 1; id <= 100; id++) levels[String(id)] = { stars: 3, bestTurns: 2 };
+    const { app, store } = setup({ highestUnlocked: 100, levels });
+    expect(store.get().highestUnlocked).toBe(101);
+    app.openLevels();
+    expect(app.view().levelMap.levels[100]?.unlocked).toBe(true);
+    expect(app.view().levelMap.levels[99]?.stars).toBe(3);
+  });
+
   it('FSM-04 sinking the Core records stars and coins, unlocks the next level, and Next plays it', () => {
     const { app, store, clock } = setup();
     app.openLevels();

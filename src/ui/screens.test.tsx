@@ -521,6 +521,40 @@ describe('UI screens (GDD §10.1)', () => {
     expect(onBack).toHaveBeenCalledOnce();
   });
 
+  it('UI-35 the pre-run sheet focuses the chosen ability and marks it with a check', () => {
+    render(
+      <PreRun
+        abilities={['powerShot', 'shockwave', 'pierce']}
+        selected="pierce"
+        onStart={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    const pierce = screen.getByRole('radio', { name: 'Pierce' });
+    expect(document.activeElement).toBe(pierce);
+    expect(pierce.querySelector('.ability-check')).not.toBeNull();
+    expect(screen.getByRole('radio', { name: 'Power Shot' }).querySelector('.ability-check')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Shockwave' }));
+    expect(screen.getAllByRole('radio').filter((r) => r.querySelector('.ability-check'))).toHaveLength(1);
+  });
+
+  it('UI-36 when every unlocked level is cleared the newest one shows its stars, not the Core', () => {
+    const spy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
+    const levels = Array.from({ length: 3 }, (_, i) => ({
+      id: i + 1,
+      title: `Level ${i + 1}`,
+      stars: 2 as const,
+      unlocked: true,
+    }));
+    const { container } = render(<LevelMap levels={levels} onPlay={vi.fn()} onBack={vi.fn()} />);
+    const last = screen.getByTestId('level-3');
+    expect(last.getAttribute('aria-current')).toBeNull();
+    expect(last.querySelector('.node-stars')).not.toBeNull();
+    expect(screen.queryByTestId('map-callout')).toBeNull();
+    expect(container.querySelectorAll('.map-node.current')).toHaveLength(0);
+    spy.mockRestore();
+  });
+
   it('UI-17 Home has a Levels button; the HUD names the level in a level run', () => {
     const onLevels = vi.fn();
     const r = render(<Home {...homeProps} hasActiveRun={false} onLevels={onLevels} />);
