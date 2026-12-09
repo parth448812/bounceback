@@ -219,18 +219,26 @@ describe('substep physics (Tech Spec §4.2)', () => {
     // Diagonal approach into the seam between (2,1) and (2,2): both hit once, one bounce.
     const vx = 4.8;
     const vy = -Math.sqrt(144 - vx * vx);
-    const diag = scenario({ rows: ['. . . . . . . . .', '. . . . . . . . .', '. S5 S5 . . . . . .'] });
+    const diag = scenario({
+      rows: ['. . . . . . . . .', '. . . . . . . . .', '. S5 S5 . . . . . .'],
+    });
     __testing.placeBall(diag, { x: 200 - 132 * (vx / -vy), y: 440, vx, vy });
     ticksUntil(diag, (r) => (r.state.balls[0]?.vy ?? 0) > 0, 200);
     const dh = of(events(diag), 'blockHit');
     expect(dh.map((h) => h.blockId).sort()).toEqual([1, 2]);
     // Side seam: two blocks stacked in a column, ball moving right into the seam between them.
-    const side = scenario({ rows: ['. . . . . . . . .', '. . . . S5 . . . .', '. . . . S5 . . . .'] });
+    const side = scenario({
+      rows: ['. . . . . . . . .', '. . . . S5 . . . .', '. . . . S5 . . . .'],
+    });
     const sy = -3.6;
     const sx = Math.sqrt(144 - sy * sy);
     __testing.placeBall(side, { x: 300, y: 200 - sy * (92 / sx), vx: sx, vy: sy });
     ticksUntil(side, (r) => (r.state.balls[0]?.vx ?? 0) < 0, 200);
-    expect(of(events(side), 'blockHit').map((h) => h.blockId).sort()).toEqual([1, 2]);
+    expect(
+      of(events(side), 'blockHit')
+        .map((h) => h.blockId)
+        .sort(),
+    ).toEqual([1, 2]);
     // 20 units off the seam: only the block under the ball is hit.
     const off = scenario({
       rows: ['. . . . . . . . .', '. . . . . . . . .', '. S5 S5 . . . . . .'],

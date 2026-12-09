@@ -42,12 +42,17 @@ describe('Endless difficulty (RULE-END-05)', () => {
     });
     for (const d of ['medium', 'hard'] as const) {
       const cfg = ENDLESS_DIFFICULTY[d];
-      const run = createRun({ mode: { kind: 'endless', difficulty: d }, seed: 3, ability: 'powerShot' });
+      const run = createRun({
+        mode: { kind: 'endless', difficulty: d },
+        seed: 3,
+        ability: 'powerShot',
+      });
       expect(run.state.turn).toBe(cfg.turn);
       expect(run.state.ballCount).toBe(cfg.balls);
       expect(rowCodes(run, 0)).toEqual(E.split(' '));
       // Row 1 holds the current turn's row, older (weaker) rows sit lower.
-      for (let k = 0; k < cfg.rows; k++) expect(blocksIn(run, 1 + k), `${d} row ${1 + k}`).toBeGreaterThan(0);
+      for (let k = 0; k < cfg.rows; k++)
+        expect(blocksIn(run, 1 + k), `${d} row ${1 + k}`).toBeGreaterThan(0);
       for (let r = cfg.rows + 1; r < 12; r++) expect(rowCodes(run, r)).toEqual(E.split(' '));
       const hp = (row: number): number =>
         Math.min(
@@ -62,7 +67,11 @@ describe('Endless difficulty (RULE-END-05)', () => {
   });
 
   it('END-03 the difficulty survives a snapshot round trip and is part of the hash', () => {
-    const run = createRun({ mode: { kind: 'endless', difficulty: 'hard' }, seed: 5, ability: 'powerShot' });
+    const run = createRun({
+      mode: { kind: 'endless', difficulty: 'hard' },
+      seed: 5,
+      ability: 'powerShot',
+    });
     const snap = run.snapshot();
     expect(snap.config).toEqual({ mode: 'endless', difficulty: 'hard' });
     const back = restoreRun(snap);
@@ -76,7 +85,12 @@ describe('Endless difficulty (RULE-END-05)', () => {
 describe('continue after a loss (RULE-END-06)', () => {
   function lost(): Run {
     const run = scenario({
-      rows: rows({ 2: 'S50 . . . . . . . .', 8: '. S50 . . . . . . .', 9: '. . S50 . PB . . . .', 10: 'S50 . . . . . . . .' }),
+      rows: rows({
+        2: 'S50 . . . . . . . .',
+        8: '. S50 . . . . . . .',
+        9: '. . S50 . PB . . . .',
+        10: 'S50 . . . . . . . .',
+      }),
     });
     fireAndResolve(run, STRAIGHT_UP);
     expect(run.state.phase).toBe('LOST');
@@ -104,7 +118,10 @@ describe('continue after a loss (RULE-END-06)', () => {
 
     // Not lost → WRONG_PHASE; a level → NOT_ENDLESS.
     expect(run.revive()).toEqual({ ok: false, error: 'WRONG_PHASE' });
-    const level = scenario({ mode: 'level', rows: rows({ 0: '. . . . K . . . .', 10: 'S50 . . . . . . . .' }) });
+    const level = scenario({
+      mode: 'level',
+      rows: rows({ 0: '. . . . K . . . .', 10: 'S50 . . . . . . . .' }),
+    });
     fireAndResolve(level, STRAIGHT_UP);
     expect(level.state.phase).toBe('LOST');
     expect(level.revive()).toEqual({ ok: false, error: 'NOT_ENDLESS' });

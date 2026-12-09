@@ -11,7 +11,14 @@ import {
   ticksUntil,
   type ScenarioOpts,
 } from '../../../tests/support/index';
-import { restoreRun, type Ball, type BlockCell, type Cell, type GameEvent, type Run } from '../index';
+import {
+  restoreRun,
+  type Ball,
+  type BlockCell,
+  type Cell,
+  type GameEvent,
+  type Run,
+} from '../index';
 
 const E = '. . . . . . . . .';
 const rows = (spec: Record<number, string>, n = 12): string[] =>

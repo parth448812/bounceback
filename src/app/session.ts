@@ -88,6 +88,18 @@ export class GameSession {
     return this.events;
   }
 
+  /** Continue an Endless run after a loss (RULE-END-06); false if the core refused. */
+  revive(): boolean {
+    if (!this.run.revive().ok) return false;
+    this.ended = false;
+    this.lastSnapshot = this.run.snapshot();
+    this.placement.reset();
+    this.aim.handle({ t: 'AimCancel' });
+    this.aim.handle({ t: 'AimStep', n: 0 });
+    this.hooks.onTurnStart(this.lastSnapshot);
+    return true;
+  }
+
   private restore(s: RunSnapshot): void {
     this.run = restoreRun(s, levelById);
     this.runVersion++;

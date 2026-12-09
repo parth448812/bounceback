@@ -214,7 +214,11 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
   });
 
   it('SAV-12 reset keeps settings and clears progress; a shop theme falls back', () => {
-    const s = valid({ coins: 400, highestUnlocked: 12, endless: { best: 50, runs: 7, bestMedium: 0, bestHard: 0 } });
+    const s = valid({
+      coins: 400,
+      highestUnlocked: 12,
+      endless: { best: 50, runs: 7, bestMedium: 0, bestHard: 0 },
+    });
     s.levels = { '1': { stars: 3, bestTurns: 1 } };
     s.abilitiesUnlocked = ['powerShot', 'shockwave'];
     s.cosmetics = {

@@ -323,12 +323,12 @@ describe('UI screens (GDD §10.1)', () => {
       [
         'home',
         () => <Home {...homeProps} hasActiveRun={false} />,
-        ['Endless', 'Levels', 'Shop', 'Settings'],
+        ['Endless', 'Easy', 'Medium', 'Hard', 'Levels', 'Shop', 'Settings'],
       ],
       [
         'home+resume',
         () => <Home {...homeProps} hasActiveRun />,
-        ['Endless', 'Resume run', 'Levels', 'Shop', 'Settings'],
+        ['Endless', 'Easy', 'Medium', 'Hard', 'Resume run', 'Levels', 'Shop', 'Settings'],
       ],
       [
         'pause',
@@ -1174,12 +1174,7 @@ describe('playtest fixes before M8 (GDD §8, §9.1, §10.1)', () => {
   it('UI-34 Home picks the Endless difficulty (Easy / Medium / Hard) and shows that difficulty’s best', () => {
     const onDifficulty = vi.fn();
     render(
-      <Home
-        {...homeProps}
-        hasActiveRun={false}
-        difficulty="medium"
-        onDifficulty={onDifficulty}
-      />,
+      <Home {...homeProps} hasActiveRun={false} difficulty="medium" onDifficulty={onDifficulty} />,
     );
     const group = screen.getByRole('radiogroup', { name: 'Difficulty' });
     const radios = group.querySelectorAll('[role="radio"]');

@@ -12,6 +12,8 @@ export function createNativePlatform(formFactor: FormFactor): Platform {
   void App.addListener('pause', () => void audio.suspend());
   void App.addListener('resume', () => void audio.resume());
   return {
+    // No ad network yet: the "Watch an ad" buttons stay hidden (ADR 0009).
+    ads: { available: () => false, showRewarded: () => Promise.resolve(false) },
     storage: {
       get: async (key) => (await Preferences.get({ key })).value,
       set: (key, value) => Preferences.set({ key, value }),

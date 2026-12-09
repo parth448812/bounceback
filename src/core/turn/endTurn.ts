@@ -1,5 +1,11 @@
 // END_TURN (GDD RULE-TURN-03, Tech Spec §5.5).
-import { ABILITY_CHARGE_PER_BALL, COLS, ENDLESS_SPAWN_ROW, REVIVE_FIRST_ROW, ROWS } from '../balance';
+import {
+  ABILITY_CHARGE_PER_BALL,
+  COLS,
+  ENDLESS_SPAWN_ROW,
+  REVIVE_FIRST_ROW,
+  ROWS,
+} from '../balance';
 import { EMPTY } from '../board/grid';
 import { spawnRow } from '../board/spawn';
 import type { EventBuffer } from '../events';

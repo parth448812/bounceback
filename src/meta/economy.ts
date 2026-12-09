@@ -108,11 +108,15 @@ export function recordEndless(
   s: SaveV4,
   score: number,
   collected: number,
-  o: { difficulty?: Difficulty; prior?: { score: number; collected: number } } = {},
+  o: {
+    difficulty?: Difficulty | undefined;
+    prior?: { score: number; collected: number } | undefined;
+  } = {},
 ): { coins: number; best: number; newBest: boolean } {
   const coins =
     runCoins(score, collected) - (o.prior ? runCoins(o.prior.score, o.prior.collected) : 0);
-  const key = o.difficulty === 'medium' ? 'bestMedium' : o.difficulty === 'hard' ? 'bestHard' : 'best';
+  const key =
+    o.difficulty === 'medium' ? 'bestMedium' : o.difficulty === 'hard' ? 'bestHard' : 'best';
   const newBest = score > s.endless[key];
   if (!o.prior) s.endless.runs += 1;
   if (newBest) s.endless[key] = score;

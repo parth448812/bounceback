@@ -31,7 +31,8 @@ export interface LevelDef {
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 /** Endless without a difficulty is Easy (RULE-END-05). */
-export type Mode = { kind: 'endless'; difficulty?: Difficulty } | { kind: 'level'; level: LevelDef };
+export type Mode =
+  { kind: 'endless'; difficulty?: Difficulty } | { kind: 'level'; level: LevelDef };
 export interface RunConfig {
   mode: Mode;
   seed: number;

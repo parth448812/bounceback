@@ -185,6 +185,13 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
         }
         return inRect(L.trayRect, p) ? 'tray' : null;
       },
+      aimBarHit: (p) => {
+        const bar = uiEl.querySelector('[data-testid="aim-bar"]');
+        if (!bar) return false;
+        const r = bar.getBoundingClientRect();
+        const o = root.getBoundingClientRect();
+        return inRect({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }, p);
+      },
       pieceAt: (c) => {
         const t = app.session?.run.state.pieces.tentative;
         if (!t || t.type === 'portal') return null;
@@ -235,6 +242,8 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       },
       danger: inDanger(st),
       level: app.levelId(),
+      abilityPrice: app.abilityPrice(),
+      wallet: store.get().coins,
     };
   };
   let loopAlpha = (): number => 0;
@@ -266,7 +275,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     );
     const h = hud();
     const sig = h
-      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.placed}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}`
+      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.placed}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}|${h.abilityPrice}|${h.wallet}`
       : '';
     if (hudDirty || sig !== hudSig) {
       hudSig = sig;
@@ -348,6 +357,23 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       },
       preRunBack: () => {
         app.preRunBack();
+      },
+      fire: () => {
+        onIntent({ t: 'Fire' });
+      },
+      buyAbility: () => {
+        app.buyAbility();
+        hudDirty = true;
+        drawNow();
+      },
+      continueRun: () => {
+        app.continueRun();
+      },
+      watchAd: () => {
+        void app.watchAd();
+      },
+      setDifficulty: (d) => {
+        app.updateSettings({ difficulty: d });
       },
       ability: () => {
         app.session?.input.handle({ t: 'Ability' });

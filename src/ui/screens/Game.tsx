@@ -11,6 +11,10 @@ export interface GameProps {
   onTurbo: () => void;
   onRecall: () => void;
   onAbility: () => void;
+  /** Buy the ability with coins while it isn't charged (RULE-ABL-05). */
+  onBuyAbility?: () => void;
+  /** Fire the current aim (after fine-tuning it on the aim bar). */
+  onFire?: () => void;
 }
 
 const RING_R = 21;
@@ -44,7 +48,7 @@ function AbilityButton({ hud, onAbility }: { hud: HudView; onAbility: () => void
           transform="rotate(-90 24 24)"
         />
         <text x="24" y="29" text-anchor="middle" class="ability-glyph">
-          {a.id === 'powerShot' ? '+1' : a.id === 'shockwave' ? '≋' : '➶'}
+          {a.id === 'powerShot' ? '×3' : a.id === 'shockwave' ? '≋' : '➶'}
         </text>
       </svg>
     </button>
@@ -63,7 +67,12 @@ export function Game({
   onTurbo,
   onRecall,
   onAbility,
+  onBuyAbility,
+  onFire,
 }: GameProps) {
+  const a = hud.ability;
+  const price = hud.abilityPrice ?? null;
+  const canBuy = price !== null && !hud.resolving && !a.armed && a.charge < a.cap;
   const cls = `game${leftHanded ? ' left-handed' : ''}${hud.danger ? ' danger' : ''}${reducedMotion ? ' still' : ''}`;
   return (
     <div class={cls} data-screen="GAME" data-testid="game">
@@ -111,8 +120,32 @@ export function Game({
       <footer class="bottom-bar" data-testid="bottom-bar">
         <div class="bar-side">
           <AbilityButton hud={hud} onAbility={onAbility} />
+          {canBuy && (
+            <button
+              type="button"
+              class="buy-ability"
+              aria-label={`Buy ${ABILITY_NAME[a.id]} for ${price} coins`}
+              disabled={(hud.wallet ?? 0) < price}
+              onClick={onBuyAbility}
+            >
+              <i class="coin-dot" aria-hidden="true" />
+              {price}
+            </button>
+          )}
         </div>
+        {!hud.resolving && (
+          // Fine aim (GDD §10.1): the pointer device reads drags here; this only draws the bar.
+          <div class="aim-bar" data-testid="aim-bar" aria-hidden="true">
+            <i class="aim-bar-ticks" />
+            <span>◀ Fine aim ▶</span>
+          </div>
+        )}
         <div class="bar-side bar-actions">
+          {!hud.resolving && (
+            <button type="button" class="pill fire-btn" aria-label="Fire" onClick={onFire}>
+              Fire
+            </button>
+          )}
           {hud.resolving && (
             <button
               type="button"

@@ -12,7 +12,9 @@ describe('aim controller (Tech Spec §7.3)', () => {
     expect(d?.x).toBeCloseTo(Math.sin((10 * Math.PI) / 180), 12);
     expect(d?.y).toBeCloseTo(-Math.cos((10 * Math.PI) / 180), 12);
     aim.handle({ t: 'AimNudge', deg: -0.1 });
-    expect(Math.atan2(aim.current()?.x ?? 0, -(aim.current()?.y ?? 0)) * (180 / Math.PI)).toBeCloseTo(9.9, 9);
+    expect(
+      Math.atan2(aim.current()?.x ?? 0, -(aim.current()?.y ?? 0)) * (180 / Math.PI),
+    ).toBeCloseTo(9.9, 9);
     // From a pointer aim too; clamps at the 8° limits instead of going invalid.
     aim.handle({ t: 'AimSet', dir: { x: -100, y: -100 } });
     aim.handle({ t: 'AimNudge', deg: -80 });

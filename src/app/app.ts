@@ -8,9 +8,13 @@ import {
 } from '../core/index';
 import { LEVEL_COUNT, levelById, levelTitle } from '../content/levels/index';
 import {
+  AD_REWARD_COINS,
+  abilityPrice,
+  continuePrice,
   equip,
   purchase,
   recordEndless,
+  spend,
   type EquipError,
   type PurchaseError,
 } from '../meta/economy';
@@ -80,6 +84,10 @@ export interface AppView {
   tour: 'home' | 'game' | null;
   /** The run just ended and its finale (GDD §11) plays before the results. */
   finale: 'won' | 'lost' | null;
+  /** Endless results: what continuing costs (RULE-END-06); null when it can't be continued. */
+  continueOffer: { price: number; adAvailable: boolean } | null;
+  /** A rewarded ad can be shown now (ADR 0009). */
+  adAvailable: boolean;
 }
 
 /** How long the Game screen holds after a win (Core implode) or loss (desaturate) — GDD §11. */
@@ -98,6 +106,8 @@ export class AppController {
   private listeners: (() => void)[] = [];
   private settingsReturn: 'HOME' | 'PAUSED' = 'HOME';
   private finale: 'won' | 'lost' | null = null;
+  /** The Endless loss already recorded for this run (a continued run records only the rest). */
+  private recorded: { score: number; collected: number } | null = null;
   /** Test hook: fixed seed for the next Endless run (E2E only). */
   nextSeed: number | null = null;
 
@@ -125,7 +135,12 @@ export class AppController {
     return {
       screen: this.fsm.state,
       hasActiveRun: s.activeRun !== null,
-      best: s.endless.best,
+      best:
+        s.settings.difficulty === 'medium'
+          ? s.endless.bestMedium
+          : s.settings.difficulty === 'hard'
+            ? s.endless.bestHard
+            : s.endless.best,
       runs: s.endless.runs,
       coins: s.coins,
       settings: s.settings,
@@ -144,7 +159,71 @@ export class AppController {
             ? 'game'
             : null,
       finale: this.finale,
+      continueOffer: this.continueOffer(),
+      adAvailable: this.d.platform.ads.available(),
     };
+  }
+
+  // ---- coins in play: continue, bought abilities, rewarded ads (GDD §8, §9.1, §13) ------------
+
+  private continueOffer(): AppView['continueOffer'] {
+    const run = this.session?.run;
+    if (this.fsm.state !== 'RESULTS' || !run || run.state.phase !== 'LOST') return null;
+    if (run.config.mode.kind !== 'endless') return null;
+    const price = continuePrice(run.state.revives);
+    return price === null ? null : { price, adAvailable: this.d.platform.ads.available() };
+  }
+
+  /** Results › Continue: pay, wipe the bottom rows and play on (RULE-END-06). */
+  continueRun(): boolean {
+    const offer = this.continueOffer();
+    const s = this.session;
+    if (!offer || !s || this.d.store.get().coins < offer.price) return false;
+    this.d.store.update((save) => {
+      spend(save, offer.price);
+    });
+    void this.d.store.flush();
+    if (!s.revive()) return false;
+    this.results = null;
+    this.fsm.go('GAME');
+    return true;
+  }
+
+  /** Price of buying the ability now, or null when it can't be bought (charged, armed, busy). */
+  abilityPrice(): number | null {
+    const run = this.session?.run;
+    if (!run || run.state.phase !== 'AIMING' || run.state.pendingAbility !== null) return null;
+    return abilityPrice(run.state.abilityBuys);
+  }
+
+  /** HUD › buy the ability with coins (RULE-ABL-05). */
+  buyAbility(): boolean {
+    const price = this.abilityPrice();
+    const run = this.session?.run;
+    if (price === null || !run || this.d.store.get().coins < price) return false;
+    if (!run.activateAbility({ bought: true }).ok) return false;
+    this.d.store.update((save) => {
+      spend(save, price);
+    });
+    void this.d.store.flush();
+    this.notify();
+    return true;
+  }
+
+  /** Watch a rewarded ad for coins (RULE-META-06); only ever when the player asks. */
+  async watchAd(): Promise<boolean> {
+    const ads = this.d.platform.ads;
+    if (!ads.available()) return false;
+    const watched = await ads.showRewarded();
+    if (watched) {
+      this.d.store.update((s) => {
+        s.coins += AD_REWARD_COINS;
+      });
+      void this.d.store.flush();
+      this.showToast(`+${AD_REWARD_COINS} coins`);
+    }
+    this.notify();
+    return watched;
   }
 
   // ---- first-time tours (GDD §10.1) ----------------------------------------------------------
@@ -297,7 +376,8 @@ export class AppController {
       this.d.store.update((s) => {
         s.settings.lastAbility = ability;
       });
-    const run = createRun({ mode: { kind: 'endless' }, seed, ability });
+    const difficulty = this.d.store.get().settings.difficulty;
+    const run = createRun({ mode: { kind: 'endless', difficulty }, seed, ability });
     this.currentLevel = null;
     this.begin(new GameSession(run, this.hooks(null)));
   }
@@ -528,6 +608,7 @@ export class AppController {
     this.session = session;
     this.results = null;
     this.levelResults = null;
+    this.recorded = null;
     if (saveNow) {
       const snap = session.lastSnapshot;
       this.d.store.update((s) => {
@@ -572,12 +653,17 @@ export class AppController {
           this.toResults('lost');
           return;
         }
-        const collected = this.session?.run.state.coinsThisRun ?? 0;
+        const run = this.session?.run;
+        const collected = run?.state.coinsThisRun ?? 0;
+        const mode = run?.config.mode;
+        const difficulty = mode?.kind === 'endless' ? mode.difficulty : undefined;
+        const prior = this.recorded ?? undefined;
         let res = { coins: 0, best: score, newBest: false };
         this.d.store.update((s) => {
           s.activeRun = null;
-          res = recordEndless(s, score, collected);
+          res = recordEndless(s, score, collected, { difficulty, prior });
         });
+        this.recorded = { score, collected };
         this.results = { score, ...res };
         void this.d.store.flush();
         this.toResults('lost');

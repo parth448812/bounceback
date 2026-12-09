@@ -46,7 +46,10 @@ export function feedbackFor(e: GameEvent): Feedback {
     case 'coreSunk':
       return CORE;
     case 'abilityActivated':
+    case 'revived':
       return ABILITY;
+    case 'splitGain':
+      return RING;
     default:
       return NONE;
   }

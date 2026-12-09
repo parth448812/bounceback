@@ -1,5 +1,5 @@
 // Fake platform for unit tests (Test Plan §3: FakePlatform).
-import type { Audio, Clock, Haptics, Lifecycle, Platform, Storage } from './types';
+import type { Ads, Audio, Clock, Haptics, Lifecycle, Platform, Storage } from './types';
 
 export class FakeStorage implements Storage {
   readonly data = new Map<string, string>();
@@ -66,7 +66,29 @@ export class FakeAudio implements Audio {
   }
 }
 
+/** No ad network in the shipping app yet (ADR 0009); also the default in tests. */
+export const NO_ADS: Ads = {
+  available: () => false,
+  showRewarded: () => Promise.resolve(false),
+};
+
+export class FakeAds implements Ads {
+  ready = false;
+  /** What the next ad reports: watched to the end (true) or closed early (false). */
+  nextResult = true;
+  shown = 0;
+  available(): boolean {
+    return this.ready;
+  }
+  showRewarded(): Promise<boolean> {
+    if (!this.ready) return Promise.resolve(false);
+    this.shown++;
+    return Promise.resolve(this.nextResult);
+  }
+}
+
 export interface FakePlatform extends Platform {
+  ads: FakeAds;
   storage: FakeStorage;
   lifecycle: FakeLifecycle;
   haptics: FakeHaptics;
@@ -76,6 +98,7 @@ export interface FakePlatform extends Platform {
 export function createFakePlatform(o: { clock: Clock; seed?: number }): FakePlatform {
   return {
     storage: new FakeStorage(),
+    ads: new FakeAds(),
     lifecycle: new FakeLifecycle(),
     haptics: new FakeHaptics(),
     audio: new FakeAudio(),

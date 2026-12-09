@@ -524,7 +524,8 @@ export function createRun(cfg: RunConfig): Run {
   if (cfg.mode.kind === 'level') return createLevelRun(cfg, cfg.mode.level);
   const d = cfg.mode.difficulty ?? 'easy';
   const start = ENDLESS_DIFFICULTY[d];
-  const mode: RunConfig['mode'] = d === 'easy' ? { kind: 'endless' } : { kind: 'endless', difficulty: d };
+  const mode: RunConfig['mode'] =
+    d === 'easy' ? { kind: 'endless' } : { kind: 'endless', difficulty: d };
   const rngBoard = seedRng(cfg.seed);
   const grid: Cell[] = Array.from({ length: ROWS * COLS }, () => EMPTY);
   let nextEntityId = 1;

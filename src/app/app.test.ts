@@ -102,7 +102,9 @@ describe('app shell (Tech Spec §7.4)', () => {
   });
 
   it('losing an endless run records score/best, clears activeRun and shows results', () => {
-    const { app, store, clock } = setup({ endless: { best: 3, runs: 4, bestMedium: 0, bestHard: 0 } });
+    const { app, store, clock } = setup({
+      endless: { best: 3, runs: 4, bestMedium: 0, bestHard: 0 },
+    });
     app.startEndless();
     const s = app.session ?? fail();
     // Fill row 9 with a block that cannot be cleared this turn.
@@ -111,8 +113,8 @@ describe('app shell (Tech Spec §7.4)', () => {
       kind: 'block',
       id: 999,
       type: 'square',
-      hp: 99,
-      maxHp: 99,
+      hp: 9999,
+      maxHp: 9999,
       shape: 'square',
     };
     s.input.handle({ t: 'AimStep', n: -160 });
@@ -468,7 +470,10 @@ describe('M6 economy, shop, import and reset in the app', () => {
   });
 
   it('SAV-12 app reset clears progress, keeps settings and shows a toast', () => {
-    const { app, store } = setup({ coins: 50, endless: { best: 9, runs: 3, bestMedium: 0, bestHard: 0 } });
+    const { app, store } = setup({
+      coins: 50,
+      endless: { best: 9, runs: 3, bestMedium: 0, bestHard: 0 },
+    });
     app.updateSettings({ sound: true });
     app.openSettings();
     app.resetProgress();
@@ -484,6 +489,9 @@ describe('playtest fixes before M8 (GDD §8, §9.1, §13)', () => {
   /** Start Endless and lose it on turn 1 (an S99 in row 11 that can't be cleared). */
   function loseEndless(app: AppController, clock: FakeClock): void {
     const s = app.session ?? fail();
+    // A Golden Core would clear the killer's row: take any out.
+    const g = s.run.state.grid;
+    for (let i = 0; i < g.length; i++) if (g[i]?.kind === 'core') g[i] = { kind: 'empty' };
     s.run.state.grid[(s.run.state.offRows + 10) * 9 + 0] = {
       kind: 'block',
       id: 999,
@@ -535,10 +543,11 @@ describe('playtest fixes before M8 (GDD §8, §9.1, §13)', () => {
     expect(store.get().coins).toBe(15);
     const run = app.session?.run ?? fail();
     expect(run.state.pendingAbility).toBe('powerShot');
-    expect(app.abilityPrice()).toBe(25);
+    expect(app.abilityPrice()).toBeNull(); // already armed
     run.fire({ x: 0, y: -1 });
     resolve(run);
     app.session?.endFrame();
+    expect(app.abilityPrice()).toBe(25);
     expect(app.buyAbility()).toBe(false); // 15 < 25
     expect(store.get().coins).toBe(15);
     expect(run.state.pendingAbility).toBeNull();

@@ -457,6 +457,7 @@ export class Renderer {
           if (!rm) this.pendingBallFx.push({ id: e.ballId, kind: 'spawn' });
           break;
         case 'abilityActivated':
+        case 'revived':
           this.addFx('flash', 0, 0, now, 340, T.accent);
           this.shake.kick(8, now);
           break;
