@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "createdAt": "2026-12-06T01:00:00.000Z",
   "updatedAt": "2026-12-06T15:00:00.000Z",
   "coins": 412,
@@ -20,7 +20,9 @@
   "highestUnlocked": 4,
   "endless": {
     "best": 57,
-    "runs": 14
+    "runs": 14,
+    "bestMedium": 0,
+    "bestHard": 0
   },
   "abilitiesUnlocked": ["powerShot"],
   "cosmetics": {
@@ -37,7 +39,8 @@
     "reducedMotion": false,
     "theme": "ember",
     "leftHanded": false,
-    "lastAbility": "powerShot"
+    "lastAbility": "powerShot",
+    "difficulty": "easy"
   },
   "onboarding": {
     "home": false,

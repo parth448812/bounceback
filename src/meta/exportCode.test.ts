@@ -11,9 +11,9 @@ import {
   encodeSave,
 } from './exportCode';
 import { SAVE_VERSION } from './migrations';
-import { defaultSave, type SaveV3 } from './save';
+import { defaultSave, type SaveV4 } from './save';
 
-function sample(): SaveV3 {
+function sample(): SaveV4 {
   const s = defaultSave('2026-12-06T00:00:00.000Z');
   s.coins = 321;
   s.levels = { '1': { stars: 3, bestTurns: 1 }, '2': { stars: 1, bestTurns: 6 } };
@@ -205,7 +205,7 @@ describe('save export code fuzzing (Tech Spec §6.3 import limits)', () => {
   });
 
   it('SAV-13 out-of-range numbers and level ids are rejected', () => {
-    const bad: Array<(s: SaveV3) => void> = [
+    const bad: Array<(s: SaveV4) => void> = [
       (s) => (s.coins = -1),
       (s) => (s.coins = 1.5),
       (s) => (s.coins = MAX_IMPORT_COUNT + 1),

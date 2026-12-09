@@ -11,12 +11,12 @@ import {
   loadSave,
   parseSave,
   resetProgress,
-  type SaveV3,
+  type SaveV4,
 } from './save';
 
 const NOW = Date.UTC(2026, 11, 6, 12, 0, 0);
 
-function valid(patch: Partial<SaveV3> = {}): SaveV3 {
+function valid(patch: Partial<SaveV4> = {}): SaveV4 {
   return { ...defaultSave(new Date(NOW).toISOString()), ...patch };
 }
 
@@ -115,7 +115,7 @@ describe('save basics (Tech Spec §6.3)', () => {
     });
     await store.flush();
     expect(storage.data.get(BACKUP_KEY)).toBe(first);
-    const primary = JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV3;
+    const primary = JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV4;
     expect(primary.coins).toBe(2);
     const order = storage.log.filter((l) => l.op === 'set').map((l) => l.key);
     expect(order).toEqual([BACKUP_KEY, SAVE_KEY]);
@@ -139,7 +139,7 @@ describe('save basics (Tech Spec §6.3)', () => {
     clock.advance(1);
     await store.idle();
     expect(storage.writesTo(SAVE_KEY)).toBe(1);
-    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV3).coins).toBe(9);
+    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV4).coins).toBe(9);
   });
 
   it('SAV-08 flush (background) writes immediately and cancels the pending write', async () => {
@@ -172,6 +172,19 @@ describe('save basics (Tech Spec §6.3)', () => {
 
 describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
   const load = (x: unknown) => parseSave(JSON.stringify(x));
+
+  it('SAV-15 v4: Endless defaults to Easy with separate Medium/Hard bests; an unknown difficulty loads as Easy', () => {
+    const d = valid();
+    expect(d.version).toBe(4);
+    expect(d.settings.difficulty).toBe('easy');
+    expect(d.endless).toEqual({ best: 0, runs: 0, bestMedium: 0, bestHard: 0 });
+    const odd = JSON.parse(JSON.stringify(valid())) as Record<string, Record<string, unknown>>;
+    (odd['settings'] as Record<string, unknown>)['difficulty'] = 'nightmare';
+    expect(parseSave(JSON.stringify(odd))?.settings.difficulty).toBe('easy');
+    const noBest = JSON.parse(JSON.stringify(valid())) as Record<string, Record<string, unknown>>;
+    delete (noBest['endless'] as Record<string, unknown>)['bestHard'];
+    expect(parseSave(JSON.stringify(noBest))).toBeNull();
+  });
 
   it('SAV-11 unknown or unowned equipped items load as the defaults; unknown owned ids drop', () => {
     const s = valid();
@@ -249,6 +262,6 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     await store.replace(valid({ coins: 99 }));
     expect(store.get().coins).toBe(99);
     expect(storage.data.get(BACKUP_KEY)).toBe(old);
-    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV3).coins).toBe(99);
+    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV4).coins).toBe(99);
   });
 });

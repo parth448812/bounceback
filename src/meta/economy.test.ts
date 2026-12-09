@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { equip, itemState, owns, purchase, recordEndless, walletOf } from './economy';
-import { defaultSave, type SaveV3 } from './save';
+import {
+  AD_REWARD_COINS,
+  abilityPrice,
+  continuePrice,
+  equip,
+  itemState,
+  owns,
+  purchase,
+  recordEndless,
+  spend,
+  walletOf,
+} from './economy';
+import { defaultSave, type SaveV4 } from './save';
 
-const fresh = (coins = 0): SaveV3 => ({ ...defaultSave('2026-12-06T00:00:00.000Z'), coins });
+const fresh = (coins = 0): SaveV4 => ({ ...defaultSave('2026-12-06T00:00:00.000Z'), coins });
 
 describe('economy (GDD §13, RULE-META-01..03)', () => {
   it('ECO-05 purchase errors and success', () => {
@@ -58,16 +69,46 @@ describe('economy (GDD §13, RULE-META-01..03)', () => {
     expect(itemState(w, 'trail.none')).toEqual({ kind: 'equipped' });
   });
 
-  it('ECO-07 Endless: best only increases, runs +1, coins = floor(score/10) + collected', () => {
+  it('ECO-07 Endless: best only increases (per difficulty), runs +1, coins = floor(score/10) + collected', () => {
     const s = fresh(5);
-    s.endless = { best: 30, runs: 2 };
+    s.endless = { best: 30, runs: 2, bestMedium: 0, bestHard: 0 };
     expect(recordEndless(s, 27, 4)).toEqual({ coins: 6, best: 30, newBest: false });
-    expect(s.endless).toEqual({ best: 30, runs: 3 });
+    expect(s.endless).toEqual({ best: 30, runs: 3, bestMedium: 0, bestHard: 0 });
     expect(s.coins).toBe(11);
     // Golden Core coins arrive inside `collected` (coinsThisRun).
     expect(recordEndless(s, 59, 3 + 1)).toEqual({ coins: 9, best: 59, newBest: true });
-    expect(s.endless).toEqual({ best: 59, runs: 4 });
+    expect(s.endless.best).toBe(59);
     expect(s.coins).toBe(20);
     expect(recordEndless(s, 59, 0).newBest).toBe(false);
+    // Medium and Hard keep their own bests.
+    expect(recordEndless(s, 40, 0, { difficulty: 'medium' })).toEqual({
+      coins: 4,
+      best: 40,
+      newBest: true,
+    });
+    expect(recordEndless(s, 31, 0, { difficulty: 'hard' }).best).toBe(31);
+    expect(s.endless).toEqual({ best: 59, runs: 7, bestMedium: 40, bestHard: 31 });
+  });
+
+  it('ECO-08 prices: abilities 15 + 10 per earlier buy; continues 50, 100, 200, then none; spend', () => {
+    expect([0, 1, 2, 5].map(abilityPrice)).toEqual([15, 25, 35, 65]);
+    expect([0, 1, 2, 3].map(continuePrice)).toEqual([50, 100, 200, null]);
+    expect(AD_REWARD_COINS).toBe(25);
+    const s = fresh(40);
+    expect(spend(s, 50)).toEqual({ ok: false, error: 'INSUFFICIENT_COINS' });
+    expect(s.coins).toBe(40);
+    expect(spend(s, 15)).toEqual({ ok: true, value: { coins: 25 } });
+    expect(s.coins).toBe(25);
+  });
+
+  it('ECO-09 a continued run records again: no second run, only the coins and turns earned since', () => {
+    const s = fresh(0);
+    s.endless = { best: 50, runs: 4, bestMedium: 0, bestHard: 0 };
+    expect(recordEndless(s, 34, 3)).toEqual({ coins: 6, best: 50, newBest: false });
+    s.coins -= 50; // paid to continue (the app spends it)
+    // Lost again on turn 61 with 7 coins collected in the whole run.
+    const r = recordEndless(s, 61, 7, { prior: { score: 34, collected: 3 } });
+    expect(r).toEqual({ coins: 13 - 6, best: 61, newBest: true });
+    expect(s.endless.runs).toBe(5);
   });
 });

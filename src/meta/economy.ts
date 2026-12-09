@@ -1,7 +1,7 @@
 // Economy (GDD §13, RULE-META-01..03): purchases, equipping, Endless coins. Mutates the save.
 import { cosmeticKind, priceOf, themeOf } from '../content/cosmetics';
 import { isShopTheme, type ThemeId } from '../content/themes';
-import type { SaveV3 } from './save';
+import type { SaveV4 } from './save';
 
 export type PurchaseError = 'INSUFFICIENT_COINS' | 'ALREADY_OWNED' | 'UNKNOWN_ITEM';
 export type EquipError = 'NOT_OWNED' | 'UNKNOWN_ITEM';
@@ -18,7 +18,7 @@ export interface Wallet {
 export type ItemState =
   { kind: 'equipped' } | { kind: 'owned' } | { kind: 'buy'; price: number; short: number };
 
-export function walletOf(s: SaveV3): Wallet {
+export function walletOf(s: SaveV4): Wallet {
   return {
     coins: s.coins,
     owned: s.cosmetics.owned,
@@ -35,7 +35,7 @@ function ownsIn(w: Pick<Wallet, 'owned'>, id: string): boolean {
   return w.owned.includes(id);
 }
 
-export function owns(s: SaveV3, id: string): boolean {
+export function owns(s: SaveV4, id: string): boolean {
   return ownsIn(s.cosmetics, id);
 }
 
@@ -54,7 +54,7 @@ export function itemState(w: Wallet, id: string): ItemState {
 }
 
 /** RULE-META-02: equip an owned item; a theme sets the Settings theme. */
-export function equip(s: SaveV3, id: string): Result<undefined, EquipError> {
+export function equip(s: SaveV4, id: string): Result<undefined, EquipError> {
   const kind = cosmeticKind(id);
   if (kind === null) return { ok: false, error: 'UNKNOWN_ITEM' };
   if (!owns(s, id)) return { ok: false, error: 'NOT_OWNED' };
@@ -65,7 +65,7 @@ export function equip(s: SaveV3, id: string): Result<undefined, EquipError> {
 }
 
 /** RULE-META-01: buy (and equip) an item. Returns the coins left. */
-export function purchase(s: SaveV3, id: string): Result<{ coins: number }, PurchaseError> {
+export function purchase(s: SaveV4, id: string): Result<{ coins: number }, PurchaseError> {
   const price = priceOf(id);
   if (price === null) return { ok: false, error: 'UNKNOWN_ITEM' };
   if (owns(s, id)) return { ok: false, error: 'ALREADY_OWNED' };
@@ -78,7 +78,7 @@ export function purchase(s: SaveV3, id: string): Result<{ coins: number }, Purch
 
 /** RULE-META-03 / RULE-END-04: record an Endless run's end. */
 export function recordEndless(
-  s: SaveV3,
+  s: SaveV4,
   score: number,
   collected: number,
 ): { coins: number; best: number; newBest: boolean } {
