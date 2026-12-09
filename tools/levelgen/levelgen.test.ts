@@ -28,7 +28,7 @@ describe('levelgen candidates (Tech Spec §9 step 1)', () => {
     expect(levelSeed(25, 0)).toBe(levelSeed(25, 0));
     expect(levelSeed(25, 0)).not.toBe(levelSeed(25, 1));
     expect(levelSeed(25, 0)).not.toBe(levelSeed(26, 0));
-    for (const i of [25, 40, 60, 99, 100])
+    for (const i of [25, 40, 60, 99, 100, 150, 200])
       for (let a = 0; a < 5; a++) {
         const c = generateCandidate(i, a);
         expect(generateCandidate(i, a)).toEqual(c);
@@ -47,6 +47,7 @@ describe('levelgen candidates (Tech Spec §9 step 1)', () => {
       }
     expect([genRows(25), genRows(100), genBalls(25), genBalls(100)]).toEqual([7, 10, 6, 15]);
     expect([genBaseHp(25), genBaseHp(100)]).toEqual([18, 63]);
+    expect([genRows(200), genBalls(200), genBaseHp(200)]).toEqual([14, 28, 123]);
   });
 
   it('BAL-02 target(i) and pars follow Tech Spec §9 steps 3–4', () => {
@@ -74,7 +75,7 @@ describe('shipped levels (BAL-02..04)', () => {
   );
 
   it('BAL-02 every shipped level is won by its bot solution within par2', SLOW, () => {
-    expect(LEVELS.length).toBe(100);
+    expect(LEVELS.length).toBe(200);
     for (const level of LEVELS) {
       const run = replaySolution(level, movesFor(level.id));
       expect(run.state.phase, `level ${level.id}`).toBe('WON');
