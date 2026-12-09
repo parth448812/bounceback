@@ -13,7 +13,7 @@
 I regularly have 2–20 minute gaps (passive meetings, lines, waiting rooms) and want a game on my iPhone 16 Pro Max that is:
 - quick to pick up but deep enough to chase progress for weeks,
 - one-handed, portrait, **silent**, and pausable at any instant without penalty,
-- a real challenge, with no ads, tracking, or pay-to-win.
+- a real challenge, with no forced ads, tracking, or real-money pay-to-win (any ad is opt-in and rewarded, ADR 0009, proposed).
 
 Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounceback adds a puzzle layer: **place a piece, then shoot**, and in Levels **thread a ball into a hidden Core** instead of grinding every block down. It's also a portfolio project in a new domain: game dev, mobile release pipelines, and TDD on a simulation.
 
@@ -31,7 +31,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 ## 3. Non-goals (v1)
 - Any hosted web version (no website, no PWA). The web build exists only for local development and automated tests.
 - Multiplayer, leaderboards, accounts, cloud save.
-- Monetization of any kind, and analytics/telemetry. The app makes **no network calls**.
+- Real-money purchases, forced ads (banners, interstitials), and analytics/telemetry. The app makes **no network calls** today. Opt-in rewarded ads for coins are proposed (ADR 0009) and would be the only exception, behind the `Ads` platform port; until an ad network is wired, the shipping app shows no ad button.
 - Landscape on phones; tablets as a first-class target (they work, letterboxed).
 - Music (SFX only, muted by default).
 - An in-game level editor.
@@ -72,7 +72,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | FR-009 | Auto speed-up and Recall (P0); fast-forward (P1) | P0/P1 |
 | FR-010 | +1 ball rings | P0 |
 | FR-011 | Coins, lasers, triangles, Bomb/Steel/Cluster/Moving blocks | P1 |
-| FR-012 | Ability meter + Power Shot / Shockwave / Pierce | P1 |
+| FR-012 | Ability meter + Power Shot / Shockwave / Pierce; strong enough to matter (×3 damage, two rows, pierce for 2) and buyable with coins when the meter isn't full | P1 |
 | FR-013 | Pause anytime; auto-pause on background | P0 |
 | FR-014 | Deterministic simulation (same inputs ⇒ same result everywhere) | P0 |
 | FR-015 | Satisfying feedback: pickups readable on the board (glow, idle motion, laser reach), and every trigger gets a burst, with shake and haptics for the strong ones (GDD §11) | P0 |
@@ -90,18 +90,23 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 ### 6.3 Modes and progression
 | ID | Requirement | Pri |
 |---|---|---|
-| FR-030 | Endless: score = the turn number on which you lost (GDD RULE-END-03); personal best saved | P0 |
+| FR-030 | Endless: score = the turn number on which you lost (GDD RULE-END-03); personal best saved per difficulty | P0 |
+| FR-036 | Endless difficulty Easy / Medium / Hard: Medium and Hard start further in with more balls and rows already on the board | P1 |
+| FR-037 | Continue a lost Endless run for coins (bottom rows wiped), escalating price, three per run | P1 |
+| FR-038 | Fine-aim bar under the board with a Fire button for precise shots | P1 |
+| FR-039 | A ball hitting the seam between two blocks damages both; the Splitter splits into three and adds a ball | P1 |
 | FR-031 | Golden Core in Endless every 10th row | P1 |
 | FR-032 | Levels — **Target Core**: win by sinking a ball into the level's Core; lose if crushed or the Core falls off | P1 |
 | FR-033 | Level map, sequential unlocks, 1–3 stars by turns used | P1 |
-| FR-034 | 24 hand-made tutorial levels + generated levels (100 at v1, 500 post-v1) | P1/P2 |
+| FR-034 | 24 hand-made tutorial levels + generated levels (200 at v1, 500 post-v1) | P1/P2 |
 | FR-035 | Abilities unlock by level progress | P1 |
 
 ### 6.4 Meta and settings
 | ID | Requirement | Pri |
 |---|---|---|
 | FR-040 | Coins from pickups, Golden Cores, stars, Endless runs (1 per 10 turns reached) | P1 |
-| FR-041 | Cosmetics-only shop (balls, trails, themes) | P1 |
+| FR-041 | Cosmetics-only shop (balls, trails, themes); coins are also spent in play on abilities and continues | P1 |
+| FR-049 | Opt-in rewarded ads for coins (never forced), behind a platform port; shipping only once an ad network and privacy changes are approved (ADR 0009) | P2 |
 | FR-042 | Settings: sound, haptics, aim guide length, reduced motion, theme, left-handed HUD | P0 (sound, theme), P1 |
 | FR-043 | Export/import save code; reset progress with double confirm | P1 |
 | FR-044 | Privacy and credits screens | P1 |

@@ -11,7 +11,7 @@ flowchart TB
     CORE["core/: deterministic simulation (pure TS)"]
     META["meta/: save, economy, progression"]
     CONTENT["content/: levels.json, cosmetics, themes"]
-    PLATFORM["platform/: storage, audio, haptics, lifecycle (native | web-dev | fake)"]
+    PLATFORM["platform/: storage, audio, haptics, lifecycle, rewarded ads (native | web-dev | fake)"]
   end
   UI --> APPL
   APPL --> CORE & RENDER & INPUT & META & PLATFORM
@@ -128,6 +128,7 @@ bounceback/
 | [0006](adr/0006-preact-dom-ui-over-canvas.md) | Preact DOM UI over a Pixi canvas | Accepted |
 | [0007](adr/0007-native-only-no-hosting.md) | No hosted web version | Accepted |
 | [0008](adr/0008-input-intents-tv-ready.md) | Device-agnostic input intents (touch, D-pad, gamepad) | Accepted |
+| [0009](adr/0009-opt-in-rewarded-ads.md) | Opt-in rewarded ads only, behind a platform port | **Proposed** |
 
 ## 6. Cross-cutting
 | Concern | Approach |
