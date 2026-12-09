@@ -23,6 +23,9 @@ export class AimController {
         this.aimIndex = Math.min(LAST, Math.max(0, this.aimIndex + i.n));
         this.last = 'step';
         return true;
+      case 'AimNudge':
+        this.nudge(i.deg);
+        return true;
       case 'AimCancel':
         this.free = null;
         this.last = 'free';
@@ -30,6 +33,22 @@ export class AimController {
       default:
         return false;
     }
+  }
+
+  /** Turn the current aim (or straight up) by `deg`, clamped to the valid 8°…172° range. */
+  private nudge(deg: number): void {
+    const d = this.current() ?? (AIM_TABLE[AIM_INDEX_UP] as Vec2);
+    const len = Math.hypot(d.x, d.y);
+    const a = Math.atan2(d.x / len, -d.y / len) + (deg * Math.PI) / 180;
+    const first = AIM_TABLE[0] as Vec2;
+    const lastDir = AIM_TABLE[LAST] as Vec2;
+    const limit = Math.atan2(first.x, -first.y);
+    let next: Vec2;
+    if (a >= limit) next = { x: first.x, y: first.y };
+    else if (a <= -limit) next = { x: lastDir.x, y: lastDir.y };
+    else next = { x: Math.sin(a), y: -Math.cos(a) };
+    this.free = next;
+    this.last = 'free';
   }
 
   /** The aim that would fire now, or null when there is no valid aim (no guide, no fire). */

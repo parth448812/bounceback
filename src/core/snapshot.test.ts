@@ -64,7 +64,7 @@ describe('snapshots (Tech Spec §6.1)', () => {
     const run = createRun({ mode: { kind: 'endless' }, seed: 11, ability: 'powerShot' });
     play(run, AIMS.slice(0, 3));
     const snap = run.snapshot();
-    expect(snap.v).toBe(2);
+    expect(snap.v).toBe(3);
     expect(snap.hash).toBe(stateHash(run));
     const json = JSON.parse(JSON.stringify(snap)) as RunSnapshot;
     const back = restoreRun(json);
@@ -122,7 +122,7 @@ describe('snapshots (Tech Spec §6.1)', () => {
 
   it('SNP-04 an unknown version → VERSION; a level snapshot without its level → UNKNOWN_LEVEL', () => {
     const snap = createRun({ mode: { kind: 'endless' }, seed: 3, ability: 'pierce' }).snapshot();
-    expect(code(() => restoreRun({ ...snap, v: 3 } as unknown as RunSnapshot))).toBe('VERSION');
+    expect(code(() => restoreRun({ ...snap, v: 2 } as unknown as RunSnapshot))).toBe('VERSION');
     expect(code(() => restoreRun({ ...snap, config: { mode: 'level', levelId: 4 } }))).toBe(
       'UNKNOWN_LEVEL',
     );

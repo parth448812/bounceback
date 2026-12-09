@@ -12,6 +12,10 @@ import {
   SUBSTEPS,
   TURN_HARD_CAP_TICK,
   ENDLESS_SPAWN_ROW,
+  ENDLESS_DIFFICULTY,
+  PIERCE_DAMAGE,
+  POWER_SHOT_DAMAGE,
+  SHOCKWAVE_ROWS,
 } from '../balance';
 import { parseCell, snapshotCode } from '../board/codes';
 import { levelLayout, starsFor } from '../board/level';
@@ -40,12 +44,13 @@ import {
   type GameEvent,
   type LevelDef,
   type Result,
+  type ReviveError,
   type Run,
   type RunConfig,
   type RunSnapshot,
   type RunState,
 } from '../types';
-import { endTurn } from './endTurn';
+import { endTurn, reviveTurn } from './endTurn';
 import { advanceQueue, fillQueue } from './pieces';
 import { speedFor } from './speed';
 
@@ -103,6 +108,9 @@ function initialState(b: InitialBoard): RunState {
     meterFullEmitted: false,
     pendingAbility: null,
     activeShot: { damage: 1, pierce: false },
+    splitGains: [],
+    abilityBuys: 0,
+    revives: 0,
     turbo: false,
     pieces: {
       queue: [],
@@ -149,7 +157,7 @@ function dealStartQueue(cfg: RunConfig, s: RunState): void {
   s.pieces.levelRemaining = all.slice(3);
 }
 
-/** Worst-case balls this turn: ballCount × (1 + splitters) + 2 × clusters (Tech Spec §6.4). */
+/** Worst-case balls this turn: ballCount × (1 + 2 × splitters) + 2 × clusters (Tech Spec §6.4). */
 function poolNeed(s: RunState): number {
   let splitters = 0;
   let clusters = 0;
@@ -158,7 +166,7 @@ function poolNeed(s: RunState): number {
     if (c.kind === 'piece' && c.type === 'splitter') splitters++;
     else if (c.kind === 'block' && c.type === 'cluster') clusters++;
   }
-  return s.ballCount * (1 + splitters) + 2 * clusters;
+  return s.ballCount * (1 + 2 * splitters) + 2 * clusters;
 }
 
 /** rngPieces seed (DET-07, Tech Spec §3). */
@@ -365,24 +373,42 @@ class RunImpl implements Run, PhysicsHost {
     s.launchCooldown = 0;
     s.turnTick = 0;
     s.nextLaunchX = null;
-    s.activeShot.damage = s.pendingAbility === 'powerShot' ? 2 : 1;
+    s.activeShot.damage =
+      s.pendingAbility === 'powerShot'
+        ? POWER_SHOT_DAMAGE
+        : s.pendingAbility === 'pierce'
+          ? PIERCE_DAMAGE
+          : 1;
     s.activeShot.pierce = s.pendingAbility === 'pierce';
     s.pendingAbility = null;
+    s.splitGains.length = 0;
     s.phase = 'RESOLVING';
     return OK;
   }
 
-  activateAbility(): Result<void, AbilityError> {
+  activateAbility(o?: { bought?: boolean }): Result<void, AbilityError> {
     const s = this.state;
+    const bought = o?.bought === true;
     if (s.phase !== 'AIMING') return err('WRONG_PHASE');
     if (s.pendingAbility !== null) return err('ALREADY_ARMED');
-    if (s.meter.charge < meterCap(s)) return err('NOT_CHARGED');
+    if (!bought && s.meter.charge < meterCap(s)) return err('NOT_CHARGED');
     const id = this.config.ability;
     this.events.abilityActivated(id);
-    if (id === 'shockwave') shockwave(this, 'shockwave');
+    if (id === 'shockwave') shockwave(this, 'shockwave', SHOCKWAVE_ROWS);
     else s.pendingAbility = id;
-    s.meter.charge = 0;
-    s.meterFullEmitted = false;
+    if (bought) s.abilityBuys++;
+    else {
+      s.meter.charge = 0;
+      s.meterFullEmitted = false;
+    }
+    return OK;
+  }
+
+  revive(): Result<void, ReviveError> {
+    const s = this.state;
+    if (s.phase !== 'LOST') return err('WRONG_PHASE');
+    if (this.config.mode.kind !== 'endless') return err('NOT_ENDLESS');
+    reviveTurn(this);
     return OK;
   }
 
@@ -453,12 +479,15 @@ class RunImpl implements Run, PhysicsHost {
     const s = this.state;
     if (s.phase !== 'AIMING') throw new SnapshotError('WRONG_PHASE');
     const p = s.pieces;
+    const mode = this.config.mode;
     return {
-      v: 2,
+      v: 3,
       config:
-        this.config.mode.kind === 'level'
-          ? { mode: 'level', levelId: this.config.mode.level.id }
-          : { mode: 'endless' },
+        mode.kind === 'level'
+          ? { mode: 'level', levelId: mode.level.id }
+          : mode.difficulty === undefined || mode.difficulty === 'easy'
+            ? { mode: 'endless' }
+            : { mode: 'endless', difficulty: mode.difficulty },
       seed: this.config.seed,
       ability: this.config.ability,
       turn: s.turn,
@@ -479,25 +508,38 @@ class RunImpl implements Run, PhysicsHost {
       rngPieces: [...s.rngPieces],
       coinsThisRun: s.coinsThisRun,
       stats: { ...s.stats },
+      abilityBuys: s.abilityBuys,
+      revives: s.revives,
       nextEntityId: s.nextEntityId,
       hash: hashState(this.config, s, false),
     };
   }
 }
 
-/** Start a run: Endless (RULE-END-01) or a level (RULE-LVL-01, Tech Spec §9). */
+/**
+ * Start a run: Endless (RULE-END-01, difficulty RULE-END-05) or a level (RULE-LVL-01, Tech Spec §9).
+ * Endless pre-fills `rows` rows for turns (turn − rows + 1 … turn), oldest lowest, in that order.
+ */
 export function createRun(cfg: RunConfig): Run {
   if (cfg.mode.kind === 'level') return createLevelRun(cfg, cfg.mode.level);
+  const d = cfg.mode.difficulty ?? 'easy';
+  const start = ENDLESS_DIFFICULTY[d];
+  const mode: RunConfig['mode'] =
+    d === 'easy' ? { kind: 'endless' } : { kind: 'endless', difficulty: d };
   const rngBoard = seedRng(cfg.seed);
   const grid: Cell[] = Array.from({ length: ROWS * COLS }, () => EMPTY);
-  const nextEntityId = spawnRow(1, rngBoard, grid, ENDLESS_SPAWN_ROW * COLS, 1);
+  let nextEntityId = 1;
+  for (let t = start.turn - start.rows + 1; t <= start.turn; t++) {
+    const row = ENDLESS_SPAWN_ROW + start.turn - t;
+    nextEntityId = spawnRow(t, rngBoard, grid, row * COLS, nextEntityId);
+  }
   return withStartQueue(
-    { ...cfg },
+    { ...cfg, mode },
     initialState({
       grid,
       offRows: 0,
-      turn: 1,
-      ballCount: 1,
+      turn: start.turn,
+      ballCount: start.balls,
       launchX: ENDLESS_START_LAUNCH_X,
       rngBoard,
       rngPieces: seedRng(piecesSeed(cfg.seed)),
@@ -558,7 +600,7 @@ function withStartQueue(cfg: RunConfig, state: RunState): RunImpl {
 export type LevelLookup = (id: number) => LevelDef | undefined;
 
 export function restoreRun(snap: RunSnapshot, levels?: LevelLookup): Run {
-  if ((snap.v as number) !== 2) throw new SnapshotError('VERSION');
+  if ((snap.v as number) !== 3) throw new SnapshotError('VERSION');
   let level: LevelDef | undefined;
   if (snap.config.mode === 'level') {
     level = levels?.(snap.config.levelId);
@@ -586,9 +628,16 @@ export function restoreRun(snap: RunSnapshot, levels?: LevelLookup): Run {
   state.pieces.nextPortalPair = snap.pieces.nextPortalPair;
   state.coinsThisRun = snap.coinsThisRun;
   state.stats = { ...snap.stats };
+  state.abilityBuys = snap.abilityBuys;
+  state.revives = snap.revives;
+  const cfg = snap.config;
+  const endless: RunConfig['mode'] =
+    cfg.mode === 'endless' && cfg.difficulty !== undefined
+      ? { kind: 'endless', difficulty: cfg.difficulty }
+      : { kind: 'endless' };
   const run = new RunImpl(
     {
-      mode: level === undefined ? { kind: 'endless' } : { kind: 'level', level },
+      mode: level === undefined ? endless : { kind: 'level', level },
       seed: snap.seed,
       ability: snap.ability,
     },

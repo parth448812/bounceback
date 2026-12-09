@@ -84,6 +84,8 @@ export function App({ model }: { model: UiModel }) {
             onTurbo={a.turbo}
             onRecall={a.recall}
             onAbility={a.ability}
+            onBuyAbility={a.buyAbility}
+            onFire={a.fire}
           />
         )}
         {v.screen === 'HOME' && (
@@ -98,6 +100,8 @@ export function App({ model }: { model: UiModel }) {
             onSettings={a.openSettings}
             onLevels={a.openLevels}
             onShop={a.openShop}
+            difficulty={v.settings.difficulty}
+            onDifficulty={a.setDifficulty}
             nextLevel={newestLevel(v.levelMap.levels)}
             stars={v.levelMap.levels.reduce((n, l) => n + l.stars, 0)}
             maxStars={3 * v.levelMap.levels.length}
@@ -161,7 +165,16 @@ export function App({ model }: { model: UiModel }) {
           />
         )}
         {v.screen === 'RESULTS' && v.results && (
-          <Results {...v.results} onPlayAgain={a.playAgain} onHome={a.home} />
+          <Results
+            {...v.results}
+            wallet={v.coins}
+            continuePrice={v.continueOffer?.price ?? null}
+            adAvailable={v.adAvailable}
+            onContinue={a.continueRun}
+            onWatchAd={a.watchAd}
+            onPlayAgain={a.playAgain}
+            onHome={a.home}
+          />
         )}
         {v.tour === 'home' && v.screen === 'HOME' && (
           <Coach

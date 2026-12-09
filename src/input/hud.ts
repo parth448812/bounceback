@@ -58,6 +58,7 @@ export class GameInput {
         return true;
       case 'AimSet':
       case 'AimStep':
+      case 'AimNudge':
       case 'AimCancel':
         return this.aim.handle(i);
       case 'Ability':

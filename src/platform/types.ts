@@ -40,8 +40,17 @@ export interface Clock {
   setTimeout(cb: () => void, ms: number): unknown;
   clearTimeout(h: unknown): void;
 }
+/**
+ * Opt-in rewarded ads (GDD §13, ADR 0009): nothing plays unless the player taps a "Watch an ad"
+ * button. `showRewarded` resolves true only when the ad was watched to the end.
+ */
+export interface Ads {
+  available(): boolean;
+  showRewarded(): Promise<boolean>;
+}
 export interface Platform {
   storage: Storage;
+  ads: Ads;
   haptics: Haptics;
   audio: Audio;
   lifecycle: Lifecycle;

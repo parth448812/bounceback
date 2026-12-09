@@ -1,5 +1,5 @@
 // Web adapters: Vite dev server (phone over LAN) and Playwright only. Never deployed (ADR 0007).
-import type { Clock, FormFactor, Lifecycle, Platform, Storage } from './types';
+import type { Ads, Clock, FormFactor, Lifecycle, Platform, Storage } from './types';
 import { WebAudioSfx, browserAudioContext } from './webAudio';
 
 class LocalStorage implements Storage {
@@ -52,6 +52,40 @@ export function randomSeed(): number {
   return (a[0] ?? 1) >>> 0;
 }
 
+/**
+ * Dev/E2E stand-in for a rewarded ad (ADR 0009): only with `?testads` in the URL. A full-screen
+ * card counts down 3 s; Close before the end reports false.
+ */
+export const testAds: Ads = {
+  available: () => new URLSearchParams(location.search).has('testads'),
+  showRewarded: () =>
+    new Promise<boolean>((done) => {
+      const el = document.createElement('div');
+      el.className = 'test-ad';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-label', 'Test ad');
+      el.innerHTML = '<p>Test ad</p><b>3</b><button type="button">Close</button>';
+      document.body.appendChild(el);
+      let left = 3;
+      const finish = (ok: boolean) => {
+        window.clearInterval(timer);
+        el.remove();
+        done(ok);
+      };
+      const timer = window.setInterval(() => {
+        left--;
+        const b = el.querySelector('b');
+        if (b) b.textContent = String(left);
+        if (left <= 0) finish(true);
+      }, 1000);
+      const close = el.querySelector('button');
+      if (close)
+        close.onclick = () => {
+          finish(false);
+        };
+    }),
+};
+
 export function createWebPlatform(formFactor: FormFactor): Platform {
   const audio = new WebAudioSfx(browserAudioContext);
   const lifecycle = new WebLifecycle();
@@ -59,6 +93,7 @@ export function createWebPlatform(formFactor: FormFactor): Platform {
   lifecycle.onForeground(() => void audio.resume());
   return {
     storage: new LocalStorage(),
+    ads: testAds,
     haptics: { impact: () => undefined, warning: () => undefined },
     audio,
     lifecycle,

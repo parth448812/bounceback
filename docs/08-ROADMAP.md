@@ -77,6 +77,9 @@ Juice (GDD §11) with reduced-motion variants → SFX + ambient session → acce
 
 **Status (2026-12-06):** code landed: GDD §11 juice gaps (bumper squash, Core implode, lose grey-out with a results finale), 12 synthesized SFX with a voice limiter and first-gesture unlock, VoiceOver fixes (HUD numbers, live turn line, star rating) with UI-29/30, automatic performance mode, Midnight launch screen (no white flash), E2E-07 baselines from CI, bundle audit (JS 254 KB gz of 400, total 263 KB gz of 1.5 MB; SFX ship as code, not files). Left for Parth on device: PRF-04 (≥ 58 fps in a 300-ball turn, `?debug=1` isn't in release builds, so judge smoothness and log it), the §5 device checklist with sound on (silent switch mutes it), VoiceOver walk-through, and the two weeks of daily play.
 
+### Playtest fixes before M8 (2026-12-09)
+Parth's notes after daily use of 0.7 (GDD changelog 2026-12-09): seam hits damage both blocks, a 3-way Splitter that adds a ball, stronger abilities that can be bought with coins, Continue for coins after an Endless loss, Endless Easy / Medium / Hard, a fine-aim bar with a Fire button, levels 101–200, and opt-in rewarded-ad hooks (ADR 0009, proposed; no ad network wired). Tests: PHY-07/18, PCE-10/15, ABL-01..08, TRN-15, END-01..04, SAV-15, ECO-08..10, FSM-06, ADS-01, INP-10, INT-08, UI-31..34, BAL-02/03, LVL-05. Left for Parth: play it on device (difficulty starts, prices, aim bar feel) and decide on ads.
+
 ## M8 — Store release
 Screenshots via Playwright → fastlane metadata → final name/subtitle → `fastlane deliver` → review. Optional: Play Console + 14-day closed test → production.
 

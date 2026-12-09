@@ -1,5 +1,5 @@
 // What the UI needs from the app (implemented in app/; ui never imports app, render, or input).
-import type { AbilityId, PieceType } from '../core/index';
+import type { AbilityId, Difficulty, PieceType } from '../core/index';
 import type { LoseReason } from '../core/index';
 import type { ImportError } from '../meta/exportCode';
 import type { Settings } from '../meta/save';
@@ -34,6 +34,10 @@ export interface UiView {
   lastAbility: AbilityId;
   /** First-time tour to show now (GDD §10.1). */
   tour: 'home' | 'game' | null;
+  /** Endless results: continuing costs `price` coins (RULE-END-06); null = no continue. */
+  continueOffer: { price: number; adAvailable: boolean } | null;
+  /** A rewarded ad can be shown (ADR 0009). */
+  adAvailable: boolean;
 }
 
 export interface HudView {
@@ -55,6 +59,10 @@ export interface HudView {
   danger: boolean;
   /** Level id in a level run; null in Endless. */
   level: number | null;
+  /** Price to buy the ability now with coins, or null when it can't be bought (RULE-ABL-05). */
+  abilityPrice?: number | null;
+  /** The player's coin balance (for the buy button). */
+  wallet?: number;
 }
 
 export interface UiActions {
@@ -88,6 +96,11 @@ export interface UiActions {
   importCode: (code: string) => ImportError | null;
   resetProgress: () => void;
   finishTour: (which: 'home' | 'game') => void;
+  fire: () => void;
+  buyAbility: () => void;
+  continueRun: () => void;
+  watchAd: () => void;
+  setDifficulty: (d: Difficulty) => void;
   replayTour: () => void;
 }
 

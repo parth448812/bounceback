@@ -1,5 +1,5 @@
 // Save data (Tech Spec §6.3): primary → backup → defaults, debounced writes, never throws to the UI.
-import type { AbilityId, RunSnapshot } from '../core/index';
+import type { AbilityId, Difficulty, RunSnapshot } from '../core/index';
 import { DEFAULT_BALL, DEFAULT_TRAIL, cosmeticKind } from '../content/cosmetics';
 import { DEFAULT_THEME, isShopTheme, isThemeId, type ThemeId } from '../content/themes';
 import type { Clock, Storage } from '../platform/types';
@@ -8,7 +8,7 @@ import { SAVE_VERSION, migrate } from './migrations';
 export const SAVE_KEY = 'bb.save';
 export const BACKUP_KEY = 'bb.save.bak';
 export const SAVE_DEBOUNCE_MS = 500;
-const SNAPSHOT_VERSION = 2;
+const SNAPSHOT_VERSION = 3;
 
 export interface Settings {
   sound: boolean;
@@ -18,16 +18,19 @@ export interface Settings {
   theme: ThemeId;
   leftHanded: boolean;
   lastAbility: AbilityId;
+  /** Endless difficulty picked on Home (RULE-END-05). */
+  difficulty: Difficulty;
 }
 
-export interface SaveV3 {
-  version: 3;
+export interface SaveV4 {
+  version: 4;
   createdAt: string;
   updatedAt: string;
   coins: number;
   levels: Record<string, { stars: 0 | 1 | 2 | 3; bestTurns: number }>;
   highestUnlocked: number;
-  endless: { best: number; runs: number };
+  /** `best` is Easy's; Medium and Hard keep their own (RULE-END-05). */
+  endless: { best: number; runs: number; bestMedium: number; bestHard: number };
   abilitiesUnlocked: AbilityId[];
   /** Owned ball/trail ids and bought shop themes (`theme.<id>`); the theme itself is settings.theme. */
   cosmetics: { owned: string[]; equipped: { ball: string; trail: string } };
@@ -37,7 +40,7 @@ export interface SaveV3 {
   activeRun: RunSnapshot | null;
 }
 
-export function defaultSave(nowIso: string): SaveV3 {
+export function defaultSave(nowIso: string): SaveV4 {
   return {
     version: SAVE_VERSION,
     createdAt: nowIso,
@@ -45,7 +48,7 @@ export function defaultSave(nowIso: string): SaveV3 {
     coins: 0,
     levels: {},
     highestUnlocked: 1,
-    endless: { best: 0, runs: 0 },
+    endless: { best: 0, runs: 0, bestMedium: 0, bestHard: 0 },
     abilitiesUnlocked: ['powerShot'],
     cosmetics: {
       owned: [DEFAULT_BALL, DEFAULT_TRAIL],
@@ -59,6 +62,7 @@ export function defaultSave(nowIso: string): SaveV3 {
       theme: DEFAULT_THEME,
       leftHanded: false,
       lastAbility: 'powerShot',
+      difficulty: 'easy',
     },
     onboarding: { home: false, game: false },
     activeRun: null,
@@ -87,7 +91,7 @@ function isSettings(x: unknown): x is Settings {
   );
 }
 
-function isLevels(x: unknown): x is SaveV3['levels'] {
+function isLevels(x: unknown): x is SaveV4['levels'] {
   if (!isObj(x)) return false;
   for (const k of Object.keys(x)) {
     const v = x[k];
@@ -99,7 +103,7 @@ function isLevels(x: unknown): x is SaveV3['levels'] {
 
 /** Validate a save object of any supported version (migrating it first). */
 export function validateSave(input: unknown):
-  | { ok: true; value: SaveV3 }
+  | { ok: true; value: SaveV4 }
   | {
       ok: false;
       error: 'VERSION' | 'SCHEMA';
@@ -122,6 +126,8 @@ export function validateSave(input: unknown):
     isObj(endless) &&
     isNum(endless['best']) &&
     isNum(endless['runs']) &&
+    isNum(endless['bestMedium']) &&
+    isNum(endless['bestHard']) &&
     Array.isArray(abilities) &&
     abilities.every((a) => ABILITIES.includes(a)) &&
     isObj(cosmetics) &&
@@ -134,8 +140,11 @@ export function validateSave(input: unknown):
     isBool(onboarding['home']) &&
     isBool(onboarding['game']);
   if (!ok) return { ok: false, error: 'SCHEMA' };
-  const save = x as unknown as SaveV3;
+  const save = x as unknown as SaveV4;
   normalizeCosmetics(save);
+  // SAV-15: an unknown difficulty loads as Easy.
+  const diff: unknown = save.settings.difficulty;
+  if (diff !== 'easy' && diff !== 'medium' && diff !== 'hard') save.settings.difficulty = 'easy';
   // SAV-10/11: an unknown theme (including the pre-themes system/light/dark), or a shop theme
   // that isn't owned, falls back to the default.
   const theme: unknown = save.settings.theme;
@@ -148,7 +157,7 @@ export function validateSave(input: unknown):
 }
 
 /** SAV-11: defaults always owned, unknown ids dropped, equipped items owned (else defaults). */
-function normalizeCosmetics(save: SaveV3): void {
+function normalizeCosmetics(save: SaveV4): void {
   const owned = [DEFAULT_BALL, DEFAULT_TRAIL];
   for (const id of save.cosmetics.owned) {
     const kind = cosmeticKind(id);
@@ -169,7 +178,7 @@ function normalizeCosmetics(save: SaveV3): void {
 }
 
 /** Parse and validate a stored save. Returns null when it isn't a valid (or migratable) save. */
-export function parseSave(raw: string): SaveV3 | null {
+export function parseSave(raw: string): SaveV4 | null {
   let x: unknown;
   try {
     x = JSON.parse(raw);
@@ -181,7 +190,7 @@ export function parseSave(raw: string): SaveV3 | null {
 }
 
 /** RULE-META-04: a fresh save that keeps the settings (a shop theme falls back to the default). */
-export function resetProgress(save: SaveV3, nowIso: string): SaveV3 {
+export function resetProgress(save: SaveV4, nowIso: string): SaveV4 {
   const fresh = defaultSave(nowIso);
   fresh.settings = { ...save.settings };
   fresh.onboarding = { ...save.onboarding };
@@ -192,7 +201,7 @@ export function resetProgress(save: SaveV3, nowIso: string): SaveV3 {
 // ---- load -------------------------------------------------------------------------------------
 
 export interface LoadResult {
-  save: SaveV3;
+  save: SaveV4;
   recoveredFrom: 'primary' | 'backup' | 'defaults';
   /** True when a stored save existed but couldn't be read (show a toast once). */
   corrupt: boolean;
@@ -229,7 +238,7 @@ function isoNow(clock: Clock): string {
 
 /** In-memory save with debounced persistence (SAV-06, SAV-08). */
 export class SaveStore {
-  private save: SaveV3;
+  private save: SaveV4;
   private dirty = false;
   private timer: unknown = null;
   private writing: Promise<void> = Promise.resolve();
@@ -237,17 +246,17 @@ export class SaveStore {
   constructor(
     private readonly storage: Storage,
     private readonly clock: Clock,
-    initial: SaveV3,
+    initial: SaveV4,
   ) {
     this.save = initial;
   }
 
-  get(): SaveV3 {
+  get(): SaveV4 {
     return this.save;
   }
 
   /** Mutate the save; persisted 500 ms after the last change (or on flush). */
-  update(fn: (s: SaveV3) => void): void {
+  update(fn: (s: SaveV4) => void): void {
     fn(this.save);
     this.dirty = true;
     if (this.timer !== null) this.clock.clearTimeout(this.timer);
@@ -258,7 +267,7 @@ export class SaveStore {
   }
 
   /** Swap in a whole new save (import, reset) and write it now; the old primary becomes `.bak`. */
-  replace(next: SaveV3): Promise<void> {
+  replace(next: SaveV4): Promise<void> {
     this.save = next;
     this.dirty = true;
     return this.flush();

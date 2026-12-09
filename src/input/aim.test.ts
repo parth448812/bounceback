@@ -5,6 +5,28 @@ import { AimController } from './aim';
 const run = (): Run => createRun({ mode: { kind: 'endless' }, seed: 1, ability: 'powerShot' });
 
 describe('aim controller (Tech Spec §7.3)', () => {
+  it('INP-10 AimNudge turns the current aim by deg (positive = right), keeps it valid, and fires it', () => {
+    const aim = new AimController();
+    aim.handle({ t: 'AimNudge', deg: 10 });
+    const d = aim.current();
+    expect(d?.x).toBeCloseTo(Math.sin((10 * Math.PI) / 180), 12);
+    expect(d?.y).toBeCloseTo(-Math.cos((10 * Math.PI) / 180), 12);
+    aim.handle({ t: 'AimNudge', deg: -0.1 });
+    expect(
+      Math.atan2(aim.current()?.x ?? 0, -(aim.current()?.y ?? 0)) * (180 / Math.PI),
+    ).toBeCloseTo(9.9, 9);
+    // From a pointer aim too; clamps at the 8° limits instead of going invalid.
+    aim.handle({ t: 'AimSet', dir: { x: -100, y: -100 } });
+    aim.handle({ t: 'AimNudge', deg: -80 });
+    expect(aim.current()).toEqual(AIM_TABLE[AIM_TABLE.length - 1]);
+    aim.handle({ t: 'AimNudge', deg: 500 });
+    expect(aim.current()).toEqual(AIM_TABLE[0]);
+    const r = run();
+    const spy = vi.spyOn(r, 'fire');
+    expect(aim.fire(r)).toBe(true);
+    expect(spy).toHaveBeenCalledWith(AIM_TABLE[0]);
+  });
+
   it('INP-01 aimIndex defaults to 164 and clamps to [0, 328]', () => {
     const aim = new AimController();
     expect(aim.aimIndex).toBe(164);

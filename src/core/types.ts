@@ -29,7 +29,10 @@ export interface LevelDef {
   abilityHint?: AbilityId;
 }
 
-export type Mode = { kind: 'endless' } | { kind: 'level'; level: LevelDef };
+export type Difficulty = 'easy' | 'medium' | 'hard';
+/** Endless without a difficulty is Easy (RULE-END-05). */
+export type Mode =
+  { kind: 'endless'; difficulty?: Difficulty } | { kind: 'level'; level: LevelDef };
 export interface RunConfig {
   mode: Mode;
   seed: number;
@@ -50,6 +53,7 @@ export type FireError = 'WRONG_PHASE' | 'INVALID_AIM';
 export type PlaceError =
   'WRONG_PHASE' | 'NO_PIECE' | 'TYPE_MISMATCH' | 'OUT_OF_RANGE' | 'CELL_OCCUPIED' | 'SAME_CELL';
 export type AbilityError = 'WRONG_PHASE' | 'NOT_CHARGED' | 'ALREADY_ARMED';
+export type ReviveError = 'WRONG_PHASE' | 'NOT_ENDLESS';
 
 export type BlockType = 'square' | 'triangle' | 'bomb' | 'steel' | 'cluster' | 'moving';
 export type Shape = 'square' | 'triNE' | 'triNW' | 'triSE' | 'triSW';
@@ -112,7 +116,13 @@ export interface RunState {
   meter: { charge: number };
   meterFullEmitted: boolean;
   pendingAbility: AbilityId | null;
-  activeShot: { damage: 1 | 2; pierce: boolean };
+  activeShot: { damage: number; pierce: boolean };
+  /** Splitters that already paid their +1 ball this turn (RULE-PC-14). */
+  splitGains: number[];
+  /** Abilities bought with coins this run (RULE-ABL-05). */
+  abilityBuys: number;
+  /** Continues this run (RULE-END-06). */
+  revives: number;
   turbo: boolean;
   pieces: {
     queue: PieceType[];
@@ -130,7 +140,7 @@ export interface RunState {
 }
 
 export type BounceSurface = 'wall' | 'ceiling' | 'block' | 'bumper' | 'mirror';
-export type DestroyCause = 'ball' | 'laser' | 'bomb' | 'shockwave' | 'goldenCore';
+export type DestroyCause = 'ball' | 'laser' | 'bomb' | 'shockwave' | 'goldenCore' | 'revive';
 
 export type GameEvent =
   | { t: 'ballLaunched'; ballId: number }
@@ -163,6 +173,8 @@ export type GameEvent =
   | { t: 'bonusBallSpawned'; ballId: number; source: 'cluster' | 'splitter' }
   | { t: 'boosted'; ballId: number; damageBonus: 1 | 2 }
   | { t: 'portalTravel'; ballId: number; pair: number }
+  | { t: 'splitGain'; pieceId: number }
+  | { t: 'revived'; turn: number }
   | { t: 'pieceCommitted'; placement: Placement; ids: number[] }
   | { t: 'coreSunk'; ballId: number; golden: boolean }
   | { t: 'ballLanded'; ballId: number; x: number; setsLaunch: boolean }
@@ -180,8 +192,8 @@ export interface AimPreview {
 }
 
 export interface RunSnapshot {
-  v: 2;
-  config: { mode: 'endless' } | { mode: 'level'; levelId: number };
+  v: 3;
+  config: { mode: 'endless'; difficulty?: Difficulty } | { mode: 'level'; levelId: number };
   seed: number;
   ability: AbilityId;
   turn: number;
@@ -202,6 +214,8 @@ export interface RunSnapshot {
   rngPieces: [number, number, number, number];
   coinsThisRun: number;
   stats: { blocksDestroyed: number; damageDealt: number; piecesPlaced: number };
+  abilityBuys: number;
+  revives: number;
   nextEntityId: number;
   hash: string;
 }
@@ -216,7 +230,10 @@ export interface Run {
   setPlacement(p: Placement): Result<void, PlaceError>;
   clearPlacement(): void;
   aimPreview(dir: Vec2, mode: 'short' | 'long'): AimPreview | null;
-  activateAbility(): Result<void, AbilityError>;
+  /** Meter full, or `bought` with coins (the app charges them, RULE-ABL-05). */
+  activateAbility(o?: { bought?: boolean }): Result<void, AbilityError>;
+  /** Endless, after a loss: wipe the bottom rows and play on (RULE-END-06). */
+  revive(): Result<void, ReviveError>;
   fire(dir: Vec2): Result<void, FireError>;
   tick(): void;
   recall(): Result<void, 'NOT_AVAILABLE'>;

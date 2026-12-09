@@ -617,6 +617,18 @@ button:focus-visible {
 }
 .ability-option.on {
   border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel));
+}
+/* Focus on an unchosen ability is a dashed outline, never the chosen look (UI-35). */
+.ability-option:focus-visible:not(.on) {
+  border-color: transparent;
+  box-shadow: none;
+  outline: 2px dashed var(--focus);
+  outline-offset: 2px;
+}
+.ability-check {
+  margin-left: 8px;
+  color: var(--accent);
 }
 .ability-name {
   font-weight: 700;
@@ -2445,4 +2457,114 @@ button.danger-outline {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/* ---- Playtest fixes before M8: fine aim, bought abilities, difficulty, continue, test ads ---- */
+.bar-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.buy-ability {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.aim-bar {
+  position: relative;
+  flex: 1;
+  height: 44px;
+  margin: 0 10px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.aim-bar-ticks {
+  position: absolute;
+  inset: 8px 18px;
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 35%, transparent) 0 2px,
+    transparent 2px 14px
+  );
+  opacity: 0.55;
+  pointer-events: none;
+}
+.aim-bar span {
+  position: relative;
+  pointer-events: none;
+}
+.fire-btn {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+}
+.difficulty {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 4px auto 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+}
+.difficulty button {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+.difficulty button.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.continue-offer {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  margin: 12px 0 4px;
+}
+.continue-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.continue-btn small {
+  font-weight: 500;
+  opacity: 0.8;
+}
+.ad-btn {
+  font-size: 14px;
+}
+.test-ad {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-content: center;
+  gap: 16px;
+  text-align: center;
+  background: #000;
+  color: #fff;
+  font-size: 22px;
+}
+.test-ad b {
+  font-size: 64px;
 }

@@ -34,11 +34,11 @@ Every turn has two moves.
 
 **1. Build.** Drag the active piece from the tray onto the board: a **Bumper**, **Mirror**, **Booster**, **Portal** pair, or **Splitter**. Tap a placed mirror to flip it. Changed your mind? Drag it back to the tray.
 
-**2. Break.** Drag anywhere to aim. The guide shows the first bounces, including off the piece you just placed. Let go and the whole volley fires from the launch point, one ball after another.
+**2. Break.** Drag anywhere to aim. The guide shows the first bounces, including off the piece you just placed. Let go and the whole volley fires from the launch point, one ball after another. For a precise shot, drag the **Fine aim** bar under the board to nudge the angle a tenth of a degree at a time, then tap **Fire**.
 
-Every hit knocks 1 off a block's number. At 0 it breaks. Grab **+1 rings** for more balls, **coins** for later, and **lasers** that sweep a whole row or column.
+Every hit knocks 1 off a block's number (a ball that lands right in the gap between two blocks hits both). At 0 it breaks. Grab **+1 rings** for more balls, **coins** for later, and **lasers** that sweep a whole row or column.
 
-When the last ball lands, the board drops one row and a new row appears at the top. If a block reaches the bottom row, the run is over. Your score is the turn you reach.
+When the last ball lands, the board drops one row and a new row appears at the top. If a block reaches the bottom row, the run is over, unless you spend coins to **Continue** (the bottom rows are cleared). Your score is the turn you reach. Endless comes in **Easy**, **Medium** and **Hard**: the harder ones start further in, with more balls and a board already filling up.
 
 The same placement and angle from the same state always give the same result. No hidden dice roll mid-shot.
 
@@ -65,15 +65,15 @@ The same placement and angle from the same state always give the same result. No
 | Mirror | A diagonal wall; tap to flip `/` ↔ `\` | Turn 1 |
 | Booster | Balls passing through deal +1 damage for the rest of their flight | Turn 8 |
 | Portal | Enter one cell, come out of another with the same velocity | Turn 15 |
-| Splitter | Each ball through it spawns a mirrored bonus ball | Turn 25 |
+| Splitter | Each ball through it splits into three, and it adds a ball to your count each turn it's used | Turn 25 |
 
 **Blocks and pickups.** Squares, 45° triangles, Bombs that chain, Steel that can't be broken, Clusters that burst into bonus balls, and Moving blocks that slide each turn. Pickups include +1 rings, coins, H/V/X lasers, and a Golden Core every 10 turns.
 
-**Levels.** 100 Target Core levels on a winding map: 24 hand-made tutorial levels (each teaching one idea) and 76 generated ones, every one checked winnable by a bot. Sink the hidden Core in as few turns as you can for up to three stars; each clear unlocks the next level and pays coins for new stars.
+**Levels.** 200 Target Core levels on a winding map: 24 hand-made tutorial levels (each teaching one idea) and 176 generated ones, every one checked winnable by a bot. Sink the hidden Core in as few turns as you can for up to three stars; each clear unlocks the next level and pays coins for new stars.
 
-**Abilities.** Deal damage to fill the meter ring, then spend it. Power Shot (+1 damage on the next shot) is available from the start. Shockwave unlocks when you clear level 10, Pierce at level 30.
+**Abilities.** Deal damage to fill the meter ring, then spend it, or buy a use with coins when you can't wait. Power Shot (triple damage on the next shot) is available from the start. Shockwave (clears the two lowest rows) unlocks when you clear level 10, Pierce (balls punch through blocks for 2 damage) at level 30.
 
-**Shop.** Coins come from pickups, Golden Cores, level stars and Endless runs (one coin per 10 turns reached). Spend them on 40 ball skins (half of them illustrated, like Yin Yang, Shuriken and Saw Blade, some spinning), 22 trails (12 shaped: flames, hearts, stars, lightning, confetti and more) and 6 extra themes. Cosmetics only: nothing you buy changes the game.
+**Shop.** Coins come from pickups, Golden Cores, level stars and Endless runs (one coin per 10 turns reached). Spend them on 40 ball skins (half of them illustrated, like Yin Yang, Shuriken and Saw Blade, some spinning), 22 trails (12 shaped: flames, hearts, stars, lightning, confetti and more) and 6 extra themes. Shop items are cosmetics only; in a run, coins can also buy an ability use or a Continue.
 
 <img src="docs/media/shop.png" alt="The Shop: ball skins, trails, and themes" width="100%">
 
@@ -81,7 +81,7 @@ The same placement and angle from the same state always give the same result. No
 - One thumb, portrait. Pause anywhere. Every turn is a checkpoint, so closing the app and coming back resumes exactly where you were.
 - Silent by default. Haptics are on, and you can turn them off.
 - Reduced motion, a short or long aim guide, and a left-handed HUD.
-- No account, no ads, no network calls. The app collects no data ([PRIVACY.md](PRIVACY.md)).
+- No account, no ads, no network calls. The app collects no data ([PRIVACY.md](PRIVACY.md)). Opt-in rewarded ads for coins are under consideration ([ADR 0009](docs/adr/0009-opt-in-rewarded-ads.md)); nothing plays unless you tap it.
 - Back up your progress as a text code (Settings › Export save) and import it on another device.
 
 **Built to play on a TV later.** All input goes through one intent layer, so touch, keyboard, D-pad and gamepad drive the same game ([ADR 0008](docs/adr/0008-input-intents-tv-ready.md)).
@@ -126,7 +126,7 @@ On desktop, drag with the mouse, or play with the keyboard: Left/Right to aim, U
 | `pnpm perf` | Tick, aim preview and heap budgets in plain Node |
 | `pnpm sim --seed 1 --turns 50` | A headless run with a summary |
 | `pnpm balance --seeds 20` | Bot survival stats across seeds |
-| `pnpm levelgen [--check]` | Regenerate levels 25–100 and the bot's solutions (about a minute) |
+| `pnpm levelgen [--check]` | Regenerate levels 25–200 and the bot's solutions (about 9 minutes on 4 cores) |
 | `pnpm brand:icon` | Re-export the app icon PNGs from `assets/brand/app-icon.svg` |
 | `pnpm build` | Release web bundle in `dist/` (Capacitor copies it into the native apps) |
 
@@ -171,13 +171,13 @@ Version **0.3.0** ([changelog](CHANGELOG.md)). Endless mode is playable on iPhon
 | M2 Build & Break core | Piece queue, placement, Bumper and Mirror | ✅ Done |
 | M3 First playable | Playable over LAN, then TestFlight | ✅ Playable (on TestFlight) |
 | M4 Specials | All blocks and pickups, abilities, Booster / Portal / Splitter | ✅ Built (balance tuning after playtests) |
-| M5 Target Core levels | Hidden Core levels, tutorial, level generator, 100 levels, map | ✅ Built (tutorial playtest on device pending) |
+| M5 Target Core levels | Hidden Core levels, tutorial, level generator, 100 levels (200 since 2026-12-09), map | ✅ Built (tutorial playtest on device pending) |
 | M6 Meta & shop | Coins, cosmetics, save export/import | ✅ Built |
 | M7 Polish | Audio, accessibility, on-device performance | ✅ Built (device perf check and daily use pending) |
 | M8 Store release | App Store submission | Planned |
 | M9 Google TV | Landscape layout, D-pad and gamepad, sideload | Planned (after v1) |
 
-Between releases there were also playtest-driven additions: the four themes, the animated Core home screen, the danger warning, and smoother ball motion. Full plan: [Roadmap](docs/08-ROADMAP.md).
+Between releases there were also playtest-driven additions: the four themes, the animated Core home screen, the danger warning, smoother ball motion, and (before M8) seam hits, a 3-way Splitter, stronger buyable abilities, Continue, Endless difficulty, the fine-aim bar and levels 101–200. Full plan: [Roadmap](docs/08-ROADMAP.md).
 
 ## Documentation
 

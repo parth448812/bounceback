@@ -3,11 +3,11 @@ import { FakeClock } from '../../tests/support/fakes';
 import { resolve } from '../../tests/support/index';
 import { stateHash } from '../core/index';
 import { decodeSave, encodeSave } from '../meta/exportCode';
-import { SAVE_KEY, SaveStore, defaultSave, type SaveV3 } from '../meta/save';
+import { SAVE_KEY, SaveStore, defaultSave, type SaveV4 } from '../meta/save';
 import { createFakePlatform } from '../platform/fake';
 import { AppController, FINALE_MS } from './app';
 
-function setup(save?: Partial<SaveV3>) {
+function setup(save?: Partial<SaveV4>) {
   const clock = new FakeClock(Date.UTC(2026, 11, 6));
   const platform = createFakePlatform({ clock, seed: 42 });
   const store = new SaveStore(platform.storage, clock, {
@@ -102,7 +102,9 @@ describe('app shell (Tech Spec §7.4)', () => {
   });
 
   it('losing an endless run records score/best, clears activeRun and shows results', () => {
-    const { app, store, clock } = setup({ endless: { best: 3, runs: 4 } });
+    const { app, store, clock } = setup({
+      endless: { best: 3, runs: 4, bestMedium: 0, bestHard: 0 },
+    });
     app.startEndless();
     const s = app.session ?? fail();
     // Fill row 9 with a block that cannot be cleared this turn.
@@ -111,8 +113,8 @@ describe('app shell (Tech Spec §7.4)', () => {
       kind: 'block',
       id: 999,
       type: 'square',
-      hp: 99,
-      maxHp: 99,
+      hp: 9999,
+      maxHp: 9999,
       shape: 'square',
     };
     s.input.handle({ t: 'AimStep', n: -160 });
@@ -123,7 +125,7 @@ describe('app shell (Tech Spec §7.4)', () => {
     clock.advance(FINALE_MS.lost);
     expect(app.fsm.state).toBe('RESULTS');
     expect(app.view().results).toEqual({ score: 1, best: 3, newBest: false, coins: 0 });
-    expect(store.get().endless).toEqual({ best: 3, runs: 5 });
+    expect(store.get().endless).toEqual({ best: 3, runs: 5, bestMedium: 0, bestHard: 0 });
     expect(store.get().activeRun).toBeNull();
   });
 
@@ -231,7 +233,7 @@ describe('levels flow (FSM-04)', () => {
     app.openLevels();
     expect(app.fsm.state).toBe('LEVEL_MAP');
     const map = app.view().levelMap;
-    expect(map.levels).toHaveLength(100);
+    expect(map.levels).toHaveLength(200);
     expect(map.levels[0]).toEqual({ id: 1, title: 'Sink the Core', stars: 0, unlocked: true });
     expect(map.levels[1]?.unlocked).toBe(false);
     expect(app.playLevel(2)).toBe(false); // locked
@@ -244,6 +246,16 @@ describe('levels flow (FSM-04)', () => {
     expect(store.get().activeRun).toEqual(endless);
     app.levelsBack(); // only from the map
     expect(app.fsm.state).toBe('GAME');
+  });
+
+  it('LVL-09 a save that cleared the old last level opens the next one on boot', () => {
+    const levels: SaveV4['levels'] = {};
+    for (let id = 1; id <= 100; id++) levels[String(id)] = { stars: 3, bestTurns: 2 };
+    const { app, store } = setup({ highestUnlocked: 100, levels });
+    expect(store.get().highestUnlocked).toBe(101);
+    app.openLevels();
+    expect(app.view().levelMap.levels[100]?.unlocked).toBe(true);
+    expect(app.view().levelMap.levels[99]?.stars).toBe(3);
   });
 
   it('FSM-04 sinking the Core records stars and coins, unlocks the next level, and Next plays it', () => {
@@ -392,7 +404,7 @@ describe('M6 economy, shop, import and reset in the app', () => {
     expect(app.equip('ball.classic')).toBeNull();
     expect(app.equip('trail.comet')).toBe('NOT_OWNED');
     await store.idle();
-    const saved = JSON.parse(platform.storage.data.get(SAVE_KEY) ?? 'null') as SaveV3;
+    const saved = JSON.parse(platform.storage.data.get(SAVE_KEY) ?? 'null') as SaveV4;
     expect(saved.coins).toBe(50);
     expect(saved.cosmetics.owned).toContain('theme.ember');
     expect(saved.cosmetics.equipped.ball).toBe('ball.classic');
@@ -468,14 +480,116 @@ describe('M6 economy, shop, import and reset in the app', () => {
   });
 
   it('SAV-12 app reset clears progress, keeps settings and shows a toast', () => {
-    const { app, store } = setup({ coins: 50, endless: { best: 9, runs: 3 } });
+    const { app, store } = setup({
+      coins: 50,
+      endless: { best: 9, runs: 3, bestMedium: 0, bestHard: 0 },
+    });
     app.updateSettings({ sound: true });
     app.openSettings();
     app.resetProgress();
     expect(store.get().coins).toBe(0);
-    expect(store.get().endless).toEqual({ best: 0, runs: 0 });
+    expect(store.get().endless).toEqual({ best: 0, runs: 0, bestMedium: 0, bestHard: 0 });
     expect(store.get().settings.sound).toBe(true);
     expect(app.view().toast).toBe('Progress reset');
     expect(app.fsm.state).toBe('SETTINGS');
+  });
+});
+
+describe('playtest fixes before M8 (GDD §8, §9.1, §13)', () => {
+  /** Start Endless and lose it on turn 1 (an S99 in row 11 that can't be cleared). */
+  function loseEndless(app: AppController, clock: FakeClock): void {
+    const s = app.session ?? fail();
+    // A Golden Core would clear the killer's row: take any out.
+    const g = s.run.state.grid;
+    for (let i = 0; i < g.length; i++) if (g[i]?.kind === 'core') g[i] = { kind: 'empty' };
+    s.run.state.grid[(s.run.state.offRows + 10) * 9 + 0] = {
+      kind: 'block',
+      id: 999,
+      type: 'square',
+      hp: 99,
+      maxHp: 99,
+      shape: 'square',
+    };
+    s.input.handle({ t: 'AimStep', n: -160 });
+    s.input.handle({ t: 'Fire' });
+    resolve(s.run);
+    s.endFrame();
+    expect(s.run.state.phase).toBe('LOST');
+    clock.advance(FINALE_MS.lost);
+    expect(app.fsm.state).toBe('RESULTS');
+  }
+
+  it('FSM-06 Continue after an Endless loss: pays 50 coins, wipes the bottom rows, plays on; a later loss adds no second run', () => {
+    const { app, store, clock } = setup({ coins: 120 });
+    app.startEndless();
+    loseEndless(app, clock);
+    expect(store.get().endless.runs).toBe(1);
+    expect(app.view().continueOffer).toEqual({ price: 50, adAvailable: false });
+    expect(app.continueRun()).toBe(true);
+    expect(app.fsm.state).toBe('GAME');
+    expect(store.get().coins).toBe(70);
+    const run = app.session?.run ?? fail();
+    expect(run.state.phase).toBe('AIMING');
+    expect(run.state.turn).toBe(2);
+    expect(run.state.revives).toBe(1);
+    expect(store.get().activeRun?.turn).toBe(2);
+    // Lose again: same run, price doubles, no second run counted.
+    loseEndless(app, clock);
+    expect(store.get().endless.runs).toBe(1);
+    expect(app.view().continueOffer?.price).toBe(100);
+    expect(app.continueRun()).toBe(false); // 70 coins < 100
+    expect(app.fsm.state).toBe('RESULTS');
+    // Levels never offer a continue.
+    app.home();
+    app.openLevels();
+    app.playLevel(1);
+    expect(app.view().continueOffer).toBeNull();
+  });
+
+  it('ECO-10 buying an uncharged ability spends its price (15, then 25) and arms it', () => {
+    const { app, store } = setup({ coins: 30 });
+    app.startEndless();
+    expect(app.buyAbility()).toBe(true);
+    expect(store.get().coins).toBe(15);
+    const run = app.session?.run ?? fail();
+    expect(run.state.pendingAbility).toBe('powerShot');
+    expect(app.abilityPrice()).toBeNull(); // already armed
+    run.fire({ x: 0, y: -1 });
+    resolve(run);
+    app.session?.endFrame();
+    expect(app.abilityPrice()).toBe(25);
+    expect(app.buyAbility()).toBe(false); // 15 < 25
+    expect(store.get().coins).toBe(15);
+    expect(run.state.pendingAbility).toBeNull();
+  });
+
+  it('ADS-01 a rewarded ad grants 25 coins only when watched to the end; no ad provider → no offer', async () => {
+    const { app, store, platform } = setup({ coins: 0 });
+    expect(app.view().adAvailable).toBe(false);
+    expect(await app.watchAd()).toBe(false);
+    platform.ads.ready = true;
+    expect(app.view().adAvailable).toBe(true);
+    platform.ads.nextResult = false; // closed early
+    expect(await app.watchAd()).toBe(false);
+    expect(store.get().coins).toBe(0);
+    platform.ads.nextResult = true;
+    expect(await app.watchAd()).toBe(true);
+    expect(store.get().coins).toBe(25);
+  });
+
+  it('END-04 Endless starts at the chosen difficulty; each difficulty keeps its own best', () => {
+    const { app, store, clock } = setup({
+      endless: { best: 40, runs: 3, bestMedium: 0, bestHard: 0 },
+    });
+    expect(app.view().best).toBe(40);
+    app.updateSettings({ difficulty: 'hard' });
+    expect(app.view().best).toBe(0);
+    app.startEndless();
+    const run = app.session?.run ?? fail();
+    expect(run.config.mode).toEqual({ kind: 'endless', difficulty: 'hard' });
+    expect(run.state.turn).toBe(25);
+    loseEndless(app, clock);
+    expect(store.get().endless).toEqual({ best: 40, runs: 4, bestMedium: 0, bestHard: 25 });
+    expect(app.view().results?.best).toBe(25);
   });
 });

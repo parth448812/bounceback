@@ -24,7 +24,7 @@ pnpm e2e:update-visual           # rewrite E2E-07 baselines (Linux/CI fonts only
 pnpm lint && pnpm typecheck && pnpm depcruise
 pnpm audit --audit-level high   # same gate as the CI audit job
 pnpm sim --seed 1 --turns 50     # headless run summary (from M1)
-pnpm levelgen [--check]          # level pipeline: levels 25–100 + bot solutions (~1 min)
+pnpm levelgen [--check]          # level pipeline: levels 25–200 + bot solutions (~9 min)
 pnpm brand:icon                  # re-export the app icon from assets/brand/app-icon.svg (REL-05)
 pnpm golden:update  # only with a documented reason
 ```
@@ -43,4 +43,4 @@ pnpm golden:update  # only with a documented reason
 - World units, not pixels, everywhere in core and input (see GDD §3).
 
 ## Current milestone
-M7 — Polish: code landed 2026-12-06 (juice finale, synthesized SFX, VoiceOver pass, performance mode, launch screen, E2E-07 baselines); PRF-04 and two weeks of daily device use pending (M0–M2 done 2026-12-05; M3 and M4 shipped to TestFlight 2026-12-06; M5 tutorial playtest and M6 on-device look pending; update this line as milestones complete).
+M7 — Polish: code landed 2026-12-06 (juice finale, synthesized SFX, VoiceOver pass, performance mode, launch screen, E2E-07 baselines); PRF-04 and two weeks of daily device use pending (M0–M2 done 2026-12-05; M3 and M4 shipped to TestFlight 2026-12-06; M5 tutorial playtest and M6 on-device look pending; update this line as milestones complete). Playtest fixes before M8 landed 2026-12-09 (seam hits, 3-way Splitter, stronger and buyable abilities, Continue, Endless difficulty, fine-aim bar, levels 101–200, ad hooks; ADR 0009 proposed).

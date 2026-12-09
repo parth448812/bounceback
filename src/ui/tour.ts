@@ -20,7 +20,7 @@ export const HOME_TOUR: readonly TourStep[] = [
   {
     target: '[data-tour="levels"]',
     title: 'Levels',
-    text: '100 puzzle levels. Sink the ball into the hidden Core.',
+    text: '200 puzzle levels. Sink the ball into the hidden Core.',
   },
   {
     target: '[data-tour="shop"]',

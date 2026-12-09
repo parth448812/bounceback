@@ -25,7 +25,8 @@ export type PieceCode = 'PB' | 'PM' | 'PD' | 'PA' | 'PS';   // level queue codes
 export const PIECE_CODE: Readonly<Record<PieceCode, PieceType>> = { PB: 'bumper', PM: 'mirror', PD: 'booster', PA: 'portal', PS: 'splitter' };
 export type MirrorDir = '/' | '\\';
 
-export type Mode = { kind: 'endless' } | { kind: 'level'; level: LevelDef };
+export type Difficulty = 'easy' | 'medium' | 'hard';
+export type Mode = { kind: 'endless'; difficulty?: Difficulty } | { kind: 'level'; level: LevelDef }; // no difficulty = easy
 export interface RunConfig { mode: Mode; seed: number /* uint32 */; ability: AbilityId }
 
 export type Phase = 'AIMING' | 'RESOLVING' | 'WON' | 'LOST';
@@ -44,7 +45,8 @@ export interface Run {
   setPlacement(p: Placement): Result<void, PlaceError>;   // tentative; replaces any previous
   clearPlacement(): void;
   aimPreview(dir: Vec2, mode: 'short' | 'long'): AimPreview | null; // honors tentative placement
-  activateAbility(): Result<void, AbilityError>;
+  activateAbility(o?: { bought?: boolean }): Result<void, AbilityError>; // bought: skip the meter (the app charges coins, RULE-ABL-05)
+  revive(): Result<void, ReviveError>;           // Endless after a loss: wipe rows 9–11 and finish the turn (§5.11)
   fire(dir: Vec2): Result<void, FireError>;      // commits placement, AIMING → RESOLVING
   // resolving
   tick(): void;                                  // one fixed step (1/120 s)
@@ -74,6 +76,7 @@ export type PlaceError = 'WRONG_PHASE' | 'NO_PIECE' | 'TYPE_MISMATCH' | 'OUT_OF_
   | 'CELL_OCCUPIED' | 'SAME_CELL';
 export type FireError = 'WRONG_PHASE' | 'INVALID_AIM';
 export type AbilityError = 'WRONG_PHASE' | 'NOT_CHARGED' | 'ALREADY_ARMED';
+export type ReviveError = 'WRONG_PHASE' | 'NOT_ENDLESS';
 ```
 
 ### 2.1 State model
@@ -90,7 +93,9 @@ export interface RunState {
   offRows: number;
   meter: { charge: number }; meterFullEmitted: boolean;
   pendingAbility: AbilityId | null;
-  activeShot: { damage: 1 | 2; pierce: boolean };
+  activeShot: { damage: number; pierce: boolean }; // 1, Power Shot 3, Pierce 2
+  splitGains: number[];               // splitters that already paid their +1 ball this turn (RULE-PC-14)
+  abilityBuys: number; revives: number; // per run: abilities bought with coins, continues (prices escalate)
   turbo: boolean;
   pieces: {
     queue: PieceType[];               // visible queue (≤ 3), active = queue[0]
@@ -141,13 +146,15 @@ export type GameEvent =
   | { t: 'ballLaunched'; ballId: number }
   | { t: 'ballBounced'; ballId: number; surface: 'wall' | 'ceiling' | 'block' | 'bumper' | 'mirror'; x: number; y: number; entityId?: number }
   | { t: 'blockHit'; blockId: number; hpAfter: number; by: 'ball' | 'laser' }
-  | { t: 'blockDestroyed'; blockId: number; row: number; col: number; type: BlockType; cause: 'ball' | 'laser' | 'bomb' | 'shockwave' | 'goldenCore' }
+  | { t: 'blockDestroyed'; blockId: number; row: number; col: number; type: BlockType; cause: 'ball' | 'laser' | 'bomb' | 'shockwave' | 'goldenCore' | 'revive' }
   | { t: 'pickupCollected'; pickupId: number; type: PickupType; auto: boolean }
   | { t: 'laserFired'; pickupId: number; type: 'laserH' | 'laserV' | 'laserX'; row: number; col: number }
   | { t: 'bombExploded'; blockId: number; row: number; col: number }
   | { t: 'bonusBallSpawned'; ballId: number; source: 'cluster' | 'splitter' }
   | { t: 'boosted'; ballId: number; damageBonus: 1 | 2 }
   | { t: 'portalTravel'; ballId: number; pair: number }
+  | { t: 'splitGain'; pieceId: number }   // a Splitter paid its +1 ball this turn (RULE-PC-14)
+  | { t: 'revived'; turn: number }        // Endless continue (RULE-END-06)
   | { t: 'pieceCommitted'; placement: Placement; ids: number[] }
   | { t: 'coreSunk'; ballId: number; golden: boolean }
   | { t: 'ballLanded'; ballId: number; x: number; setsLaunch: boolean }
@@ -201,6 +208,7 @@ after all balls: process the explosion queue (§4.4)
 
 ### 4.3 Contact functions → `{ depth, n } | null` (n points from collider toward ball)
 - **Square (AABB):** clamp the center to the box → `q`. If `d = |p−q| > 0`: contact iff `d < r`, `n = (p−q)/d`, `depth = r−d`. If the center is inside: use the min-penetration axis, `n` = that face's outward normal, `depth = r + distToFace`.
+- **Multi-block hits (RULE-FLIGHT-05):** each collider iteration scans the 3×3 neighbourhood; every block with a contact is recorded. The deepest contact resolves the push-out and bounce as before, and every recorded block that this ball hasn't damaged yet in this substep takes `damage()` in scan (row-major) order, before the `ballBounced` event. So a ball in the seam between two blocks hits both but bounces once.
 - **Seam smoothing (square-shaped blocks only, RULE-FLIGHT-05):** if `q` is a corner and the cell across the seam holds a square-shaped block (horizontal neighbor for top/bottom corners, vertical neighbor for left/right corners), treat it as a face contact: `n` = face normal, `depth = r − distance to the face line`. If both neighbors qualify, the deeper face wins (tie → the top/bottom face). Only on-board neighbors count. Triangles are never smoothed.
 - **Right triangle:** vertices from the box per orientation (e.g. `triSW` = `(x0',y1'), (x0',y0'), (x1',y1')` using the inset box). Closest point over the 3 edge segments. Outside: contact iff `d < r`. Inside: nearest edge's outward normal, `depth = r + d`. Hypotenuse normal components are the literal `0.7071067811865476`. Degenerate `d < 1e-9` → normal of the lower-index edge.
 - **Bumper (circle):** center `c` = cell center, R = 30. `d = |p−c|`; contact iff `d < R + r`; `n = (p−c)/d`, `depth = R + r − d`. If `d < 1e-9`, `n = (0, 1)`.
@@ -249,7 +257,7 @@ Each RESOLVING tick, before substeps: if `ballsToLaunch > 0 && launchCooldown ==
 Preconditions: AIMING and `isValidAim(dir)`. Then:
 1. If `tentative`: write it into `grid` (portal → `portalEntry`/`portalExit` with `pair = nextPortalPair++`), emit `pieceCommitted`, `stats.piecesPlaced++`, advance the queue (§5.6).
 2. Normalize `dir`; `ballsToLaunch = ballCount`; `launchCooldown = 0`; `turnTick = 0`; `nextLaunchX = null`.
-3. `activeShot = { damage: pendingAbility === 'powerShot' ? 2 : 1, pierce: pendingAbility === 'pierce' }`; `pendingAbility = null`.
+3. `activeShot = { damage: powerShot ? 3 : pierce ? 2 : 1, pierce: pendingAbility === 'pierce' }` (`POWER_SHOT_DAMAGE`, `PIERCE_DAMAGE`); `pendingAbility = null`; `splitGains = []`.
 4. Phase RESOLVING.
 
 ### 5.3 Triggers (per substep, per ball, after colliders)
@@ -262,7 +270,7 @@ For each trigger entity in the 3×3 neighborhood (row-major), overlap = `dist² 
 | Booster | `damageBonus = min(damageBonus + 1, 2)`; emit `boosted` if it changed |
 | Portal entry | Move the ball to the matching exit's center (velocity unchanged); set `insideTriggers = [exitId]`; emit `portalTravel`; **stop processing triggers for this ball this substep** |
 | Portal exit | Nothing |
-| Splitter | If `!ball.bonus` and the splitter id ∉ `ball.splitUsed`: add it to `splitUsed`, spawn a bonus ball at the splitter center with `(−vx, vy)`, `damageBonus` copied; its `insideTriggers = [splitterId]` |
+| Splitter | If `!ball.bonus` and the splitter id ∉ `ball.splitUsed`: add it to `splitUsed`, spawn two bonus balls at the splitter center with `v` rotated by −30° then +30° (`(vx·c ∓ vy·s, ±vx·s + vy·c)`, c/s = `SPLIT_COS`/`SPLIT_SIN` literals, then `enforceMinVy` + `renormalize`), `damageBonus` copied, `insideTriggers = [splitterId]`. If the splitter id ∉ `splitGains`: add it, `ballsGainedThisTurn++`, emit `splitGain{pieceId}` |
 | Golden Core | Shockwave effect with cause `goldenCore`, `coinsThisRun += 3`, remove, emit `coreSunk{golden:true}` |
 | Core | Emit `coreSunk{golden:false}`; kill all balls; `ballsToLaunch = 0`; phase WON; stars per RULE-LVL-04; emit `won`; **return from tick immediately** |
 
@@ -301,7 +309,7 @@ Bonus balls spawned during a substep take the next free pool slot and first move
 Exactly GDD RULE-GEN-01…09, drawing from `rngBoard` in the listed order. Empty columns for the ring, Golden Core, coin, and laser are picked by `randInt` over the list of currently empty columns (ascending). Draw order in detail: `randInt(2,4)` (k) → shuffle of `[0..8]` → one `chance(pHeavy)` per block → ring column → (turn % 10 = 0) Golden Core column → `chance(0.25)` then, if it hit and a column is empty, the coin column → (turn ≥ 10) `chance(0.15)` then, if it hit and a column is empty, `randInt(0,2)` for H/V/X and the laser column → per block in column-choice order, one `chance` per eligible special (Steel, Bomb, Cluster, Moving, Triangle) until one hits, then `randInt(0,3)` for a Triangle's orientation (NE, NW, SE, SW) or `chance(0.5)` for a Moving block's direction (true = right).
 
 ### 5.8 Abilities
-`activateAbility()`: AIMING and `charge ≥ cap` and `pendingAbility === null`. Power Shot/Pierce set `pendingAbility`. Shockwave runs immediately: find the largest on-board row index containing a block, destroy every block in it (cause `shockwave`; Bombs explode; explosion queue processed immediately). Then `charge = 0`.
+`activateAbility(o?)`: AIMING and `pendingAbility === null` and (`charge ≥ cap` or `o.bought`). Power Shot/Pierce set `pendingAbility`. Shockwave runs immediately: from the bottom up, destroy every block in each on-board row that contains one until `SHOCKWAVE_ROWS` (2) such rows are cleared (cause `shockwave`; Bombs explode after both rows; the explosion queue is processed immediately). The Golden Core uses the same routine with 1 row. Then `charge = 0`, unless bought: a bought activation leaves the charge alone and does `abilityBuys++` (the price is the app's: `meta/economy.ts` `abilityPrice(abilityBuys)`).
 
 ### 5.9 Aim preview
 `aimPreview(dir, mode)` simulates a **ghost ball** with the same substep code against the overlay view, read-only (no damage, no collection, no events). Portal entries teleport the ghost; boosters, splitters, pickups, and cores are ignored. It stops at the first collider/wall/ceiling contact (short: plus a 120-unit reflected stub; long: continue to the second contact) or the floor. Cap: 2000 substeps. Returns `{ points: Vec2[], portalJumps: number[] }` (indices where the path jumps, so the renderer doesn't draw a line across the board).
@@ -311,18 +319,24 @@ Exactly GDD RULE-GEN-01…09, drawing from `rngBoard` in the listed order. Empty
 
 `isValidAim(dir)` is true when `dir` is finite and non-zero and `−dir.y ≥ (MIN_LAUNCH_SIN − 1e-9) · |dir|` (the DET-06 epsilon). Without the epsilon, `AIM_TABLE[0]` could fail on an engine where its length rounds to 1 + 1 ulp, because `−y` equals `MIN_LAUNCH_SIN` exactly. `tools/gen-constants.ts --check` fails CI if the committed table drifts from the generator.
 
+### 5.11 revive() and Endless difficulty
+`revive()`: phase LOST (`WRONG_PHASE`) and an Endless run (`NOT_ENDLESS`). Phase back to RESOLVING, `loseReason = null`, emit `revived{turn}`; every cell in rows `REVIVE_FIRST_ROW` (9) … 11 is emptied (blocks emit `blockDestroyed{cause: 'revive'}`; no explosions or bonus balls; a removed portal takes its partner); `revives++`; then END_TURN steps 5–9 run as if the turn had survived (new row, `ballCount += ballsGainedThisTurn`, `turn++`, AIMING, `turnEnded`).
+
+`createRun` for Endless reads `ENDLESS_DIFFICULTY[difficulty ?? 'easy']` = `{turn, balls, rows}` (easy 1/1/1, medium 10/10/4, hard 25/25/6): `spawnRow(t)` for t = turn − rows + 1 … turn in that order (one RNG stream, so the same seed gives the same start), each into row `1 + turn − t`. An Easy run's config has no `difficulty`, so its hash and snapshots are unchanged from before.
+
 ## 6. Snapshots, hashing, save data
 ### 6.1 RunSnapshot
 ```ts
 interface RunSnapshot {
-  v: 2;
-  config: { mode: 'endless' } | { mode: 'level'; levelId: number }; seed: number; ability: AbilityId;
+  v: 3;
+  config: { mode: 'endless'; difficulty?: 'medium' | 'hard' } | { mode: 'level'; levelId: number }; seed: number; ability: AbilityId;
   turn: number; ballCount: number; launchX: number; offRows: number;
   grid: string[];                  // cell codes (GDD §9.2) + extras + "#<entity id>", e.g. "S12/30#57" = hp 12 of max 30, id 57; "M>12/12#3"; "PA1#12"
   meter: number; pendingAbility: AbilityId | null;
   pieces: { queue: PieceType[]; bag: PieceType[]; bagPos: number; levelRemaining: PieceType[]; nextPortalPair: number };
   rngBoard: [number, number, number, number]; rngPieces: [number, number, number, number];
   coinsThisRun: number; stats: { blocksDestroyed: number; damageDealt: number; piecesPlaced: number };
+  abilityBuys: number; revives: number;
   nextEntityId: number;
   hash: string;
 }
@@ -334,16 +348,16 @@ Canonical serialization (keys sorted, `Number#toString`, alive balls only, sorte
 
 ### 6.3 Save data (`src/meta/save.ts`)
 ```ts
-interface SaveV3 {
-  version: 3; createdAt: string; updatedAt: string;
+interface SaveV4 {
+  version: 4; createdAt: string; updatedAt: string;
   coins: number;
   levels: Record<string, { stars: 0 | 1 | 2 | 3; bestTurns: number }>;
   highestUnlocked: number;
-  endless: { best: number; runs: number };
+  endless: { best: number; runs: number; bestMedium: number; bestHard: number }; // best = Easy
   abilitiesUnlocked: AbilityId[];
   cosmetics: { owned: CosmeticId[]; equipped: { ball: BallId; trail: TrailId } }; // the theme lives in settings.theme
   settings: { sound: boolean; haptics: boolean; aimGuide: 'short' | 'long'; reducedMotion: boolean;
-              theme: ThemeId; leftHanded: boolean; lastAbility: AbilityId };
+              theme: ThemeId; leftHanded: boolean; lastAbility: AbilityId; difficulty: Difficulty };
   onboarding: { home: boolean; game: boolean }; // true once that first-time tour was finished or skipped
   activeRun: RunSnapshot | null;
 }
@@ -351,15 +365,15 @@ interface SaveV3 {
 - Two keys: `bb.save` and `bb.save.bak`. Load order: primary → backup → defaults. Never throws to the UI.
 - `settings.theme` that isn't a known `ThemeId` (including the pre-themes values `'system' | 'light' | 'dark'`), or is a shop theme that isn't owned, loads as `'midnight'`; the rest of the save is kept (SAV-10/11).
 - Cosmetic ids are `ball.<slug>`, `trail.<slug>` and `theme.<ThemeId>` (shop themes only; the four built-ins are always owned and never stored). The defaults `ball.classic` and `trail.none` are always in `owned`. An equipped id that is unknown or not owned loads as the default; unknown ids in `owned` are dropped (SAV-11).
-- **Migrations** (`src/meta/migrations.ts`): `SAVE_VERSION = 3`; `MIGRATIONS[n](old) → n+1`, applied in order before validation, each with a fixture pair `src/meta/fixtures/save.vN.json` → `save.vN.expected.json` (SAV-05). A version above `SAVE_VERSION` is not loaded (the backup or defaults are used, and import reports `VERSION`). v1 → v2: `ball.default` becomes `ball.classic`, `theme.default` and `cosmetics.equipped.theme` are dropped (the theme was always `settings.theme`), and `ball.classic`/`trail.none` are added to `owned` if missing. v2 → v3: adds `onboarding: { home: false, game: false }`, so players from before the tours see them once.
+- **Migrations** (`src/meta/migrations.ts`): `SAVE_VERSION = 4`; `MIGRATIONS[n](old) → n+1`, applied in order before validation, each with a fixture pair `src/meta/fixtures/save.vN.json` → `save.vN.expected.json` (SAV-05). A version above `SAVE_VERSION` is not loaded (the backup or defaults are used, and import reports `VERSION`). v1 → v2: `ball.default` becomes `ball.classic`, `theme.default` and `cosmetics.equipped.theme` are dropped (the theme was always `settings.theme`), and `ball.classic`/`trail.none` are added to `owned` if missing. v2 → v3: adds `onboarding: { home: false, game: false }`, so players from before the tours see them once. v3 → v4: adds `endless.bestMedium = endless.bestHard = 0` and `settings.difficulty = 'easy'` (the old best is Easy's). An unknown difficulty loads as Easy (SAV-15). Snapshot `v` 3 (abilityBuys, revives, difficulty) replaced 2 at the same time, so a run saved by an older build is dropped once.
 - A snapshot with an unsupported `v` is dropped (and the user loses only the in-progress endless run).
-- **Export code** (`src/meta/exportCode.ts`): `"BB1." + payload + "." + crc`, where `payload = base64url(deflateRaw(utf8(JSON.stringify(save))))` (fflate, no padding) and `crc` is the CRC-32 of the payload's ASCII text as 8 lowercase hex digits. The export leaves out `activeRun` (an in-progress run stays on the device). `decodeSave(code)` returns `Result<SaveV3, 'PREFIX' | 'CRC' | 'VERSION' | 'SCHEMA'>`, checked in that order: the `BB1.` prefix and three dot-separated parts; the CRC; then inflate + JSON + migrations + validation, where a version above `SAVE_VERSION` is `VERSION` and anything else that fails is `SCHEMA`. Whitespace anywhere in the pasted code is ignored.
-- **Import limits** (a pasted code is untrusted input; SAV-13): after the prefix check, a code longer than `MAX_CODE_LENGTH` (32 KiB, whitespace removed) is `SCHEMA` before anything is decoded; the payload inflates into a fixed buffer of `MAX_INFLATED_BYTES` (256 KiB), and a payload that would fill it (a deflate bomb) is `SCHEMA`; `JSON.parse` rejects any `__proto__`, `constructor` or `prototype` key; after validation the save must be within the ranges the game itself writes, or it is `SCHEMA`: `coins`, `endless.best` and `endless.runs` are integers 0…`MAX_IMPORT_COUNT` (999,999,999), `highestUnlocked` is an integer 1…999, each `levels` key is a canonical id `1`…`999` with an integer `bestTurns` 1…9,999, and `createdAt`/`updatedAt` are at most 64 characters. A real code is about 2 KB. These limits apply only to import; a save already on the device is loaded with the type checks above, so a device save is never dropped by a limit. `decodeSave` never throws.
+- **Export code** (`src/meta/exportCode.ts`): `"BB1." + payload + "." + crc`, where `payload = base64url(deflateRaw(utf8(JSON.stringify(save))))` (fflate, no padding) and `crc` is the CRC-32 of the payload's ASCII text as 8 lowercase hex digits. The export leaves out `activeRun` (an in-progress run stays on the device). `decodeSave(code)` returns `Result<SaveV4, 'PREFIX' | 'CRC' | 'VERSION' | 'SCHEMA'>`, checked in that order: the `BB1.` prefix and three dot-separated parts; the CRC; then inflate + JSON + migrations + validation, where a version above `SAVE_VERSION` is `VERSION` and anything else that fails is `SCHEMA`. Whitespace anywhere in the pasted code is ignored.
+- **Import limits** (a pasted code is untrusted input; SAV-13): after the prefix check, a code longer than `MAX_CODE_LENGTH` (32 KiB, whitespace removed) is `SCHEMA` before anything is decoded; the payload inflates into a fixed buffer of `MAX_INFLATED_BYTES` (256 KiB), and a payload that would fill it (a deflate bomb) is `SCHEMA`; `JSON.parse` rejects any `__proto__`, `constructor` or `prototype` key; after validation the save must be within the ranges the game itself writes, or it is `SCHEMA`: `coins`, `endless.best`, `endless.runs`, `endless.bestMedium` and `endless.bestHard` are integers 0…`MAX_IMPORT_COUNT` (999,999,999), `highestUnlocked` is an integer 1…999, each `levels` key is a canonical id `1`…`999` with an integer `bestTurns` 1…9,999, and `createdAt`/`updatedAt` are at most 64 characters. A real code is about 2 KB. These limits apply only to import; a save already on the device is loaded with the type checks above, so a device save is never dropped by a limit. `decodeSave` never throws.
 - **Import** (`SaveStore.replace`): on success the current primary is copied to `bb.save.bak` and the imported save is written at once; the current `activeRun` and `onboarding` are kept (an export never carries a run, and which tours this device has seen belongs to the device). On any error nothing changes.
 - **Reset progress** (`resetProgress(save, nowIso)`, RULE-META-04): a fresh `defaultSave` that keeps `settings` and `onboarding` (with the theme falling back to Midnight when it's a shop theme) and is written at once, old primary to `.bak` as usual.
 
 ### 6.4 Memory
-Balls live in a pooled array. Slots are handed out in launch/spawn order and never reused within a turn, so slot order is id order; `fire()` marks every slot dead and restarts at slot 0. It grows (in chunks of 64) only in `fire()`, to cover the turn's worst case: `ballCount × (1 + splitters on board) + 2 × clusters on board`. Nothing can add splitters or on-board clusters mid-turn, so `tick()` never grows it. Events are recycled objects. `tick()` performs no allocations, enforced by benchmark PRF-03.
+Balls live in a pooled array. Slots are handed out in launch/spawn order and never reused within a turn, so slot order is id order; `fire()` marks every slot dead and restarts at slot 0. It grows (in chunks of 64) only in `fire()`, to cover the turn's worst case: `ballCount × (1 + 2 × splitters on board) + 2 × clusters on board`. Nothing can add splitters or on-board clusters mid-turn, so `tick()` never grows it. Events are recycled objects. `tick()` performs no allocations, enforced by benchmark PRF-03.
 
 ## 7. App layer
 ### 7.1 Game loop (`src/app/loop.ts`)
@@ -389,7 +403,7 @@ onFrame(now):
 ### 7.3 Input: devices → intents → controllers
 ```
 devices (src/input/devices/)          intents (src/input/intents.ts)              controllers
-  pointer (touch/mouse)  ─┐             AimSet(dir) | AimStep(±n) | Fire              aim.ts       → run.aimPreview / fire
+  pointer (touch/mouse)  ─┐             AimSet(dir) | AimStep(±n) | AimNudge(deg) | Fire  aim.ts   → run.aimPreview / fire
   keyboard / D-pad       ─┼──────────▶  PlaceMode(on/off) | CursorMove(dx,dy)  ──▶    placement.ts → run.setPlacement / clearPlacement
   gamepad (Gamepad API)  ─┘             Place | Rotate | TakeBack | Ability          hud.ts       → recall / turbo / ability / pause
                                         Turbo | Recall | Pause | Back
@@ -397,15 +411,15 @@ devices (src/input/devices/)          intents (src/input/intents.ts)            
                                         Nav(dir) | Select                        (menus)
 ```
 Devices read the current **input mode** (`aim`, `place`, `resolving`, `menu`) to pick an intent. Hold timers (key repeat, hold-to-recall) use the platform `Clock`, so tests drive them with `FakeClock`.
-- **Pointer mapping:** drag on the board = `AimSet` (release = `Fire`; `pointercancel` = `AimCancel`); drag from the tray = placement drag (hover cell = `CursorTo(cell)`, or `CursorTo(null)` off the board; drop on a cell = `Place`; drop elsewhere = `PlaceMode(off)`); tap on a placed mirror = `Rotate`; drag a placed piece to another cell = `Place`, back to the tray = `TakeBack`. Only one pointer is tracked at a time. A press that starts inside a `[data-pointer-ignore]` element (the first-time coach card, which can sit over the board) is left alone, so its buttons work without aiming or firing (INP-08).
+- **Pointer mapping:** drag on the board = `AimSet` (release = `Fire`; `pointercancel` = `AimCancel`); drag from the tray = placement drag (hover cell = `CursorTo(cell)`, or `CursorTo(null)` off the board; drop on a cell = `Place`; drop elsewhere = `PlaceMode(off)`); tap on a placed mirror = `Rotate`; drag a placed piece to another cell = `Place`, back to the tray = `TakeBack`. A press on the fine-aim bar (`ctx.aimBarHit(p)`, the `[data-testid="aim-bar"]` rect, aim mode only) starts a nudge drag: each move emits `AimNudge(dx × NUDGE_DEG_PER_PT)` (0.1°/pt); release emits nothing (the HUD Fire button sends `Fire`, INT-08). Only one pointer is tracked at a time. A press that starts inside a `[data-pointer-ignore]` element (the first-time coach card, which can sit over the board) is left alone, so its buttons work without aiming or firing (INP-08).
 - **Menus:** devices emit `Nav(up|down|left|right)`, `Select`, and `Back` when the input mode is `menu`; the UI focus manager (roving tabindex) consumes them, so menus never read raw keys either.
 - **Key mapping (D-pad/remote/keyboard):** ArrowLeft/Right = `AimStep(∓1)` with hold-repeat (first repeat after 400 ms at 60 ms intervals; step 1 for the first 400 ms of holding, then 6 = 3°). Enter/Select = `Fire` (aim mode) / `Place` (place mode). ArrowUp = `PlaceMode(on)`. Escape/Back = `Back` (leave place mode, otherwise `Pause`). ArrowDown held 500 ms during resolve = `Recall`. Select during resolve = `Turbo` toggle.
 - **Gamepad mapping:** per GDD §10.3, using the standard Gamepad API mapping, polled once per frame.
-- The **aim controller** keeps `aimIndex` (0..328, default 164 = straight up) for step-based input and a free vector for pointer input. The last input type wins. Step input always fires `AIM_TABLE[aimIndex]`.
+- The **aim controller** keeps `aimIndex` (0..328, default 164 = straight up) for step-based input and a free vector for pointer input. The last input type wins. Step input always fires `AIM_TABLE[aimIndex]`. `AimNudge(deg)` turns the current aim (or straight up) by `deg` with `atan2`/`sin`/`cos` (input, not core, so trig is allowed) into a free vector, clamped to `AIM_TABLE[0]` / `AIM_TABLE[328]` (INP-10).
 - The **placement controller** state machine is `IDLE → PLACING(cursor) → (Place) → IDLE`. For portals: `PLACING_ENTRY → PLACING_EXIT`. The cursor clamps to rows 0–10 (Endless 1–10) and cols 0–8, and invalid cells show red and refuse `Place`.
 
 ### 7.4 App state machine (`src/app/fsm.ts`)
-States: `BOOT, HOME, LEVEL_MAP, PRE_RUN, GAME, PAUSED, RESULTS, SHOP, SETTINGS`. Home › Shop and back (SHOP ↔ HOME); buying and equipping go through `meta/economy.ts` (`purchase`, `equip`, `recordEndless`) and are flushed at once. An Endless loss records RULE-META-03 coins through `recordEndless` and shows them on the results. Settings' export/import/reset, Privacy and Credits are panels inside the SETTINGS screen, not FSM states. LEVEL_MAP goes to GAME directly when only one ability is unlocked, else through PRE_RUN (whose Back returns to the map). **Level runs are never saved as `activeRun`**: only Endless is resumable, so a level run can't overwrite the Endless snapshot, and Back to menu from a level just drops it. A won level updates the save through `meta/progression.ts` `recordLevelWin` (best stars/turns, first-time star coins plus coins collected, `highestUnlocked`, ability unlocks at 10/30) and shows the level results (Next / Retry / Map); a lost level shows its reason and changes nothing. Pause › Restart replays the same level. Transitions come from a typed table; illegal transitions throw in dev and are ignored and logged in prod. Background during GAME → PAUSED + save flush. Menus support D-pad focus navigation (roving tabindex, focus ring) from day one, so TV needs no UI rewrite.
+States: `BOOT, HOME, LEVEL_MAP, PRE_RUN, GAME, PAUSED, RESULTS, SHOP, SETTINGS`. Home › Shop and back (SHOP ↔ HOME); buying and equipping go through `meta/economy.ts` (`purchase`, `equip`, `recordEndless`) and are flushed at once. An Endless loss records RULE-META-03 coins through `recordEndless(save, score, collected, {difficulty, prior})` and shows them on the results. **Continue** (RULE-END-06): `view().continueOffer` is `{price, adAvailable}` on RESULTS after an Endless loss while `continuePrice(revives)` isn't null; `continueRun()` spends the price, calls `GameSession.revive()` (core `revive()`, a fresh snapshot saved as `activeRun`) and goes RESULTS → GAME. The app remembers the recorded loss, so the run's next loss passes it as `prior` (no second run, only the coins since). **Bought abilities**: `abilityPrice()` (null unless AIMING with nothing armed) and `buyAbility()` (spend, then `activateAbility({bought: true})`). **Ads**: `watchAd()` asks `platform.ads.showRewarded()` and adds `AD_REWARD_COINS` (25) only when it resolves true (ADS-01). Settings' export/import/reset, Privacy and Credits are panels inside the SETTINGS screen, not FSM states. LEVEL_MAP goes to GAME directly when only one ability is unlocked, else through PRE_RUN (whose Back returns to the map). **Level runs are never saved as `activeRun`**: only Endless is resumable, so a level run can't overwrite the Endless snapshot, and Back to menu from a level just drops it. A won level updates the save through `meta/progression.ts` `recordLevelWin` (best stars/turns, first-time star coins plus coins collected, `highestUnlocked`, ability unlocks at 10/30) and shows the level results (Next / Retry / Map); a lost level shows its reason and changes nothing. Pause › Restart replays the same level. Transitions come from a typed table; illegal transitions throw in dev and are ignored and logged in prod. Background during GAME → PAUSED + save flush. Menus support D-pad focus navigation (roving tabindex, focus ring) from day one, so TV needs no UI rewrite.
 
 ### 7.5 Rendering (`src/render/`)
 - PixiJS v8 with `preference: 'webgl'`, `antialias: true`, `resolution: min(devicePixelRatio, 3)` (TV: 1), `autoDensity: true`, transparent background.
@@ -433,12 +447,14 @@ type SfxId = 'hit' | 'pop' | 'boing' | 'ring' | 'coin' | 'laser' | 'boom' | 'boo
 interface Audio { unlock(): Promise<void>; play(id: SfxId): void; setEnabled(on: boolean): void }  // unlock: first gesture
 interface Lifecycle { onBackground(cb: () => void): void; onForeground(cb: () => void): void }
 interface Clock { now(): number; setTimeout(cb: () => void, ms: number): unknown; clearTimeout(h: unknown): void }
-interface Platform { storage: Storage; haptics: Haptics; audio: Audio; lifecycle: Lifecycle; clock: Clock;
+interface Ads { available(): boolean; showRewarded(): Promise<boolean> } // opt-in rewarded ads only (ADR 0009)
+interface Platform { storage: Storage; ads: Ads; haptics: Haptics; audio: Audio; lifecycle: Lifecycle; clock: Clock;
   isNative: boolean; formFactor: 'phone' | 'tv'; randomSeed(): number }
 ```
 - `native` (shipping): `@capacitor/preferences`, `@capacitor/haptics`, `@capacitor/app`. `formFactor` comes from a build-time flag (`VITE_FORM_FACTOR`, set by the Android `tv` flavor's web build).
 - `web` (dev server and Playwright only; never deployed): localStorage, Web Audio, `visibilitychange`, haptics no-op.
 - **Audio** (both `native` and `web`, GDD §14): `WebAudioSfx` (`src/platform/webAudio.ts`, SFX-03) creates its `AudioContext` on `unlock()`, which bootstrap calls on the first `pointerdown` / `touchend` / `keydown` (`onFirstGesture` in `input/devices/press.ts`, INP-09; it reads nothing from the event, ADR 0008), because WebKit only starts audio inside a gesture. Unlock renders the 12 sounds once from `synth.ts` (`renderSfx(def, sampleRate)`, pure, seeded noise) into 22.05 kHz `AudioBuffer`s (Web Audio resamples on playback) behind one gain node (0.8); `play` starts a buffer source and does nothing before unlock, while disabled, or while suspended. The context is suspended on background and resumed on foreground. In the native app WKWebView plays it under the `.ambient` session from `AppDelegate`. A browser without Web Audio stays silent.
+- **Ads** (ADR 0009, proposed): `native` has no ad network yet (`available()` false, so no ad button shows); `web` shows a 3-second full-screen test ad only with `?testads` in the URL (Close early = false); `fake` has `FakeAds` (`ready`, `nextResult`).
 - `fake` (unit tests).
 
 ## 8. Native shell (Capacitor 8)
@@ -455,7 +471,7 @@ interface Platform { storage: Storage; haptics: Haptics; audio: Audio; lifecycle
 
 ## 9. Level pipeline (`tools/levelgen/`)
 ```
-pnpm levelgen [--from 25] [--to 100] [--workers N] [--check]   (worker_threads, one per CPU; ~1 min for 1–100)
+pnpm levelgen [--from 25] [--to 200] [--workers N] [--check]   (worker_threads, one per CPU; ~9 min for 1–200 on 4 cores)
 ```
 Writes `src/content/levels/levels.json` (levels `from..to`) and `tools/levelgen/solutions.json` (the bot's moves for every level, tutorial included). `--check` regenerates both and fails if either would change, without writing (nightly BAL-03). Both files are Prettier-ignored so the output stays byte-identical. Files: `generate.ts` (step 1), `solve.ts` (the level bot, step 2), `levelgen.ts` (steps 3–5 and the CLI).
 

@@ -3,6 +3,7 @@ export * from './types';
 export { AIM_TABLE } from './aimTable.generated';
 export { isValidAim } from './physics/launch';
 export {
+  ABILITY_CHARGE_PER_BALL,
   BALL_RADIUS,
   BOARD_H,
   BOARD_W,

@@ -1,7 +1,8 @@
 // Economy (GDD §13, RULE-META-01..03): purchases, equipping, Endless coins. Mutates the save.
 import { cosmeticKind, priceOf, themeOf } from '../content/cosmetics';
 import { isShopTheme, type ThemeId } from '../content/themes';
-import type { SaveV3 } from './save';
+import type { Difficulty } from '../core/index';
+import type { SaveV4 } from './save';
 
 export type PurchaseError = 'INSUFFICIENT_COINS' | 'ALREADY_OWNED' | 'UNKNOWN_ITEM';
 export type EquipError = 'NOT_OWNED' | 'UNKNOWN_ITEM';
@@ -18,7 +19,7 @@ export interface Wallet {
 export type ItemState =
   { kind: 'equipped' } | { kind: 'owned' } | { kind: 'buy'; price: number; short: number };
 
-export function walletOf(s: SaveV3): Wallet {
+export function walletOf(s: SaveV4): Wallet {
   return {
     coins: s.coins,
     owned: s.cosmetics.owned,
@@ -35,7 +36,7 @@ function ownsIn(w: Pick<Wallet, 'owned'>, id: string): boolean {
   return w.owned.includes(id);
 }
 
-export function owns(s: SaveV3, id: string): boolean {
+export function owns(s: SaveV4, id: string): boolean {
   return ownsIn(s.cosmetics, id);
 }
 
@@ -54,7 +55,7 @@ export function itemState(w: Wallet, id: string): ItemState {
 }
 
 /** RULE-META-02: equip an owned item; a theme sets the Settings theme. */
-export function equip(s: SaveV3, id: string): Result<undefined, EquipError> {
+export function equip(s: SaveV4, id: string): Result<undefined, EquipError> {
   const kind = cosmeticKind(id);
   if (kind === null) return { ok: false, error: 'UNKNOWN_ITEM' };
   if (!owns(s, id)) return { ok: false, error: 'NOT_OWNED' };
@@ -65,7 +66,7 @@ export function equip(s: SaveV3, id: string): Result<undefined, EquipError> {
 }
 
 /** RULE-META-01: buy (and equip) an item. Returns the coins left. */
-export function purchase(s: SaveV3, id: string): Result<{ coins: number }, PurchaseError> {
+export function purchase(s: SaveV4, id: string): Result<{ coins: number }, PurchaseError> {
   const price = priceOf(id);
   if (price === null) return { ok: false, error: 'UNKNOWN_ITEM' };
   if (owns(s, id)) return { ok: false, error: 'ALREADY_OWNED' };
@@ -76,16 +77,49 @@ export function purchase(s: SaveV3, id: string): Result<{ coins: number }, Purch
   return { ok: true, value: { coins: s.coins } };
 }
 
-/** RULE-META-03 / RULE-END-04: record an Endless run's end. */
+/** Coins one rewarded ad grants (RULE-META-06). */
+export const AD_REWARD_COINS = 25;
+
+/** RULE-ABL-05: an ability bought with coins costs 15, +10 for each earlier buy in the run. */
+export function abilityPrice(buys: number): number {
+  return 15 + 10 * buys;
+}
+
+/** RULE-END-06: continuing costs 50, 100, 200; at most three continues per run (then null). */
+export function continuePrice(revives: number): number | null {
+  return revives < 3 ? 50 * 2 ** revives : null;
+}
+
+/** Spend coins on a power-up or a continue (RULE-META-05). */
+export function spend(s: SaveV4, price: number): Result<{ coins: number }, 'INSUFFICIENT_COINS'> {
+  if (s.coins < price) return { ok: false, error: 'INSUFFICIENT_COINS' };
+  s.coins -= price;
+  return { ok: true, value: { coins: s.coins } };
+}
+
+const runCoins = (score: number, collected: number): number => Math.floor(score / 10) + collected;
+
+/**
+ * RULE-META-03 / RULE-END-04: record an Endless run's end. After a continue (RULE-END-06) the
+ * same run is recorded again with `prior` (the earlier recorded loss): it is not a new run, and
+ * only the coins earned since are added.
+ */
 export function recordEndless(
-  s: SaveV3,
+  s: SaveV4,
   score: number,
   collected: number,
+  o: {
+    difficulty?: Difficulty | undefined;
+    prior?: { score: number; collected: number } | undefined;
+  } = {},
 ): { coins: number; best: number; newBest: boolean } {
-  const coins = Math.floor(score / 10) + collected;
-  const newBest = score > s.endless.best;
-  s.endless.runs += 1;
-  if (newBest) s.endless.best = score;
+  const coins =
+    runCoins(score, collected) - (o.prior ? runCoins(o.prior.score, o.prior.collected) : 0);
+  const key =
+    o.difficulty === 'medium' ? 'bestMedium' : o.difficulty === 'hard' ? 'bestHard' : 'best';
+  const newBest = score > s.endless[key];
+  if (!o.prior) s.endless.runs += 1;
+  if (newBest) s.endless[key] = score;
   s.coins += coins;
-  return { coins, best: s.endless.best, newBest };
+  return { coins, best: s.endless[key], newBest };
 }

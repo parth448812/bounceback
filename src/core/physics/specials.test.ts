@@ -11,7 +11,14 @@ import {
   ticksUntil,
   type ScenarioOpts,
 } from '../../../tests/support/index';
-import type { Ball, BlockCell, Cell, GameEvent, Run } from '../index';
+import {
+  restoreRun,
+  type Ball,
+  type BlockCell,
+  type Cell,
+  type GameEvent,
+  type Run,
+} from '../index';
 
 const E = '. . . . . . . . .';
 const rows = (spec: Record<number, string>, n = 12): string[] =>
@@ -34,7 +41,7 @@ const ballAt = (r: Run, i = 0): Ball => {
   return b;
 };
 const charge = (r: Run): void => {
-  r.state.meter.charge = 20 * r.state.ballCount;
+  r.state.meter.charge = 10 * r.state.ballCount;
 };
 const make = (spec: Record<number, string>, o: ScenarioOpts = {}): Run =>
   scenario({ rows: rows(spec), ...o });
@@ -368,21 +375,41 @@ describe('Booster, Portal, Splitter (RULE-PC-12..14)', () => {
     expect(run.state.launchX).toBe(650);
   });
 
-  it('PCE-10 Splitter: one bonus ball with (−vx, vy); no second split per flight; bonus balls never split', () => {
+  it('PCE-10 Splitter: a regular ball becomes three (±30°); no second split per flight; bonus balls never split', () => {
     const run = make({ 6: '. . . PS . . . . .' });
     const evs = playTurn(run);
-    expect(of(evs, 'bonusBallSpawned')).toHaveLength(1);
-    expect(of(evs, 'bonusBallSpawned')[0]?.source).toBe('splitter');
+    expect(of(evs, 'bonusBallSpawned')).toHaveLength(2);
+    expect(of(evs, 'bonusBallSpawned').every((e) => e.source === 'splitter')).toBe(true);
 
-    const angled = make({ 6: '. . . PS . . . . .' });
-    const vy = -Math.sqrt(144 - 2.4 * 2.4);
-    __testing.placeBall(angled, { x: 340, y: 720, vx: 2.4, vy });
-    ticksUntil(angled, (r) => r.state.balls.filter((x) => x.alive).length === 2, 100);
-    const [reg, bonus] = angled.state.balls.filter((x) => x.alive);
-    expect(bonus?.bonus).toBe(true);
-    expect(bonus?.vx).toBe(-(reg?.vx ?? 0));
-    expect(bonus?.vy).toBe(reg?.vy);
+    const up = make({ 6: '. . . PS . . . . .' });
+    __testing.placeBall(up, { x: 350, y: 720, vx: 0, vy: -12 });
+    ticksUntil(up, (r) => r.state.balls.filter((x) => x.alive).length === 3, 100);
+    const [reg, left, right] = up.state.balls.filter((x) => x.alive);
+    expect([reg?.vx, reg?.vy]).toEqual([0, -12]);
+    expect(left?.bonus).toBe(true);
+    expect(right?.bonus).toBe(true);
+    // Straight up rotated by +30° and −30°: (∓6, −10.392…), speed kept.
+    expect(left?.vx).toBeCloseTo(-6, 9);
+    expect(right?.vx).toBeCloseTo(6, 9);
+    expect(left?.vy).toBeCloseTo(-10.392304845413264, 9);
+    expect(right?.vy).toBeCloseTo(-10.392304845413264, 9);
+    for (const b of [left, right]) expect(Math.hypot(b?.vx ?? 0, b?.vy ?? 0)).toBeCloseTo(12, 9);
     expect(reg?.splitUsed).toHaveLength(1);
+  });
+
+  it('PCE-15 a Splitter adds +1 ball for next turn the first time a regular ball goes through it each turn', () => {
+    const run = make({ 6: '. . . PS . . . . .' }, { balls: 3, mode: 'level' });
+    const evs = playTurn(run);
+    expect(of(evs, 'splitGain')).toHaveLength(1);
+    expect(run.state.ballCount).toBe(4);
+    // Next turn it pays again (once).
+    const again = playTurn(run);
+    expect(of(again, 'splitGain')).toHaveLength(1);
+    expect(run.state.ballCount).toBe(5);
+    // Two splitters in the path → +2.
+    const two = make({ 4: '. . . PS . . . . .', 6: '. . . PS . . . . .' }, { mode: 'level' });
+    playTurn(two);
+    expect(two.state.ballCount).toBe(3);
   });
 
   it('PCE-14 after fire() the pool covers ballCount × (1 + splitters) + 2 × clusters; tick never grows it', () => {
@@ -397,14 +424,14 @@ describe('Booster, Portal, Splitter (RULE-PC-12..14)', () => {
     );
     run.fire(STRAIGHT_UP);
     const cap = run.state.balls.length;
-    expect(cap).toBeGreaterThanOrEqual(30 * 3 + 2 * 2);
+    expect(cap).toBeGreaterThanOrEqual(30 * (1 + 2 * 2) + 2 * 2);
     const evs: GameEvent[] = [];
     while (run.state.phase === 'RESOLVING') {
       run.tick();
       evs.push(...events(run));
       expect(run.state.balls.length).toBe(cap);
     }
-    expect(of(evs, 'bonusBallSpawned')).toHaveLength(64);
+    expect(of(evs, 'bonusBallSpawned')).toHaveLength(124);
   });
 });
 
@@ -433,40 +460,40 @@ describe('Golden Core (RULE-CORE-10)', () => {
 });
 
 describe('abilities (GDD §8, Tech Spec §5.8)', () => {
-  it('ABL-01 cap = 20 × ballCount; charge never exceeds it; meterFull once per fill', () => {
+  it('ABL-01 cap = 10 × ballCount; charge never exceeds it; meterFull once per fill', () => {
     const run = make({ 2: '. . . S99 . . . . .' }, { balls: 3 });
-    run.state.meter.charge = 58;
+    run.state.meter.charge = 28;
     const evs = playTurn(run);
-    expect(run.state.meter.charge).toBe(60);
+    expect(run.state.meter.charge).toBe(30);
     expect(of(evs, 'meterFull')).toHaveLength(1);
     expect(run.activateAbility().ok).toBe(true);
     expect(run.state.meter.charge).toBe(0);
-    run.state.meter.charge = 59;
+    run.state.meter.charge = 29;
     expect(of(playTurn(run), 'meterFull')).toHaveLength(1);
   });
 
   it('ABL-02 not charged → NOT_CHARGED; while RESOLVING → WRONG_PHASE', () => {
     const run = make({});
-    run.state.meter.charge = 19;
+    run.state.meter.charge = 9;
     expect(run.activateAbility()).toEqual({ ok: false, error: 'NOT_CHARGED' });
     charge(run);
     run.fire(STRAIGHT_UP);
     expect(run.activateAbility()).toEqual({ ok: false, error: 'WRONG_PHASE' });
   });
 
-  it('ABL-03 Power Shot: the next shot deals +1 per hit; the following shot is back to normal', () => {
+  it('ABL-03 Power Shot: the next shot deals triple damage per hit; the following shot is back to normal', () => {
     const run = make({ 2: '. . . S20 . . . . .' });
     charge(run);
     expect(run.activateAbility().ok).toBe(true);
     expect(run.state.pendingAbility).toBe('powerShot');
     const e1 = playTurn(run);
     expect(of(e1, 'abilityActivated')).toEqual([{ t: 'abilityActivated', id: 'powerShot' }]);
-    expect(of(e1, 'blockHit')[0]?.hpAfter).toBe(18);
+    expect(of(e1, 'blockHit')[0]?.hpAfter).toBe(17);
     expect(run.state.pendingAbility).toBeNull();
-    expect(of(playTurn(run), 'blockHit')[0]?.hpAfter).toBe(17);
+    expect(of(playTurn(run), 'blockHit')[0]?.hpAfter).toBe(16);
   });
 
-  it('ABL-04 Shockwave clears the lowest block row incl. Steel; Bombs explode; others untouched', () => {
+  it('ABL-04 Shockwave clears the lowest two block rows incl. Steel; Bombs explode; others untouched', () => {
     const run = make(
       {
         2: 'S5 . . . . . . . .',
@@ -484,9 +511,10 @@ describe('abilities (GDD §8, Tech Spec §5.8)', () => {
       [4, 0, 'shockwave'],
       [4, 1, 'shockwave'],
       [4, 3, 'shockwave'],
-      [3, 2, 'bomb'],
-      [3, 4, 'bomb'],
+      [3, 2, 'shockwave'],
+      [3, 4, 'shockwave'],
     ]);
+    expect(block(run, 2, 0).hp).toBe(5);
     expect(run.state.meter.charge).toBe(0);
     expect(run.state.phase).toBe('AIMING');
     expect(block(run, 2, 0).hp).toBe(5);
@@ -496,13 +524,13 @@ describe('abilities (GDD §8, Tech Spec §5.8)', () => {
     expect(run.state.stats.damageDealt).toBe(0);
   });
 
-  it('ABL-05 / PHY-17 Pierce passes through blocks (once per entry) and reflects off Steel, bumpers, mirrors', () => {
+  it('ABL-05 / PHY-17 Pierce passes through blocks (once per entry, +1 damage) and reflects off Steel, bumpers, mirrors', () => {
     const run = make(
       {
         2: '. . . X . . . . .',
-        5: '. . . S3 . . . . .',
-        6: '. . . S3 . . . . .',
-        7: '. . . S3 . . . . .',
+        5: '. . . S5 . . . . .',
+        6: '. . . S5 . . . . .',
+        7: '. . . S5 . . . . .',
       },
       { ability: 'pierce' },
     );
@@ -537,6 +565,23 @@ describe('abilities (GDD §8, Tech Spec §5.8)', () => {
     expect(run.activateAbility().ok).toBe(true);
     charge(run);
     expect(run.activateAbility()).toEqual({ ok: false, error: 'ALREADY_ARMED' });
+  });
+
+  it('ABL-08 a bought activation skips the meter, keeps the charge and counts abilityBuys', () => {
+    const run = make({ 2: '. . . S20 . . . . .' });
+    run.state.meter.charge = 4;
+    expect(run.activateAbility({ bought: true })).toEqual({ ok: true, value: undefined });
+    expect(run.state.meter.charge).toBe(4);
+    expect(run.state.abilityBuys).toBe(1);
+    expect(run.state.pendingAbility).toBe('powerShot');
+    expect(run.activateAbility({ bought: true })).toEqual({ ok: false, error: 'ALREADY_ARMED' });
+    run.fire(STRAIGHT_UP);
+    expect(run.activateAbility({ bought: true })).toEqual({ ok: false, error: 'WRONG_PHASE' });
+    resolve(run);
+    // abilityBuys survives a snapshot round trip.
+    const snap = run.snapshot();
+    expect(snap.abilityBuys).toBe(1);
+    expect(restoreRun(snap).state.abilityBuys).toBe(1);
   });
 });
 

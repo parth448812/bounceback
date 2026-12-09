@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import type { Difficulty } from '../../core/index';
 import { firstVisit, phaseVar } from '../transition';
 
 export interface HomeProps {
@@ -16,7 +17,16 @@ export interface HomeProps {
   nextLevel: number;
   stars: number;
   maxStars: number;
+  /** Endless difficulty (RULE-END-05); `best` is this difficulty's best. */
+  difficulty: Difficulty;
+  onDifficulty: (d: Difficulty) => void;
 }
+
+const DIFFICULTIES: readonly [Difficulty, string][] = [
+  ['easy', 'Easy'],
+  ['medium', 'Medium'],
+  ['hard', 'Hard'],
+];
 
 /** Decorative blocks floating around the Core: [left %, top %, ramp step 1–4, HP, tilt°]. */
 const FLOATERS: readonly (readonly [number, number, 1 | 2 | 3 | 4, number, number])[] = [
@@ -108,6 +118,22 @@ export function Home(p: HomeProps) {
         </button>
       </div>
       <p class="core-hint">Tap the Core to play</p>
+      <div class="difficulty" role="radiogroup" aria-label="Difficulty">
+        {DIFFICULTIES.map(([id, name]) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={p.difficulty === id ? 'true' : 'false'}
+            class={p.difficulty === id ? 'on' : ''}
+            onClick={() => {
+              p.onDifficulty(id);
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
       {p.hasActiveRun && (
         <button type="button" class="primary resume-pill" onClick={p.onResume}>
           Resume run
@@ -177,7 +203,7 @@ export function Home(p: HomeProps) {
       <div class="home-stats" data-testid="home-stats">
         <div>
           <b>{p.best}</b>
-          <span>Best turn</span>
+          <span>Best turn · {DIFFICULTIES.find(([id]) => id === p.difficulty)?.[1]}</span>
         </div>
         <div>
           <b>{p.runs}</b>

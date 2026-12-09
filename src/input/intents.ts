@@ -6,6 +6,8 @@ export type NavDir = 'up' | 'down' | 'left' | 'right';
 export type Intent =
   | { t: 'AimSet'; dir: Vec2 }
   | { t: 'AimStep'; n: number }
+  /** Fine aim: turn the current aim by `deg` degrees, positive = to the right (GDD §4.1). */
+  | { t: 'AimNudge'; deg: number }
   | { t: 'AimCancel' }
   | { t: 'Fire' }
   | { t: 'PlaceMode'; on: boolean }
@@ -40,3 +42,5 @@ export const KEY_REPEAT_FIRST_MS = 400;
 export const KEY_REPEAT_EVERY_MS = 60;
 export const AIM_STEP_FAST = 6;
 export const HOLD_TO_RECALL_MS = 500;
+/** Fine-aim bar: degrees per screen point dragged (INT-08). */
+export const NUDGE_DEG_PER_PT = 0.1;

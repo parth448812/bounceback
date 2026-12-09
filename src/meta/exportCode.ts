@@ -1,10 +1,10 @@
 // Save export codes (Tech Spec §6.3): "BB1." + base64url(deflateRaw(JSON)) + "." + CRC-32 hex.
 // The CRC covers the payload text, so a damaged code is caught before decoding.
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
-import { validateSave, type SaveV3 } from './save';
+import { validateSave, type SaveV4 } from './save';
 
 export type ImportError = 'PREFIX' | 'CRC' | 'VERSION' | 'SCHEMA';
-export type DecodeResult = { ok: true; value: SaveV3 } | { ok: false; error: ImportError };
+export type DecodeResult = { ok: true; value: SaveV4 } | { ok: false; error: ImportError };
 
 const PREFIX = 'BB1';
 
@@ -58,7 +58,7 @@ function fromBase64Url(s: string): Uint8Array {
 const hex8 = (n: number) => n.toString(16).padStart(8, '0');
 
 /** The save as a code. The in-progress run stays on the device. */
-export function encodeSave(save: SaveV3): string {
+export function encodeSave(save: SaveV4): string {
   const payload = toBase64Url(deflateSync(strToU8(JSON.stringify({ ...save, activeRun: null }))));
   return `${PREFIX}.${payload}.${hex8(crc32(payload))}`;
 }
@@ -80,13 +80,15 @@ const isCount = (n: number, max: number) => Number.isSafeInteger(n) && n >= 0 &&
 const isLevelId = (k: string) => /^[1-9]\d{0,2}$/.test(k);
 
 /** Ranges the game itself never leaves (validateSave checks only the types). */
-function withinImportLimits(s: SaveV3): boolean {
+function withinImportLimits(s: SaveV4): boolean {
   return (
     isCount(s.coins, MAX_IMPORT_COUNT) &&
     isCount(s.highestUnlocked, MAX_LEVEL_ID) &&
     s.highestUnlocked >= 1 &&
     isCount(s.endless.best, MAX_IMPORT_COUNT) &&
     isCount(s.endless.runs, MAX_IMPORT_COUNT) &&
+    isCount(s.endless.bestMedium, MAX_IMPORT_COUNT) &&
+    isCount(s.endless.bestHard, MAX_IMPORT_COUNT) &&
     s.createdAt.length <= MAX_TEXT &&
     s.updatedAt.length <= MAX_TEXT &&
     Object.entries(s.levels).every(

@@ -1,7 +1,7 @@
 // Level progression (GDD RULE-LVL-05..07, §8 ability unlocks; Test Plan ECO-01..04).
 import { describe, expect, it } from 'vitest';
 import { defaultSave } from './save';
-import { recordLevelWin } from './progression';
+import { reconcileUnlocks, recordLevelWin } from './progression';
 
 const fresh = () => defaultSave('2026-12-06T00:00:00.000Z');
 const win = (id: number, turns: number, stars: 1 | 2 | 3, coinsCollected = 0) => ({
@@ -53,5 +53,23 @@ describe('level progression', () => {
     expect(recordLevelWin(s, win(10, 3, 3)).unlockedAbility).toBeNull();
     expect(recordLevelWin(s, win(30, 3, 3)).unlockedAbility).toBe('pierce');
     expect(s.abilitiesUnlocked).toEqual(['powerShot', 'shockwave', 'pierce']);
+  });
+
+  it('LVL-09 a cleared newest level unlocks the next once more levels ship; nothing past the last', () => {
+    const s = fresh();
+    for (let id = 1; id <= 100; id++) recordLevelWin(s, win(id, 3, 2));
+    // Cleared level 100 when it was the last one: nothing unlocked past it.
+    expect(s.highestUnlocked).toBe(100);
+    expect(s.levels['100']?.stars).toBe(2);
+    expect(reconcileUnlocks(s, 100)).toBe(false);
+    expect(s.highestUnlocked).toBe(100);
+    // An update ships levels 101–200: level 101 opens.
+    expect(reconcileUnlocks(s, 200)).toBe(true);
+    expect(s.highestUnlocked).toBe(101);
+    expect(reconcileUnlocks(s, 200)).toBe(false);
+    // Not cleared yet: stays put.
+    const t = fresh();
+    expect(reconcileUnlocks(t, 200)).toBe(false);
+    expect(t.highestUnlocked).toBe(1);
   });
 });

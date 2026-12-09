@@ -297,6 +297,18 @@ export class EventBuffer {
     e.pair = pair;
   }
 
+  splitGain(pieceId: number): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'splitGain', (): Ev<'splitGain'> => ({ t: 'splitGain', pieceId: 0 }));
+    e.pieceId = pieceId;
+  }
+
+  revived(turn: number): void {
+    const i = this.slot(false);
+    const e = this.put(i, 'revived', (): Ev<'revived'> => ({ t: 'revived', turn: 0 }));
+    e.turn = turn;
+  }
+
   coreSunk(ballId: number, golden: boolean): void {
     const i = this.slot(false);
     const e = this.put(i, 'coreSunk', (): Ev<'coreSunk'> => ({

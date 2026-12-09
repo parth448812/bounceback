@@ -28,7 +28,7 @@ describe('levelgen candidates (Tech Spec §9 step 1)', () => {
     expect(levelSeed(25, 0)).toBe(levelSeed(25, 0));
     expect(levelSeed(25, 0)).not.toBe(levelSeed(25, 1));
     expect(levelSeed(25, 0)).not.toBe(levelSeed(26, 0));
-    for (const i of [25, 40, 60, 99, 100])
+    for (const i of [25, 40, 60, 99, 100, 150, 200])
       for (let a = 0; a < 5; a++) {
         const c = generateCandidate(i, a);
         expect(generateCandidate(i, a)).toEqual(c);
@@ -47,6 +47,7 @@ describe('levelgen candidates (Tech Spec §9 step 1)', () => {
       }
     expect([genRows(25), genRows(100), genBalls(25), genBalls(100)]).toEqual([7, 10, 6, 15]);
     expect([genBaseHp(25), genBaseHp(100)]).toEqual([18, 63]);
+    expect([genRows(200), genBalls(200), genBaseHp(200)]).toEqual([14, 28, 123]);
   });
 
   it('BAL-02 target(i) and pars follow Tech Spec §9 steps 3–4', () => {
@@ -73,15 +74,24 @@ describe('shipped levels (BAL-02..04)', () => {
     },
   );
 
-  it('BAL-02 every shipped level is won by its bot solution within par2', SLOW, () => {
-    expect(LEVELS.length).toBe(100);
-    for (const level of LEVELS) {
-      const run = replaySolution(level, movesFor(level.id));
-      expect(run.state.phase, `level ${level.id}`).toBe('WON');
-      expect(run.state.turn, `level ${level.id}`).toBeLessThanOrEqual(level.par2);
-      if (level.id > TUTORIAL.length) expect(run.state.turn, `level ${level.id}`).toBe(level.par3);
-    }
+  it('BAL-02 ships 200 levels', () => {
+    expect(LEVELS.length).toBe(200);
   });
+
+  // Replays run in blocks of 25 so each test stays well inside the timeout on CI runners.
+  it.each([1, 26, 51, 76, 101, 126, 151, 176])(
+    'BAL-02 levels %i+ are won by their bot solutions within par2',
+    SLOW,
+    (from) => {
+      for (const level of LEVELS.slice(from - 1, from + 24)) {
+        const run = replaySolution(level, movesFor(level.id));
+        expect(run.state.phase, `level ${level.id}`).toBe('WON');
+        expect(run.state.turn, `level ${level.id}`).toBeLessThanOrEqual(level.par2);
+        if (level.id > TUTORIAL.length)
+          expect(run.state.turn, `level ${level.id}`).toBe(level.par3);
+      }
+    },
+  );
 
   it('BAL-02 the rolling 10-level mean of par3 never drops by more than 1', () => {
     const par3 = LEVELS.map((l) => l.par3);

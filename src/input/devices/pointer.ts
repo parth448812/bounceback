@@ -1,7 +1,7 @@
 // Pointer (touch/mouse) device → intents (Tech Spec §7.3). The only place raw pointer events are read.
 import type { Cellref, Vec2 } from '../../core/index';
 import { cellAtScreen, inRect, screenToWorld, type Layout } from '../../render/layout';
-import type { InputMode, IntentSink } from '../intents';
+import { NUDGE_DEG_PER_PT, type InputMode, type IntentSink } from '../intents';
 
 export interface PointerContext {
   layout(): Layout;
@@ -12,6 +12,8 @@ export interface PointerContext {
   trayHit(p: Vec2): 'active' | 'tray' | null;
   /** The tentative piece occupying a cell, if any. */
   pieceAt(cell: Cellref): 'mirror' | 'other' | null;
+  /** Screen point over the fine-aim bar (GDD §10.1). */
+  aimBarHit?(p: Vec2): boolean;
 }
 
 /** Movement (screen points) under which a press on a placed piece counts as a tap. */
@@ -20,6 +22,7 @@ export const TAP_SLOP = 10;
 type Gesture =
   | { kind: 'aim' }
   | { kind: 'place' }
+  | { kind: 'nudge'; x: number }
   | { kind: 'piece'; start: Vec2; mirror: boolean; dragging: boolean };
 
 export class PointerDevice {
@@ -41,6 +44,10 @@ export class PointerDevice {
       this.start(id, { kind: 'place' });
       this.emit({ t: 'PlaceMode', on: true });
       this.emit({ t: 'CursorTo', cell: cellAtScreen(l, p) });
+      return;
+    }
+    if (mode === 'aim' && this.ctx.aimBarHit?.(p) === true) {
+      this.start(id, { kind: 'nudge', x });
       return;
     }
     if (!inRect(l.boardRect, p)) return;
@@ -65,7 +72,12 @@ export class PointerDevice {
     const p = { x, y };
     const g = this.g;
     if (g.kind === 'aim') this.aimAt(p);
-    else if (g.kind === 'place')
+    else if (g.kind === 'nudge') {
+      const dx = x - g.x;
+      g.x = x;
+      if (dx !== 0)
+        this.emit({ t: 'AimNudge', deg: Math.round(dx * NUDGE_DEG_PER_PT * 1e6) / 1e6 });
+    } else if (g.kind === 'place')
       this.emit({ t: 'CursorTo', cell: cellAtScreen(this.ctx.layout(), p) });
     else {
       if (!g.dragging && Math.hypot(p.x - g.start.x, p.y - g.start.y) > TAP_SLOP) {
@@ -81,6 +93,7 @@ export class PointerDevice {
     const g = this.g;
     this.end();
     const p = { x, y };
+    if (g.kind === 'nudge') return; // the bar never fires: the Fire button does
     if (g.kind === 'aim') {
       this.aimAt(p);
       this.emit({ t: 'Fire' });
@@ -107,7 +120,8 @@ export class PointerDevice {
     const g = this.g;
     this.end();
     if (g.kind === 'aim') this.emit({ t: 'AimCancel' });
-    else if (g.kind === 'place' || g.dragging) this.emit({ t: 'PlaceMode', on: false });
+    else if (g.kind === 'place' || (g.kind === 'piece' && g.dragging))
+      this.emit({ t: 'PlaceMode', on: false });
   }
 
   /** Wire DOM pointer events on `el`. Returns a detach function. */

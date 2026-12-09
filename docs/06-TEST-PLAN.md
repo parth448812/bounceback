@@ -128,7 +128,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | PHY-04 | (property) alive balls stay within x ∈ [12, 888], y ∈ [12, 1200] |
 | PHY-05 | (property, non-pierce) no ball center strictly inside any block shape or bumper circle after a substep |
 | PHY-06 | Anti-loop: a bounce leaving `|vy|` below the minimum → `|vy|` = 12·`MIN_VY_SIN`, `|v|` ≈ 12 |
-| PHY-07 | Seam smoothing: `S5` at (2,1) and (2,2), ball at x = 200 straight up → after the bounce v = (0, 12); only the (2,1) block is damaged |
+| PHY-07 | Seam smoothing: `S5` at (2,1) and (2,2), ball at x = 200 straight up → after the bounce v = (0, 12); one bounce (entity 1) and **both** blocks hit to hp 4, in row-major order (RULE-FLIGHT-05, 2026-12-09) |
 | PHY-08 | Tie rule (no smoothing: triangle beside square) → the col 1 collider resolves first |
 | PHY-09 | `S1` destroyed on hit; the ball still reflects |
 | PHY-10 | Two identical balls move identically (no ball–ball collision) |
@@ -139,6 +139,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | PHY-15 | Bumper: ball heading at its center reverses direction exactly; no damage events |
 | PHY-16 | Mirror `/`: a ball moving straight up into its lower-right face exits moving right (vx > 0, vy pushed to the anti-loop minimum, downward) |
 | PHY-17 | Pierce passes through blocks but reflects off bumpers and mirrors |
+| PHY-18 | A ball touching two blocks at once damages both, from any angle: a diagonal shot into the seam under (2,1)/(2,2), and a sideways shot into the seam between (1,4)/(2,4), each hit both once; 25 units off the seam (x = 175) only one block is hit |
 
 ### 4.6 Turn engine (M1; M2 pieces; M5 Core)
 | ID | Spec |
@@ -157,6 +158,11 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | TRN-12 | Pieces advancing into row 11 are removed silently |
 | TRN-13 | Portal entry advancing into row 11 → its exit (row 5) is removed too; vice versa |
 | TRN-14 | A crushed loss and a Core loss in the same advance → reason `crushed` |
+| TRN-15 | `revive()` after an Endless loss: `revived{turn}`, rows 9–11 emptied (blocks emit `blockDestroyed{cause: revive}`), the turn finishes (turn 2, new row at row 1, rows above unchanged), `revives` = 1 (snapshot round trip); not lost → `WRONG_PHASE`; a level → `NOT_ENDLESS` |
+| END-01 | Easy (or no difficulty) is the classic start: turn 1, 1 ball, the turn-1 row at row 1, same hash as before |
+| END-02 | `ENDLESS_DIFFICULTY` = easy 1/1/1, medium 10/10/4, hard 25/25/6 (turn/balls/rows); Medium and Hard start on that turn with that many balls, row 0 empty, rows 1…rows filled with the newest (strongest) row on top |
+| END-03 | The difficulty is in the snapshot config (`{mode: endless, difficulty}`; Easy omits it) and survives `restoreRun` with the same hash |
+| END-04 | App: Endless starts at `settings.difficulty`; Home shows that difficulty's best; a Hard loss records `bestHard` only |
 | DNG-01 | `dangerColumns(state, out)` lists the columns of row 10 holding a non-steel block or a non-golden Core (the cells the next advance loses on), in column order; steel, pieces, pickups and a Golden Core don't count; empty board → 0 |
 
 ### 4.7 Speed controls (M1; turbo M4)
@@ -181,8 +187,9 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | PCE-07 | Moving blocks treat pieces as occupied (BLK-07 variant) |
 | PCE-08 | Booster: +1 bonus on entry, capped at +2 across three boosters; a block hit then takes `1 + bonus` |
 | PCE-09 | Portal: a ball entering the entry appears at the exit center with unchanged velocity; `portalTravel` emitted; it does not re-trigger at the exit; entering an exit directly does nothing |
-| PCE-10 | Splitter: a regular ball spawns one bonus ball with (−vx, vy); re-entering the same splitter in the same flight spawns nothing; a bonus ball passing it spawns nothing |
-| PCE-14 | After `fire()`, pool capacity ≥ `ballCount × (1 + splitters) + 2 × clusters`; a turn that hits that worst case allocates nothing inside `tick()` |
+| PCE-10 | Splitter: a regular ball becomes three: it continues, two bonus balls leave at its velocity turned −30° then +30° (straight up → (∓6, −10.392…), speed 12); re-entering the same splitter in the same flight spawns nothing; a bonus ball passing it spawns nothing |
+| PCE-14 | After `fire()`, pool capacity ≥ `ballCount × (1 + 2 × splitters) + 2 × clusters`; a turn that hits that worst case allocates nothing inside `tick()` (30 balls, 2 splitters, 2 clusters → 124 bonus balls) |
+| PCE-15 | A Splitter adds +1 ball (`splitGain`) the first time a regular ball goes through it each turn, again next turn; two splitters in the path → +2 |
 | PCE-11 | Bag (endless): (property) every 6 consecutive draws after a refill contain each unlocked type with the correct multiplicity; Booster absent before turn 8, Portal before 15, Splitter before 25 |
 | PCE-12 | Level queue: pieces come out in the listed order; after exhaustion `pieceQueue()` is empty and `setPlacement` → `NO_PIECE` |
 | PCE-13 | Placing pieces never changes the rows that spawn (same seed, with vs without placements → identical spawned rows) |
@@ -229,12 +236,13 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 ### 4.12 Abilities (M4)
 | ID | Spec |
 |---|---|
-| ABL-01 | Cap = 20 × ballCount; charge never exceeds it; `meterFull` once per fill |
+| ABL-01 | Cap = 10 × ballCount; charge never exceeds it; `meterFull` once per fill |
 | ABL-02 | Not charged → `NOT_CHARGED`; RESOLVING → `WRONG_PHASE` |
-| ABL-03 | Power Shot: next shot +1 damage; the following shot back to normal |
-| ABL-04 | Shockwave destroys the lowest block row incl. Steel; Bombs explode; pickups/pieces/Core untouched; charge = 0 |
-| ABL-05 | Pierce: passes through three `S3` damaging each once per entry; reflects off Steel, walls, bumpers, mirrors |
+| ABL-03 | Power Shot: next shot triple damage per hit (S20 → 17); the following shot back to normal |
+| ABL-04 | Shockwave destroys the two lowest block rows incl. Steel; Bombs explode after; pickups/pieces/Core untouched; charge = 0; the row above survives |
+| ABL-05 | Pierce: passes through three `S5` damaging each once per entry for 2 (S5 → 1 after up and down); reflects off Steel, walls, bumpers, mirrors |
 | ABL-06 | Activating while armed → `ALREADY_ARMED` |
+| ABL-08 | `activateAbility({ bought: true })` works with the meter not full, leaves the charge as it was, `abilityBuys` +1 (kept by snapshots); `ALREADY_ARMED` and `WRONG_PHASE` still apply |
 
 ### 4.13 Row generator (M1 basic; M4 specials)
 | ID | Spec |
@@ -252,11 +260,12 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 |---|---|
 | LVL-01 | 8 rows with startRow 4 → rows at board rows −3..4; `offRows` = 3 |
 | LVL-02 | Off-board rows are inert for balls and triggers |
+| LVL-09 | A save whose newest unlocked level is cleared (it was the last level when cleared) opens the next level on boot once an update ships more levels; nothing unlocks past the last level |
 | LVL-08 | Off-board rows ignore Bomb blasts (bomb in row 0 leaves row −1 intact), Shockwave, and lasers; an off-board Moving block doesn't move until it is on-board |
 | LVL-03 | Stars: turns = par3 → 3; par3+1 … par2 → 2; > par2 → 1 |
 | LVL-04 | Cell parser round-trips every code (incl. `K`, `PM\`, `PA3`/`PZ3`); rejects `S0`, `Q3`, `TXX5`, unpaired `PA4`, `S5#3`, with row/col in the error |
 | LVL-07 | Piece queue codes: `["PB","PM","PD","PA","PS"]` → bumper, mirror, booster, portal, splitter; rejects `PM/`, `PA1`, `PZ`, `PX` |
-| LVL-05 | Every shipped level passes the guard; ids 1..N contiguous; rows of 9; par3 ≤ par2; pre-placed portals paired |
+| LVL-05 | Every shipped level passes the guard; ids 1..200 contiguous; rows of 9; par3 ≤ par2; pre-placed portals paired |
 | LVL-06 | Pre-placed pieces work like committed pieces from turn 1 |
 
 ### 4.15 Snapshots & hashing (M1; pieces M2)
@@ -275,7 +284,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | GLD-01 | Endless seed 1, 50 scripted aims, no pieces |
 | GLD-02 | Endless seed 7, specials-heavy (bot, 80 turns) |
 | GLD-03 | Levels 1, 5, 10, 16, 24 (bot solutions) → `won` at the recorded turns |
-| GLD-04 | Abilities used ≥ 2× each |
+| GLD-04 | Abilities used ≥ 2× each (seed 5, 40 bot turns) |
 | GLD-05 | Endless seed 3 with a placement every turn (all piece types), 60 turns |
 
 Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <reason>` commit. Expected regenerations: M2 (the piece bag draws from `rngPieces` at run start and enters the hash), M3 (Endless spawns at row 1, RULE-END-02) and M4 (the generator gains the RULE-GEN-05..08 draws, which changes every spawned row).
@@ -297,13 +306,17 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | SAV-13 | Export-code fuzzing and limits (fast-check): `decodeSave` never throws and only answers `ok` or one of the four errors for arbitrary text, arbitrary payload bytes with a valid CRC, arbitrary JSON in a valid code, and a valid save with one field replaced by arbitrary JSON; arbitrary JSON never imports; any one-character change to a code is rejected or decodes to the same save; 200k-deep nesting is `SCHEMA`; a code over `MAX_CODE_LENGTH` (whitespace not counted) and a deflate bomb (or a save padded past `MAX_INFLATED_BYTES`) are `SCHEMA` without inflating it all; negative, fractional or too-large coins/Endless stats, `highestUnlocked` outside 1…999, non-canonical level ids (`0`, `01`, `1000`, `x`), `bestTurns` < 1 or fractional, and over-long timestamps are `SCHEMA`; `__proto__`/`constructor` keys are rejected and never reach `Object.prototype` |
 | SAV-12 | `resetProgress` (RULE-META-04): coins, levels, Endless stats, unlocks, cosmetics and `activeRun` back to defaults, `createdAt` renewed, Settings kept; a shop theme falls back to Midnight |
 | SAV-14 | `onboarding`: a fresh save has `{ home: false, game: false }`; `resetProgress` keeps it; importing a code keeps the device's `onboarding` (and `activeRun`); a save whose `onboarding` isn't two booleans is `SCHEMA` |
+| SAV-15 | Save v4: defaults Easy with `endless` = `{best, runs, bestMedium, bestHard}`; an unknown difficulty loads as Easy; a save missing `bestHard` is rejected (the v3 → v4 migration adds them, SAV-05) |
 | ECO-01 | 1★ (+5) then 3★ (+15) = 20 total; repeating 3★ gives 0 |
 | ECO-02 | Best stars/turns never decrease |
 | ECO-03 | Clearing n unlocks n+1; failing doesn't |
 | ECO-04 | Shockwave unlocks at first clear of 10, Pierce at 30 |
 | ECO-05 | Purchase errors `INSUFFICIENT_COINS`, `ALREADY_OWNED` (built-in themes and defaults count as owned), `UNKNOWN_ITEM`; success deducts, owns and equips (a theme sets `settings.theme`) |
 | ECO-06 | Equip unowned → `NOT_OWNED`; equipping an owned ball/trail/theme sets it; `itemState` reports `equipped` / `owned` / `buy` with the shortfall |
-| ECO-07 | Endless (`recordEndless`): best only increases; runs +1; coins = floor(score/10) + collected (incl. Golden Core coins); the app adds them on an Endless loss and the results show "+n coins" |
+| ECO-07 | Endless (`recordEndless`): best only increases (per difficulty: `best` = Easy, `bestMedium`, `bestHard`); runs +1; coins = floor(score/10) + collected (incl. Golden Core coins) |
+| ECO-08 | Prices: `abilityPrice(buys)` = 15 + 10·buys; `continuePrice(revives)` = 50, 100, 200, then null; `AD_REWARD_COINS` = 25; `spend` refuses `INSUFFICIENT_COINS` without changing coins |
+| ECO-09 | A continued run records again with `prior`: no second run, coins = this run's total − what the first recording paid |
+| ECO-10 | App: buying an uncharged ability spends 15 and arms it; `abilityPrice()` is null while armed, 25 next turn; short of coins → no buy |
 
 ### 4.18 Input: devices, intents, controllers (M3)
 | ID | Spec |
@@ -315,6 +328,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | INT-05 | Enter in aim mode → `Fire`; in place mode → `Place`; ArrowUp → `PlaceMode(on)`; Escape → `Back` |
 | INT-06 | During RESOLVING: Enter → `Turbo` toggle; ArrowDown held 500 ms → `Recall` (released earlier → nothing) |
 | INT-07 | Gamepad (standard mapping): A = Fire/Place, X = PlaceMode, Y = Rotate (place mode) / Ability (aim mode), left stick → `AimSet` snapped to the nearest `AIM_TABLE` entry |
+| INT-08 | Pointer on the fine-aim bar (aim mode): moves emit `AimNudge(dx × 0.1°)`, release emits nothing (no Fire); ignored while resolving |
 | INP-01 | Aim controller: `aimIndex` defaults to 164 and clamps to [0, 328]; step input fires exactly `AIM_TABLE[aimIndex]` |
 | INP-02 | Aim controller: the last device type wins (pointer after keys uses the free vector and vice versa) |
 | INP-03 | Invalid pointer aim or dragging below the launch line → no `fire` |
@@ -324,6 +338,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | INP-07 | Portal flow: PLACING_ENTRY → PLACING_EXIT → `setPlacement({type:'portal', entry, exit})` |
 | INP-08 | A `pointerdown` whose target is inside a `[data-pointer-ignore]` element (the coach card) starts no gesture and isn't `preventDefault`ed, so its buttons click normally; elsewhere input is unchanged |
 | INP-09 | `onFirstGesture(doc, cb)`: listens for `pointerdown`, `touchend` and `keydown` (passive), calls back once on the first, reads nothing from the event, and removes all three listeners |
+| INP-10 | `AimNudge(deg)` turns the current aim (step or pointer) by deg, positive = right; clamps to `AIM_TABLE[0]` / `AIM_TABLE[328]`; the result fires as is |
 
 ### 4.19 Layout (M3 phone; M9 tv)
 | ID | Spec |
@@ -370,6 +385,8 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | HAP-01 | `HapticGate`: block-destroyed impacts are throttled to one per 90 ms; nothing plays with the Haptics setting off |
 | DNG-03 | `HapticGate.turnStart(danger)`: a warning haptic once per turn when that turn starts in danger, none when not in danger or haptics are off |
 | FSM-05 | Run finale: winning a level saves progress at once but stays on GAME with `finale: 'won'` for `FINALE_MS.won`, then RESULTS; Pause and background don't pause it meanwhile; with Reduced motion a run goes to RESULTS at once (losses use `FINALE_MS.lost`) |
+| FSM-06 | Continue: after an Endless loss `view().continueOffer` = `{price: 50, adAvailable}`; `continueRun()` spends it, revives, saves the new turn as `activeRun`, RESULTS → GAME; a second loss counts no new run and offers 100; short of coins → refused; level runs never offer it |
+| ADS-01 | `watchAd()`: no provider → false, no offer; closed early → no coins; watched → +25 coins (opt-in only, ADR 0009) |
 | SFX-01 | Synthesized SFX: every `SfxId` (12, ≤ 14) has a recipe; each renders 30–900 ms with a peak in (0.05, 1], first and last samples near 0 (no click), the same samples every time; all 12 together ≤ 150 KB as 16-bit samples |
 | SFX-02 | `SfxGate`: a sound replays only after its minimum gap; at most 8 voices at once; nothing with Sound off |
 | SFX-03 | `WebAudioSfx` (fake `AudioContext`): nothing plays before `unlock` or while disabled; `unlock` creates and resumes one context and builds 12 buffers once; `suspend` silences it until `resume`; no Web Audio → silent, no throw |
@@ -437,6 +454,12 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | E2E-18 | Home's Settings button never overlaps the title: on 375×667, 390×844 and 440×956 its box ends above the title's box (0.6.0 iPhone feedback) |
 | UI-29 | VoiceOver (NFR-08): no unnamed control on the Game HUD (danger, resolving, ability ready), level win/loss, both tour cards, Home, Shop, Settings, Results, Pause or the map; no `aria-label` on a role-less `div`/`span`/`p` (VoiceOver ignores it); the HUD coins and balls read "2 coins", "5 balls" (symbols `aria-hidden`); the turn line is `aria-live="polite"` |
 | UI-30 | D-pad focus order on the menus UI-08 doesn't cover: Shop starts on Back then the Balls / Trails / Themes tabs; the pre-run sheet ends on Back after Start; the level loss screen is Retry, Map |
+| UI-31 | Game: while aiming the bottom bar shows the "Fine aim" strip and a **Fire** button (calls `fire`); both hidden while resolving |
+| UI-32 | Game: an uncharged ability shows a "Buy <ability> for n coins" chip (disabled when coins are short); none when charged, armed, or no price |
+| UI-33 | Endless results: **Continue for n coins** (disabled with "Need m more" when short), the "Clears the bottom rows" line, **Watch an ad for 25 coins** only when an ad is available; no Continue when the price is null |
+| UI-35 | Pre-run sheet: focus lands on the chosen ability (not the first), and only the chosen one carries the check mark |
+| UI-36 | Level map: when every unlocked level is cleared (the last level), the newest node shows its stars and no Core/callout |
+| UI-34 | Home: an Easy / Medium / Hard radio group (Difficulty) checks the current one and reports a pick; the stats strip reads "Best turn · <difficulty>" |
 | E2E-13 | Safe-area insets that change after load with no `resize` event (the native WKWebView reports them late; seen on TestFlight build 1) re-lay out the game: the HUD, Pause, and tray move clear of the new insets |
 
 ### 4.23 Native smoke (nightly from M0)
@@ -522,4 +545,5 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | Security hardening (2026-12-06, before main protection) | SAV-13, SEC-01..04 |
 | 0.5.0 feedback | SAV-05 (v2 → v3)/14, INP-08, UI-25..28, TOUR-01..04, E2E-16..18 (onboarding and button feel) |
 | M7 | FX-14..16, FSM-05, SFX-01..03, HAP-02 (bumper boing), INP-09, UI-29/30, REL-06, E2E-07, PRF-04 (manual), device checklist (§5) |
+| Playtest fixes before M8 (2026-12-09) | PHY-07/18, PCE-10/14/15, ABL-01..05/08, TRN-15, END-01..04, SAV-05 (v3 → v4)/13/15, ECO-07..10, FSM-06, ADS-01, INT-08, INP-10, UI-08/31..36, LVL-05/09, BAL-02/03 (levels 101–200), GLD-01..05 regenerated |
 | M9 | LAY-04, TV-01..08, NAT-03 |

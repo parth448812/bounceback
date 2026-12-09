@@ -11,14 +11,14 @@ import {
   encodeSave,
 } from './exportCode';
 import { SAVE_VERSION } from './migrations';
-import { defaultSave, type SaveV3 } from './save';
+import { defaultSave, type SaveV4 } from './save';
 
-function sample(): SaveV3 {
+function sample(): SaveV4 {
   const s = defaultSave('2026-12-06T00:00:00.000Z');
   s.coins = 321;
   s.levels = { '1': { stars: 3, bestTurns: 1 }, '2': { stars: 1, bestTurns: 6 } };
   s.highestUnlocked = 3;
-  s.endless = { best: 44, runs: 12 };
+  s.endless = { best: 44, runs: 12, bestMedium: 0, bestHard: 0 };
   s.cosmetics = {
     owned: ['ball.classic', 'trail.none', 'ball.cherry', 'theme.ember'],
     equipped: { ball: 'ball.cherry', trail: 'trail.none' },
@@ -205,15 +205,17 @@ describe('save export code fuzzing (Tech Spec §6.3 import limits)', () => {
   });
 
   it('SAV-13 out-of-range numbers and level ids are rejected', () => {
-    const bad: Array<(s: SaveV3) => void> = [
+    const bad: Array<(s: SaveV4) => void> = [
       (s) => (s.coins = -1),
       (s) => (s.coins = 1.5),
       (s) => (s.coins = MAX_IMPORT_COUNT + 1),
       (s) => (s.highestUnlocked = 0),
       (s) => (s.highestUnlocked = 1000),
       (s) => (s.highestUnlocked = 2.5),
-      (s) => (s.endless = { best: -3, runs: 1 }),
-      (s) => (s.endless = { best: 1, runs: 1e300 }),
+      (s) => (s.endless = { best: -3, runs: 1, bestMedium: 0, bestHard: 0 }),
+      (s) => (s.endless = { best: 1, runs: 1e300, bestMedium: 0, bestHard: 0 }),
+      (s) => (s.endless = { best: 1, runs: 1, bestMedium: -1, bestHard: 0 }),
+      (s) => (s.endless = { best: 1, runs: 1, bestMedium: 0, bestHard: 1e300 }),
       (s) => (s.levels = { '0': { stars: 1, bestTurns: 3 } }),
       (s) => (s.levels = { '01': { stars: 1, bestTurns: 3 } }),
       (s) => (s.levels = { '1000': { stars: 1, bestTurns: 3 } }),

@@ -95,7 +95,7 @@ write('gld-02.json', movesReplay('GLD-02', 7, 'powerShot', botScript(7, 'powerSh
 const abilities: AbilityId[] = ['powerShot', 'shockwave', 'pierce'];
 write('gld-04.json', {
   id: 'GLD-04',
-  runs: abilities.map((a) => movesReplay('GLD-04', 4, a, botScript(4, a, 40, fast))),
+  runs: abilities.map((a) => movesReplay('GLD-04', 5, a, botScript(5, a, 40, fast))),
 });
 
 // GLD-05: endless seed 3, a placement every turn (all piece types), 60 turns.
