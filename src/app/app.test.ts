@@ -3,11 +3,11 @@ import { FakeClock } from '../../tests/support/fakes';
 import { resolve } from '../../tests/support/index';
 import { stateHash } from '../core/index';
 import { decodeSave, encodeSave } from '../meta/exportCode';
-import { SAVE_KEY, SaveStore, defaultSave, type SaveV3 } from '../meta/save';
+import { SAVE_KEY, SaveStore, defaultSave, type SaveV4 } from '../meta/save';
 import { createFakePlatform } from '../platform/fake';
 import { AppController, FINALE_MS } from './app';
 
-function setup(save?: Partial<SaveV3>) {
+function setup(save?: Partial<SaveV4>) {
   const clock = new FakeClock(Date.UTC(2026, 11, 6));
   const platform = createFakePlatform({ clock, seed: 42 });
   const store = new SaveStore(platform.storage, clock, {
@@ -102,7 +102,7 @@ describe('app shell (Tech Spec §7.4)', () => {
   });
 
   it('losing an endless run records score/best, clears activeRun and shows results', () => {
-    const { app, store, clock } = setup({ endless: { best: 3, runs: 4 } });
+    const { app, store, clock } = setup({ endless: { best: 3, runs: 4, bestMedium: 0, bestHard: 0 } });
     app.startEndless();
     const s = app.session ?? fail();
     // Fill row 9 with a block that cannot be cleared this turn.
@@ -123,7 +123,7 @@ describe('app shell (Tech Spec §7.4)', () => {
     clock.advance(FINALE_MS.lost);
     expect(app.fsm.state).toBe('RESULTS');
     expect(app.view().results).toEqual({ score: 1, best: 3, newBest: false, coins: 0 });
-    expect(store.get().endless).toEqual({ best: 3, runs: 5 });
+    expect(store.get().endless).toEqual({ best: 3, runs: 5, bestMedium: 0, bestHard: 0 });
     expect(store.get().activeRun).toBeNull();
   });
 
@@ -392,7 +392,7 @@ describe('M6 economy, shop, import and reset in the app', () => {
     expect(app.equip('ball.classic')).toBeNull();
     expect(app.equip('trail.comet')).toBe('NOT_OWNED');
     await store.idle();
-    const saved = JSON.parse(platform.storage.data.get(SAVE_KEY) ?? 'null') as SaveV3;
+    const saved = JSON.parse(platform.storage.data.get(SAVE_KEY) ?? 'null') as SaveV4;
     expect(saved.coins).toBe(50);
     expect(saved.cosmetics.owned).toContain('theme.ember');
     expect(saved.cosmetics.equipped.ball).toBe('ball.classic');
@@ -468,12 +468,12 @@ describe('M6 economy, shop, import and reset in the app', () => {
   });
 
   it('SAV-12 app reset clears progress, keeps settings and shows a toast', () => {
-    const { app, store } = setup({ coins: 50, endless: { best: 9, runs: 3 } });
+    const { app, store } = setup({ coins: 50, endless: { best: 9, runs: 3, bestMedium: 0, bestHard: 0 } });
     app.updateSettings({ sound: true });
     app.openSettings();
     app.resetProgress();
     expect(store.get().coins).toBe(0);
-    expect(store.get().endless).toEqual({ best: 0, runs: 0 });
+    expect(store.get().endless).toEqual({ best: 0, runs: 0, bestMedium: 0, bestHard: 0 });
     expect(store.get().settings.sound).toBe(true);
     expect(app.view().toast).toBe('Progress reset');
     expect(app.fsm.state).toBe('SETTINGS');
