@@ -107,6 +107,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | FR-040 | Coins from pickups, Golden Cores, stars, Endless runs (1 per 10 turns reached) | P1 |
 | FR-041 | Cosmetics-only shop (balls, trails, themes); coins are also spent in play on abilities and continues | P1 |
 | FR-04A | In-app purchases (ADR 0010): four coin packs and a one-time Supporter pack in a Shop **Coins** tab, bought through StoreKit, coins granted exactly once per transaction, Restore Purchases in the Shop and Settings | P0 (M8) |
+| FR-04B | Daily streak reward: a 7-day coin calendar claimed on the first open of each day, day 7 adds a free power-up, a missed day steps back one day (GDD RULE-META-10) | P1 (M8) |
 | FR-049 | Opt-in rewarded ads for coins (never forced), behind a platform port; shipping only once an ad network and privacy changes are approved (ADR 0009) | P2 |
 | FR-042 | Settings: sound, haptics, aim guide length, reduced motion, theme, left-handed HUD | P0 (sound, theme), P1 |
 | FR-043 | Export/import save code; reset progress with double confirm | P1 |

@@ -363,6 +363,7 @@ Every theme's HP text keeps at least 3:1 contrast against each ramp color (WCAG 
 | Rewarded ad (opt-in, when an ad provider is set up) | 25 |
 | Supporter bonus (Supporter pack owners, where "Watch an ad" would appear) | 25 |
 | Coin packs (real money, below) | 500 – 8,000 |
+| Daily streak (RULE-META-10) | 10 / 15 / 20 / 25 / 30 / 40 / 100 + a free power-up |
 
 | Coin sink in play | Price |
 |---|---|
@@ -439,6 +440,8 @@ The Coins tab shows each pack with its price from the store, the Supporter card 
 
 RULE-META-07: a verified coin-pack transaction adds its coins and flushes the save before the transaction is finished; a transaction id is granted at most once (the save keeps the last 50 granted ids). A cancelled, pending or failed purchase changes nothing. RULE-META-08: Supporter is an entitlement read from the store at launch and on Restore; owning it grants its 1,000 coins once (remembered in the save), unlocks its ball and theme, and shows the Supporter bonus. Reset progress keeps it. RULE-META-09: Restore purchases re-reads entitlements (Supporter only; coin packs can't be restored) and says "Purchases restored" or "Nothing to restore".
 
+**Daily streak (RULE-META-10, M8).** The first time the app reaches Home on a new local calendar day, a **Daily reward** card pops over Home showing a 7-day strip: days 1–6 give 10, 15, 20, 25, 30 and 40 coins, day 7 gives 100 coins plus one **free power-up** (a stored ability charge, spent through the "Buy ability" chip at price 0 on any later run). Claimed days are checked, today glows, and tapping **Claim** plays the coin burst and adds the reward. After day 7 the strip starts again at day 1. If the player skips one or more days, the streak steps back **one** day (never below day 1) instead of resetting. The day comes from the device's local date; if the date moves backwards (clock changed), nothing can be claimed until it passes the last claimed date again. Under Reduced motion the card appears without the pop and burst. VoiceOver reads "Daily reward, day n of 7, x coins".
+
 **Rules.** RULE-META-05: spending coins in play (abilities, continues) needs coins ≥ price (`INSUFFICIENT_COINS`) and subtracts the price at once. RULE-META-01: buying needs coins ≥ price and an item not yet owned (`INSUFFICIENT_COINS`, `ALREADY_OWNED`); success subtracts the price, owns the item and equips it. RULE-META-02: only owned items can be equipped (`NOT_OWNED`); equipping a theme sets the Settings theme. RULE-META-03: Endless end: coins += floor(score / 10) + coins collected in the run (Golden Cores included); best (of the run's difficulty) only increases; runs += 1. After a continue the same run ends again: no second run, and only the coins earned since the first recording. RULE-META-04: Reset progress (after two confirmations) restores a fresh save, coins, levels, Endless stats, unlocks, cosmetics and the saved run included, but keeps Settings; a theme that is no longer owned falls back to Midnight.
 
 ## 14. Audio
@@ -448,7 +451,7 @@ SFX only, at most 14 sounds and 150 KB total. They are synthesized when the game
 | Date | Change |
 |---|---|
 | 2026-12-09 | **Playtest fixes before M8:** a ball in the seam between two blocks hits both (RULE-FLIGHT-05); the Splitter splits into three and adds +1 ball per turn (RULE-PC-14); abilities are stronger (meter 10 × balls, Power Shot ×3, Shockwave 2 rows, Pierce 2 damage) and can be bought with coins (RULE-ABL-05); Endless Easy / Medium / Hard (RULE-END-05); Continue for coins after an Endless loss (RULE-END-06); opt-in rewarded-ad hooks (RULE-META-06, ADR 0009 proposed); a fine-aim bar with a Fire button (RULE-AIM-07); levels 101–200 |
-| 2026-12-10 | **In-app purchases at launch (ADR 0010):** four coin packs and a Supporter pack in a new Shop Coins tab (RULE-META-07..09); bought coins are ordinary coins, in-run help stays capped |
+| 2026-12-10 | **In-app purchases at launch (ADR 0010):** four coin packs and a Supporter pack in a new Shop Coins tab (RULE-META-07..09); bought coins are ordinary coins, in-run help stays capped; Parth picked a 7-day daily streak reward (RULE-META-10) |
 | 2026-12-05 | v1: ricochet breaker, levels won by clearing blocks |
 | 2026-12-05 | v2: **Build & Break** pieces (§7) and **Target Core** levels (§6.3, §9.2) to differentiate from Bricks N Balls. Golden Core added to Endless. TV input and layout designed (§10.2–10.3) |
 | 2026-12-06 | Endless spawns at row 1 and row 0 stays empty (no pieces either), so there is always a lane over the top (LAN playtest feedback) |

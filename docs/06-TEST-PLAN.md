@@ -390,6 +390,9 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | IAP-02 | Cancelled, pending and failed purchases change nothing; a store that isn't available hides the Coins tab's Buy buttons and shows "Store unavailable" |
 | IAP-03 | Supporter: an entitlement at launch grants 1,000 coins once (not again after relaunch or Restore), unlocks the Supporter ball and theme, survives Reset progress (RULE-META-08) |
 | IAP-04 | Supporter bonus: shown where Watch an ad would be, with the same limits; claiming adds 25 coins; never shown without the entitlement. Restore says "Purchases restored" or "Nothing to restore" (RULE-META-09); Redeem code opens the store's sheet and a redeemed product is granted like a purchase |
+| DLY-01 | `meta/daily.ts` `dailyState(save, today)`: first ever → day 1 claimable; claimed today → not claimable; claimed yesterday → next day (7 → 1); last claim 2+ days ago → one day back, never below 1; today before the last claim (clock moved back) → not claimable |
+| DLY-02 | `claimDaily`: grants 10/15/20/25/30/40 coins for days 1–6 and 100 coins + one free power-up on day 7, records the date, flushes; a second claim the same day is refused |
+| DLY-03 | App: a stored free power-up makes the Buy ability chip read "Use free power-up", costs 0 and decrements the count; Home shows the Daily reward card once per new day and not again after Claim |
 | ADS-01 | `watchAd()`: no provider → false, no offer; closed early → no coins; watched → +25 coins (opt-in only, ADR 0009) |
 | SFX-01 | Synthesized SFX: every `SfxId` (12, ≤ 14) has a recipe; each renders 30–900 ms with a peak in (0.05, 1], first and last samples near 0 (no click), the same samples every time; all 12 together ≤ 150 KB as 16-bit samples |
 | SFX-02 | `SfxGate`: a sound replays only after its minimum gap; at most 8 voices at once; nothing with Sound off |
@@ -556,5 +559,5 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | 0.5.0 feedback | SAV-05 (v2 → v3)/14, INP-08, UI-25..28, TOUR-01..04, E2E-16..18 (onboarding and button feel) |
 | M7 | FX-14..16, FSM-05, SFX-01..03, HAP-02 (bumper boing), INP-09, UI-29/30, REL-06, E2E-07, PRF-04 (manual), device checklist (§5) |
 | Playtest fixes before M8 (2026-12-09) | PHY-07/18, PCE-10/14/15, ABL-01..05/08, TRN-15, END-01..04, SAV-05 (v3 → v4)/13/15, ECO-07..10, FSM-06, ADS-01, INT-08, INP-10, UI-08/31..36, LVL-05/09, BAL-02/03 (levels 101–200), GLD-01..05 regenerated |
-| M8 | IAP-01..04, SAV-05 (v4 → v5), STO-01/02, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
+| M8 | IAP-01..04, DLY-01..03, SAV-05 (v4 → v5), STO-01/02, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
 | M9 | LAY-04, TV-01..08, NAT-03 |
