@@ -15,6 +15,11 @@ export const SIDE_COL_MIN = 360;
 export const SIDE_COL_MAX = 440;
 /** Width the stacked strips keep on scaled windows (the phone design width). */
 export const STACK_COL_MIN = 440;
+/** Gap between the board and the HUD / tray: on scaled windows (× uiScale), and at most on phones. */
+export const STACK_GAP = 14;
+const PHONE_GAP = 12;
+/** Phones always keep this much above the tray, so its glowing card clears the board. */
+const PHONE_MIN_GAP = 6;
 /** The side column is used when its board is at least this much bigger than the stack's. */
 const SIDE_PREFERENCE = 1.05;
 const TV_OVERSCAN = 0.05;
@@ -77,8 +82,14 @@ function stackLayout(vp: { w: number; h: number }, safe: Insets): Layout {
   const trayH = PHONE_TRAY_H * s;
   const barH = PHONE_BAR_H * s;
   const margin = PHONE_SIDE_MARGIN * s;
-  const regionTop = top + hudH;
-  const regionH = Math.max(0, bottom - barH - trayH - regionTop);
+  const fullTop = top + hudH;
+  const fullH = Math.max(0, bottom - barH - trayH - fullTop);
+  // Breathing room (GDD §10.4): a fixed gap on scaled windows; phones only use spare height.
+  const spare = Math.max(0, fullH - (WORLD_H * (width - 2 * margin)) / WORLD_W);
+  const gapTop = s > 1 ? STACK_GAP * s : Math.min(PHONE_GAP, spare / 2);
+  const gapBottom = s > 1 ? STACK_GAP * s : Math.max(PHONE_MIN_GAP, Math.min(PHONE_GAP, spare / 2));
+  const regionTop = fullTop + gapTop;
+  const regionH = Math.max(0, fullH - gapTop - gapBottom);
   const scale = Math.max(0, Math.min((width - 2 * margin) / WORLD_W, regionH / WORLD_H));
   const w = WORLD_W * scale;
   const h = WORLD_H * scale;

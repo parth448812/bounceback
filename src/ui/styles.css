@@ -2969,3 +2969,50 @@ html[data-arrangement='side'] .game::before {
   border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
   pointer-events: none;
 }
+/* Landscape Home (GDD §10.4): the Core on the left half, everything else stacked on the right. */
+html[data-arrangement='side'] .home {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto auto auto auto auto 1fr;
+  grid-template-areas:
+    'top top'
+    'stage .'
+    'stage title'
+    'stage diff'
+    'stage resume'
+    'stage nav'
+    'stage stats'
+    'hint .';
+  justify-items: center;
+  align-items: center;
+  column-gap: 24px;
+  row-gap: 20px;
+}
+html[data-arrangement='side'] .home .home-top {
+  grid-area: top;
+  justify-self: stretch;
+}
+html[data-arrangement='side'] .home .home-title {
+  grid-area: title;
+}
+html[data-arrangement='side'] .home .core-stage {
+  grid-area: stage;
+  width: min(calc(42vw / var(--ui-scale, 1)), calc(60vh / var(--ui-scale, 1)), 440px);
+}
+html[data-arrangement='side'] .home .core-hint {
+  grid-area: hint;
+  align-self: start;
+}
+html[data-arrangement='side'] .home .difficulty {
+  grid-area: diff;
+}
+html[data-arrangement='side'] .home .resume-pill {
+  grid-area: resume;
+}
+html[data-arrangement='side'] .home .home-nav {
+  grid-area: nav;
+}
+html[data-arrangement='side'] .home .home-stats {
+  grid-area: stats;
+  margin-top: 0;
+}
