@@ -80,6 +80,8 @@ function newBall(): Ball {
     // Pre-sized so a flight writes into them without growing (CLAUDE.md #4).
     splitUsed: [0, 0, 0, 0, 0, 0, 0, 0],
     splitN: 0,
+    portalsUsed: [0, 0, 0, 0, 0, 0, 0, 0],
+    portalN: 0,
   };
 }
 
@@ -244,6 +246,7 @@ class RunImpl implements Run, PhysicsHost {
     b.insideTriggers.length = 0;
     b.insidePierce.length = 0;
     b.splitN = 0;
+    b.portalN = 0;
     return b;
   }
 
@@ -332,6 +335,7 @@ class RunImpl implements Run, PhysicsHost {
     g.vy = n.y * SPEED;
     g.alive = true;
     g.insideTriggers.length = 0;
+    g.portalN = 0;
     const points: Vec2[] = [{ x: g.x, y: g.y }];
     const portalJumps: number[] = [];
     const info = this.info;

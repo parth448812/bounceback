@@ -98,6 +98,9 @@ export interface Ball {
   /** Splitters this ball used this flight: the first `splitN` entries (RULE-PC-14). */
   splitUsed: number[];
   splitN: number;
+  /** Portal pairs this ball used this flight: the first `portalN` entries (RULE-PC-13). */
+  portalsUsed: number[];
+  portalN: number;
 }
 
 export interface RunState {

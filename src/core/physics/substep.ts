@@ -276,7 +276,10 @@ function triggers(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo): void
           }
         }
       } else if (cell.type === 'portalEntry') {
+        // A ball uses a given pair at most once per flight; after that the entry does nothing.
+        if (inList(b.portalsUsed, b.portalN, cell.pair)) continue;
         if (!findExit(h, cell.pair, exitAt)) continue;
+        b.portalsUsed[b.portalN++] = cell.pair;
         if (ghost) {
           info.jumped = true;
           info.jx = b.x;
