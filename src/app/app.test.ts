@@ -197,6 +197,19 @@ describe('no pre-run sheet (UI-14, RULE-ABL-01)', () => {
     expect(app.view().canSwapAbility).toBe(false);
     expect(app.swapAbility()).toBe(false);
   });
+
+  it('UI-14 swapping also works on the first turn of a Medium run (it starts at turn 10)', () => {
+    const { app, store } = setup({ abilitiesUnlocked: ['powerShot', 'pierce'] });
+    store.update((s) => {
+      s.settings.difficulty = 'medium';
+    });
+    app.endless();
+    expect(app.session?.run.state.turn).toBe(10);
+    expect(app.view().canSwapAbility).toBe(true);
+    expect(app.swapAbility()).toBe(true);
+    expect(app.session?.run.config.ability).toBe('pierce');
+    expect(app.session?.run.state.turn).toBe(10);
+  });
 });
 
 describe('menu Back (UI-08)', () => {
