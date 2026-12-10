@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { menuMusic } from '../../content/menuMusic';
 import { BUILTIN_THEMES, SHOP_THEMES, THEMES, type ThemeId } from '../../content/themes';
 import type { ImportError } from '../../meta/exportCode';
 import type { Settings as S } from '../../meta/save';
 import { focusFirst } from '../focus';
+import { MusicPage } from './MusicPage';
 
 export interface SettingsProps {
   settings: S;
@@ -27,11 +29,12 @@ export const IMPORT_MESSAGES: Readonly<Record<ImportError, string>> = {
   SCHEMA: 'That save is invalid.',
 };
 
-type Page = 'main' | 'export' | 'import' | 'privacy' | 'credits';
+type Page = 'main' | 'music' | 'export' | 'import' | 'privacy' | 'credits';
 
 /** Small 24×24 line icons for the rows. */
 const ICONS = {
   sound: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11',
+  disc: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6.5 12a5.5 5.5 0 0 1 5.5-5.5',
   music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
   haptics: 'M8 3h8v18H8zM4 8v8M20 8v8M11 18h2',
   aim: 'M5 20l3-4M10 13l2-3M14 8l2-3M18 3l1-1',
@@ -114,17 +117,20 @@ function LinkRow(p: {
   icon: IconId;
   tone: 1 | 2 | 3 | 4;
   danger?: boolean;
+  /** Current value shown before the chevron (and in the accessible name). */
+  value?: string;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       class={`set-row link${p.danger ? ' danger-row' : ''}`}
-      aria-label={p.label}
+      aria-label={p.value ? `${p.label}: ${p.value}` : p.label}
       onClick={p.onClick}
     >
       <RowIcon icon={p.icon} tone={p.tone} />
       <span class="set-label">{p.label}</span>
+      {p.value && <span class="set-value">{p.value}</span>}
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M9 5l7 7-7 7" />
       </svg>
@@ -231,6 +237,7 @@ export function Settings(p: SettingsProps) {
     const el = document.querySelector('[data-screen="SETTINGS"]');
     if (el) focusFirst(el);
   }, [page]);
+  if (page === 'music') return <MusicPage settings={s} onChange={onChange} onBack={back} />;
   if (page === 'export') return <ExportPage code={p.exportCode()} onBack={back} />;
   if (page === 'import') return <ImportPage onImport={p.onImport} onBack={back} />;
   if (page === 'privacy')
@@ -308,6 +315,15 @@ export function Settings(p: SettingsProps) {
               on={s.music}
               onSet={(v) => {
                 onChange({ musicVolume: v });
+              }}
+            />
+            <LinkRow
+              label="Menu music"
+              icon="disc"
+              tone={2}
+              value={menuMusic(s.menuTrack).name}
+              onClick={() => {
+                setPage('music');
               }}
             />
             <Switch

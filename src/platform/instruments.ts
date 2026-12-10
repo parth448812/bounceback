@@ -342,3 +342,45 @@ export function sweep(
   }
   return edgeFade(out, rate);
 }
+
+/** 808 bass: a driven sine with a short pitch punch at the start. */
+export function bass808(
+  f: number,
+  rate: number,
+  dur = 1.2,
+  decay = 0.7,
+  drive = 2.2,
+): Float32Array {
+  const out = new Float32Array(Math.max(1, Math.ceil(dur * rate)));
+  let p = 0;
+  const norm = Math.tanh(drive);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate;
+    p += (f * (1 + 1.5 * Math.exp(-t / 0.015))) / rate;
+    out[i] = (Math.tanh(Math.sin(TAU * p) * drive) / norm) * envAD(t, 0.002, decay);
+  }
+  return edgeFade(out, rate);
+}
+
+/** Hand clap: three quick noise bursts and a short tail. */
+export function clap(rate: number): Float32Array {
+  let out: Float32Array = new Float32Array(Math.ceil(0.3 * rate));
+  for (let k = 0; k < 3; k++) {
+    const b = noiseHit(rate, {
+      type: 'bp',
+      f: 1300,
+      q: 1.1,
+      decay: k === 2 ? 0.09 : 0.006,
+      dur: 0.28,
+      seed: 31 + k,
+    });
+    out = mix(out, b, 1, k * 0.011, rate);
+  }
+  return edgeFade(out.subarray(0, Math.ceil(0.3 * rate)).slice(), rate);
+}
+
+/** Snare: band-passed noise over a short falling tone. */
+export function snare(rate: number): Float32Array {
+  const n = noiseHit(rate, { type: 'bp', f: 2400, q: 0.6, decay: 0.12, dur: 0.35, seed: 41 });
+  return edgeFade(mix(n, sweep(270, 190, rate, { dur: 0.12, cutoff: 3000 }), 0.8, 0, rate), rate);
+}

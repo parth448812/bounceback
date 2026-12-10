@@ -1,6 +1,7 @@
 // Audio director (GDD §14, Tech Spec §7.6): turns screens, danger, the theme and the audio settings
 // into calls on the platform audio, and plays game cues through the SFX gate with the musical-hit
 // chain (each played hit of a turn is the next note of a dreamy Dmaj9 arpeggio).
+import { DEFAULT_MENU_TRACK, type MenuTrackId } from '../content/menuMusic';
 import type { ThemeId } from '../content/themes';
 import type { Settings } from '../meta/save';
 import type { Audio, MusicState, SfxId, SoundPackId } from '../platform/types';
@@ -50,7 +51,11 @@ export function packForTheme(theme: ThemeId): SoundPackId {
 }
 
 /** Orbit on the menus, Pulse in game (builds in danger, ducked while paused), nothing at boot. */
-export function musicFor(screen: Screen, danger: boolean): MusicState {
+export function musicFor(
+  screen: Screen,
+  danger: boolean,
+  menuTrack: MenuTrackId = DEFAULT_MENU_TRACK,
+): MusicState {
   switch (screen) {
     case 'BOOT':
       return { track: null, intensity: 0, duck: false };
@@ -59,7 +64,7 @@ export function musicFor(screen: Screen, danger: boolean): MusicState {
     case 'PAUSED':
       return { track: 'pulse', intensity: danger ? 1 : 0, duck: true };
     default:
-      return { track: 'orbit', intensity: 0, duck: false };
+      return { track: menuTrack, intensity: 0, duck: false };
   }
 }
 
@@ -81,7 +86,7 @@ export class AudioDirector {
 
   /** Apply what should be heard now; only changes reach the platform audio. */
   apply(screen: Screen, danger: boolean, s: Settings): void {
-    const sig = `${this.otherAudio}|${screen}|${danger}|${s.theme}|${s.sound}|${s.music}|${s.sfxVolume}|${s.musicVolume}`;
+    const sig = `${this.otherAudio}|${screen}|${danger}|${s.theme}|${s.sound}|${s.music}|${s.sfxVolume}|${s.musicVolume}|${s.menuTrack}`;
     if (sig === this.sig) return;
     this.sig = sig;
     this.sound = s.sound;
@@ -101,7 +106,7 @@ export class AudioDirector {
     }
     const m: MusicState =
       s.music && !this.otherAudio
-        ? musicFor(screen, danger)
+        ? musicFor(screen, danger, s.menuTrack)
         : { track: null, intensity: 0, duck: false };
     const p = this.music;
     if (!p || p.track !== m.track || p.intensity !== m.intensity || p.duck !== m.duck) {

@@ -1,6 +1,7 @@
 // Save data (Tech Spec §6.3): primary → backup → defaults, debounced writes, never throws to the UI.
 import type { AbilityId, Difficulty, RunSnapshot } from '../core/index';
 import { DEFAULT_BALL, DEFAULT_TRAIL, cosmeticKind } from '../content/cosmetics';
+import { DEFAULT_MENU_TRACK, isMenuTrack, type MenuTrackId } from '../content/menuMusic';
 import { DEFAULT_THEME, isShopTheme, isThemeId, type ThemeId } from '../content/themes';
 import type { Clock, Storage } from '../platform/types';
 import { SAVE_VERSION, migrate } from './migrations';
@@ -17,6 +18,8 @@ export interface Settings {
   /** 0..10 each. */
   sfxVolume: number;
   musicVolume: number;
+  /** Menu music pick (GDD §14.6, SAV-18). */
+  menuTrack: MenuTrackId;
   haptics: boolean;
   aimGuide: 'short' | 'long';
   reducedMotion: boolean;
@@ -77,6 +80,7 @@ export function defaultSave(nowIso: string): SaveV5 {
       music: false,
       sfxVolume: DEFAULT_SFX_VOLUME,
       musicVolume: DEFAULT_MUSIC_VOLUME,
+      menuTrack: DEFAULT_MENU_TRACK,
       haptics: true,
       aimGuide: 'short',
       reducedMotion: false,
@@ -187,6 +191,8 @@ function normalizeAudio(st: Settings): void {
   const vol = (v: unknown, d: number) => (isNum(v) ? Math.min(10, Math.max(0, Math.round(v))) : d);
   st.sfxVolume = vol(raw['sfxVolume'], DEFAULT_SFX_VOLUME);
   st.musicVolume = vol(raw['musicVolume'], DEFAULT_MUSIC_VOLUME);
+  // SAV-18: unknown or missing menu track loads as Orbit.
+  if (!isMenuTrack(raw['menuTrack'])) st.menuTrack = DEFAULT_MENU_TRACK;
 }
 
 /** SAV-11: defaults always owned, unknown ids dropped, equipped items owned (else defaults). */

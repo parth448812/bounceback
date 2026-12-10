@@ -19,11 +19,17 @@ describe('save migrations (Tech Spec §6.3)', () => {
       const expected = read(f.replace('.json', '.expected.json'));
       const m = migrate(read(f));
       expect(m, f).toEqual({ ok: true, value: expected });
-      // And the loader accepts it as a current save, filling in the audio settings (SAV-17).
+      // And the loader accepts it as a current save, filling in the audio settings (SAV-17, SAV-18).
       const e = expected as { settings: { sound: boolean } };
       expect(parseSave(JSON.stringify(read(f))), f).toEqual({
         ...e,
-        settings: { ...e.settings, music: e.settings.sound, sfxVolume: 8, musicVolume: 6 },
+        settings: {
+          ...e.settings,
+          music: e.settings.sound,
+          sfxVolume: 8,
+          musicVolume: 6,
+          menuTrack: 'orbit',
+        },
       });
     }
   });

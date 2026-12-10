@@ -2,7 +2,14 @@
 // plays Web Audio under the app's AVAudioSession, which AppDelegate sets to `.ambient` (the silent
 // switch mutes it and other apps' music keeps playing). The context is created and resumed on the
 // first user gesture (`unlock`); the theme's sound pack and the music bank are rendered then.
-import { TRACKS, bankVoice, eventsBetween, renderBank, type MusicEvent } from './music';
+import {
+  TRACKS,
+  TRACK_INSTRUMENTS,
+  bankVoice,
+  eventsBetween,
+  renderBank,
+  type MusicEvent,
+} from './music';
 import { seeded } from './instruments';
 import {
   AUDIO_RATE,
@@ -80,6 +87,8 @@ export class WebAudioEngine implements Audio {
   private echoDelay: { delayTime: { value: number } } | null = null;
   private readonly voices = new Map<VoiceId, BufferLike>();
   private readonly bank = new Map<string, BufferLike>();
+  private readonly bankInsts = new Set<string>();
+  private readonly rendered = new Set<string>();
 
   private trackGain: GainLike | null = null;
   private trackStart = 0;
@@ -287,9 +296,16 @@ export class WebAudioEngine implements Audio {
     const track = this.music.track;
     const out = this.trackGain;
     if (!ctx || this.suspended || !track || !out) return;
-    // The music bank renders on the first tick, not inside the unlocking tap, to keep it light.
-    if (this.bank.size === 0)
-      for (const [key, pcm] of renderBank(AUDIO_RATE)) this.bank.set(key, this.toBuffer(ctx, pcm));
+    // The track's instruments render on its first tick, not inside the unlocking tap, and only
+    // the ones not in the bank yet (each menu pick adds its own few).
+    if (!this.rendered.has(track)) {
+      this.rendered.add(track);
+      const missing = TRACK_INSTRUMENTS[track].filter((i) => !this.bankInsts.has(i));
+      for (const i of missing) this.bankInsts.add(i);
+      if (missing.length > 0)
+        for (const [key, pcm] of renderBank(AUDIO_RATE, missing))
+          this.bank.set(key, this.toBuffer(ctx, pcm));
+    }
     if (ctx.state === 'running') {
       const spb = 60 / TRACKS[track].bpm;
       const now = ctx.currentTime;

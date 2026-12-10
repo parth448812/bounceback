@@ -29,7 +29,7 @@ export interface Haptics {
 /** A game cue or the startup chime (GDD §14). */
 export type CueId = SfxId | 'startup';
 export type SoundPackId = 'glass' | 'wood' | 'paper' | 'retro';
-export type TrackId = 'orbit' | 'pulse';
+export type TrackId = 'orbit' | 'pulse' | 'glowup' | 'lavalamp' | 'bayou' | 'corner';
 
 /** What music should play (GDD §14): no track = silence. */
 export interface MusicState {
