@@ -464,7 +464,7 @@ describe('M6 economy, shop, import and reset in the app', () => {
     expect(app.fsm.state).toBe('HOME');
   });
 
-  it('SAV-07 app import replaces the save (keeping the active run); bad codes change nothing', async () => {
+  it('SAV-07 SAV-19 app import replaces the save but keeps the device coins and active run; bad codes change nothing', async () => {
     const { app, store } = setup({ coins: 5 });
     app.startEndless();
     app.pause();
@@ -478,10 +478,10 @@ describe('M6 economy, shop, import and reset in the app', () => {
     expect(app.importCode('nonsense')).toBe('PREFIX');
     expect(store.get().coins).toBe(5);
     expect(app.importCode(code)).toBeNull();
-    expect(store.get().coins).toBe(777);
+    expect(store.get().coins).toBe(5);
     expect(store.get().settings.theme).toBe('sand');
     expect(store.get().activeRun).toEqual(run);
-    expect(decodeSave(app.exportCode())).toMatchObject({ ok: true, value: { coins: 777 } });
+    expect(decodeSave(app.exportCode())).toMatchObject({ ok: true, value: { coins: 5 } });
     await store.idle();
   });
 
@@ -489,9 +489,30 @@ describe('M6 economy, shop, import and reset in the app', () => {
     const { app, store } = setup({ onboarding: { home: true, game: true } });
     const other = defaultSave('2026-12-01T00:00:00.000Z');
     other.coins = 9;
+    other.endless.best = 12;
     expect(app.importCode(encodeSave(other))).toBeNull();
-    expect(store.get().coins).toBe(9);
+    expect(store.get().endless.best).toBe(12);
     expect(store.get().onboarding).toEqual({ home: true, game: true });
+  });
+
+  it('SAV-20 an imported save that lists an ability twice shows no dead swap chip', () => {
+    const { app } = setup();
+    const other = defaultSave('2026-12-01T00:00:00.000Z');
+    other.abilitiesUnlocked = ['powerShot', 'powerShot'];
+    expect(app.importCode(encodeSave(other))).toBeNull();
+    app.startEndless();
+    expect(app.canSwapAbility()).toBe(false);
+  });
+
+  it('SAV-25 Reset progress stamps createdAt with the wall clock', async () => {
+    const clock = new FakeClock(12_345, Date.UTC(2026, 11, 10, 9, 0, 0));
+    const platform = createFakePlatform({ clock, seed: 42 });
+    const store = new SaveStore(platform.storage, clock, defaultSave('2026-12-01T00:00:00.000Z'));
+    const app = new AppController({ platform, store, dev: true, log: () => undefined });
+    app.boot();
+    app.resetProgress();
+    expect(store.get().createdAt).toBe('2026-12-10T09:00:00.000Z');
+    await store.idle();
   });
 
   it('TOUR-01 the Home tour shows on a fresh save, the game tour on the first run, each once', async () => {

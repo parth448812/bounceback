@@ -40,6 +40,7 @@ const homeProps = {
 };
 const settingsBase = defaultSave('2026-12-06T00:00:00.000Z').settings;
 const settingsExtra = {
+  coins: 100,
   owned: ['ball.classic', 'trail.none'],
   exportCode: () => 'BB1.code.00000000',
   onImport: () => null,
@@ -878,6 +879,28 @@ describe('M6 shop and settings (GDD §10.1, §13)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Yes, reset' }));
     fireEvent.click(screen.getByRole('button', { name: 'Erase everything' }));
     expect(onReset).toHaveBeenCalledOnce();
+  });
+
+  it('UI-06 the reset confirmation names the coins it erases; Import says coins stay', () => {
+    render(
+      <Settings
+        settings={settingsBase}
+        version="0.0.0"
+        {...settingsExtra}
+        coins={1234}
+        onChange={noop}
+        onBack={noop}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, reset' }));
+    const group = screen.getByRole('group', { name: 'Reset progress' });
+    expect(group.textContent).toContain(
+      "Your 1,234 coins go too, bought coins included. They can't be restored.",
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Import save' }));
+    expect(document.body.textContent).toContain('Your coins stay on this device.');
   });
 
   it('UI-23 Export shows the code; Import reports each error or success', () => {

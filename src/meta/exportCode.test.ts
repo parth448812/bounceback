@@ -2,13 +2,16 @@ import fc from 'fast-check';
 import { deflateSync, strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { createRun } from '../core/index';
+import { LEVEL_COUNT } from '../content/levels/index';
 import {
+  DEVICE_FIELDS,
   MAX_CODE_LENGTH,
   MAX_IMPORT_COUNT,
   MAX_INFLATED_BYTES,
   crc32,
   decodeSave,
   encodeSave,
+  importMerge,
 } from './exportCode';
 import { SAVE_VERSION } from './migrations';
 import { defaultSave, type SaveV5 } from './save';
@@ -277,5 +280,44 @@ describe('save export code fuzzing (Tech Spec §6.3 import limits)', () => {
       expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
       expect(({} as Record<string, unknown>)['stars']).toBeUndefined();
     }
+  });
+});
+
+describe('save code import policy (QA batch 3, Tech Spec §6.3)', () => {
+  it('SAV-19 importMerge keeps the device coins, run and tours; the code brings progress and items', () => {
+    const device = defaultSave('2026-12-10T00:00:00.000Z');
+    device.coins = 40;
+    device.onboarding = { home: true, game: false };
+    const code = sample();
+    code.coins = 999_999_999;
+    const merged = importMerge(device, code);
+    expect(merged.coins).toBe(40);
+    expect(merged.onboarding).toEqual({ home: true, game: false });
+    expect(merged.activeRun).toBe(device.activeRun);
+    expect(merged.levels).toEqual(code.levels);
+    expect(merged.endless).toEqual(code.endless);
+    expect(merged.cosmetics).toEqual(code.cosmetics);
+    expect(merged.settings.theme).toBe('ember');
+    expect(DEVICE_FIELDS).toEqual(['coins', 'activeRun', 'onboarding']);
+  });
+
+  it('SAV-19 levels past the last shipped level are dropped and highestUnlocked is clamped', () => {
+    const s = sample();
+    s.highestUnlocked = 999;
+    for (let id = 1; id <= 999; id++) s.levels[String(id)] = { stars: 3, bestTurns: 1 };
+    const r = decodeSave(encodeSave(s));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.highestUnlocked).toBe(LEVEL_COUNT);
+    expect(Object.keys(r.value.levels)).toHaveLength(LEVEL_COUNT);
+    const stars = Object.values(r.value.levels).reduce((n, l) => n + l.stars, 0);
+    expect(stars).toBe(3 * LEVEL_COUNT);
+  });
+
+  it('SAV-20 an imported save lists each ability once', () => {
+    const s = sample();
+    s.abilitiesUnlocked = ['powerShot', 'powerShot', 'shockwave', 'powerShot'];
+    const r = decodeSave(encodeSave(s));
+    expect(r.ok && r.value.abilitiesUnlocked).toEqual(['powerShot', 'shockwave']);
   });
 });
