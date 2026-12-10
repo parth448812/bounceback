@@ -118,10 +118,11 @@ export class WebAudioEngine implements Audio {
     this.musicBus.gain.value = this.musicVol;
     this.musicBus.connect(master);
 
-    // Reverb: a generated stereo impulse of decaying noise.
+    // Reverb: a generated stereo impulse of decaying noise, at the context's own rate (a
+    // ConvolverNode refuses an impulse at any other rate).
     const conv = ctx.createConvolver();
-    const len = Math.round(REVERB_S * AUDIO_RATE);
-    const ir = ctx.createBuffer(2, len, AUDIO_RATE);
+    const len = Math.round(REVERB_S * ctx.sampleRate);
+    const ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const d = ir.getChannelData(ch);
       const r = seeded(17 + ch);
@@ -152,7 +153,6 @@ export class WebAudioEngine implements Audio {
     this.echoDelay = delay;
 
     this.renderVoices(ctx);
-    for (const [key, pcm] of renderBank(AUDIO_RATE)) this.bank.set(key, this.toBuffer(ctx, pcm));
   }
 
   private toBuffer(ctx: AudioContextLike, pcm: Float32Array): BufferLike {
@@ -287,6 +287,9 @@ export class WebAudioEngine implements Audio {
     const track = this.music.track;
     const out = this.trackGain;
     if (!ctx || this.suspended || !track || !out) return;
+    // The music bank renders on the first tick, not inside the unlocking tap, to keep it light.
+    if (this.bank.size === 0)
+      for (const [key, pcm] of renderBank(AUDIO_RATE)) this.bank.set(key, this.toBuffer(ctx, pcm));
     if (ctx.state === 'running') {
       const spb = 60 / TRACKS[track].bpm;
       const now = ctx.currentTime;

@@ -118,8 +118,8 @@ describe('Web Audio engine (Tech Spec §7.6)', () => {
     await a.unlock();
     expect(ctx.state).toBe('running');
     const rendered = ctx.buffers;
-    // The pack's voices, the music bank and the reverb impulse.
-    expect(rendered).toBeGreaterThan(VOICE_IDS.length);
+    // The pack's voices and the reverb impulse (the music bank waits for the first music tick).
+    expect(rendered).toBe(VOICE_IDS.length + 1);
     expect(ctx.rates).toContain(AUDIO_RATE);
 
     ctx.currentTime = 5;
