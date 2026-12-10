@@ -496,6 +496,9 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
         app.home();
       },
       updateSettings: (p) => {
+        // Picking a new menu track gets a firm tick, like dropping a record (GDD §14.6).
+        if (p.menuTrack !== undefined && p.menuTrack !== store.get().settings.menuTrack)
+          haptics.play('medium', performance.now());
         app.updateSettings(p);
         if (p.reducedMotion !== undefined) renderer.setReducedMotion(p.reducedMotion);
       },

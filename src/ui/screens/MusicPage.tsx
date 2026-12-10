@@ -33,6 +33,7 @@ function SleeveArtSvg({ art }: { art: SleeveArt }) {
           <circle cx="50" cy="50" r="14" class="ring r3" />
           <circle cx="50" cy="50" r="6" class="core" />
           <g class="orbit">
+            <circle cx="50" cy="12" r="10" class="halo" />
             <circle cx="50" cy="12" r="6" class="ball" />
           </g>
           <g class="orbit slow">
@@ -76,6 +77,7 @@ function SleeveArtSvg({ art }: { art: SleeveArt }) {
     case 'waves':
       return (
         <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" class="art art-waves">
+          <circle cx="72" cy="28" r="18" class="sun-halo" />
           <circle cx="72" cy="28" r="12" class="sun" />
           {[0, 1, 2].map((i) => (
             <g key={i} class={`wave w${i}`} style={{ '--k': i }}>

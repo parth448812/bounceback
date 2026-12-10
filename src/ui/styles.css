@@ -2730,6 +2730,41 @@ button.danger-outline {
     0 0 24px color-mix(in srgb, var(--accent) 40%, transparent),
     0 8px 18px rgba(0, 0, 0, 0.16);
 }
+.sleeve.on .sleeve-art {
+  animation: sleeve-pick 0.5s cubic-bezier(0.34, 1.7, 0.5, 1);
+}
+@keyframes sleeve-pick {
+  0% {
+    scale: 0.9;
+  }
+  60% {
+    scale: 1.04;
+  }
+  100% {
+    scale: 1;
+  }
+}
+/* A ring bursts out of the card the moment it's picked. */
+.sleeve.on::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 3px solid var(--accent);
+  pointer-events: none;
+  opacity: 0;
+  animation: pick-ring 0.6s ease-out;
+}
+@keyframes pick-ring {
+  0% {
+    opacity: 0.9;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.12;
+  }
+}
 .sleeve-art {
   position: relative;
   display: block;
@@ -2811,8 +2846,9 @@ button.danger-outline {
 .art .ball {
   fill: var(--accent);
 }
-.art .ball {
-  filter: drop-shadow(0 0 4px var(--accent));
+.art .halo {
+  fill: var(--accent);
+  opacity: 0.28;
 }
 .art .moon {
   fill: var(--ramp-4);
@@ -2850,7 +2886,7 @@ button.danger-outline {
   stroke: var(--accent);
   stroke-width: 2.5;
   opacity: 1;
-  filter: drop-shadow(0 0 3px var(--accent));
+  stroke-linecap: round;
   animation: string-pluck 1.7s ease-out infinite;
 }
 @keyframes string-pluck {
@@ -2914,8 +2950,13 @@ button.danger-outline {
 }
 .art .sun {
   fill: var(--accent);
-  filter: drop-shadow(0 0 6px var(--accent));
-  animation: breathe 3s ease-in-out infinite;
+}
+.art .sun-halo {
+  fill: var(--accent);
+  opacity: 0.3;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: pulse 3s ease-in-out infinite;
 }
 .art .wave path {
   fill: var(--ramp-3);
