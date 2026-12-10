@@ -29,7 +29,14 @@ describe('save basics (Tech Spec §6.3)', () => {
     expect(r.corrupt).toBe(false);
     expect(r.save.version).toBe(SAVE_VERSION);
     expect(r.save.coins).toBe(STARTING_COINS);
-    expect(r.save.endless).toEqual({ best: 0, runs: 0, bestMedium: 0, runsMedium: 0, bestHard: 0, runsHard: 0 });
+    expect(r.save.endless).toEqual({
+      best: 0,
+      runs: 0,
+      bestMedium: 0,
+      runsMedium: 0,
+      bestHard: 0,
+      runsHard: 0,
+    });
     expect(r.save.settings.sound).toBe(false);
     expect(r.save.settings.haptics).toBe(true);
     expect(r.save.settings.aimGuide).toBe('short');
