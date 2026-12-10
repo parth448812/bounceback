@@ -41,14 +41,14 @@ Batches 1–9 were approved for fixing before the App Store release (Parth, 2026
 | 4 Save | QA-T2-13, QA-T3-05 | S2 | Write failures are silent; `flush()` can't report them | fixed 978ae82 |
 | 4 Save | QA-T2-03 | S3 | Save timestamps are 1970 dates | fixed 978ae82 |
 | 5 Crash | QA-T2-08 | S2 | One thrown error freezes the loop; no global error/rejection handling; boot failure hangs | fixed 6349446 |
-| 6 Misfires | QA-T6-03 | S2 | Double tap on Play again/Retry/Next fires the first shot | open |
-| 6 Misfires | QA-T6-05 | S2 | One Select press after Run over spends 50 coins on Continue | open |
-| 6 Misfires | QA-T2-09 | S3 | Two quick taps on "Watch an ad" pay twice | open |
-| 6 Misfires | QA-T6-04 | S2 | Keyboard shortcuts hijack the Import text field | open |
-| 6 Misfires | QA-T3-07 | S2 | Rewarded ads have no cap (one per Results, Endless only, 5 a day) | open |
-| 7 Themes | QA-T6-01 | S2 | Origami Dusk text unreadable on its cream cards | open |
-| 7 Themes | QA-T6-02 | S2 | Light themes miss text contrast | open |
-| 7 Themes | QA-T6-15 | S3 | Volume sliders look active while their sound is off | open |
+| 6 Misfires | QA-T6-03 | S2 | Double tap on Play again/Retry/Next fires the first shot | fixed 1a4bccb |
+| 6 Misfires | QA-T6-05 | S2 | One Select press after Run over spends 50 coins on Continue | fixed 1a4bccb |
+| 6 Misfires | QA-T2-09 | S3 | Two quick taps on "Watch an ad" pay twice | fixed 1a4bccb |
+| 6 Misfires | QA-T6-04 | S2 | Keyboard shortcuts hijack the Import text field | fixed 1a4bccb |
+| 6 Misfires | QA-T3-07 | S2 | Rewarded ads have no cap (one per Results, Endless only, 5 a day) | fixed 1a4bccb |
+| 7 Themes | QA-T6-01 | S2 | Origami Dusk text unreadable on its cream cards | fixed 1a4bccb |
+| 7 Themes | QA-T6-02 | S2 | Light themes miss text contrast | fixed 1a4bccb |
+| 7 Themes | QA-T6-15 | S3 | Volume sliders look active while their sound is off | fixed 1a4bccb |
 | 8 Portals | QA-T1-01, QA-T1-02, QA-T5-04 | S2 | Portal loop traps balls to the hard cap; lasers fire every lap; Long guide follows the loop | open: the once-per-flight rule changes 175 level solutions; level handling waits on Parth |
 | 9 Rules | QA-T1-03 | S2 | Aim guide ignores an armed Pierce | fixed df60501 |
 | 9 Rules | QA-T1-11 | S3 | Ability can be bought with a full meter | fixed fa5afd2 |
