@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.9.0](https://github.com/parth448812/bounceback/compare/v0.8.0...v0.9.0) (2026-12-10)
+
+
+### Features
+
+* **app,ui,render:** FX-17 UI-14 UI-38 UI-42 swap ability in game, colour back after continue ([c558cfb](https://github.com/parth448812/bounceback/commit/c558cfb25aa55ca270c3ea8ba4c7e49cfb9cacf5))
+* **input,ui,meta:** INT-08/09 INP-11/12 ECO-11 UI-37..40 fine aim scrubber, run over, home, start coins ([f1dbfcb](https://github.com/parth448812/bounceback/commit/f1dbfcb495f905ba7259ef7b14a43398455e9a41))
+* **levels:** LVL-05/10 BAL-02/03/05 levels 201-500 in 12 themed chapters ([ce6cb88](https://github.com/parth448812/bounceback/commit/ce6cb8878fe6aa3886e52cd5897d160740373f0c))
+* **render,app,ui,ios:** LAY-05..08 E2E-19 REL-02 iPad layout ([9ea27c3](https://github.com/parth448812/bounceback/commit/9ea27c3e50a1624ab0a10899b7b686c6441b6c2b))
+* **render,ui:** LAY-02 LAY-06 E2E-19 board breathing room and landscape Home ([5c8157b](https://github.com/parth448812/bounceback/commit/5c8157b6d20933c9b4d03daccc1d5266d4ba274f))
+* **ui,render:** UI-41 bundle the Fredoka font for UI and board ([2456080](https://github.com/parth448812/bounceback/commit/24560806fbc31d19dd3823089dfe3ec9a581c957))
+* **ui:** UI-43 pause card in the run over style ([f7cfb6f](https://github.com/parth448812/bounceback/commit/f7cfb6fcc1a777008ae47cc6d17310d1e9b5a5cf))
+
+
+### Bug Fixes
+
+* **app:** UI-14 swap ability on the first turn of Medium and Hard runs ([eaef4ab](https://github.com/parth448812/bounceback/commit/eaef4abfc7a4039f81d94536eabbb3dcdbdc8d4f))
+* **ui,e2e:** E2E-19 zoom the game strips' children, not the positioned strips ([8862d33](https://github.com/parth448812/bounceback/commit/8862d33f45c5d3e98824839192f1b66d4ff1e24a))
+
 ## [0.8.0](https://github.com/parth448812/bounceback/compare/v0.7.1...v0.8.0) (2026-12-09)
 
 
