@@ -30,6 +30,7 @@ import type { HudView, UiModel } from '../ui/model';
 import { applyTheme } from '../ui/theme';
 import { finishIntro } from '../ui/bootIntro';
 import { AppController } from './app';
+import { installErrorHandlers, showErrorBanner } from './crash';
 import { LogBuffer } from './errors';
 import { feedbackFor } from './feedback';
 import { AudioDirector } from './audioDirector';
@@ -116,8 +117,15 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   const log = (m: string) => {
     logs.add(m);
   };
-  window.addEventListener('error', (e) => {
-    log(`error: ${e.message}`);
+  // ERR-02: every uncaught error and rejection goes to the ring buffer; errors show a banner.
+  const reload = () => {
+    location.reload();
+  };
+  installErrorHandlers(window, {
+    log,
+    onError: () => {
+      showErrorBanner(document, { reload });
+    },
   });
 
   const platform: Platform = Capacitor.isNativePlatform()
@@ -401,6 +409,12 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
           haptics.turnStart(s.run.state.turn, inDanger(s.run.state));
       }
       drawNow();
+    },
+    // ERR-04: a throwing frame resets the turn; repeated ones stop the game with the banner.
+    onError: (e) => {
+      if (app.frameError(e)) return;
+      loop.stop();
+      showErrorBanner(document, { reload });
     },
   });
   loopAlpha = () => loop.alpha();

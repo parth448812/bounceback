@@ -4130,3 +4130,142 @@ html[data-arrangement='side'] .home .home-stats {
   grid-area: stats;
   margin-top: 0;
 }
+
+/* ---- error surfaces (ERR-02 banner, ERR-03 boot failure; plain DOM in ui/crash.ts) ---------- */
+.crash-banner,
+.crash-screen,
+.crash-card {
+  box-sizing: border-box;
+}
+.crash-banner {
+  position: fixed;
+  z-index: 1000;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 12px);
+  translate: -50% 0;
+  width: min(92vw, 440px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--on-panel);
+  border: 2px solid color-mix(in srgb, var(--danger) 70%, transparent);
+  box-shadow:
+    0 10px 30px rgb(0 0 0 / 0.45),
+    0 0 24px color-mix(in srgb, var(--danger) 35%, transparent);
+  font-family: var(--font-display, system-ui), system-ui, sans-serif;
+  animation: crash-drop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.crash-banner-text {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.crash-banner-actions {
+  display: flex;
+  gap: 8px;
+}
+.crash-btn {
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 2px solid color-mix(in srgb, var(--on-panel) 25%, transparent);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.crash-btn.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.crash-btn.big {
+  font-size: 18px;
+  padding: 14px 34px;
+}
+.crash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(
+      circle at 50% 38%,
+      color-mix(in srgb, var(--accent) 18%, transparent),
+      transparent 60%
+    ),
+    #0b0f1c;
+  color: #eef1ff;
+  font-family: var(--font-display, system-ui), system-ui, sans-serif;
+}
+.crash-card {
+  width: min(100%, 380px);
+  text-align: center;
+  padding: 32px 24px 28px;
+  border-radius: 24px;
+  background: #161c33;
+  border: 2px solid rgb(255 255 255 / 0.08);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.5);
+  animation: crash-rise 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.crash-ring {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 34px;
+  font-weight: 800;
+  color: #ffb454;
+  border: 4px solid #ffb454;
+  box-shadow:
+    0 0 24px rgb(255 180 84 / 0.55),
+    inset 0 0 18px rgb(255 180 84 / 0.35);
+  animation: crash-pulse 2.4s ease-in-out infinite;
+}
+.crash-title {
+  margin: 0 0 10px;
+  font-size: 24px;
+}
+.crash-why {
+  margin: 0 0 22px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #b8c0e0;
+}
+.crash-screen .crash-btn.primary {
+  background: #ffb454;
+  color: #1a1206;
+}
+@keyframes crash-drop {
+  from {
+    opacity: 0;
+    translate: -50% -24px;
+  }
+}
+@keyframes crash-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
+@keyframes crash-pulse {
+  50% {
+    scale: 1.06;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crash-banner,
+  .crash-card,
+  .crash-ring {
+    animation: none;
+  }
+}

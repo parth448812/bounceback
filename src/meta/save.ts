@@ -1,6 +1,6 @@
 // Save data (Tech Spec §6.3): primary → backup → defaults, debounced writes, never throws to the UI.
 // A save that can't be read is quarantined, never rotated away; device loads salvage per field.
-import type { AbilityId, Difficulty, RunSnapshot } from '../core/index';
+import type { AbilityId, Difficulty, Placement, RunSnapshot, Vec2 } from '../core/index';
 import { DEFAULT_BALL, DEFAULT_TRAIL, cosmeticKind } from '../content/cosmetics';
 import { DEFAULT_MENU_TRACK, isMenuTrack, type MenuTrackId } from '../content/menuMusic';
 import { LEVEL_COUNT } from '../content/levels/index';
@@ -37,6 +37,23 @@ export interface Settings {
   difficulty: Difficulty;
 }
 
+/**
+ * The move fired this turn (GDD RULE-TURN-07): `activeRun` is then the snapshot taken just before
+ * Fire, and Resume replays this move to the end of the turn. Never exported.
+ */
+export interface FiredMove {
+  placement: Placement | null;
+  dir: Vec2;
+  /** `turnTick` at which the player recalled, if they did. */
+  recallTick: number | null;
+}
+
+/** An Endless loss already recorded for the active (continued) run (RULE-END-06). */
+export interface RecordedLoss {
+  score: number;
+  collected: number;
+}
+
 export interface SaveV5 {
   version: 5;
   createdAt: string;
@@ -60,6 +77,9 @@ export interface SaveV5 {
   /** First-time tours (GDD §10.1): true once finished or skipped. */
   onboarding: { home: boolean; game: boolean };
   activeRun: RunSnapshot | null;
+  /** Added without a version bump (SAV-26); both stay on the device and need an `activeRun`. */
+  activeMove: FiredMove | null;
+  activeRecorded: RecordedLoss | null;
 }
 
 export const DEFAULT_SFX_VOLUME = 8;
@@ -98,6 +118,8 @@ export function defaultSave(nowIso: string): SaveV5 {
     },
     onboarding: { home: false, game: false },
     activeRun: null,
+    activeMove: null,
+    activeRecorded: null,
   };
 }
 
@@ -219,6 +241,8 @@ export function validateSave(input: unknown):
     settings: salvageSettings(x['settings']),
     onboarding: salvageOnboarding(x['onboarding']),
     activeRun: null,
+    activeMove: null,
+    activeRecorded: null,
   };
   normalizeCosmetics(save);
   // SAV-10/11: an unknown theme (including the pre-themes system/light/dark), or a shop theme
@@ -230,7 +254,43 @@ export function validateSave(input: unknown):
   // SAV-09: an in-progress run in an unsupported snapshot format is dropped; the rest loads.
   const run: unknown = x['activeRun'];
   if (isObj(run) && run['v'] === SNAPSHOT_VERSION) save.activeRun = run as unknown as RunSnapshot;
+  normalizeRunExtras(save, x);
   return { ok: true, value: save };
+}
+
+const isCell = (c: unknown): boolean => isObj(c) && isNum(c['row']) && isNum(c['col']);
+
+function isFiredMove(m: unknown): m is FiredMove {
+  if (!isObj(m)) return false;
+  const dir = m['dir'];
+  const p = m['placement'];
+  const tick = m['recallTick'];
+  return (
+    isObj(dir) &&
+    isNum(dir['x']) &&
+    isNum(dir['y']) &&
+    (p === null ||
+      (isObj(p) &&
+        isStr(p['type']) &&
+        (p['type'] === 'portal' ? isCell(p['entry']) && isCell(p['exit']) : isCell(p['at'])))) &&
+    (tick === null || (isNum(tick) && tick >= 0 && Number.isInteger(tick)))
+  );
+}
+
+function isRecordedLoss(r: unknown): r is RecordedLoss {
+  return (
+    isObj(r) && isNum(r['score']) && r['score'] >= 0 && isNum(r['collected']) && r['collected'] >= 0
+  );
+}
+
+/** SAV-26: the fired move and recorded loss load only when well formed and a run is active. */
+function normalizeRunExtras(save: SaveV5, x: Record<string, unknown>): void {
+  const live = save.activeRun !== null;
+  const move = x['activeMove'];
+  const rec = x['activeRecorded'];
+  save.activeMove = live && isFiredMove(move) ? move : null;
+  save.activeRecorded =
+    live && isRecordedLoss(rec) ? { score: rec.score, collected: rec.collected } : null;
 }
 
 /** Canonical ids 1..LEVEL_COUNT with numeric stars and turns; the rest is dropped (SAV-20). */

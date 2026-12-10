@@ -69,10 +69,10 @@ export class AimController {
   }
 
   /** Fire the current aim. Pointer aims are consumed by firing. */
-  fire(run: Run): boolean {
+  fire(run: Run, send: (d: Vec2) => boolean = (d) => run.fire(d).ok): boolean {
     const d = this.current();
     if (!d) return false;
-    const ok = run.fire(d).ok;
+    const ok = send(d);
     if (ok && this.last === 'free') this.free = null;
     return ok;
   }

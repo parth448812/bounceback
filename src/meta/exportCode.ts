@@ -23,7 +23,13 @@ export const MAX_IMPORT_COUNT = MAX_SAVE_COUNT;
  * Fields that stay with the device on import (SAV-19, RULE-META-17): a code is public, unsigned
  * text, so it never moves coins (or, from save v6, purchase, reward and Game Center state).
  */
-export const DEVICE_FIELDS = ['coins', 'activeRun', 'onboarding'] as const;
+export const DEVICE_FIELDS = [
+  'coins',
+  'activeRun',
+  'activeMove',
+  'activeRecorded',
+  'onboarding',
+] as const;
 const MAX_LEVEL_ID = 999;
 const MAX_TURNS = 9_999;
 const MAX_TEXT = 64;
@@ -66,7 +72,11 @@ const hex8 = (n: number) => n.toString(16).padStart(8, '0');
 
 /** The save as a code. The in-progress run stays on the device. */
 export function encodeSave(save: SaveV5): string {
-  const payload = toBase64Url(deflateSync(strToU8(JSON.stringify({ ...save, activeRun: null }))));
+  const payload = toBase64Url(
+    deflateSync(
+      strToU8(JSON.stringify({ ...save, activeRun: null, activeMove: null, activeRecorded: null })),
+    ),
+  );
   return `${PREFIX}.${payload}.${hex8(crc32(payload))}`;
 }
 
@@ -132,7 +142,10 @@ export function decodeSave(code: string): DecodeResult {
   // Then the device rules: levels past LEVEL_COUNT dropped, abilities deduped (SAV-19, SAV-20).
   const r = validateSave(json);
   if (!r.ok) return r;
-  return { ok: true, value: { ...r.value, activeRun: null } };
+  return {
+    ok: true,
+    value: { ...r.value, activeRun: null, activeMove: null, activeRecorded: null },
+  };
 }
 
 /** The save after importing `imported` on this device: its DEVICE_FIELDS stay (SAV-19). */
@@ -141,6 +154,8 @@ export function importMerge(device: SaveV5, imported: SaveV5): SaveV5 {
     ...imported,
     coins: device.coins,
     activeRun: device.activeRun,
+    activeMove: device.activeMove,
+    activeRecorded: device.activeRecorded,
     onboarding: { ...device.onboarding },
   };
 }

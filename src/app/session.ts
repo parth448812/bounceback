@@ -6,12 +6,17 @@ import {
   type LoseReason,
   type Run,
   type RunSnapshot,
+  type Vec2,
 } from '../core/index';
 import { levelById } from '../content/levels/index';
+import type { FiredMove } from '../meta/save';
 import { AimController } from '../input/aim';
 import { GameInput } from '../input/hud';
 import { PlacementController } from '../input/placement';
 import { InvariantError, checkInvariants } from './errors';
+
+/** Ticks a replayed turn may take; the core recalls every ball at TURN_HARD_CAP_TICK anyway. */
+const REPLAY_TICK_CAP = 100_000;
 
 export interface SessionHooks {
   dev: boolean;
@@ -22,6 +27,10 @@ export interface SessionHooks {
   onLost(score: number, reason: LoseReason): void;
   /** A level was won by sinking the Core (RULE-CORE-02). */
   onWon?: (turnsUsed: number, stars: 1 | 2 | 3) => void;
+  /** The player fired (RULE-TURN-07): `snap` is the state just before, `move` what was fired. */
+  onFire?: (snap: RunSnapshot, move: FiredMove) => void;
+  /** The player recalled the shot at this `turnTick`. */
+  onRecall?: (tick: number) => void;
   onToast(msg: string): void;
   onPause?: () => void;
   log: (msg: string) => void;
@@ -48,11 +57,73 @@ export class GameSession {
     this.placement = new PlacementController(() => this.run);
     this.input = new GameInput(() => this.run, this.aim, this.placement, {
       pause: () => this.hooks.onPause?.(),
+      fire: (d) => this.fire(d),
+      recall: () => this.recall(),
     });
   }
 
   step(): void {
     this.run.tick();
+  }
+
+  /**
+   * Fire `dir` and commit the move (RULE-TURN-07): the state just before Fire becomes the turn's
+   * snapshot, so a Turn reset or a Resume starts from it (an armed or bought ability included).
+   */
+  fire(dir: Vec2): boolean {
+    const run = this.run;
+    if (run.state.phase !== 'AIMING') return false;
+    const snap = run.snapshot();
+    const t = run.state.pieces.tentative;
+    const placement = t ? (JSON.parse(JSON.stringify(t)) as FiredMove['placement']) : null;
+    if (!run.fire(dir).ok) return false;
+    this.lastSnapshot = snap;
+    this.hooks.onFire?.(snap, { placement, dir: { x: dir.x, y: dir.y }, recallTick: null });
+    return true;
+  }
+
+  recall(): boolean {
+    const tick = this.run.state.turnTick;
+    if (!this.run.recall().ok) return false;
+    this.hooks.onRecall?.(tick);
+    return true;
+  }
+
+  /**
+   * Resume a run left mid-shot (RULE-TURN-07): replay `move` from the restored pre-Fire snapshot to
+   * the end of the turn at once. False (nothing fired) when the move doesn't apply to this board.
+   */
+  replay(move: FiredMove): boolean {
+    const run = this.run;
+    if (move.placement && !run.setPlacement(move.placement).ok) return false;
+    if (!run.fire(move.dir).ok) {
+      run.clearPlacement();
+      return false;
+    }
+    const sink = this.events;
+    for (let n = 0; run.state.phase === 'RESOLVING' && n < REPLAY_TICK_CAP; n++) {
+      if (run.state.turnTick === move.recallTick) run.recall();
+      run.tick();
+      run.drainEvents(sink);
+      sink.length = 0;
+    }
+    if (run.state.phase === 'AIMING') this.turnStarted();
+    else this.checkEnd();
+    return true;
+  }
+
+  /** AIMING only: take the turn's snapshot again (after a bought ability, FSM-09). */
+  checkpoint(): RunSnapshot {
+    this.lastSnapshot = this.run.snapshot();
+    return this.lastSnapshot;
+  }
+
+  /** The game loop caught an error (Tech Spec §10): back to the start of this turn. */
+  recover(): void {
+    this.restore(this.lastSnapshot);
+    this.events.length = 0;
+    this.hooks.onTurnStart(this.lastSnapshot);
+    this.hooks.onToast('Turn reset');
   }
 
   /** Drain events, check invariants, and react to turn boundaries. */
@@ -62,20 +133,25 @@ export class GameSession {
     if (bad) {
       if (this.hooks.dev) throw new InvariantError(bad);
       this.hooks.log(`invariant: ${bad}; restoring turn ${this.lastSnapshot.turn}`);
-      this.restore(this.lastSnapshot);
-      this.events.length = 0;
-      this.hooks.onToast('Turn reset');
+      this.recover();
       return this.events;
     }
     for (const e of this.events) {
-      if (e.t === 'turnEnded' && this.run.state.phase === 'AIMING') {
-        this.lastSnapshot = this.run.snapshot();
-        this.aim.handle({ t: 'AimCancel' });
-        this.aim.handle({ t: 'AimStep', n: 0 });
-        this.hooks.onTurnStart(this.lastSnapshot);
-      }
+      if (e.t === 'turnEnded' && this.run.state.phase === 'AIMING') this.turnStarted();
     }
-    if (this.ended) return this.events;
+    this.checkEnd();
+    return this.events;
+  }
+
+  private turnStarted(): void {
+    this.lastSnapshot = this.run.snapshot();
+    this.aim.handle({ t: 'AimCancel' });
+    this.aim.handle({ t: 'AimStep', n: 0 });
+    this.hooks.onTurnStart(this.lastSnapshot);
+  }
+
+  private checkEnd(): void {
+    if (this.ended) return;
     const st = this.run.state;
     if (st.phase === 'LOST') {
       this.ended = true;
@@ -85,7 +161,6 @@ export class GameSession {
       const mode = this.run.config.mode;
       this.hooks.onWon?.(st.turn, mode.kind === 'level' ? starsFor(mode.level, st.turn) : 1);
     }
-    return this.events;
   }
 
   /** Continue an Endless run after a loss (RULE-END-06); false if the core refused. */

@@ -5,9 +5,8 @@ import { FakeClock } from '../../tests/support/fakes';
 import { stateHash } from '../core/index';
 import { SaveStore, defaultSave } from '../meta/save';
 import { createFakePlatform } from '../platform/fake';
-import { showBootFailure, showErrorBanner } from '../ui/crash';
 import { AppController } from './app';
-import { installErrorHandlers } from './crash';
+import { installErrorHandlers, showBootFailure, showErrorBanner } from './crash';
 
 const fail = (): never => {
   throw new Error('missing');

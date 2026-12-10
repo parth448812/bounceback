@@ -150,7 +150,10 @@ describe('game loop (Tech Spec §7.1)', () => {
     });
     loop.start();
     for (let t = 0; t < 6; t++) (cbs.shift() ?? (() => undefined))(t * 16.667);
-    expect(errors.map((e) => (e as Error).message)).toEqual(['step hiccup', 'renderer hiccup']);
+    expect(errors.map((e) => (e as Error).message).sort()).toEqual([
+      'renderer hiccup',
+      'step hiccup',
+    ]);
     expect(cbs.length).toBe(1); // still scheduled
     expect(frames).toBeGreaterThan(3);
     // An onError that stops the loop (the app can't go on) leaves nothing scheduled.

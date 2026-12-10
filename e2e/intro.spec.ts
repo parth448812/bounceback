@@ -17,12 +17,17 @@ test('E2E-21 without WebGL the boot intro gives way to a "couldn\'t start" scree
   page,
 }) => {
   await page.addInitScript(() => {
-    const orig = HTMLCanvasElement.prototype.getContext;
-    // A device or browser with WebGL turned off (QA-T2-08).
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, id: string, ...a) {
-      if (id === 'webgl' || id === 'webgl2' || id === 'experimental-webgl') return null;
-      return orig.call(this, id, ...a) as RenderingContext | null;
-    } as typeof orig;
+    // A device or browser with no usable graphics (QA-T2-08): no WebGL, no WebGPU, and no 2D
+    // canvas for Pixi's last fallback.
+    Object.defineProperty(navigator, 'gpu', { value: undefined });
+    const proto = HTMLCanvasElement.prototype as unknown as {
+      getContext: (this: HTMLCanvasElement, id: string, ...a: unknown[]) => unknown;
+    };
+    const orig = proto.getContext;
+    proto.getContext = function (this: HTMLCanvasElement, id: string, ...a: unknown[]) {
+      if (['webgl', 'webgl2', 'experimental-webgl', '2d', 'webgpu'].includes(id)) return null;
+      return orig.call(this, id, ...a);
+    };
   });
   await page.goto('/?tour=off&intro=off');
   const card = page.getByTestId('boot-failure');

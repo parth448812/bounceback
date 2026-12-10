@@ -28,3 +28,17 @@ export function onFirstGesture(doc: GestureTarget, cb: () => void): void {
   };
   for (const t of GESTURES) doc.addEventListener(t, fire, { passive: true });
 }
+
+export interface ActivateTarget {
+  addEventListener(type: 'click', fn: () => void): void;
+}
+
+/**
+ * A plain-DOM button outside the Preact UI (the error banner and boot failure screen, ERR-02/03):
+ * run `cb` when it is activated (tap, click, Enter or Space). Reads nothing from the event.
+ */
+export function onActivate(el: ActivateTarget, cb: () => void): void {
+  el.addEventListener('click', () => {
+    cb();
+  });
+}

@@ -298,7 +298,13 @@ describe('save code import policy (QA batch 3, Tech Spec §6.3)', () => {
     expect(merged.endless).toEqual(code.endless);
     expect(merged.cosmetics).toEqual(code.cosmetics);
     expect(merged.settings.theme).toBe('ember');
-    expect(DEVICE_FIELDS).toEqual(['coins', 'activeRun', 'onboarding']);
+    expect(DEVICE_FIELDS).toEqual([
+      'coins',
+      'activeRun',
+      'activeMove',
+      'activeRecorded',
+      'onboarding',
+    ]);
   });
 
   it('SAV-19 levels past the last shipped level are dropped and highestUnlocked is clamped', () => {

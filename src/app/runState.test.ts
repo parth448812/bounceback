@@ -13,22 +13,22 @@ const fail = (): never => {
   throw new Error('missing');
 };
 
-function setup(save?: Partial<SaveV5>, platform?: FakePlatform, dev = true) {
-  const clock = new FakeClock(Date.UTC(2026, 11, 10));
-  const p = platform ?? createFakePlatform({ clock, seed: 42 });
+function setup(save?: Partial<SaveV5>, again?: { platform: FakePlatform; clock: FakeClock }) {
+  const clock = again?.clock ?? new FakeClock(Date.UTC(2026, 11, 10));
+  const p = again?.platform ?? createFakePlatform({ clock, seed: 42 });
   const store = new SaveStore(p.storage, p.clock, {
     ...defaultSave(new Date(clock.now()).toISOString()),
     ...save,
   });
-  const app = new AppController({ platform: p, store, dev, log: () => undefined });
+  const app = new AppController({ platform: p, store, dev: true, log: () => undefined });
   app.boot();
-  return { app, platform: p, store, clock: p.clock as FakeClock };
+  return { app, platform: p, store, clock };
 }
 
 /** A relaunch: a new app on the same storage, as after the process was killed. */
-async function relaunch(platform: FakePlatform) {
-  const loaded = await loadSave(platform.storage, platform.clock);
-  return setup(loaded.save, platform);
+async function relaunch(platform: FakePlatform, clock: FakeClock) {
+  const loaded = await loadSave(platform.storage, clock);
+  return setup(loaded.save, { platform, clock });
 }
 
 /** An unbreakable block on the kill row: the next shot loses (no Core to clear it). */
@@ -101,13 +101,13 @@ describe('run state survives leaving and resuming (QA batch 2)', () => {
   });
 
   it('FSM-07 the fired move is written at once, so an app kill mid-shot also finishes the turn', async () => {
-    const { app, store, platform } = setup();
+    const { app, store, platform, clock } = setup();
     app.startEndless();
     const before = store.get().activeRun ?? fail();
     const aim = (app.session ?? fail()).aim.aimIndex;
     fireAndWatch(app, 60);
     await store.idle(); // no background event: the process just dies
-    const next = await relaunch(platform);
+    const next = await relaunch(platform, clock);
     expect(next.store.get().activeMove).not.toBeNull();
     expect(next.app.resumeRun()).toBe(true);
     const r = next.app.session?.run ?? fail();
@@ -115,14 +115,16 @@ describe('run state survives leaving and resuming (QA batch 2)', () => {
     expect(stateHash(r)).toBe(playedOut(before, aim - 40));
   });
 
-  it('FSM-07 a recall made before leaving is replayed at the same tick', () => {
-    const { app, store } = setup();
+  it('FSM-07 a recall is written at once and replayed at the same tick after an app kill', async () => {
+    const { app, store, platform, clock } = setup();
     app.startEndless();
-    const before = store.get().activeRun ?? fail();
     const aim = (app.session ?? fail()).aim.aimIndex;
     const s = app.session ?? fail();
+    s.run.state.ballCount = 40; // enough balls that some are still flying when Recall opens
     s.input.handle({ t: 'AimStep', n: -40 });
     s.input.handle({ t: 'Fire' });
+    const before = store.get().activeRun ?? fail(); // the pre-Fire snapshot
+    expect(before.ballCount).toBe(40);
     let recallTick = -1;
     for (let i = 0; i < 5000 && s.run.state.phase === 'RESOLVING'; i++) {
       s.step();
@@ -133,13 +135,14 @@ describe('run state survives leaving and resuming (QA batch 2)', () => {
       }
     }
     expect(recallTick).toBeGreaterThan(0);
-    s.step();
-    s.endFrame();
-    app.pause();
-    app.quit();
-    expect(store.get().activeMove?.recallTick).toBe(recallTick);
-    expect(app.resumeRun()).toBe(true);
-    expect(stateHash(app.session?.run ?? fail())).toBe(playedOut(before, aim - 40, recallTick));
+    // The process dies before the frame ends (the new turn's snapshot is not written yet).
+    await store.idle();
+    const next = await relaunch(platform, clock);
+    expect(next.store.get().activeMove?.recallTick).toBe(recallTick);
+    expect(next.app.resumeRun()).toBe(true);
+    expect(stateHash(next.app.session?.run ?? fail())).toBe(
+      playedOut(before, aim - 40, recallTick),
+    );
   });
 
   it('FSM-07 leaving a losing shot mid-flight does not dodge the loss', () => {
@@ -206,7 +209,7 @@ describe('run state survives leaving and resuming (QA batch 2)', () => {
     loseEndless(app, clock);
     expect(app.continueRun()).toBe(true);
     await store.idle();
-    const next = await relaunch(platform);
+    const next = await relaunch(platform, clock);
     expect(next.store.get().activeRecorded).toEqual({ score: 1, collected: 80 });
     expect(next.app.resumeRun()).toBe(true);
     loseEndless(next.app, next.clock);
@@ -277,7 +280,9 @@ describe('run state survives leaving and resuming (QA batch 2)', () => {
 
   it('SAV-26 a save without the fields loads them as null; malformed ones, or ones without a run, are dropped', () => {
     const base = defaultSave('2026-12-10T00:00:00.000Z');
-    const { activeMove: _m, activeRecorded: _r, ...old } = base;
+    const old: Partial<SaveV5> = { ...base };
+    delete old.activeMove;
+    delete old.activeRecorded;
     const a = validateSave(old);
     if (!a.ok) throw new Error(a.error);
     expect(a.value.activeMove).toBeNull();
@@ -286,7 +291,12 @@ describe('run state survives leaving and resuming (QA batch 2)', () => {
     app.startEndless();
     const activeRun = store.get().activeRun ?? fail();
     const good = { placement: null, dir: { x: 0, y: -1 }, recallTick: null };
-    const keep = validateSave({ ...base, activeRun, activeMove: good, activeRecorded: { score: 4, collected: 2 } });
+    const keep = validateSave({
+      ...base,
+      activeRun,
+      activeMove: good,
+      activeRecorded: { score: 4, collected: 2 },
+    });
     if (!keep.ok) throw new Error(keep.error);
     expect(keep.value.activeMove).toEqual(good);
     expect(keep.value.activeRecorded).toEqual({ score: 4, collected: 2 });
@@ -303,7 +313,12 @@ describe('run state survives leaving and resuming (QA batch 2)', () => {
       if ('activeMove' in bad) expect(r.value.activeMove).toBeNull();
       else expect(r.value.activeRecorded).toBeNull();
     }
-    const noRun = validateSave({ ...base, activeRun: null, activeMove: good, activeRecorded: { score: 4, collected: 2 } });
+    const noRun = validateSave({
+      ...base,
+      activeRun: null,
+      activeMove: good,
+      activeRecorded: { score: 4, collected: 2 },
+    });
     if (!noRun.ok) throw new Error(noRun.error);
     expect(noRun.value.activeMove).toBeNull();
     expect(noRun.value.activeRecorded).toBeNull();

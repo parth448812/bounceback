@@ -9,6 +9,8 @@ export interface LoopDeps {
   step(): void;
   multiplier(): number;
   afterFrame(): void;
+  /** A frame threw (Tech Spec §10): the loop goes on unless this stops it (LOOP-06). */
+  onError?: (e: unknown) => void;
 }
 
 export class Loop {
@@ -49,6 +51,19 @@ export class Loop {
   onFrame(now: number): void {
     this.handle = null;
     if (!this.running) return; // NFR-06: nothing rescheduled while paused or in menus
+    try {
+      this.runFrame(now);
+    } catch (e) {
+      // One bad frame must not freeze the game for good (QA-T2-08).
+      this.accumulator = 0;
+      this.last = now;
+      this.d.onError?.(e);
+    }
+    // afterFrame or onError may stop the loop (e.g. the run ended and the app left the Game screen).
+    if (this.isRunning()) this.handle = this.d.raf(this.frame);
+  }
+
+  private runFrame(now: number): void {
     if (this.last !== null) {
       this.accumulator += Math.min(now - this.last, MAX_FRAME_MS) * this.d.multiplier();
       let steps = 0;
@@ -61,7 +76,5 @@ export class Loop {
     }
     this.last = now;
     this.d.afterFrame();
-    // afterFrame may stop the loop (e.g. the run ended and the app left the Game screen).
-    if (this.isRunning()) this.handle = this.d.raf(this.frame);
   }
 }

@@ -48,7 +48,8 @@ export function installTestHooks(b: Booted, savedHash: () => string | null): voi
     },
     fireAt: (i) => {
       const d = AIM_TABLE[i];
-      const ok = d ? (run()?.fire(d).ok ?? false) : false;
+      const s = b.app.session;
+      const ok = d && s ? s.fire(d) : false;
       b.frame();
       return ok;
     },

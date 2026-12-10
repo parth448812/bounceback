@@ -97,6 +97,10 @@ export interface AppView {
 /** How long the Game screen holds after a win (Core implode) or loss (desaturate) — GDD §11. */
 export const FINALE_MS = { won: 700, lost: 650 } as const;
 
+/** Frame errors (ERR-04): this many within the window stop the game with the error banner. */
+export const FRAME_ERROR_LIMIT = 3;
+export const FRAME_ERROR_WINDOW_MS = 5000;
+
 export class AppController {
   readonly fsm: Fsm;
   session: GameSession | null = null;
@@ -111,6 +115,8 @@ export class AppController {
   private finale: 'won' | 'lost' | null = null;
   /** The Endless loss already recorded for this run (a continued run records only the rest). */
   private recorded: { score: number; collected: number } | null = null;
+  /** Times of recent frame errors (ERR-04). */
+  private frameErrors: number[] = [];
   /** Test hook: fixed seed for the next Endless run (E2E only). */
   nextSeed: number | null = null;
 
@@ -183,11 +189,12 @@ export class AppController {
     const offer = this.continueOffer();
     const s = this.session;
     if (!offer || !s || this.d.store.get().coins < offer.price) return false;
+    // Revive first (its turn snapshot goes into the save), then pay, and write both at once (FSM-10).
+    if (!s.revive()) return false;
     this.d.store.update((save) => {
       spend(save, offer.price);
     });
     void this.d.store.flush();
-    if (!s.revive()) return false;
     this.results = null;
     this.fsm.go('GAME');
     return true;
@@ -205,9 +212,17 @@ export class AppController {
     const price = this.abilityPrice();
     const run = this.session?.run;
     if (price === null || !run || this.d.store.get().coins < price) return false;
-    if (!run.activateAbility({ bought: true }).ok) return false;
+    const s = this.session;
+    if (!s || !run.activateAbility({ bought: true }).ok) return false;
+    // The armed (or already used) ability is saved with the coins it cost (FSM-09).
+    const snap = s.checkpoint();
+    const endless = this.currentLevel === null;
     this.d.store.update((save) => {
       spend(save, price);
+      if (endless) {
+        save.activeRun = snap;
+        save.activeMove = null;
+      }
     });
     void this.d.store.flush();
     this.notify();
@@ -402,17 +417,34 @@ export class AppController {
 
   /** Restore the saved active run; drops it if it can't be restored. */
   resumeRun(): boolean {
-    const snap = this.d.store.get().activeRun;
+    const { activeRun: snap, activeMove: move, activeRecorded } = this.d.store.get();
     if (!snap) return false;
     try {
       this.currentLevel = null;
-      this.begin(new GameSession(restoreRun(snap, levelById), this.hooks(null)), false);
+      const session = new GameSession(restoreRun(snap, levelById), this.hooks(null));
+      this.begin(session, false);
+      // A continued run's first loss is already recorded (RULE-END-06, FSM-08).
+      this.recorded = snap.revives > 0 ? activeRecorded : null;
+      // A shot left in flight is finished as fired (RULE-TURN-07, FSM-07).
+      if (move) {
+        if (!session.replay(move)) {
+          this.d.log('resume: the saved shot does not fit the board; aiming again');
+          this.d.store.update((s) => {
+            s.activeMove = null;
+          });
+        } else if (session.run.state.phase === 'AIMING')
+          this.showToast('Your last shot played out');
+      }
       return true;
     } catch (e) {
       this.d.log(`resume failed: ${e instanceof Error ? e.message : String(e)}`);
+      this.session = null;
       this.d.store.update((s) => {
         s.activeRun = null;
+        s.activeMove = null;
+        s.activeRecorded = null;
       });
+      if (this.fsm.state === 'GAME') this.fsm.go('HOME');
       this.showToast('Saved run could not be restored');
       return false;
     }
@@ -558,6 +590,27 @@ export class AppController {
     this.notify();
   }
 
+  /**
+   * The game loop caught an exception (Tech Spec §10, ERR-04). Prod: log it, put the run back at
+   * the start of its turn ("Turn reset") and go on. False when the game should stop and show the
+   * error banner: in dev at once, in prod on the third error within 5 s.
+   */
+  frameError(e: unknown): boolean {
+    const now = this.d.platform.clock.now();
+    this.d.log(`frame error: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
+    if (this.d.dev) return false;
+    this.frameErrors = this.frameErrors.filter((t) => now - t < FRAME_ERROR_WINDOW_MS);
+    this.frameErrors.push(now);
+    if (this.frameErrors.length >= FRAME_ERROR_LIMIT) return false;
+    try {
+      this.session?.recover();
+    } catch (again) {
+      this.d.log(`recover failed: ${again instanceof Error ? again.message : String(again)}`);
+      return false;
+    }
+    return true;
+  }
+
   showToast(msg: string): void {
     this.toast = msg;
     this.notify();
@@ -640,11 +693,30 @@ export class AppController {
       aimGuide: () => this.d.store.get().settings.aimGuide,
       onTurnStart: (snap: RunSnapshot) => {
         // Only Endless is resumable; level runs never touch the saved active run.
+        const recorded = this.recorded;
         if (level === null)
           this.d.store.update((s) => {
             s.activeRun = snap;
+            s.activeMove = null;
+            s.activeRecorded = recorded;
           });
         this.notify();
+      },
+      onFire: (snap, move) => {
+        // The shot is final once fired (RULE-TURN-07): written at once, not debounced (FSM-07).
+        if (level !== null) return;
+        this.d.store.update((s) => {
+          s.activeRun = snap;
+          s.activeMove = move;
+        });
+        void this.d.store.flush();
+      },
+      onRecall: (tick) => {
+        if (level !== null) return;
+        this.d.store.update((s) => {
+          if (s.activeMove) s.activeMove.recallTick = tick;
+        });
+        void this.d.store.flush();
       },
       onWon: (turns, stars) => {
         if (level !== null) this.levelWon(level, turns, stars);
@@ -673,6 +745,8 @@ export class AppController {
         let res = { coins: 0, best: score, newBest: false };
         this.d.store.update((s) => {
           s.activeRun = null;
+          s.activeMove = null;
+          s.activeRecorded = null;
           res = recordEndless(s, score, collected, { difficulty, prior });
         });
         this.recorded = { score, collected };
