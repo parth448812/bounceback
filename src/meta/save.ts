@@ -35,7 +35,12 @@ export interface Settings {
   lastAbility: AbilityId;
   /** Endless difficulty picked on Home (RULE-END-05). */
   difficulty: Difficulty;
+  /** Menu text size (GDD §10.1, SAV-27): the iPhone's Text Size wins when it is bigger. */
+  textSize: TextSize;
 }
+
+export type TextSize = 'standard' | 'large' | 'larger';
+const TEXT_SIZES: readonly TextSize[] = ['standard', 'large', 'larger'];
 
 /**
  * The move fired this turn (GDD RULE-TURN-07): `activeRun` is then the snapshot taken just before
@@ -115,6 +120,7 @@ export function defaultSave(nowIso: string): SaveV5 {
       leftHanded: false,
       lastAbility: 'powerShot',
       difficulty: 'easy',
+      textSize: 'standard',
     },
     onboarding: { home: false, game: false },
     activeRun: null,
@@ -354,6 +360,10 @@ function salvageSettings(x: unknown): Settings {
     lastAbility: isAbility(ability) ? ability : d.lastAbility,
     // SAV-15: an unknown difficulty loads as Easy.
     difficulty: diff === 'easy' || diff === 'medium' || diff === 'hard' ? diff : 'easy',
+    // SAV-27: added without a version bump; missing or unknown loads as Standard.
+    textSize: TEXT_SIZES.includes(raw['textSize'] as TextSize)
+      ? (raw['textSize'] as TextSize)
+      : 'standard',
   };
   normalizeAudio(st, raw);
   return st;

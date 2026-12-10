@@ -163,7 +163,7 @@ export function Home(p: HomeProps) {
         <button
           type="button"
           class="nav-tile levels-tile"
-          aria-label="Levels"
+          aria-label={`Levels, level ${p.nextLevel}, ${p.stars} of ${p.maxStars} stars`}
           data-tour="levels"
           onClick={p.onLevels}
         >
@@ -193,7 +193,7 @@ export function Home(p: HomeProps) {
         <button
           type="button"
           class="nav-tile shop-tile"
-          aria-label="Shop"
+          aria-label={`Shop, ${p.coins} ${p.coins === 1 ? 'coin' : 'coins'}`}
           data-tour="shop"
           onClick={p.onShop}
         >
@@ -211,7 +211,7 @@ export function Home(p: HomeProps) {
           </span>
           <span class="tile-text">
             <b>Shop</b>
-            <small>Skins &amp; themes</small>
+            <small>New looks</small>
           </span>
           <span class="tile-badge coin">
             <i aria-hidden="true" />

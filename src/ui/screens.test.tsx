@@ -140,12 +140,12 @@ describe('UI screens (GDD §10.1)', () => {
         onSettings={onSettings}
       />,
     );
-    const levels = screen.getByRole('button', { name: 'Levels' });
+    const levels = screen.getByRole('button', { name: /^Levels,/ });
     expect(levels.getAttribute('data-tour')).toBe('levels');
     expect(levels.classList.contains('nav-tile')).toBe(true);
     expect(levels.textContent).toMatch(/Level 3/);
     expect(levels.textContent).toMatch(/7\s*\/\s*300/);
-    const shop = screen.getByRole('button', { name: 'Shop' });
+    const shop = screen.getByRole('button', { name: /^Shop,/ });
     expect(shop.getAttribute('data-tour')).toBe('shop');
     expect(shop.classList.contains('nav-tile')).toBe(true);
     expect(shop.textContent).toMatch(/31/);
@@ -445,12 +445,29 @@ describe('UI screens (GDD §10.1)', () => {
       [
         'home',
         () => <Home {...homeProps} hasActiveRun={false} />,
-        ['Endless', 'Easy', 'Medium', 'Hard', 'Levels', 'Shop', 'Settings'],
+        [
+          'Endless',
+          'Easy',
+          'Medium',
+          'Hard',
+          'Levels, level 3, 7 of 300 stars',
+          'Shop, 31 coins',
+          'Settings',
+        ],
       ],
       [
         'home+resume',
         () => <Home {...homeProps} hasActiveRun />,
-        ['Endless', 'Easy', 'Medium', 'Hard', 'Resume run', 'Levels', 'Shop', 'Settings'],
+        [
+          'Endless',
+          'Easy',
+          'Medium',
+          'Hard',
+          'Resume run',
+          'Levels, level 3, 7 of 300 stars',
+          'Shop, 31 coins',
+          'Settings',
+        ],
       ],
       [
         'pause',
@@ -644,7 +661,7 @@ describe('UI screens (GDD §10.1)', () => {
   it('UI-17 Home has a Levels button; the HUD names the level in a level run', () => {
     const onLevels = vi.fn();
     const r = render(<Home {...homeProps} hasActiveRun={false} onLevels={onLevels} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Levels' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Levels,/ }));
     expect(onLevels).toHaveBeenCalledOnce();
     r.unmount();
     const g = render(<Game {...gameProps} hud={{ ...hudBase, level: 7 }} onAbility={noop} />);
@@ -858,7 +875,7 @@ describe('M6 shop and settings (GDD §10.1, §13)', () => {
     r.unmount();
     const onShop = vi.fn();
     render(<Home {...homeProps} hasActiveRun={false} onShop={onShop} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Shop' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Shop,/ }));
     expect(onShop).toHaveBeenCalledOnce();
   });
 

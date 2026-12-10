@@ -123,7 +123,7 @@ describe('QA batch 11: accessibility (QA-T6-06..10)', () => {
     expect(document.activeElement).toBe(vol);
     expect(onChange).toHaveBeenLastCalledWith({ sfxVolume: 6 });
     navigate(container, 'left');
-    expect(onChange).toHaveBeenLastCalledWith({ sfxVolume: 4 });
+    expect(onChange).toHaveBeenLastCalledWith({ sfxVolume: 5 });
     navigate(container, 'down');
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Music');
     cleanup();
@@ -185,9 +185,7 @@ describe('QA batch 11: accessibility (QA-T6-06..10)', () => {
 
   it('UI-54 accessible names carry what the tiles and HUD show; the tray is a named region', () => {
     render(<Home {...homeProps} />);
-    expect(
-      screen.getByRole('button', { name: 'Levels, level 3, 7 of 1500 stars' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Levels, level 3, 7 of 1500 stars' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Shop, 100 coins' })).toBeTruthy();
     cleanup();
     const { container } = render(<Game {...gameProps} hud={{ ...hud, coins: 3, balls: 4 }} />);
@@ -205,9 +203,14 @@ describe('QA batch 11: accessibility (QA-T6-06..10)', () => {
     expect(screen.getByTestId('hud-coins').textContent.replace(/\s+/g, ' ').trim()).toBe(
       '+1 coin this run',
     );
-    expect(screen.getByTestId('hud-balls').textContent.replace(/\s+/g, ' ').trim()).toBe('1 ball');
+    expect(visibleText(screen.getByTestId('hud-balls'))).toBe('1');
+    expect(screen.getByTestId('hud-balls').textContent.replace(/\s+/g, ' ').trim()).toMatch(
+      /^● 1 ball$/,
+    );
     cleanup();
-    render(<Results score={3} best={9} newBest={false} coins={1} onPlayAgain={noop} onHome={noop} />);
+    render(
+      <Results score={3} best={9} newBest={false} coins={1} onPlayAgain={noop} onHome={noop} />,
+    );
     expect(screen.getByText('+1 coin')).toBeTruthy();
     cleanup();
     render(
@@ -236,13 +239,12 @@ describe('QA batch 11: accessibility (QA-T6-06..10)', () => {
 describe('QA batch 11: pages and copy (QA-T6-12, QA-T6-16)', () => {
   it('UI-56 Export, Import, Privacy, Credits and Licences use the Settings header (chevron Back, DOM-last) and cards', () => {
     const pages: [string, string, string][] = [
-      ['Export save', 'Export save', 'Copy'],
+      ['Export save', 'Export save', 'Save code'],
       ['Import save', 'Import save', 'Paste a save code'],
       ['Privacy', 'Privacy', 'Full privacy policy'],
       ['Credits', 'Credits', 'Open-source licences'],
     ];
     for (const [link, title, first] of pages) {
-      const onBack = vi.fn();
       const { container } = render(
         <Settings settings={settingsBase} {...settingsExtra} onChange={noop} />,
       );
@@ -265,14 +267,13 @@ describe('QA batch 11: pages and copy (QA-T6-12, QA-T6-16)', () => {
       fireEvent.click(head?.querySelector('button.icon') as Element);
       expect(screen.getByRole('button', { name: 'Export save' })).toBeTruthy();
       cleanup();
-      void onBack;
     }
   });
 
-  it('UI-57 copy: import refusal gives a next step, the Shop tile names what it sells, the ability tip mentions buying', () => {
+  it('UI-57 copy: import refusal gives a next step, the Shop tile says what it sells on one line, the ability tip mentions buying', () => {
     expect(IMPORT_MESSAGES.SCHEMA).toBe("That code didn't work. Check you copied all of it.");
     render(<Home {...homeProps} />);
-    expect(screen.getByText('Balls, trails, themes')).toBeTruthy();
+    expect(screen.getByText('New looks')).toBeTruthy();
     const tip = GAME_TOUR.find((s) => /ability/i.test(s.text));
     expect(tip?.text).toBe(
       'Hits charge your ability. Tap it when the ring is full, or buy a charge with coins.',

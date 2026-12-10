@@ -10,6 +10,7 @@ import {
   Graphics,
   Particle,
   ParticleContainer,
+  Ticker,
   type Texture,
 } from 'pixi.js';
 import {
@@ -253,9 +254,22 @@ export class Renderer {
       autoStart: false,
       sharedTicker: false,
     });
+    // NFR-06, QA-T5-01: Pixi's system ticker (its event system and GC scheduler) asked for an
+    // animation frame every vsync for as long as the app lived, menus and Pause included. All input
+    // goes through intents (ADR 0008), so the event system is detached for good; the system ticker
+    // only runs while the game loop does (setActive).
+    app.renderer.events.setTargetElement(null as unknown as HTMLElement);
+    Ticker.system.autoStart = false;
+    Ticker.system.stop();
     app.canvas.setAttribute('aria-hidden', 'true');
     host.appendChild(app.canvas);
     return new Renderer(app);
+  }
+
+  /** Run Pixi's housekeeping ticker (texture and renderable GC) only while the game loop runs. */
+  setActive(on: boolean): void {
+    if (on) Ticker.system.start();
+    else Ticker.system.stop();
   }
 
   resize(l: Layout): void {

@@ -57,6 +57,18 @@ function AbilityCallout({ hud, onSwap }: { hud: HudView; onSwap?: (() => void) |
   return null;
 }
 
+/** How VoiceOver reads the aim (UI-51): the angle, then which way from straight up. */
+export function aimValueText(deg: number): string {
+  const off = Math.round((deg - 90) * 10) / 10;
+  const side =
+    off === 0
+      ? 'straight up'
+      : `${Math.abs(off).toFixed(1)} ${off < 0 ? 'right' : 'left'} of straight up`;
+  return `${deg.toFixed(1)} degrees, ${side}`;
+}
+
+const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
+
 const RING_R = 21;
 const RING_LEN = 2 * Math.PI * RING_R;
 
@@ -112,6 +124,7 @@ export function Game({
   onSwapAbility,
 }: GameProps) {
   const a = hud.ability;
+  const aim = Math.round((hud.aimDeg ?? 90) * 10) / 10;
   const price = hud.abilityPrice ?? null;
   // On turn 1 the swap tag takes the buy chip's place (RULE-ABL-01).
   const canBuy =
@@ -140,18 +153,18 @@ export function Game({
         <div class="hud-title" data-testid="turn" aria-live="polite">
           {hud.level === null ? 'Endless' : `Level ${hud.level}`} · Turn {hud.turn}
         </div>
+        {/* Coins earned this run, not the wallet (QA-T6-10): hence the plus sign. */}
         <div class="hud-coins" data-testid="hud-coins">
-          <i class="coin-dot" aria-hidden="true" />
-          {hud.coins}
-          <span class="sr-only"> coins</span>
+          <i class="coin-dot" aria-hidden="true" />+{hud.coins}
+          <span class="sr-only"> {plural(hud.coins, 'coin', 'coins')} this run</span>
         </div>
         <div class="hud-balls" data-testid="hud-balls">
           <span aria-hidden="true">●&nbsp;</span>
           {hud.balls}
-          <span class="sr-only"> balls</span>
+          <span class="sr-only"> {plural(hud.balls, 'ball', 'balls')}</span>
         </div>
       </header>
-      <div class="tray-area" data-testid="tray-area">
+      <section class="tray-area" data-testid="tray-area" aria-label="Pieces">
         {hud.placing && hud.portalExit ? (
           <div class="tray-hint" role="status">
             Now tap a cell for the exit
@@ -159,7 +172,7 @@ export function Game({
         ) : (
           <Tray queue={hud.queue} active={!hud.resolving} />
         )}
-      </div>
+      </section>
       <footer class="bottom-bar" data-testid="bottom-bar">
         <div class="bar-side">
           <AbilityButton hud={hud} onAbility={onAbility} />
@@ -195,6 +208,24 @@ export function Game({
             </span>
             <b class="aim-chev right">›</b>
           </div>
+        )}
+        {!hud.resolving && (
+          // VoiceOver's way to fine-aim (UI-51): swipe up/down turns 0.1°. Visually hidden and out
+          // of the pointer's way; input/devices/aimSlider.ts turns a change into AimNudge.
+          <input
+            type="range"
+            class="sr-only aim-slider"
+            data-testid="aim-slider"
+            data-aim-slider=""
+            data-aim={String(aim)}
+            min={8}
+            max={172}
+            step={0.1}
+            value={aim}
+            aria-label="Aim"
+            aria-valuetext={aimValueText(aim)}
+            tabIndex={-1}
+          />
         )}
         <div class="bar-side bar-actions">
           {!hud.resolving && (

@@ -6,6 +6,7 @@ import type { Settings as S } from '../../meta/save';
 import { focusFirst } from '../focus';
 import NOTICES from '../legal/notices.json';
 import { PRIVACY_POINTS, PRIVACY_SUMMARY, PRIVACY_URL } from '../legal/privacy';
+import { TEXT_SIZE_NAME, nextTextSize } from '../textSize';
 import { MusicPage } from './MusicPage';
 
 export interface SettingsProps {
@@ -30,7 +31,7 @@ export const IMPORT_MESSAGES: Readonly<Record<ImportError, string>> = {
   CRC: "That code is damaged. Check it's complete.",
   PREFIX: "That isn't a Bounceback save code.",
   VERSION: 'That code is from a newer version of the game.',
-  SCHEMA: 'That save is invalid.',
+  SCHEMA: "That code didn't work. Check you copied all of it.",
 };
 
 type Page = 'main' | 'music' | 'export' | 'import' | 'privacy' | 'credits' | 'licences';
@@ -52,6 +53,10 @@ const ICONS = {
   replay: 'M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5',
   privacy: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
   credits: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+  text: 'M3 19l5-14 5 14M5 14h6M15 19l3-8 3 8M16 16.5h4',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5',
+  doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',
+  copy: 'M9 9h10v12H9zM5 15V3h10',
 } as const;
 type IconId = keyof typeof ICONS;
 
@@ -142,6 +147,21 @@ function LinkRow(p: {
   );
 }
 
+/** Back chevron + title, as on Settings, Music and Shop (UI-56). DOM-last; CSS shows it on top. */
+function PageHead(p: { title: string; onBack: () => void }) {
+  return (
+    <header class="map-header settings-head">
+      <button type="button" class="icon" aria-label="Back" onClick={p.onBack}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" />
+        </svg>
+      </button>
+      <h2>{p.title}</h2>
+    </header>
+  );
+}
+
+/** A Settings sub-page (UI-56): the Settings header and sky, content in group cards. */
 function SubPage(p: {
   title: string;
   onBack: () => void;
@@ -155,13 +175,11 @@ function SubPage(p: {
       data-screen="SETTINGS"
       data-testid="settings"
     >
-      <h2>{p.title}</h2>
-      <div class="sub-body">{p.children}</div>
-      <nav class="menu">
-        <button type="button" onClick={p.onBack}>
-          Back
-        </button>
-      </nav>
+      <div class="map-sky" aria-hidden="true" />
+      <div class="settings-scroll sub-scroll">
+        <div class="sub-body">{p.children}</div>
+      </div>
+      <PageHead title={p.title} onBack={p.onBack} />
     </main>
   );
 }
@@ -170,26 +188,29 @@ function ExportPage(p: { code: string; onBack: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
     <SubPage title="Export save" onBack={p.onBack}>
-      <p class="sub">
-        Keep this code somewhere safe. Import it on any device to get your progress back.
-      </p>
-      <textarea class="save-code" aria-label="Save code" readOnly rows={5} value={p.code} />
-      <button
-        type="button"
-        class="primary"
-        onClick={() => {
-          // Clipboard needs a secure context; without it the code can still be selected by hand.
-          if (!('clipboard' in navigator)) return;
-          navigator.clipboard
-            .writeText(p.code)
-            .then(() => {
-              setCopied(true);
-            })
-            .catch(() => undefined);
-        }}
-      >
-        {copied ? 'Copied' : 'Copy'}
-      </button>
+      <section class="group-card sub-card">
+        <p class="sub-lead">
+          <RowIcon icon="export" tone={2} />
+          Keep this code somewhere safe. Import it on any device to get your progress back.
+        </p>
+        <textarea class="save-code" aria-label="Save code" readOnly rows={5} value={p.code} />
+        <button
+          type="button"
+          class="primary"
+          onClick={() => {
+            // Clipboard needs a secure context; without it the code can still be selected by hand.
+            if (!('clipboard' in navigator)) return;
+            navigator.clipboard
+              .writeText(p.code)
+              .then(() => {
+                setCopied(true);
+              })
+              .catch(() => undefined);
+          }}
+        >
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </section>
     </SubPage>
   );
 }
@@ -199,37 +220,41 @@ function ImportPage(p: { onImport: (code: string) => ImportError | null; onBack:
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   return (
     <SubPage title="Import save" onBack={p.onBack}>
-      <p class="sub">
-        Paste a save code. It replaces your levels, stats and items. Your coins stay on this device.
-      </p>
-      <textarea
-        class="save-code"
-        aria-label="Paste a save code"
-        rows={5}
-        value={text}
-        onInput={(e) => {
-          setText((e.target as HTMLTextAreaElement).value);
-        }}
-      />
-      <button
-        type="button"
-        class="primary"
-        onClick={() => {
-          const err = p.onImport(text);
-          setMsg(
-            err === null
-              ? { ok: true, text: 'Save imported' }
-              : { ok: false, text: IMPORT_MESSAGES[err] },
-          );
-        }}
-      >
-        Import
-      </button>
-      {msg && (
-        <p class={`import-msg${msg.ok ? ' ok' : ' bad'}`} role="status">
-          {msg.text}
+      <section class="group-card sub-card">
+        <p class="sub-lead">
+          <RowIcon icon="import" tone={3} />
+          Paste a save code. It replaces your levels, stats and items. Your coins stay on this
+          device.
         </p>
-      )}
+        <textarea
+          class="save-code"
+          aria-label="Paste a save code"
+          rows={5}
+          value={text}
+          onInput={(e) => {
+            setText((e.target as HTMLTextAreaElement).value);
+          }}
+        />
+        <button
+          type="button"
+          class="primary"
+          onClick={() => {
+            const err = p.onImport(text);
+            setMsg(
+              err === null
+                ? { ok: true, text: 'Save imported' }
+                : { ok: false, text: IMPORT_MESSAGES[err] },
+            );
+          }}
+        >
+          Import
+        </button>
+        {msg && (
+          <p class={`import-msg${msg.ok ? ' ok' : ' bad'}`} role="status">
+            {msg.text}
+          </p>
+        )}
+      </section>
     </SubPage>
   );
 }
@@ -259,12 +284,20 @@ export function Settings(p: SettingsProps) {
   if (page === 'privacy')
     return (
       <SubPage title="Privacy" onBack={back}>
-        <p>{PRIVACY_SUMMARY}</p>
-        <ul class="privacy-list">
+        <section class="group-card sub-card">
+          <p class="sub-lead">
+            <RowIcon icon="privacy" tone={2} />
+            {PRIVACY_SUMMARY}
+          </p>
+        </section>
+        <ul class="group-card privacy-list">
           {PRIVACY_POINTS.map((pt) => (
-            <li key={pt.title}>
-              <strong>{pt.title}</strong>
-              <span>{pt.text}</span>
+            <li key={pt.title} class="privacy-row">
+              <RowIcon icon="shield" tone={4} />
+              <span>
+                <strong>{pt.title}</strong>
+                <span>{pt.text}</span>
+              </span>
             </li>
           ))}
         </ul>
@@ -277,20 +310,27 @@ export function Settings(p: SettingsProps) {
   if (page === 'credits')
     return (
       <SubPage title="Credits" onBack={back}>
-        <p>Design and development by Parth Patel.</p>
-        <p class="sub">
-          Built with PixiJS, Preact, Capacitor and fflate (all MIT). Set in Fredoka by the Fredoka
-          Project Authors (SIL Open Font License). Thanks to everyone who playtested.
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            setPage('licences');
-          }}
-        >
-          Open-source licences
-        </button>
-        <p class="sub">© 2026 Parth Patel. All rights reserved.</p>
+        <section class="group-card sub-card">
+          <p class="sub-lead">
+            <RowIcon icon="credits" tone={3} />
+            Design and development by Parth Patel.
+          </p>
+          <p class="sub">
+            Built with PixiJS, Preact, Capacitor and fflate (all MIT). Set in Fredoka by the Fredoka
+            Project Authors (SIL Open Font License). Thanks to everyone who playtested.
+          </p>
+        </section>
+        <div class="group-card">
+          <LinkRow
+            label="Open-source licences"
+            icon="doc"
+            tone={2}
+            onClick={() => {
+              setPage('licences');
+            }}
+          />
+        </div>
+        <p class="sub center">© 2026 Parth Patel. All rights reserved.</p>
       </SubPage>
     );
   if (page === 'licences')
@@ -340,239 +380,252 @@ export function Settings(p: SettingsProps) {
     >
       <div class="map-sky" aria-hidden="true" />
       <div class="settings-scroll">
-        <section class="settings-group" aria-label="Game feel">
-          <h3 class="group-label">Game feel</h3>
-          <div class="group-card">
-            <Switch
-              label="Sound effects"
-              icon="sound"
-              tone={4}
-              on={s.sound}
-              onToggle={() => {
-                onChange({ sound: !s.sound });
-              }}
-            />
-            <VolumeRow
-              label="Sound effects volume"
-              value={s.sfxVolume}
-              on={s.sound}
-              onSet={(v) => {
-                onChange({ sfxVolume: v });
-              }}
-            />
-            <Switch
-              label="Music"
-              icon="music"
-              tone={1}
-              on={s.music}
-              onToggle={() => {
-                onChange({ music: !s.music });
-              }}
-            />
-            <VolumeRow
-              label="Music volume"
-              value={s.musicVolume}
-              on={s.music}
-              onSet={(v) => {
-                onChange({ musicVolume: v });
-              }}
-            />
-            <LinkRow
-              label="Menu music"
-              icon="disc"
-              tone={2}
-              value={menuMusic(s.menuTrack).name}
-              onClick={() => {
-                setPage('music');
-              }}
-            />
-            <Switch
-              label="Haptics"
-              icon="haptics"
-              tone={3}
-              on={s.haptics}
-              onToggle={() => {
-                onChange({ haptics: !s.haptics });
-              }}
-            />
-            {/* One toggle for the whole row, like the switches (0.7.0 feedback). */}
-            <button
-              type="button"
-              class="set-row"
-              aria-label={`Aim guide: ${s.aimGuide === 'short' ? 'Short' : 'Long'}`}
-              onClick={() => {
-                onChange({ aimGuide: s.aimGuide === 'short' ? 'long' : 'short' });
-              }}
-            >
-              <RowIcon icon="aim" tone={2} />
-              <span class="set-label">Aim guide</span>
-              <span class="segmented" aria-hidden="true">
-                <span class={s.aimGuide === 'short' ? 'on' : ''}>Short</span>
-                <span class={s.aimGuide === 'long' ? 'on' : ''}>Long</span>
-              </span>
-            </button>
-            <Switch
-              label="Reduced motion"
-              icon="motion"
-              tone={4}
-              on={s.reducedMotion}
-              onToggle={() => {
-                setMotion(!s.reducedMotion);
-              }}
-            />
-            <Switch
-              label="Left-handed HUD"
-              icon="hand"
-              tone={3}
-              on={s.leftHanded}
-              onToggle={() => {
-                onChange({ leftHanded: !s.leftHanded });
-              }}
-            />
-          </div>
-        </section>
-        <section class="settings-group" aria-label="Theme">
-          <h3 class="group-label">Theme</h3>
-          <div class="theme-picker" role="radiogroup" aria-label="Theme">
-            {themes.map((id) => {
-              const t = THEMES[id];
-              const on = s.theme === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={on ? 'true' : 'false'}
-                  aria-label={t.name}
-                  class={`theme-option${on ? ' on' : ''}`}
-                  onClick={() => {
-                    onChange({ theme: id });
-                  }}
-                >
-                  <span
-                    class="theme-board"
-                    style={{ background: t.css['--bg'] }}
-                    aria-hidden="true"
-                  >
-                    {t.pixi.blockRamp.slice(1, 5).map((c, i) => (
-                      <i key={i} style={{ background: `#${c.toString(16).padStart(6, '0')}` }} />
-                    ))}
-                    <b style={{ background: t.css['--accent'] }} />
-                  </span>
-                  <span class="theme-name">{t.name}</span>
-                  {on && (
-                    <svg class="theme-check" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M5 12.5l4.5 4.5L19 7.5" />
-                    </svg>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-        <section class="settings-group" aria-label="Save">
-          <h3 class="group-label">Save</h3>
-          <div class="group-card">
-            <LinkRow
-              label="Export save"
-              icon="export"
-              tone={2}
-              onClick={() => {
-                setPage('export');
-              }}
-            />
-            <LinkRow
-              label="Import save"
-              icon="import"
-              tone={3}
-              onClick={() => {
-                setPage('import');
-              }}
-            />
-            {resetStep === 0 && (
-              <LinkRow
-                label="Reset progress"
-                icon="reset"
-                tone={1}
-                danger
-                onClick={() => {
-                  setResetStep(1);
+        {/* Two columns when the window is wide enough (iPad landscape, QA-T6-13). */}
+        <div class="settings-cols">
+          <section class="settings-group" aria-label="Game feel">
+            <h3 class="group-label">Game feel</h3>
+            <div class="group-card">
+              <Switch
+                label="Sound effects"
+                icon="sound"
+                tone={4}
+                on={s.sound}
+                onToggle={() => {
+                  onChange({ sound: !s.sound });
                 }}
               />
-            )}
-          </div>
-          {resetStep > 0 && (
-            <div class="confirm" role="group" aria-label="Reset progress">
-              <p>
-                {resetStep === 1
-                  ? 'Reset all progress? Coins, levels, items and stats will be erased.'
-                  : `This can't be undone. Your ${p.coins.toLocaleString('en-US')} ${p.coins === 1 ? 'coin goes' : 'coins go'} too, bought coins included. They can't be restored. Settings are kept.`}
-              </p>
+              <VolumeRow
+                label="Sound effects volume"
+                value={s.sfxVolume}
+                on={s.sound}
+                onSet={(v) => {
+                  onChange({ sfxVolume: v });
+                }}
+              />
+              <Switch
+                label="Music"
+                icon="music"
+                tone={1}
+                on={s.music}
+                onToggle={() => {
+                  onChange({ music: !s.music });
+                }}
+              />
+              <VolumeRow
+                label="Music volume"
+                value={s.musicVolume}
+                on={s.music}
+                onSet={(v) => {
+                  onChange({ musicVolume: v });
+                }}
+              />
+              <LinkRow
+                label="Menu music"
+                icon="disc"
+                tone={2}
+                value={menuMusic(s.menuTrack).name}
+                onClick={() => {
+                  setPage('music');
+                }}
+              />
+              <Switch
+                label="Haptics"
+                icon="haptics"
+                tone={3}
+                on={s.haptics}
+                onToggle={() => {
+                  onChange({ haptics: !s.haptics });
+                }}
+              />
+              {/* One toggle for the whole row, like the switches (0.7.0 feedback). */}
               <button
                 type="button"
-                class="danger"
+                class="set-row"
+                aria-label={`Aim guide: ${s.aimGuide === 'short' ? 'Short' : 'Long'}`}
                 onClick={() => {
-                  if (resetStep === 1) setResetStep(2);
-                  else {
-                    setResetStep(0);
-                    p.onReset();
-                  }
+                  onChange({ aimGuide: s.aimGuide === 'short' ? 'long' : 'short' });
                 }}
               >
-                {resetStep === 1 ? 'Yes, reset' : 'Erase everything'}
+                <RowIcon icon="aim" tone={2} />
+                <span class="set-label">Aim guide</span>
+                <span class="segmented" aria-hidden="true">
+                  <span class={s.aimGuide === 'short' ? 'on' : ''}>Short</span>
+                  <span class={s.aimGuide === 'long' ? 'on' : ''}>Long</span>
+                </span>
               </button>
+              <Switch
+                label="Reduced motion"
+                icon="motion"
+                tone={4}
+                on={s.reducedMotion}
+                onToggle={() => {
+                  setMotion(!s.reducedMotion);
+                }}
+              />
+              <Switch
+                label="Left-handed HUD"
+                icon="hand"
+                tone={3}
+                on={s.leftHanded}
+                onToggle={() => {
+                  onChange({ leftHanded: !s.leftHanded });
+                }}
+              />
+              {/* QA-T6-08: menus zoom by this (and by the iPhone's Text Size when bigger). */}
               <button
                 type="button"
+                class="set-row"
+                aria-label={`Text size: ${TEXT_SIZE_NAME[s.textSize]}`}
                 onClick={() => {
-                  setResetStep(0);
+                  onChange({ textSize: nextTextSize(s.textSize) });
                 }}
               >
-                Cancel
+                <RowIcon icon="text" tone={1} />
+                <span class="set-label">Text size</span>
+                <span class="segmented three" aria-hidden="true">
+                  <span class={s.textSize === 'standard' ? 'on' : ''}>A</span>
+                  <span class={s.textSize === 'large' ? 'on' : ''}>A+</span>
+                  <span class={s.textSize === 'larger' ? 'on' : ''}>A++</span>
+                </span>
               </button>
             </div>
-          )}
-        </section>
-        <section class="settings-group" aria-label="Help">
-          <h3 class="group-label">Help</h3>
-          <div class="group-card">
-            <LinkRow label="Replay tour" icon="replay" tone={4} onClick={p.onReplayTour} />
-          </div>
-        </section>
-        <section class="settings-group" aria-label="About">
-          <h3 class="group-label">About</h3>
-          <div class="group-card">
-            <LinkRow
-              label="Privacy"
-              icon="privacy"
-              tone={2}
-              onClick={() => {
-                setPage('privacy');
-              }}
-            />
-            <LinkRow
-              label="Credits"
-              icon="credits"
-              tone={3}
-              onClick={() => {
-                setPage('credits');
-              }}
-            />
-          </div>
-        </section>
-        <footer class="settings-foot">
-          <i class="mini-core" aria-hidden="true" />
-          <p class="version">Version {p.version}</p>
-        </footer>
+          </section>
+          <section class="settings-group" aria-label="Theme">
+            <h3 class="group-label">Theme</h3>
+            <div class="theme-picker" role="radiogroup" aria-label="Theme">
+              {themes.map((id) => {
+                const t = THEMES[id];
+                const on = s.theme === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on ? 'true' : 'false'}
+                    aria-label={t.name}
+                    class={`theme-option${on ? ' on' : ''}`}
+                    onClick={() => {
+                      onChange({ theme: id });
+                    }}
+                  >
+                    <span
+                      class="theme-board"
+                      style={{ background: t.css['--bg'] }}
+                      aria-hidden="true"
+                    >
+                      {t.pixi.blockRamp.slice(1, 5).map((c, i) => (
+                        <i key={i} style={{ background: `#${c.toString(16).padStart(6, '0')}` }} />
+                      ))}
+                      <b style={{ background: t.css['--accent'] }} />
+                    </span>
+                    <span class="theme-name">{t.name}</span>
+                    {on && (
+                      <svg class="theme-check" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      </svg>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+          <section class="settings-group" aria-label="Save">
+            <h3 class="group-label">Save</h3>
+            <div class="group-card">
+              <LinkRow
+                label="Export save"
+                icon="export"
+                tone={2}
+                onClick={() => {
+                  setPage('export');
+                }}
+              />
+              <LinkRow
+                label="Import save"
+                icon="import"
+                tone={3}
+                onClick={() => {
+                  setPage('import');
+                }}
+              />
+              {resetStep === 0 && (
+                <LinkRow
+                  label="Reset progress"
+                  icon="reset"
+                  tone={1}
+                  danger
+                  onClick={() => {
+                    setResetStep(1);
+                  }}
+                />
+              )}
+            </div>
+            {resetStep > 0 && (
+              <div class="confirm" role="group" aria-label="Reset progress">
+                <p>
+                  {resetStep === 1
+                    ? 'Reset all progress? Coins, levels, items and stats will be erased.'
+                    : `This can't be undone. Your ${p.coins.toLocaleString('en-US')} ${p.coins === 1 ? 'coin goes' : 'coins go'} too, bought coins included. They can't be restored. Settings are kept.`}
+                </p>
+                <button
+                  type="button"
+                  class="danger"
+                  onClick={() => {
+                    if (resetStep === 1) setResetStep(2);
+                    else {
+                      setResetStep(0);
+                      p.onReset();
+                    }
+                  }}
+                >
+                  {resetStep === 1 ? 'Yes, reset' : 'Erase everything'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetStep(0);
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </section>
+          <section class="settings-group" aria-label="Help">
+            <h3 class="group-label">Help</h3>
+            <div class="group-card">
+              <LinkRow label="Replay tour" icon="replay" tone={4} onClick={p.onReplayTour} />
+            </div>
+          </section>
+          <section class="settings-group" aria-label="About">
+            <h3 class="group-label">About</h3>
+            <div class="group-card">
+              <LinkRow
+                label="Privacy"
+                icon="privacy"
+                tone={2}
+                onClick={() => {
+                  setPage('privacy');
+                }}
+              />
+              <LinkRow
+                label="Credits"
+                icon="credits"
+                tone={3}
+                onClick={() => {
+                  setPage('credits');
+                }}
+              />
+            </div>
+          </section>
+          <footer class="settings-foot">
+            <i class="mini-core" aria-hidden="true" />
+            <p class="version">Version {p.version}</p>
+          </footer>
+        </div>
       </div>
       {/* Last in the DOM so D-pad focus starts on Sound; CSS shows it on top (order: -1). */}
-      <header class="map-header settings-head">
-        <button type="button" class="icon" aria-label="Back" onClick={p.onBack}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" />
-          </svg>
-        </button>
-        <h2>Settings</h2>
-      </header>
+      <PageHead title="Settings" onBack={p.onBack} />
     </main>
   );
 }

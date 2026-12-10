@@ -22,9 +22,13 @@ const BACK = new Set(['Escape', 'GoBack', 'BrowserBack', 'Backspace']);
 /** Keys that still mean Back while typing in a text field (Backspace deletes there). */
 const BACK_IN_FIELD = new Set(['Escape', 'GoBack', 'BrowserBack']);
 
+/** Inputs that take no typing: arrows on them are ours (Nav, aim), as on buttons (INP-16). */
+const NOT_TYPED = new Set(['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color']);
+
 function isTextField(t: EventTarget | null): boolean {
   if (typeof Element === 'undefined' || !(t instanceof Element)) return false;
-  if (t.closest('input, textarea, select')) return true;
+  const field = t.closest('input, textarea, select');
+  if (field) return !(field instanceof HTMLInputElement && NOT_TYPED.has(field.type));
   const ce = t.closest('[contenteditable]');
   return ce !== null && ce.getAttribute('contenteditable') !== 'false';
 }

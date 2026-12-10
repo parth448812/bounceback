@@ -17,6 +17,7 @@ import { GamepadDevice } from '../input/devices/gamepad';
 import { KeysDevice } from '../input/devices/keys';
 import { enableActiveStates, onFirstGesture } from '../input/devices/press';
 import { FIRE_GUARD_MS, PointerDevice } from '../input/devices/pointer';
+import { attachAimSlider } from '../input/devices/aimSlider';
 import { attachSegmentedDrag } from '../input/devices/segmented';
 import type { InputMode, Intent } from '../input/intents';
 import { SaveStore, loadSave } from '../meta/save';
@@ -31,6 +32,7 @@ import { navigate, selectFocused } from '../ui/focus';
 import type { HudView, UiModel } from '../ui/model';
 import { applyTheme } from '../ui/theme';
 import { finishIntro } from '../ui/bootIntro';
+import { textScale } from '../ui/textSize';
 import { AppController } from './app';
 import { installErrorHandlers, showErrorBanner } from './crash';
 import { LogBuffer } from './errors';
@@ -151,6 +153,15 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     if (!onboarding.home) app.finishTour('home');
     if (!onboarding.game) app.finishTour('game');
   }
+  // Dev/E2E only: `?board=prf04` offers the PRF-04 300-ball board as the saved run (QA-T5-03).
+  if (allowOverrides && params.get('board') === 'prf04') {
+    const { perfBoardSnapshot } = await import('./perfBoard');
+    store.update((s) => {
+      s.activeRun = perfBoardSnapshot();
+      s.activeMove = null;
+      s.activeRecorded = null;
+    });
+  }
   enableActiveStates(document);
   // Web Audio starts only inside a user gesture (GDD §14); Sound stays off until the player
   // turns it on, but the context is ready by then.
@@ -204,6 +215,31 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   };
   applyLooks();
   app.subscribe(applyLooks);
+  // Text size (QA-T6-08): menus zoom by --text-scale too. On iOS the system body font follows the
+  // iPhone's Text Size (Dynamic Type); it is measured at start and on every return to the app.
+  const textProbe = document.createElement('div');
+  textProbe.className = 'text-probe';
+  textProbe.setAttribute('aria-hidden', 'true');
+  root.append(textProbe);
+  const appleBody = typeof CSS !== 'undefined' && CSS.supports('font', '-apple-system-body');
+  let systemBodyPx: number | null = null;
+  const measureSystemText = () => {
+    systemBodyPx = appleBody ? parseFloat(getComputedStyle(textProbe).fontSize) : null;
+  };
+  let textKey = '';
+  const applyTextScale = () => {
+    const k = String(textScale(store.get().settings.textSize, systemBodyPx));
+    if (k === textKey) return;
+    textKey = k;
+    document.documentElement.style.setProperty('--text-scale', k);
+  };
+  measureSystemText();
+  applyTextScale();
+  app.subscribe(applyTextScale);
+  platform.lifecycle.onForeground(() => {
+    measureSystemText();
+    applyTextScale();
+  });
   let L = layout({ w: 1, h: 1 }, { top: 0, right: 0, bottom: 0, left: 0 }, formFactor);
   // The side column follows Left-handed HUD (GDD §10.4), so that setting re-lays out too.
   let handed: Handed = store.get().settings.leftHanded ? 'left' : 'right';
@@ -284,6 +320,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   );
   pointer.attach(root);
   attachSegmentedDrag(uiEl);
+  attachAimSlider(uiEl, onIntent);
   const keys = new KeysDevice({ mode }, onIntent, platform.clock);
   keys.attach(window);
   const pad = new GamepadDevice({ mode }, onIntent, platform.clock);
@@ -424,8 +461,10 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     if (to === 'GAME') {
       pointer.guardBoard(FIRE_GUARD_MS); // RULE-AIM-08: a double tap's second tap can't fire
       loop.start();
+      renderer.setActive(true);
     } else {
       loop.stop();
+      renderer.setActive(false);
       perf.pause();
     }
     drawNow();

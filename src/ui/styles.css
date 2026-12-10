@@ -137,6 +137,12 @@ canvas {
   touch-action: none;
 }
 
+.text-probe {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  font: -apple-system-body;
+}
 .safe-probe {
   position: absolute;
   visibility: hidden;
@@ -1625,9 +1631,6 @@ html.reduce-motion .panel {
   padding-top: calc(env(safe-area-inset-top) + 24px);
   padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
 }
-.settings.sub-page {
-  justify-content: center;
-}
 .group-label {
   color: var(--muted);
   font-size: 0.9rem;
@@ -1655,15 +1658,11 @@ button.danger-outline {
 .sub-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  width: min(340px, 100%);
+  gap: 14px;
+  width: min(400px, 100%);
 }
 .sub-body p {
   margin: 0;
-}
-/* Long sub-pages (Licences) scroll from the top. */
-.settings.sub-page.long {
-  justify-content: flex-start;
 }
 .privacy-list,
 .notice-list {
@@ -2146,7 +2145,7 @@ button.danger-outline {
 }
 
 /* ---- Settings (GDD §10.1, UI-28): header, grouped cards, switches, theme boards ---- */
-.settings:not(.sub-page) {
+.settings {
   justify-content: flex-start;
   padding: 0;
   gap: 0;
@@ -4107,8 +4106,14 @@ html.reduce-motion .pause-card {
 /* bootstrap sets --ui-scale (1 on phones, up to 1.3 on iPad). Menus zoom as a whole. The game
    strips stay at their layout rects in plain px and zoom only their children: how zoom treats a
    positioned element's own left/top differs between engine versions (CI's Chrome 159). */
+:root {
+  /* Menus also follow Settings › Text size and the iPhone's Text Size (QA-T6-08, GDD §10.1). */
+  --menu-scale: calc(var(--ui-scale, 1) * var(--text-scale, 1));
+}
 .screen,
-.overlay,
+.overlay {
+  zoom: var(--menu-scale);
+}
 .hud > *,
 .tray-area > *,
 .bottom-bar > * {
@@ -4130,13 +4135,13 @@ html[data-arrangement='side'] .danger-banner {
 /* Viewport units inside a zoomed screen are zoomed too: divide them so sizes keep their share of
    the window (the Core would otherwise outgrow a landscape iPad's height). */
 .core-stage {
-  width: min(calc(84vw / var(--ui-scale, 1)), calc(44vh / var(--ui-scale, 1)), 380px);
+  width: min(calc(84vw / var(--menu-scale)), calc(44vh / var(--menu-scale)), 380px);
 }
 .core-button::before {
-  border-width: max(5px, calc(1.6vw / var(--ui-scale, 1)));
+  border-width: max(5px, calc(1.6vw / var(--menu-scale)));
 }
 .map-callout {
-  max-width: calc(44vw / var(--ui-scale, 1));
+  max-width: calc(44vw / var(--menu-scale));
 }
 /* The side column reads as one console card the height of the board. */
 html[data-arrangement='side'] .game::before {
@@ -4180,7 +4185,7 @@ html[data-arrangement='side'] .home .home-title {
 }
 html[data-arrangement='side'] .home .core-stage {
   grid-area: stage;
-  width: min(calc(42vw / var(--ui-scale, 1)), calc(60vh / var(--ui-scale, 1)), 440px);
+  width: min(calc(42vw / var(--menu-scale)), calc(60vh / var(--menu-scale)), 440px);
 }
 html[data-arrangement='side'] .home .core-hint {
   grid-area: hint;
@@ -4337,4 +4342,157 @@ html[data-arrangement='side'] .home .home-stats {
   .crash-ring {
     animation: none;
   }
+}
+
+/* ---- QA batch 11: accessibility, layout and polish (docs/10-QA-REPORT.md) ------------------- */
+/* Settings sub-pages (UI-56): the Settings header and sky, content in the same group cards. */
+.sub-page .sub-scroll {
+  padding-top: 18px;
+}
+.sub-card {
+  gap: 14px;
+  padding: 18px 16px;
+  color: var(--on-panel);
+  animation: pop-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.sub-card .sub {
+  color: var(--muted-on-panel, var(--muted));
+}
+.sub-lead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sub-lead .set-icon {
+  flex: none;
+}
+.sub-card .save-code {
+  background: color-mix(in srgb, var(--on-panel) 6%, var(--panel));
+}
+.sub .center,
+p.sub.center {
+  text-align: center;
+}
+.group-card.privacy-list {
+  gap: 0;
+  padding: 4px 0;
+  color: var(--on-panel);
+  animation: pop-in 0.3s 0.05s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.privacy-list li.privacy-row {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.privacy-list li.privacy-row + li.privacy-row {
+  border-top: 1px solid color-mix(in srgb, var(--on-panel) 8%, transparent);
+}
+.privacy-row > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.privacy-row strong {
+  color: var(--on-panel);
+}
+.privacy-row > span > span {
+  color: var(--muted-on-panel, var(--muted));
+}
+.sub-body .policy-link {
+  align-self: center;
+  padding: 10px 18px;
+  border-radius: 999px;
+  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  text-decoration: none;
+}
+html.reduce-motion .sub-card,
+html.reduce-motion .group-card.privacy-list {
+  animation: none;
+}
+/* Text size: three steps in the segmented control. */
+.segmented.three > span {
+  min-width: 44px;
+  padding: 0 8px;
+}
+/* The aim slider is for VoiceOver only; the pointer device owns the bar under it. */
+.aim-slider {
+  pointer-events: none;
+}
+/* Small game labels follow Text size too; the strips themselves keep their layout height. */
+.tray-cue {
+  font-size: calc(0.72rem * var(--text-scale, 1));
+}
+.tray-next-label {
+  font-size: calc(0.62rem * var(--text-scale, 1));
+}
+.aim-read small {
+  font-size: calc(8.5px * var(--text-scale, 1));
+}
+
+/* iPad and other wide windows (QA-T6-13): menus use the width. */
+.settings-cols {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+}
+.settings-scroll {
+  container-type: inline-size;
+}
+@container (min-width: 860px) {
+  .settings-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 400px));
+    justify-content: center;
+    align-items: start;
+    column-gap: 28px;
+    row-gap: 18px;
+  }
+  .settings-cols .settings-group {
+    width: 100%;
+  }
+  .settings-cols .settings-foot {
+    grid-column: 1 / -1;
+  }
+}
+.shop-grid {
+  width: min(760px, 100%);
+}
+.shop-grid.themes {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+/* Side column: the tray hugs the board so "drag to board" is a short drag. */
+html[data-arrangement='side'] .game:not(.left-handed) .tray-area {
+  justify-content: flex-start;
+}
+html[data-arrangement='side'] .game.left-handed .tray-area {
+  justify-content: flex-end;
+}
+
+/* Short phones (iPhone SE, QA-T6-14): a smaller orbit, room under the stats. */
+@media (max-height: 700px) {
+  html[data-arrangement='stack'] .core-stage {
+    width: min(calc(76vw / var(--menu-scale)), calc(33vh / var(--menu-scale)), 340px);
+  }
+  html[data-arrangement='stack'] .home .home-title {
+    font-size: 2.3rem;
+  }
+}
+.home-stats {
+  margin-bottom: calc(env(safe-area-inset-bottom) + 16px);
+}
+.nav-tile .tile-text small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Home is the most packed screen and its text is already large: it takes at most the Large step. */
+.home {
+  --menu-scale: calc(var(--ui-scale, 1) * min(var(--text-scale, 1), 1.15));
 }

@@ -517,7 +517,7 @@ export class AppController {
         s.activeRecorded = null;
       });
       if (this.fsm.state === 'GAME') this.fsm.go('HOME');
-      this.showToast('Saved run could not be restored');
+      this.showToast("Your saved run couldn't be loaded. Tap the Core for a new run.");
       return false;
     }
   }

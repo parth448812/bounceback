@@ -38,7 +38,7 @@ export function Results(p: ResultsProps) {
           </span>
           <span class="ro-chip coins">
             <i class="coin-dot" aria-hidden="true" />
-            <b>+{p.coins} coins</b>
+            <b>{`+${p.coins} ${p.coins === 1 ? 'coin' : 'coins'}`}</b>
           </span>
         </div>
       </section>
@@ -50,7 +50,7 @@ export function Results(p: ResultsProps) {
               <small>You have</small>
               <i class="coin-dot" aria-hidden="true" />
               {wallet}
-              <span class="sr-only"> coins</span>
+              <span class="sr-only"> {wallet === 1 ? 'coin' : 'coins'}</span>
             </span>
           </header>
           <p class="sub">Clears the bottom rows and keeps your run going.</p>

@@ -55,7 +55,7 @@ test('E2E-24 `?board=prf04` offers the 300-ball PRF-04 board; PRF-01 tick timing
   await open(page, '?board=prf04');
   await page.getByRole('button', { name: 'Resume run' }).click();
   await expect(page.getByTestId('game')).toBeVisible();
-  await expect(page.getByTestId('hud-balls')).toHaveText(/^\s*300\s*balls\s*$/);
+  await expect(page.getByTestId('hud-balls')).toHaveText(/\b300\s*balls$/);
   // QA-T5-06: the same PRF-01 workload as tools/perf.ts, timed in this browser's JS engine
   // (WebKit = JavaScriptCore, as on iPhone). Logged for docs/perf-log.md; the budget is loose
   // because CI's WebKitGTK is not iOS: 4× PRF-01's 0.6 ms.
@@ -80,9 +80,10 @@ test('E2E-25 iPad landscape menus use the width: two-column Settings, at least 4
   await settled(page);
   await page.getByRole('button', { name: /^Shop/ }).click();
   await settled(page);
+  // Layout rows (offsetTop ignores the items' pop-in rise).
   const tops = await page
     .locator('.shop-grid > *')
-    .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).offsetTop));
   const first = tops[0];
   expect(tops.filter((t) => t === first).length).toBeGreaterThanOrEqual(4);
 });

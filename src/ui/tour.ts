@@ -52,7 +52,7 @@ export const GAME_TOUR: readonly TourStep[] = [
   {
     target: '.ability-btn',
     title: 'Your ability',
-    text: 'Hits charge your ability. Tap it when the ring is full.',
+    text: 'Hits charge your ability. Tap it when the ring is full, or buy a charge with coins.',
   },
 ];
 

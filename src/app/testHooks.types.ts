@@ -29,6 +29,8 @@ declare global {
       saved(): Promise<string | null>;
       /** Add coins to the save (E2E-14/15). */
       grantCoins(n: number): void;
+      /** PRF-01's tick median in this browser's JS engine, in ms (E2E-24, QA-T5-06). */
+      perfTickMs(): number;
     };
   }
 }

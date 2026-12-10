@@ -42,7 +42,9 @@ export function LevelResults(p: LevelResultsProps) {
           <p class="sub">
             Cleared in {p.turns} turn{p.turns === 1 ? '' : 's'}
           </p>
-          {p.coins > 0 && <p class="coins-won">+{p.coins} coins</p>}
+          {p.coins > 0 && (
+            <p class="coins-won">{`+${p.coins} ${p.coins === 1 ? 'coin' : 'coins'}`}</p>
+          )}
           {p.unlocked && <p class="new-best">{p.unlocked}</p>}
         </>
       ) : (
