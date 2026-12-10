@@ -88,6 +88,147 @@ function SleeveArtSvg({ art }: { art: SleeveArt }) {
           ))}
         </svg>
       );
+    case 'burst':
+      return (
+        <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" class="art art-burst">
+          <g class="rays">
+            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => (
+              <rect
+                key={i}
+                x="48"
+                y="4"
+                width="4"
+                height="16"
+                rx="2"
+                class={i % 2 ? 'ray alt' : 'ray'}
+                transform={`rotate(${i * 30} 50 50)`}
+              />
+            ))}
+          </g>
+          <circle cx="50" cy="50" r="26" class="sun-halo" />
+          <circle cx="50" cy="50" r="19" class="sun" />
+        </svg>
+      );
+    case 'grid':
+      return (
+        <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" class="art art-grid">
+          <defs>
+            <clipPath id="neon-floor">
+              <rect x="0" y="58" width="100" height="42" />
+            </clipPath>
+          </defs>
+          <circle cx="50" cy="50" r="24" class="sun" />
+          {[38, 45, 51, 56].map((y, i) => (
+            <rect key={y} x="20" y={y} width="60" height={1.5 + i * 0.6} class="cut" />
+          ))}
+          <rect x="0" y="57" width="100" height="43" class="floor" />
+          <g clip-path="url(#neon-floor)">
+            {[-60, -30, -10, 10, 30, 50, 70, 90, 110, 130, 160].map((x) => (
+              <path key={x} d={`M50 58 L${x} 100`} class="gline" />
+            ))}
+            <g class="glines-h">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <rect key={i} x="0" y={58 + i * 8} width="100" height="1.2" class="gline-h" />
+              ))}
+            </g>
+          </g>
+          <rect x="0" y="57" width="100" height="1.6" class="horizon" />
+        </svg>
+      );
+    case 'disco':
+      return (
+        <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" class="art art-disco">
+          <defs>
+            <clipPath id="disco-ball">
+              <circle cx="50" cy="54" r="26" />
+            </clipPath>
+          </defs>
+          <rect x="49" y="0" width="2" height="28" class="string" />
+          <circle cx="50" cy="54" r="26" class="ball-body" />
+          <g clip-path="url(#disco-ball)">
+            <g class="tiles">
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((c) =>
+                [0, 1, 2, 3, 4, 5].map((r) => (
+                  <rect
+                    key={`${c}-${r}`}
+                    x={c * 9 - 4}
+                    y={28 + r * 9}
+                    width="8"
+                    height="8"
+                    rx="1"
+                    class={(c + r) % 3 === 0 ? 'tile lit' : 'tile'}
+                  />
+                )),
+              )}
+            </g>
+          </g>
+          {[
+            [18, 22],
+            [82, 30],
+            [14, 78],
+            [86, 82],
+          ].map(([x, y], i) => (
+            <path
+              key={i}
+              d={`M${x} ${(y ?? 0) - 6}L${(x ?? 0) + 1.5} ${(y ?? 0) - 1.5}L${(x ?? 0) + 6} ${y}L${(x ?? 0) + 1.5} ${(y ?? 0) + 1.5}L${x} ${(y ?? 0) + 6}L${(x ?? 0) - 1.5} ${(y ?? 0) + 1.5}L${(x ?? 0) - 6} ${y}L${(x ?? 0) - 1.5} ${(y ?? 0) - 1.5}z`}
+              class="sparkle"
+              style={{ '--k': i }}
+            />
+          ))}
+        </svg>
+      );
+    case 'palm':
+      return (
+        <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" class="art art-palm">
+          <circle cx="74" cy="34" r="16" class="sun-halo" />
+          <circle cx="74" cy="34" r="11" class="sun" />
+          <path d="M34 92 Q30 60 40 34" class="trunk" />
+          <g class="fronds">
+            <path d="M40 34 C30 18 14 16 2 30 C16 24 30 26 40 34z" class="frond" />
+            <path d="M40 34 C36 16 26 4 10 4 C24 12 32 20 40 34z" class="frond alt" />
+            <path d="M40 34 C46 16 58 6 74 10 C60 16 50 22 40 34z" class="frond" />
+            <path d="M40 34 C56 22 70 26 80 42 C66 34 54 32 40 34z" class="frond alt" />
+            <path d="M40 34 C30 36 18 46 14 60 C24 48 32 42 40 34z" class="frond" />
+            <circle cx="40" cy="35" r="3.5" class="nut" />
+          </g>
+          <g class="wave w0" style={{ '--k': 0 }}>
+            <path d="M0 80 q12.5 -6 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 V100 H0z" />
+          </g>
+        </svg>
+      );
+    case 'skyline':
+      return (
+        <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" class="art art-skyline">
+          <circle cx="78" cy="22" r="7" class="moon-disc" />
+          {[
+            [4, 46],
+            [20, 30],
+            [36, 54],
+            [50, 22],
+            [66, 40],
+            [82, 50],
+          ].map(([x, h], i) => (
+            <g key={i} class="bldg" style={{ '--k': i }}>
+              <rect x={x} y={96 - (h ?? 0)} width="14" height={h} rx="1.5" class="tower" />
+              {[0, 1, 2].map((w) =>
+                (h ?? 0) > 14 + w * 12 ? (
+                  <rect
+                    key={w}
+                    x={(x ?? 0) + 4}
+                    y={100 - (h ?? 0) + w * 12}
+                    width="6"
+                    height="4"
+                    rx="1"
+                    class="win"
+                    style={{ '--w': (i * 3 + w) % 5 }}
+                  />
+                ) : null,
+              )}
+            </g>
+          ))}
+          <rect x="0" y="95" width="100" height="5" class="street" />
+        </svg>
+      );
     case 'keys':
       return (
         <svg viewBox="0 0 100 100" class="art art-keys">

@@ -3017,6 +3017,161 @@ button.danger-outline {
     fill: color-mix(in srgb, var(--accent) 70%, var(--ramp-1));
   }
 }
+/* Round-five sleeves: burst, grid, disco, palm, skyline. */
+.art .rays {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: spin 12s linear infinite;
+}
+.art .ray {
+  fill: var(--accent);
+  opacity: 0.85;
+}
+.art .ray.alt {
+  fill: var(--ramp-4);
+}
+.art .cut {
+  fill: var(--ramp-1);
+}
+.art .floor {
+  fill: color-mix(in srgb, var(--ramp-1) 60%, #0b0d14);
+}
+.art .gline {
+  stroke: var(--accent);
+  stroke-width: 0.8;
+  opacity: 0.6;
+}
+.art .gline-h {
+  fill: var(--accent);
+  opacity: 0.6;
+}
+.art .glines-h {
+  animation: grid-scroll 1.2s linear infinite;
+}
+@keyframes grid-scroll {
+  to {
+    translate: 0 8px;
+  }
+}
+.art .horizon {
+  fill: var(--accent);
+}
+.art-disco .string {
+  fill: var(--ramp-4);
+}
+.art .ball-body {
+  fill: var(--ramp-3);
+}
+.art .tile {
+  fill: var(--ramp-4);
+  opacity: 0.75;
+}
+.art .tile.lit {
+  fill: var(--accent);
+  opacity: 1;
+}
+.art .tiles {
+  animation: disco-roll 2.4s linear infinite;
+}
+@keyframes disco-roll {
+  to {
+    translate: 27px 0;
+  }
+}
+.art .sparkle {
+  fill: var(--accent);
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: twinkle 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--k) * 0.4s);
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    scale: 0.3;
+    opacity: 0.2;
+  }
+  50% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+.art .trunk {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ramp-1) 60%, #0b0d14);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.art .frond {
+  fill: color-mix(in srgb, var(--ramp-1) 60%, #0b0d14);
+}
+.art .frond.alt {
+  fill: color-mix(in srgb, var(--ramp-1) 45%, #0b0d14);
+}
+.art .nut {
+  fill: var(--accent);
+}
+.art .fronds {
+  transform-box: view-box;
+  transform-origin: 40px 34px;
+  animation: sway 3.2s ease-in-out infinite;
+}
+@keyframes sway {
+  0%,
+  100% {
+    rotate: -5deg;
+  }
+  50% {
+    rotate: 6deg;
+  }
+}
+.art-palm .wave path {
+  fill: var(--ramp-3);
+}
+.art .moon-disc {
+  fill: var(--ramp-4);
+}
+.art .tower {
+  fill: color-mix(in srgb, var(--ramp-1) 55%, #0b0d14);
+}
+.art .bldg:nth-child(odd) .tower {
+  fill: color-mix(in srgb, var(--ramp-1) 70%, #0b0d14);
+}
+.art .bldg {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: bldg-bounce calc(var(--beat) * 2) cubic-bezier(0.3, 0, 0.4, 1) infinite;
+  animation-delay: calc(var(--k) * var(--beat) * -0.33);
+}
+@keyframes bldg-bounce {
+  0%,
+  50%,
+  100% {
+    scale: 1 1;
+  }
+  8%,
+  58% {
+    scale: 1 1.08;
+  }
+}
+.art .win {
+  fill: var(--accent);
+  animation: win-flick 2.4s steps(1) infinite;
+  animation-delay: calc(var(--w) * -0.5s);
+}
+@keyframes win-flick {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  61%,
+  100% {
+    opacity: 0.25;
+  }
+}
+.art .street {
+  fill: var(--ramp-3);
+}
 .music-note {
   width: min(400px, 100%);
   margin: 0;

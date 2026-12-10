@@ -1,7 +1,27 @@
 /** Menu music choices (GDD §14.6): Orbit first, the default. Vibe names only, never artist names. */
-export type MenuTrackId = 'orbit' | 'glowup' | 'lavalamp' | 'bayou' | 'corner';
+export type MenuTrackId =
+  | 'orbit'
+  | 'glowup'
+  | 'lavalamp'
+  | 'bayou'
+  | 'corner'
+  | 'summer'
+  | 'neon'
+  | 'sunset'
+  | 'island'
+  | 'rooftop';
 
-export type SleeveArt = 'rings' | 'strings' | 'blobs' | 'waves' | 'keys';
+export type SleeveArt =
+  | 'rings'
+  | 'strings'
+  | 'blobs'
+  | 'waves'
+  | 'keys'
+  | 'burst'
+  | 'grid'
+  | 'disco'
+  | 'palm'
+  | 'skyline';
 
 export interface MenuMusic {
   id: MenuTrackId;
@@ -17,6 +37,23 @@ export const MENU_MUSIC: readonly MenuMusic[] = [
   { id: 'lavalamp', name: 'Lava Lamp', vibe: 'Spacey synths, deep 808', bpm: 150, art: 'blobs' },
   { id: 'bayou', name: 'Bayou Bounce', vibe: 'Brass stabs, hat rolls', bpm: 76, art: 'waves' },
   { id: 'corner', name: 'Corner Store Club', vibe: 'Piano riff, hard claps', bpm: 92, art: 'keys' },
+  {
+    id: 'summer',
+    name: 'Summer Static',
+    vibe: 'Fuzz guitar, pop-punk drums',
+    bpm: 150,
+    art: 'burst',
+  },
+  { id: 'neon', name: 'Neon Diary', vibe: 'Pumping synths, big claps', bpm: 116, art: 'grid' },
+  { id: 'sunset', name: 'Sunset Funk', vibe: 'Slap bass, horn hook', bpm: 100, art: 'disco' },
+  { id: 'island', name: 'Island Hours', vibe: 'Marimba, dembow bounce', bpm: 104, art: 'palm' },
+  {
+    id: 'rooftop',
+    name: 'Rooftop Bounce',
+    vibe: 'Club kicks, bell hook',
+    bpm: 140,
+    art: 'skyline',
+  },
 ];
 
 export const DEFAULT_MENU_TRACK: MenuTrackId = 'orbit';

@@ -384,3 +384,31 @@ export function snare(rate: number): Float32Array {
   const n = noiseHit(rate, { type: 'bp', f: 2400, q: 0.6, decay: 0.12, dur: 0.35, seed: 41 });
   return edgeFade(mix(n, sweep(270, 190, rate, { dur: 0.12, cutoff: 3000 }), 0.8, 0, rate), rate);
 }
+
+/** Overdriven guitar note: a bright pluck through a soft clipper and a cab-like lowpass. */
+export function dirt(f: number, rate: number, dur = 0.6, drive = 6, tone = 3600): Float32Array {
+  const p = pluck(f, rate, { dur, damp: 0.4, bright: 0.85 });
+  const lp = new Biquad(rate).set('lp', tone, 0.8);
+  const out = new Float32Array(p.length);
+  for (let i = 0; i < p.length; i++) out[i] = lp.run(Math.tanh((p[i] ?? 0) * drive) * 0.5);
+  return edgeFade(out, rate);
+}
+
+/** Vocal-like synth chop: a saw through two formant band-passes with a little vibrato. */
+export function vox(
+  f: number,
+  rate: number,
+  vowel: 'oh' | 'ah' | 'ee' = 'oh',
+  dur = 0.4,
+): Float32Array {
+  const [f1, f2] = vowel === 'ah' ? [750, 1200] : vowel === 'ee' ? [320, 2300] : [500, 900];
+  const src = sweep(f, f, rate, { dur, wave: 'saw', cutoff: 6000, vib: 0.008, vibHz: 5.2 });
+  const b1 = new Biquad(rate).set('bp', f1, 5);
+  const b2 = new Biquad(rate).set('bp', f2, 6);
+  const out = new Float32Array(src.length);
+  for (let i = 0; i < src.length; i++) {
+    const s = src[i] ?? 0;
+    out[i] = b1.run(s) + 0.7 * b2.run(s);
+  }
+  return edgeFade(out, rate);
+}
