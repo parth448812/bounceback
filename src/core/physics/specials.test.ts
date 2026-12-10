@@ -375,6 +375,25 @@ describe('Booster, Portal, Splitter (RULE-PC-12..14)', () => {
     expect(run.state.launchX).toBe(650);
   });
 
+  it('PCE-16 a ball uses a portal pair at most once per flight: an exit before its entry is no loop', () => {
+    // Exit straight below the entry: the ball jumps once, then passes the entry like an empty cell.
+    const run = make({ 2: '. . . PA1 . . . . .', 8: '. . . PZ1 . . . . .' });
+    const evs = playTurn(run);
+    expect(of(evs, 'portalTravel')).toHaveLength(1);
+    expect(run.state.turn).toBe(2);
+    expect(of(evs, 'turnEnded')).toEqual([{ t: 'turnEnded', turn: 1, recalled: false }]);
+
+    // A laser on that line fires on each entry, but the loop no longer multiplies it (QA-T1-02).
+    const laser = make({
+      2: '. . . PA1 . . . . .',
+      5: 'S200 . . LH . . . . .',
+      8: '. . . PZ1 . . . . .',
+    });
+    const le = playTurn(laser);
+    expect(of(le, 'portalTravel')).toHaveLength(1);
+    expect(of(le, 'blockHit').filter((e) => e.by === 'laser').length).toBeLessThanOrEqual(3);
+  });
+
   it('PCE-10 Splitter: a regular ball becomes three (±30°); no second split per flight; bonus balls never split', () => {
     const run = make({ 6: '. . . PS . . . . .' });
     const evs = playTurn(run);

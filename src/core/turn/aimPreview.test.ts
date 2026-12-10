@@ -176,6 +176,28 @@ describe('aim preview (Tech Spec §5.9)', () => {
     expect(off.aimPreview(STRAIGHT_UP, 'short')?.points[1]).toEqual({ x: 350, y: 12 });
   });
 
+  it('AIM-12 the guide follows the once-per-flight portal rule: an exit before its entry is no loop', () => {
+    const run = scenario({
+      rows: [
+        EMPTY_ROW,
+        EMPTY_ROW,
+        '. . . PA1 . . . . .',
+        EMPTY_ROW,
+        EMPTY_ROW,
+        EMPTY_ROW,
+        EMPTY_ROW,
+        EMPTY_ROW,
+        '. . . PZ1 . . . . .',
+      ],
+    });
+    const p = run.aimPreview(STRAIGHT_UP, 'long');
+    expect(p?.portalJumps).toHaveLength(1);
+    expect((p?.points.length ?? 0) < 12).toBe(true);
+    // First contact after the jump is the ceiling, straight above the exit.
+    const after = p?.points[(p.portalJumps[0] ?? 0) + 1];
+    expect(after).toEqual({ x: 350, y: 12 });
+  });
+
   it('AIM-13 an armed Pierce guide passes through non-Steel blocks and stops at Steel', () => {
     const run = scenario({
       rows: [EMPTY_ROW, EMPTY_ROW, EMPTY_ROW, '. . . S5 . . . . .'],
