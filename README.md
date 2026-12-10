@@ -196,6 +196,7 @@ The docs are the spec. Code follows them.
 | [07 Release & distribution](docs/07-RELEASE-AND-DISTRIBUTION.md) | TestFlight, App Store, Android sideload, Google Play, Google TV |
 | [08 Roadmap](docs/08-ROADMAP.md) | Milestones M0 to M10 and their definitions of done |
 | [09 Game-dev primer](docs/09-GAMEDEV-PRIMER.md) | Game-dev, app-store and TV concepts explained |
+| [10 QA report](docs/10-QA-REPORT.md) | Deep QA pass beyond CI (2026-12-10): findings and fix status |
 | [ADRs](docs/adr/) | Why each big decision was made |
 | [Playtest notes](docs/playtest-notes.md) · [Perf log](docs/perf-log.md) | What players said and how fast it runs |
 

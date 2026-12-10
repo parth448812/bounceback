@@ -577,6 +577,8 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | BAL-05 | Chapters (Tech Spec §9): 12 named chapters of 25 from L201, themes null at 200 and 501; rows 14/14/15/16/16 at 201/299/300/400/500, balls 28/29/40 at 201/225/500, HP 123/124/183 at 201/205/500; chapter pieces M B M D A S twice; over 40 candidates each, Bomb Field, Prism, Laser Grid and Swarm have > 2× the L200 bombs / triangles / lasers / clusters and Steel Maze > 1.4× its Steel; Lockdown candidates with a full ring have exactly 7 walls; every shipped level 201–500 holds its chapter piece with the curve's rows and balls; sha256 of `levelsText(25–200)` equals the 2026-12-09 value (levels 1–200 frozen); `levelgen` keeps committed levels outside `--from..--to` |
 
 ## 5. Manual device QA (each milestone from M3)
+The deep QA pass of 2026-12-10 (findings beyond CI and their fix status) is in [10-QA-REPORT.md](10-QA-REPORT.md).
+
 - [ ] TestFlight install launches straight to Home; portrait; no white flash
 - [ ] No rubber-banding, text selection, zoom, or long-press callouts
 - [ ] HUD and tray clear of the Dynamic Island and home indicator
