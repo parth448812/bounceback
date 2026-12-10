@@ -233,7 +233,7 @@ describe('levels flow (FSM-04)', () => {
     app.openLevels();
     expect(app.fsm.state).toBe('LEVEL_MAP');
     const map = app.view().levelMap;
-    expect(map.levels).toHaveLength(200);
+    expect(map.levels).toHaveLength(500);
     expect(map.levels[0]).toEqual({ id: 1, title: 'Sink the Core', stars: 0, unlocked: true });
     expect(map.levels[1]?.unlocked).toBe(false);
     expect(app.playLevel(2)).toBe(false); // locked

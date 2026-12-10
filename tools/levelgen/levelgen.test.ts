@@ -1,15 +1,27 @@
 // Level pipeline (Tech Spec §9; Test Plan BAL-02..04).
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseLevel, type LevelDef } from '../../src/core/index';
 import { LEVELS } from '../../src/content/levels/index';
 import { TUTORIAL } from '../../src/content/levels/tutorial';
-import { generateCandidate, genBalls, genBaseHp, genRows, levelSeed, target } from './generate';
+import {
+  CHAPTERS,
+  LAST_LEVEL,
+  generateCandidate,
+  genBalls,
+  genBaseHp,
+  genRows,
+  levelSeed,
+  target,
+  themeOf,
+} from './generate';
 import {
   LEVELS_FILE,
   SOLUTIONS_FILE,
   buildLevel,
   levelsText,
+  mergeLevels,
   pars,
   solveTutorial,
 } from './levelgen';
@@ -28,7 +40,7 @@ describe('levelgen candidates (Tech Spec §9 step 1)', () => {
     expect(levelSeed(25, 0)).toBe(levelSeed(25, 0));
     expect(levelSeed(25, 0)).not.toBe(levelSeed(25, 1));
     expect(levelSeed(25, 0)).not.toBe(levelSeed(26, 0));
-    for (const i of [25, 40, 60, 99, 100, 150, 200])
+    for (const i of [25, 40, 60, 99, 100, 150, 200, 201, 300, 500])
       for (let a = 0; a < 5; a++) {
         const c = generateCandidate(i, a);
         expect(generateCandidate(i, a)).toEqual(c);
@@ -48,6 +60,81 @@ describe('levelgen candidates (Tech Spec §9 step 1)', () => {
     expect([genRows(25), genRows(100), genBalls(25), genBalls(100)]).toEqual([7, 10, 6, 15]);
     expect([genBaseHp(25), genBaseHp(100)]).toEqual([18, 63]);
     expect([genRows(200), genBalls(200), genBaseHp(200)]).toEqual([14, 28, 123]);
+  });
+
+  it('BAL-05 chapters: 12 of 25 from L201, slower size curves, themed mixes', () => {
+    expect(CHAPTERS.map((c) => c.name)).toEqual([
+      'Steel Maze',
+      'Bomb Field',
+      'Prism',
+      'Laser Grid',
+      'Lockdown',
+      'Swarm',
+      'Iron Vault',
+      'Powder Keg',
+      'Glass Angles',
+      'Crossfire',
+      'Deep Lock',
+      'Hive',
+    ]);
+    expect([themeOf(200), themeOf(501)]).toEqual([null, null]);
+    expect(themeOf(201)?.name).toBe('Steel Maze');
+    expect(themeOf(500)?.name).toBe('Hive');
+    expect([201, 299, 300, 400, 500].map(genRows)).toEqual([14, 14, 15, 16, 16]);
+    expect([201, 225, 500].map(genBalls)).toEqual([28, 29, 40]);
+    expect([201, 205, 500].map(genBaseHp)).toEqual([123, 124, 183]);
+    expect(CHAPTERS.map((c) => c.piece)).toEqual([
+      'PM',
+      'PB',
+      'PM',
+      'PD',
+      'PA',
+      'PS',
+      'PM',
+      'PB',
+      'PM',
+      'PD',
+      'PA',
+      'PS',
+    ]);
+    const count = (codes: string[], re: RegExp): number => codes.filter((c) => re.test(c)).length;
+    // Twists show up in the mix: compare 40 candidates of a chapter with the base mix at L200.
+    const mix = (i: number, re: RegExp): number => {
+      let n = 0;
+      for (let a = 0; a < 40; a++) n += count(generateCandidate(i, a).rows.flat(), re);
+      return n;
+    };
+    expect(mix(230, /^B/)).toBeGreaterThan(2 * mix(200, /^B/)); // Bomb Field
+    expect(mix(255, /^T/)).toBeGreaterThan(2 * mix(200, /^T/)); // Prism
+    expect(mix(280, /^L/)).toBeGreaterThan(2 * mix(200, /^L/)); // Laser Grid
+    expect(mix(330, /^C/)).toBeGreaterThan(2 * mix(200, /^C/)); // Swarm
+    expect(mix(205, /^X$/)).toBeGreaterThan(1.4 * mix(200, /^X$/)); // Steel Maze
+    for (const i of [301, 320, 451, 470])
+      for (let a = 0; a < 10; a++) {
+        // Lockdown: one lane, so exactly 7 walls when the Core has all 8 neighbours.
+        const rows = generateCandidate(i, a).rows;
+        const r = rows.findIndex((row) => row.includes('K'));
+        const c = (rows[r] as string[]).indexOf('K');
+        if (r < 1 || c < 1 || c > 7) continue;
+        let walls = 0;
+        for (let dr = -1; dr <= 1; dr++)
+          for (let dc = -1; dc <= 1; dc++)
+            if (dr !== 0 || dc !== 0) {
+              const code = (rows[r + dr] as string[])[c + dc] ?? '.';
+              if (code === 'X' || code.startsWith('S')) walls++;
+            }
+        expect(walls, `level ${i} attempt ${a}`).toBe(7);
+      }
+  });
+
+  it('BAL-05 levelgen keeps committed levels outside --from..--to', () => {
+    const mk = (id: number, par3: number): LevelDef => ({ ...(LEVELS[30] as LevelDef), id, par3 });
+    const merged = mergeLevels([mk(25, 1), mk(26, 1), mk(27, 1)], [mk(26, 9)], 26, 26);
+    expect(merged.map((l) => [l.id, l.par3])).toEqual([
+      [25, 1],
+      [26, 9],
+      [27, 1],
+    ]);
   });
 
   it('BAL-02 target(i) and pars follow Tech Spec §9 steps 3–4', () => {
@@ -74,12 +161,31 @@ describe('shipped levels (BAL-02..04)', () => {
     },
   );
 
-  it('BAL-02 ships 200 levels', () => {
-    expect(LEVELS.length).toBe(200);
+  it('BAL-02 ships 500 levels', () => {
+    expect(LEVELS.length).toBe(500);
+    expect(LAST_LEVEL).toBe(500);
+  });
+
+  it('BAL-05 levels 1–200 are frozen: the chapters left their layouts byte-identical', () => {
+    // sha256 of levelsText(levels 25–200) as shipped on 2026-12-09 (players have progress there).
+    const text = levelsText(LEVELS.filter((l) => l.id > TUTORIAL.length && l.id <= 200));
+    expect(createHash('sha256').update(text).digest('hex')).toBe(
+      '63320b63f0d910778962305dfc5735683a1e172d822bbce98b83f8184dc8bc3f',
+    );
+  });
+
+  it('BAL-05 every chapter level holds its chapter piece and follows its twist', () => {
+    for (const level of LEVELS.filter((l) => l.id > 200)) {
+      const theme = themeOf(level.id);
+      expect(theme, `level ${level.id}`).not.toBeNull();
+      if (theme?.piece != null) expect(level.pieces, `level ${level.id}`).toContain(theme.piece);
+      expect(level.rows, `level ${level.id}`).toHaveLength(genRows(level.id));
+      expect(level.balls, `level ${level.id}`).toBe(genBalls(level.id));
+    }
   });
 
   // Replays run in blocks of 25 so each test stays well inside the timeout on CI runners.
-  it.each([1, 26, 51, 76, 101, 126, 151, 176])(
+  it.each(Array.from({ length: 20 }, (_, k) => 1 + 25 * k))(
     'BAL-02 levels %i+ are won by their bot solutions within par2',
     SLOW,
     (from) => {
