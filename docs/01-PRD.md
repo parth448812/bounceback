@@ -26,11 +26,11 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | G4 | Minimal cost | $0 until the post-playtest decision to pay Apple $99/yr (after M3a); everything else $0 |
 | G5 | Portfolio-quality engineering | Public repo with docs, ADRs, CI/CD to TestFlight, ≥ 95% line coverage on `core`, tests-first history |
 | G6 | Learn the mobile release path | TestFlight at M3b (if enrolled); App Store submission at M8 |
-| G7 | TV-ready architecture | Input and layout abstractions support Google TV without a rewrite (TV shipped post-v1, M9) |
+| G7 | TV-ready architecture | Input and layout abstractions support Google TV without a rewrite (TV shipped post-v1, M10) |
 
 ## 3. Non-goals (v1)
 - Any hosted web version (no website, no PWA). The web build exists only for local development and automated tests.
-- Multiplayer, leaderboards, accounts, cloud save.
+- Multiplayer, leaderboards, accounts, cloud save (leaderboards and cloud are planned post-v1 as M9, Roadmap).
 - Forced ads (banners, interstitials), subscriptions, random paid rewards, and analytics/telemetry. The app makes **no network calls** of its own. In-app purchases go through Apple's StoreKit on the device (ADR 0010, accepted 2026-12-10), so the app still collects no data. Opt-in rewarded ads for coins are proposed (ADR 0009) and would be the only exception, behind the `Ads` platform port; until an ad network is wired, the shipping app shows no ad button.
 - Landscape on phones (iPhone stays portrait; iPad turns to every orientation, §5).
 - Music (SFX only, muted by default).
@@ -53,7 +53,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | iPhone (iOS 17+), best on Pro models | P0 | Capacitor app → TestFlight (M3b, if enrolled) → App Store (M8) |
 | iPad (iPadOS 17+) | P0 (since 2026-12-10) | Same universal app: portrait stack or landscape side column, Split View / Stage Manager windows (GDD §10.4). Apple silicon Macs and Apple Vision Pro can run the iPad app unchanged if left enabled in App Store Connect |
 | Android phones | P1 | Same app, Android `phone` flavor. Free APK sideload for testing; Google Play optional (M8) |
-| Google TV / Android TV | P2 (post-v1, M9) | Android `tv` flavor: landscape, D-pad and gamepad |
+| Google TV / Android TV | P2 (post-v1, M10) | Android `tv` flavor: landscape, D-pad and gamepad |
 | Desktop browser | Dev/test only | `pnpm dev` and Playwright; never deployed |
 
 ## 6. Functional requirements
@@ -169,7 +169,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | Content | M4–M6 | Specials, Target Core levels, meta | — |
 | Polish | M7 | Audio, accessibility, perf, remaining juice (the core juice pass landed early; the rest, synthesized SFX and the VoiceOver pass landed 2026-12-06) | — |
 | Store | M8 | App Store submission; optional Google Play | +$25 optional |
-| TV | M9 (post-v1) | Google TV flavor | — |
+| TV | M10 (post-v1) | Google TV flavor | — |
 
 You can delay the $99 by playtesting through the LAN dev server in iPhone Safari (see Release §1) until you want the real app.
 
@@ -182,7 +182,7 @@ You can delay the $99 by playtesting through the LAN dev server in iPhone Safari
 | R4 | Piece mechanics make physics edge cases worse (mirror ends, portals into blocks, splitter explosions) | Medium | High | Property tests for every piece; portal exits only on empty cells; splitter can't chain; hard turn cap |
 | R5 | Bot can't validate Target Core levels fast enough | Medium | Medium | Early exit on sink, worker threads, candidate-cell pruning; nightly only |
 | R6 | Google Play personal accounts need 12 testers × 14 days | Certain | Low | Play is optional; free APK sideload covers personal phone/TV use |
-| R7 | Google TV hardware is weak; WebView perf | Medium | Medium | Performance mode, resolution 1, particle cap; measure in M9 before committing |
+| R7 | Google TV hardware is weak; WebView perf | Medium | Medium | Performance mode, resolution 1, particle cap; measure in M10 before committing |
 | R8 | Google Play TV quality review rejects the TV build | Medium | Low | Follow TV checklist (landscape without bars, D-pad, banner, no touch requirement); sideload works regardless |
 | R9 | Scope creep from new mechanics | Medium | Medium | P0/P1/P2 tags; doc change before any new rule |
 | R10 | "Bounceback" name taken on stores | High | Low | Display name variant; final name decided at M8 |

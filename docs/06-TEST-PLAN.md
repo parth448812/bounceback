@@ -26,7 +26,7 @@ for each catalog group in the milestone:
 | Property-based | Vitest + fast-check | Physics invariants (incl. pieces), generator, RNG, save | Every commit (200 cases), nightly (5 000) |
 | Golden replays | Vitest | Full-run determinism vs recorded hashes | Every commit |
 | Component | Vitest + Testing Library + happy-dom | Preact screens, focus navigation | Every commit |
-| E2E | Playwright: WebKit phone profile (440×956, DPR 3, touch), Chromium; TV profile 1920×1080 keyboard-only (M9) | Real browser flows on the same bundle the app ships | Every PR |
+| E2E | Playwright: WebKit phone profile (440×956, DPR 3, touch), Chromium; TV profile 1920×1080 keyboard-only (M10) | Real browser flows on the same bundle the app ships | Every PR |
 | Visual | Playwright screenshots | Static screens, seeded game frames | Every PR |
 | Benchmarks | `vitest bench` | Tick cost, allocations | Every PR |
 | Balance | Bot simulation | Difficulty bands, level validation | Nightly |
@@ -347,7 +347,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | INP-12 | `AimController.degrees()`: 90 for straight up, below 90 when aimed right, above 90 when aimed left, null with no valid aim |
 | INP-10 | `AimNudge(deg)` turns the current aim (step or pointer) by deg, positive = right; clamps to `AIM_TABLE[0]` / `AIM_TABLE[328]`; the result fires as is |
 
-### 4.19 Layout (M3 phone; iPad 2026-12-10; M9 tv)
+### 4.19 Layout (M3 phone; iPad 2026-12-10; M10 tv)
 | ID | Spec |
 |---|---|
 | LAY-01 | Phone 440×956, insets 62/34 → board, tray, and HUD don't overlap; board aspect 0.75; centered |
@@ -494,7 +494,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 |---|---|
 | NAT-01 | iOS simulator (macOS runner): app installs, launches, Home is visible (screenshot artifact) |
 | NAT-02 | Android emulator: phone debug APK installs, launches, Home visible |
-| NAT-03 | (M9) Android TV emulator: tv debug APK appears in the leanback launcher and launches |
+| NAT-03 | (M10) Android TV emulator: tv debug APK appears in the leanback launcher and launches |
 
 ### 4.23a Release config (M3b)
 Static checks on the native project, fastlane, and workflows (`tests/release/release-config.test.ts`). The real proof is the first signed TestFlight upload (ADR 0005 exit criterion).
@@ -523,7 +523,7 @@ Static checks on `.github/` (`tests/release/release-config.test.ts`), with the l
 | SEC-03 | `codeql.yml` runs on PRs, pushes to `main`, and a weekly schedule; one job with `security-events: write` analysing `javascript-typescript` and `actions` with `github/codeql-action` `init` + `analyze` |
 | SEC-04 | `.github/dependabot.yml` covers `npm`, `github-actions`, `gradle`, and `bundler`; `SECURITY.md` points reporters to private vulnerability reporting |
 
-### 4.24 TV (M9)
+### 4.24 TV (M10)
 | ID | Spec |
 |---|---|
 | TV-01 | `tv` manifest: `LEANBACK_LAUNCHER` category, leanback/touchscreen/gamepad `required=false`, landscape, banner present (manifest-parsing test on the built AAB) |
@@ -587,4 +587,4 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | Per-difficulty runs and drag feel (2026-12-10) | SAV-05 (v4 → v5), SAV-13, SAV-16, ECO-07, END-04, INP-11, INP-13, UI-39 |
 | Levels to 500 (2026-12-10) | LVL-05 (1..500), LVL-10, BAL-02 (500 levels, replay in 20 blocks of 25), BAL-03 (candidates at 201/300/500), BAL-05 |
 | M8 | IAP-01..04, DLY-01..03, SAV-05 (v5 → v6), STO-01..03, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
-| M9 | LAY-04, TV-01..08, NAT-03 |
+| M10 | LAY-04, TV-01..08, NAT-03 |

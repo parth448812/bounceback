@@ -174,8 +174,9 @@ Version **0.3.0** ([changelog](CHANGELOG.md)). Endless mode is playable on iPhon
 | M5 Target Core levels | Hidden Core levels, tutorial, level generator, 100 levels (200 since 2026-12-09, 500 in 12 chapters since 2026-12-10), map | ✅ Built (tutorial playtest on device pending) |
 | M6 Meta & shop | Coins, cosmetics, save export/import | ✅ Built |
 | M7 Polish | Audio, accessibility, on-device performance | ✅ Built (device perf check and daily use pending) |
-| M8 Store release | App Store submission | Planned |
-| M9 Google TV | Landscape layout, D-pad and gamepad, sideload | Planned (after v1) |
+| M8 Store release | App Store 1.0 with coin packs, Supporter pack and daily streak | Planned |
+| M9 Leaderboards and cloud | Game Center or a small AWS backend | Planned (after v1) |
+| M10 Google TV | Landscape layout, D-pad and gamepad, sideload | Planned (after v1) |
 
 Between releases there were also playtest-driven additions: the four themes, the animated Core home screen, the danger warning, smoother ball motion, and (before M8) seam hits, a 3-way Splitter, stronger buyable abilities, Continue, Endless difficulty, the fine-aim bar and levels 101–200; then levels 201–500 in themed chapters. Full plan: [Roadmap](docs/08-ROADMAP.md).
 
@@ -193,7 +194,7 @@ The docs are the spec. Code follows them.
 | [05 CI/CD](docs/05-CI-CD.md) | Pipelines, quality gates, secrets, supply-chain security |
 | [06 Test plan](docs/06-TEST-PLAN.md) | TDD workflow and the full test catalog |
 | [07 Release & distribution](docs/07-RELEASE-AND-DISTRIBUTION.md) | TestFlight, App Store, Android sideload, Google Play, Google TV |
-| [08 Roadmap](docs/08-ROADMAP.md) | Milestones M0 to M9 and their definitions of done |
+| [08 Roadmap](docs/08-ROADMAP.md) | Milestones M0 to M10 and their definitions of done |
 | [09 Game-dev primer](docs/09-GAMEDEV-PRIMER.md) | Game-dev, app-store and TV concepts explained |
 | [ADRs](docs/adr/) | Why each big decision was made |
 | [Playtest notes](docs/playtest-notes.md) · [Perf log](docs/perf-log.md) | What players said and how fast it runs |

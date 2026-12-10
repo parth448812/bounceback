@@ -15,4 +15,4 @@ v1 targets touch phones, but Google TV support is planned (post-v1). TV apps mus
 ## Consequences
 - ✅ TV becomes a layout and packaging task, not a rewrite. Keyboard play on desktop comes for free (useful for dev and E2E).
 - ✅ Intents are trivially unit-testable.
-- ⚠️ Slightly more code in M3 (keys device + focus manager) for a feature that ships at M9.
+- ⚠️ Slightly more code in M3 (keys device + focus manager) for a feature that ships at M10.

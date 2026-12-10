@@ -9,9 +9,9 @@ How the game gets from the repo onto your iPhone (and later Android and Google T
 |---|---|---|---|---|
 | LAN dev server in Safari | iPhone (playtesting only, not an install) | $0 | No | From M3 (works the moment there's something to render) |
 | **TestFlight** | iPhone | $99/yr | No (CI macOS runners) | M3b, after the LAN playtest decision |
-| APK sideload | Android phone, Google TV | $0 | No | M3 (phone), M9 (TV) |
+| APK sideload | Android phone, Google TV | $0 | No | M3 (phone), M10 (TV) |
 | App Store | iPhone, public | included in $99 | No | M8 |
-| Google Play (phone, TV) | Android, public | $25 once | No | M8 / M9, optional |
+| Google Play (phone, TV) | Android, public | $25 once | No | M8 / M10, optional |
 
 ## 1. Before paying anything: LAN playtesting
 1. `pnpm dev --host` on your laptop.
@@ -103,7 +103,7 @@ Submit with `fastlane deliver`, then "Submit for Review" (typically 1–2 days).
 4. Store listing: 512×512 icon (downscale of the iOS master), 1024×500 feature graphic (to be made from the "Perfect Shot" cover concept unless Parth picks another), screenshots, Data safety "No data collected", content rating, privacy policy URL.
 5. Internal track (no review) → closed test (14 days) → apply for production.
 
-## 6. Google TV (post-v1, M9)
+## 6. Google TV (post-v1, M10)
 ### 6.1 Personal use (free)
 1. On the TV: Settings → System → About → click **Android TV OS build** 7 times → Developer options → enable **USB/network debugging**.
 2. From your laptop: `adb connect <tv-ip>` → `adb install bounceback-tv-debug.apk`.

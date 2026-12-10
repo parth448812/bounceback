@@ -13,7 +13,8 @@ Each milestone starts by writing its tests (mapping in [Test Plan §6](06-TEST-P
 | M6 | Meta & shop | 1–2 wk | Coins, cosmetics, settings, save export/import |
 | M7 | Polish | 1–2 wk | Juice, audio, accessibility, perf on device |
 | M8 | Store release + in-app purchases | 2–3 wk (+14 days if Play) | App Store 1.0 with coin packs and a Supporter pack (ADR 0010); optional Google Play |
-| M9 | Google TV (post-v1) | 2 wk | `tv` flavor, landscape layout, D-pad/gamepad, sideload + optional Play TV |
+| M9 | Leaderboards and cloud (post-v1, plan only) | 2–3 wk | Leaderboards, maybe cloud save; Game Center vs a small AWS backend on Parth's account, chosen when it starts |
+| M10 | Google TV (post-v1) | 2 wk | `tv` flavor, landscape layout, D-pad/gamepad, sideload + optional Play TV |
 
 ---
 
@@ -102,13 +103,27 @@ Planned 2026-12-10 (thread "Plan M8 release and monetization"); Parth chose to s
 3. App Store Connect: the age-rating questionnaire (Apple's 2025 system; expect 4+, "In-App Purchases" shown), App Privacy "Data Not Collected", review notes, products attached to the version.
 4. `fastlane ios store` lane + `ios-store.yml` (environment `release`): `deliver` uploads metadata and screenshots and picks the build; Parth presses Submit for Review. Version 1.0.0 via release-please `release-as`.
 5. README refresh for 1.0 (Parth, 2026-12-10): the README's text, GIFs and screenshots match exactly what ships. `pnpm store:shots` also writes the README stills and the gameplay/danger GIFs into `docs/media/` from the same seeded scenes (one capture pipeline for the store and the README, so they can't drift). Update the feature list (Levels 1–200, Endless difficulties, pieces, abilities, Shop, coin packs and Supporter pack, daily streak, iPad), the Status section (version 1.0.0, milestone table), and add the App Store link once live. STO-03 checks it.
-6. After approval: manual release with phased release on.
+6. **License and repo visibility (open, Parth deciding):** before 1.0 goes live, choose one of (a) keep MIT and public, (b) public but "all rights reserved" / source-available for code and assets, or (c) a private repo. MIT already granted on past commits can't be taken back; a change only covers new commits. Private costs Actions minutes (public standard runners are free; private repos get $12 of compute a month on GitHub Free, and macOS minutes are $0.062 each). Record the choice in `LICENSE`, the README and an ADR.
+7. After approval: manual release with phased release on.
 
 Optional, not on the critical path: Play Console + 14-day closed test → production (Play Billing would need its own plugin work).
 
 **DoD:** App Store 1.0 approved with all five products approved; README and `docs/media` show the 1.0 build; a sandbox purchase, a restore and a crash-mid-purchase recovery verified on TestFlight (or a documented decision to stay on TestFlight).
 
-## M9 — Google TV (post-v1)
+## M9 — Leaderboards and cloud (post-v1, plan only)
+Added 2026-12-10 at Parth's request: leaderboards and, optionally, a "full-stack" cloud piece on his own AWS account. Placed before Google TV; Parth can swap the order. No code until it starts; the path is picked then, from what's most efficient at that time.
+
+| Option | How | Pros | Cons |
+|---|---|---|---|
+| **Game Center** | Capacitor Game Center plugin: Endless best per difficulty, levels-cleared and star totals, a few achievements | Free, no server, Apple accounts and UI, quick (about a week) | iOS only (TV would need Play Games); little control over cheating; not much to learn on the backend side |
+| **AWS on Parth's account** | Terraform (S3 state with native locking, ADR 0004's setup revived), GitHub OIDC deploys, API Gateway HTTP API → Lambda (Node, reusing `src/core`) → DynamoDB; identity from Sign in with Apple or an anonymous key with App Attest; AWS Budget alert | Real full-stack and cloud learning; **verified scores**: the deterministic core lets the server replay a run's seed and inputs and reject fakes; the same backend could add cloud save (fixes lost bought coins) and a daily-challenge board | The app starts making network calls (amends ADR 0007) and collects data (privacy label changes from "Data Not Collected", privacy policy, data deletion requests); ops and abuse work (names, rate limits); about $0–5 a month at small scale |
+| **Hybrid** | Game Center boards first, AWS later for verified daily-challenge boards and cloud save | Ships fast, backend can grow | Two systems |
+
+Alternatives to note at the time: CloudKit (Apple, free) for cloud save without our own server. Whatever is picked: offline play stays 100%; scores queue and upload later.
+
+**DoD (draft):** an ADR for the chosen path; leaderboards live in a TestFlight build; privacy label and policy updated if any data leaves the device.
+
+## M10 — Google TV (post-v1)
 Spike first: run the phone APK on a Google TV emulator and a real device if available; measure fps → TV layout (landscape panels, overscan) → key and gamepad devices (already behind intents) → TV focus styles → performance mode tuning → `tv` flavor manifest + banner → sideload → optional Play TV submission.
 
 **DoD:** TV-01..08 green; NFR-14 met on target hardware; full game playable with only a D-pad remote.
