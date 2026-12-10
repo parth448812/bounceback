@@ -11,9 +11,9 @@ import {
   spend,
   walletOf,
 } from './economy';
-import { defaultSave, resetProgress, STARTING_COINS, type SaveV4 } from './save';
+import { defaultSave, resetProgress, STARTING_COINS, type SaveV5 } from './save';
 
-const fresh = (coins = 0): SaveV4 => ({ ...defaultSave('2026-12-06T00:00:00.000Z'), coins });
+const fresh = (coins = 0): SaveV5 => ({ ...defaultSave('2026-12-06T00:00:00.000Z'), coins });
 
 describe('economy (GDD §13, RULE-META-01..03)', () => {
   it('ECO-05 purchase errors and success', () => {

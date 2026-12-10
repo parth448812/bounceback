@@ -12,12 +12,12 @@ import {
   loadSave,
   parseSave,
   resetProgress,
-  type SaveV4,
+  type SaveV5,
 } from './save';
 
 const NOW = Date.UTC(2026, 11, 6, 12, 0, 0);
 
-function valid(patch: Partial<SaveV4> = {}): SaveV4 {
+function valid(patch: Partial<SaveV5> = {}): SaveV5 {
   return { ...defaultSave(new Date(NOW).toISOString()), ...patch };
 }
 
@@ -116,7 +116,7 @@ describe('save basics (Tech Spec §6.3)', () => {
     });
     await store.flush();
     expect(storage.data.get(BACKUP_KEY)).toBe(first);
-    const primary = JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV4;
+    const primary = JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV5;
     expect(primary.coins).toBe(2);
     const order = storage.log.filter((l) => l.op === 'set').map((l) => l.key);
     expect(order).toEqual([BACKUP_KEY, SAVE_KEY]);
@@ -140,7 +140,7 @@ describe('save basics (Tech Spec §6.3)', () => {
     clock.advance(1);
     await store.idle();
     expect(storage.writesTo(SAVE_KEY)).toBe(1);
-    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV4).coins).toBe(9);
+    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV5).coins).toBe(9);
   });
 
   it('SAV-08 flush (background) writes immediately and cancels the pending write', async () => {
@@ -267,6 +267,6 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     await store.replace(valid({ coins: 99 }));
     expect(store.get().coins).toBe(99);
     expect(storage.data.get(BACKUP_KEY)).toBe(old);
-    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV4).coins).toBe(99);
+    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV5).coins).toBe(99);
   });
 });

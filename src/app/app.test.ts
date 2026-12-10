@@ -3,11 +3,11 @@ import { FakeClock } from '../../tests/support/fakes';
 import { resolve } from '../../tests/support/index';
 import { stateHash, type Placement } from '../core/index';
 import { decodeSave, encodeSave } from '../meta/exportCode';
-import { SAVE_KEY, SaveStore, STARTING_COINS, defaultSave, type SaveV4 } from '../meta/save';
+import { SAVE_KEY, SaveStore, STARTING_COINS, defaultSave, type SaveV5 } from '../meta/save';
 import { createFakePlatform } from '../platform/fake';
 import { AppController, FINALE_MS } from './app';
 
-function setup(save?: Partial<SaveV4>) {
+function setup(save?: Partial<SaveV5>) {
   const clock = new FakeClock(Date.UTC(2026, 11, 6));
   const platform = createFakePlatform({ clock, seed: 42 });
   const store = new SaveStore(platform.storage, clock, {
@@ -295,7 +295,7 @@ describe('levels flow (FSM-04)', () => {
   });
 
   it('LVL-09 a save that cleared the old last level opens the next one on boot', () => {
-    const levels: SaveV4['levels'] = {};
+    const levels: SaveV5['levels'] = {};
     for (let id = 1; id <= 100; id++) levels[String(id)] = { stars: 3, bestTurns: 2 };
     const { app, store } = setup({ highestUnlocked: 100, levels });
     expect(store.get().highestUnlocked).toBe(101);
@@ -446,7 +446,7 @@ describe('M6 economy, shop, import and reset in the app', () => {
     expect(app.equip('ball.classic')).toBeNull();
     expect(app.equip('trail.comet')).toBe('NOT_OWNED');
     await store.idle();
-    const saved = JSON.parse(platform.storage.data.get(SAVE_KEY) ?? 'null') as SaveV4;
+    const saved = JSON.parse(platform.storage.data.get(SAVE_KEY) ?? 'null') as SaveV5;
     expect(saved.coins).toBe(50);
     expect(saved.cosmetics.owned).toContain('theme.ember');
     expect(saved.cosmetics.equipped.ball).toBe('ball.classic');
