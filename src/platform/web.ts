@@ -1,6 +1,6 @@
 // Web adapters: Vite dev server (phone over LAN) and Playwright only. Never deployed (ADR 0007).
 import type { Ads, Clock, FormFactor, Lifecycle, Platform, Storage } from './types';
-import { WebAudioSfx, browserAudioContext } from './webAudio';
+import { WebAudioEngine, browserAudioContext } from './webAudio';
 
 class LocalStorage implements Storage {
   get(k: string): Promise<string | null> {
@@ -87,7 +87,7 @@ export const testAds: Ads = {
 };
 
 export function createWebPlatform(formFactor: FormFactor): Platform {
-  const audio = new WebAudioSfx(browserAudioContext);
+  const audio = new WebAudioEngine(browserAudioContext, browserClock);
   const lifecycle = new WebLifecycle();
   lifecycle.onBackground(() => void audio.suspend());
   lifecycle.onForeground(() => void audio.resume());

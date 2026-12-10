@@ -26,14 +26,15 @@ export class SfxGate {
   private readonly voices = new Float64Array(MAX_VOICES).fill(Number.NEGATIVE_INFINITY);
 
   constructor(
-    private readonly audio: { play(id: SfxId): void },
+    private readonly audio: { play(id: SfxId, semitones?: number): void },
     private readonly enabled: () => boolean,
   ) {}
 
-  play(id: SfxId, now: number): void {
-    if (!this.enabled()) return;
+  /** Plays `id` (pitched by `semitones`) unless its gap or the voice cap drops it; true if played. */
+  play(id: SfxId, now: number, semitones = 0): boolean {
+    if (!this.enabled()) return false;
     const last = this.last.get(id) ?? Number.NEGATIVE_INFINITY;
-    if (now - last < SFX_MIN_GAP_MS[id]) return;
+    if (now - last < SFX_MIN_GAP_MS[id]) return false;
     let slot = -1;
     for (let i = 0; i < MAX_VOICES; i++) {
       if (now - (this.voices[i] ?? 0) >= VOICE_MS) {
@@ -41,9 +42,10 @@ export class SfxGate {
         break;
       }
     }
-    if (slot < 0) return;
+    if (slot < 0) return false;
     this.voices[slot] = now;
     this.last.set(id, now);
-    this.audio.play(id);
+    this.audio.play(id, semitones);
+    return true;
   }
 }

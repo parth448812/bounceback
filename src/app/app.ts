@@ -556,7 +556,6 @@ export class AppController {
     this.d.store.update((s) => {
       Object.assign(s.settings, patch);
     });
-    this.d.platform.audio.setEnabled(this.d.store.get().settings.sound);
     this.notify();
   }
 

@@ -1,5 +1,15 @@
 // Fake platform for unit tests (Test Plan §3: FakePlatform).
-import type { Ads, Audio, Clock, Haptics, Lifecycle, Platform, Storage } from './types';
+import type {
+  Ads,
+  Audio,
+  Clock,
+  Haptics,
+  Lifecycle,
+  MusicState,
+  Platform,
+  SoundPackId,
+  Storage,
+} from './types';
 
 export class FakeStorage implements Storage {
   readonly data = new Map<string, string>();
@@ -55,6 +65,9 @@ export class FakeHaptics implements Haptics {
 export class FakeAudio implements Audio {
   enabled = false;
   readonly played: string[] = [];
+  pack: SoundPackId = 'glass';
+  music: MusicState = { track: null, intensity: 0, duck: false };
+  volumes: [number, number] = [1, 1];
   unlock(): Promise<void> {
     return Promise.resolve();
   }
@@ -63,6 +76,15 @@ export class FakeAudio implements Audio {
   }
   setEnabled(on: boolean): void {
     this.enabled = on;
+  }
+  setPack(id: SoundPackId): void {
+    this.pack = id;
+  }
+  setMusic(m: MusicState): void {
+    this.music = { ...m };
+  }
+  setVolumes(sfx: number, music: number): void {
+    this.volumes = [sfx, music];
   }
 }
 

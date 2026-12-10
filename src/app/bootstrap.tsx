@@ -31,6 +31,7 @@ import { applyTheme } from '../ui/theme';
 import { AppController } from './app';
 import { LogBuffer } from './errors';
 import { feedbackFor } from './feedback';
+import { AudioDirector } from './audioDirector';
 import { SfxGate } from './sfxGate';
 import { PerfMonitor } from '../render/juice';
 import { HapticGate } from './haptics';
@@ -119,8 +120,22 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   enableActiveStates(document);
   // Web Audio starts only inside a user gesture (GDD §14); Sound stays off until the player
   // turns it on, but the context is ready by then.
-  platform.audio.setEnabled(store.get().settings.sound);
-  onFirstGesture(document, () => void platform.audio.unlock());
+  const audioDirector = new AudioDirector(
+    platform.audio,
+    new SfxGate(platform.audio, () => store.get().settings.sound),
+  );
+  let audioDanger = false;
+  // Screens, danger, theme and audio settings → music, pack and volumes (GDD §14).
+  const syncAudio = () => {
+    audioDirector.apply(app.fsm.state, audioDanger, store.get().settings);
+  };
+  syncAudio();
+  app.subscribe(syncAudio);
+  onFirstGesture(document, () => {
+    void platform.audio.unlock().then(() => {
+      audioDirector.unlocked(app.fsm.state);
+    });
+  });
 
   // The board's bitmap numbers are drawn from GAME_FONT once: wait (briefly) for Fredoka first.
   await loadFont('700 40px Fredoka');
@@ -234,7 +249,6 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   const inDanger = (st: RunState): boolean =>
     (st.phase === 'AIMING' || st.phase === 'RESOLVING') && dangerColumns(st, dangerScratch) > 0;
   const haptics = new HapticGate(platform.haptics, () => store.get().settings.haptics);
-  const sfx = new SfxGate(platform.audio, () => store.get().settings.sound);
   // Performance mode (Tech Spec §7.5): always on TV, else once play runs slow for 3 s.
   const perf = new PerfMonitor(platform.formFactor === 'tv');
   renderer.setPerformanceMode(perf.on);
@@ -279,6 +293,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       return;
     }
     if (s !== lastSession || s.runVersion !== lastRunVersion) {
+      audioDirector.turnEnded();
       renderer.reset();
       lastSession = s;
       lastRunVersion = s.runVersion;
@@ -299,6 +314,11 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       platform.clock.now(),
     );
     const h = hud();
+    const danger = h?.danger ?? false;
+    if (danger !== audioDanger) {
+      audioDanger = danger;
+      syncAudio();
+    }
     const sig = h
       ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.placed}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}|${h.abilityPrice}|${h.wallet}|${h.aimDeg}|${h.canSwapAbility}`
       : '';
@@ -331,7 +351,8 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       for (const e of events) {
         const fb = feedbackFor(e);
         if (fb.haptic) haptics.play(fb.haptic, now);
-        if (fb.sfx) sfx.play(fb.sfx, now);
+        if (fb.sfx) audioDirector.cue(fb.sfx, now);
+        if (e.t === 'turnEnded') audioDirector.turnEnded();
         if (e.t === 'turnEnded' && s.run.state.phase === 'AIMING')
           haptics.turnStart(s.run.state.turn, inDanger(s.run.state));
       }
@@ -340,6 +361,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   });
   loopAlpha = () => loop.alpha();
   app.fsm.subscribe((to) => {
+    syncAudio();
     pointer.reset();
     keys.releaseAll();
     if (to === 'GAME') loop.start();

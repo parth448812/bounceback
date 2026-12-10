@@ -305,7 +305,7 @@ describe('UI screens (GDD §10.1)', () => {
         onBack={onBack}
       />,
     );
-    for (const name of ['Sound', 'Haptics', 'Reduced motion', 'Left-handed HUD']) {
+    for (const name of ['Sound effects', 'Music', 'Haptics', 'Reduced motion', 'Left-handed HUD']) {
       const sw = screen.getByRole('switch', { name });
       expect(sw.getAttribute('aria-checked')).toMatch(/^(true|false)$/);
       expect(sw.querySelector('.switch-knob')).not.toBeNull();
@@ -388,7 +388,8 @@ describe('UI screens (GDD §10.1)', () => {
           />
         ),
         [
-          'Sound',
+          'Sound effects',
+          'Music',
           'Haptics',
           'Aim guide: Short',
           'Reduced motion',

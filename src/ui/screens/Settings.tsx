@@ -32,6 +32,7 @@ type Page = 'main' | 'export' | 'import' | 'privacy' | 'credits';
 /** Small 24×24 line icons for the rows. */
 const ICONS = {
   sound: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11',
+  music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
   haptics: 'M8 3h8v18H8zM4 8v8M20 8v8M11 18h2',
   aim: 'M5 20l3-4M10 13l2-3M14 8l2-3M18 3l1-1',
   motion: 'M3 12h4l2-5 4 10 2-5h6',
@@ -83,6 +84,28 @@ function Switch(p: {
         <i class="switch-knob" />
       </span>
     </button>
+  );
+}
+
+/** A 0–10 volume slider row under its switch (GDD §14, UI-44); disabled while the switch is off. */
+function VolumeRow(p: { label: string; value: number; on: boolean; onSet: (v: number) => void }) {
+  return (
+    <div class={`set-row set-volume${p.on ? '' : ' off'}`}>
+      <span class="set-volume-pad" aria-hidden="true" />
+      <input
+        type="range"
+        min={0}
+        max={10}
+        step={1}
+        value={p.value}
+        disabled={!p.on}
+        aria-label={p.label}
+        style={{ '--fill': `${p.value * 10}%` }}
+        onInput={(e) => {
+          p.onSet(Number(e.currentTarget.value));
+        }}
+      />
+    </div>
   );
 }
 
@@ -254,12 +277,37 @@ export function Settings(p: SettingsProps) {
           <h3 class="group-label">Game feel</h3>
           <div class="group-card">
             <Switch
-              label="Sound"
+              label="Sound effects"
               icon="sound"
               tone={4}
               on={s.sound}
               onToggle={() => {
                 onChange({ sound: !s.sound });
+              }}
+            />
+            <VolumeRow
+              label="Sound effects volume"
+              value={s.sfxVolume}
+              on={s.sound}
+              onSet={(v) => {
+                onChange({ sfxVolume: v });
+              }}
+            />
+            <Switch
+              label="Music"
+              icon="music"
+              tone={1}
+              on={s.music}
+              onToggle={() => {
+                onChange({ music: !s.music });
+              }}
+            />
+            <VolumeRow
+              label="Music volume"
+              value={s.musicVolume}
+              on={s.music}
+              onSet={(v) => {
+                onChange({ musicVolume: v });
               }}
             />
             <Switch

@@ -186,12 +186,13 @@ describe('Web Audio engine (Tech Spec §7.6)', () => {
     timer.run();
     expect(ctx.started).toEqual([]); // music volume 0
     a.setVolumes(1, 1);
+    ctx.currentTime = 3; // bar 2 starts inside the next window
     timer.run();
     const first = ctx.started.length;
     expect(first).toBeGreaterThan(0);
     for (const s of ctx.started) {
-      expect(s.when).toBeGreaterThanOrEqual(1);
-      expect(s.when).toBeLessThanOrEqual(1 + LOOKAHEAD_S + 0.2);
+      expect(s.when).toBeGreaterThanOrEqual(3);
+      expect(s.when).toBeLessThanOrEqual(3 + LOOKAHEAD_S + 0.2);
     }
     // Later ticks schedule only new notes.
     const spb = 60 / TRACKS.orbit.bpm;
@@ -206,7 +207,7 @@ describe('Web Audio engine (Tech Spec §7.6)', () => {
       }
       lastWhen = Math.max(lastWhen, ...ctx.started.map((s) => s.when));
     }
-    expect(lastWhen).toBeGreaterThan(1 + 3 * spb);
+    expect(lastWhen).toBeGreaterThan(3 + 3 * spb);
 
     // Switching tracks fades the old track's gain to 0 and starts the new one.
     const gainsBefore = ctx.gains.length;
@@ -236,7 +237,10 @@ describe('Web Audio engine (Tech Spec §7.6)', () => {
     expect(ctx.started.length).toBe(k);
     expect(timer.pending).toBe(0);
     await a.resume();
-    timer.run();
+    for (let i = 0; i < 30; i++) {
+      ctx.currentTime += 0.1;
+      timer.run();
+    }
     expect(ctx.started.length).toBeGreaterThan(k);
   });
 });

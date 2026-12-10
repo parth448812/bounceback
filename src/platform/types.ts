@@ -26,10 +26,29 @@ export interface Haptics {
   /** Notification-style warning (danger at turn start). */
   warning(): void;
 }
+/** A game cue or the startup chime (GDD §14). */
+export type CueId = SfxId | 'startup';
+export type SoundPackId = 'glass' | 'wood' | 'paper' | 'retro';
+export type TrackId = 'orbit' | 'pulse';
+
+/** What music should play (GDD §14): no track = silence. */
+export interface MusicState {
+  track: TrackId | null;
+  /** 1 while in danger (Pulse builds). */
+  intensity: 0 | 1;
+  /** Paused: the track plays at a third. */
+  duck: boolean;
+}
 export interface Audio {
   unlock(): Promise<void>;
-  play(id: SfxId): void;
+  /** `semitones` shift the cue's pitched notes (musical hits). */
+  play(id: CueId, semitones?: number): void;
+  /** Sound effects on/off. */
   setEnabled(on: boolean): void;
+  setPack(id: SoundPackId): void;
+  setMusic(m: MusicState): void;
+  /** 0..1 each. */
+  setVolumes(sfx: number, music: number): void;
 }
 export interface Lifecycle {
   onBackground(cb: () => void): void;

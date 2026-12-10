@@ -11,7 +11,12 @@ export const SAVE_DEBOUNCE_MS = 500;
 const SNAPSHOT_VERSION = 3;
 
 export interface Settings {
+  /** Sound effects on (GDD §14). */
   sound: boolean;
+  music: boolean;
+  /** 0..10 each. */
+  sfxVolume: number;
+  musicVolume: number;
   haptics: boolean;
   aimGuide: 'short' | 'long';
   reducedMotion: boolean;
@@ -47,6 +52,9 @@ export interface SaveV5 {
   activeRun: RunSnapshot | null;
 }
 
+export const DEFAULT_SFX_VOLUME = 8;
+export const DEFAULT_MUSIC_VOLUME = 6;
+
 /** Coins a new save starts with, so new players can try the Shop (RULE-META-07). */
 export const STARTING_COINS = 100;
 
@@ -66,6 +74,9 @@ export function defaultSave(nowIso: string): SaveV5 {
     },
     settings: {
       sound: false,
+      music: false,
+      sfxVolume: DEFAULT_SFX_VOLUME,
+      musicVolume: DEFAULT_MUSIC_VOLUME,
       haptics: true,
       aimGuide: 'short',
       reducedMotion: false,
@@ -154,6 +165,7 @@ export function validateSave(input: unknown):
   if (!ok) return { ok: false, error: 'SCHEMA' };
   const save = x as unknown as SaveV5;
   normalizeCosmetics(save);
+  normalizeAudio(save.settings);
   // SAV-15: an unknown difficulty loads as Easy.
   const diff: unknown = save.settings.difficulty;
   if (diff !== 'easy' && diff !== 'medium' && diff !== 'hard') save.settings.difficulty = 'easy';
@@ -166,6 +178,15 @@ export function validateSave(input: unknown):
   const run: unknown = x['activeRun'];
   if (!isObj(run) || run['v'] !== SNAPSHOT_VERSION) save.activeRun = null;
   return { ok: true, value: save };
+}
+
+/** SAV-17: audio settings added without a version bump; music follows sound on older saves. */
+function normalizeAudio(st: Settings): void {
+  const raw = st as unknown as Record<string, unknown>;
+  if (!isBool(raw['music'])) st.music = st.sound;
+  const vol = (v: unknown, d: number) => (isNum(v) ? Math.min(10, Math.max(0, Math.round(v))) : d);
+  st.sfxVolume = vol(raw['sfxVolume'], DEFAULT_SFX_VOLUME);
+  st.musicVolume = vol(raw['musicVolume'], DEFAULT_MUSIC_VOLUME);
 }
 
 /** SAV-11: defaults always owned, unknown ids dropped, equipped items owned (else defaults). */
