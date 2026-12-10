@@ -98,4 +98,15 @@ describe('aim controller (Tech Spec §7.3)', () => {
     aim.handle({ t: 'AimSet', dir: { x: 1, y: 0 } });
     expect(aim.preview(r, 'long')).toBeNull();
   });
+
+  it('INP-12 degrees(): 90 straight up, under 90 aimed right, over 90 aimed left, null without an aim', () => {
+    const aim = new AimController();
+    expect(aim.degrees()).toBeCloseTo(90, 6);
+    aim.handle({ t: 'AimNudge', deg: 12.5 });
+    expect(aim.degrees()).toBeCloseTo(77.5, 6);
+    aim.handle({ t: 'AimSet', dir: { x: -1, y: -1 } });
+    expect(aim.degrees()).toBeCloseTo(135, 6);
+    aim.handle({ t: 'AimSet', dir: { x: 1, y: 1 } }); // pointing down: not a valid aim
+    expect(aim.degrees()).toBeNull();
+  });
 });

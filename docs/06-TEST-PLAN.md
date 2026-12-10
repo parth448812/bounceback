@@ -316,6 +316,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | ECO-07 | Endless (`recordEndless`): best only increases (per difficulty: `best` = Easy, `bestMedium`, `bestHard`); runs +1; coins = floor(score/10) + collected (incl. Golden Core coins) |
 | ECO-08 | Prices: `abilityPrice(buys)` = 15 + 10·buys; `continuePrice(revives)` = 50, 100, 200, then null; `AD_REWARD_COINS` = 25; `spend` refuses `INSUFFICIENT_COINS` without changing coins |
 | ECO-09 | A continued run records again with `prior`: no second run, coins = this run's total − what the first recording paid |
+| ECO-11 | A new save (`defaultSave`) starts with `STARTING_COINS` = 100 coins; Reset progress gives the same 100 (RULE-META-11) |
 | ECO-10 | App: buying an uncharged ability spends 15 and arms it; `abilityPrice()` is null while armed, 25 next turn; short of coins → no buy |
 
 ### 4.18 Input: devices, intents, controllers (M3)
@@ -328,7 +329,8 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | INT-05 | Enter in aim mode → `Fire`; in place mode → `Place`; ArrowUp → `PlaceMode(on)`; Escape → `Back` |
 | INT-06 | During RESOLVING: Enter → `Turbo` toggle; ArrowDown held 500 ms → `Recall` (released earlier → nothing) |
 | INT-07 | Gamepad (standard mapping): A = Fire/Place, X = PlaceMode, Y = Rotate (place mode) / Ability (aim mode), left stick → `AimSet` snapped to the nearest `AIM_TABLE` entry |
-| INT-08 | Pointer on the fine-aim bar (aim mode): moves emit `AimNudge(dx × 0.1°)`, release emits nothing (no Fire); ignored while resolving |
+| INT-08 | Pointer on the fine-aim bar (aim mode): nothing until 4 pt of travel; then moves emit `AimNudge(dx × gain)` with gain 0.15°/pt for a slow drag (≤ 0.1 pt/ms), 1.2°/pt for a fast one (≥ 1.0 pt/ms), linear between (timestamps, dt clamped 4–100 ms); release emits nothing (no Fire); ignored while resolving |
+| INT-09 | A tap on the fine-aim bar (under 4 pt of travel) → one `AimNudge(−0.1°)` on its left half, `AimNudge(+0.1°)` on its right half; no other intent |
 | INP-01 | Aim controller: `aimIndex` defaults to 164 and clamps to [0, 328]; step input fires exactly `AIM_TABLE[aimIndex]` |
 | INP-02 | Aim controller: the last device type wins (pointer after keys uses the free vector and vice versa) |
 | INP-03 | Invalid pointer aim or dragging below the launch line → no `fire` |
@@ -338,6 +340,8 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | INP-07 | Portal flow: PLACING_ENTRY → PLACING_EXIT → `setPlacement({type:'portal', entry, exit})` |
 | INP-08 | A `pointerdown` whose target is inside a `[data-pointer-ignore]` element (the coach card) starts no gesture and isn't `preventDefault`ed, so its buttons click normally; elsewhere input is unchanged |
 | INP-09 | `onFirstGesture(doc, cb)`: listens for `pointerdown`, `touchend` and `keydown` (passive), calls back once on the first, reads nothing from the event, and removes all three listeners |
+| INP-11 | `attachSegmentedDrag(el)`: a press on a `[data-segmented]` group that moves under 6 px clicks nothing extra; a drag sets `data-dragging` and a clamped `--seg-drag`, clicks the option under the thumb whenever it changes, clears both on release and swallows the browser's click after the drag; presses outside a group are ignored; detach removes the listeners |
+| INP-12 | `AimController.degrees()`: 90 for straight up, below 90 when aimed right, above 90 when aimed left, null with no valid aim |
 | INP-10 | `AimNudge(deg)` turns the current aim (step or pointer) by deg, positive = right; clamps to `AIM_TABLE[0]` / `AIM_TABLE[328]`; the result fires as is |
 
 ### 4.19 Layout (M3 phone; iPad 2026-12-10; M9 tv)
@@ -417,7 +421,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-09 | Piece tray shows the active piece + next 2 with distinct shapes and accessible names |
 | UI-10 | Level loss screen shows the reason ("Crushed" or "Core lost") with Retry / Map |
 | UI-17 | Home has a **Levels** button; the HUD title reads "Level n · Turn t" in a level ("Endless · Turn t" otherwise); the level win screen shows the stars (`aria-label` "n stars"), turns, coins won, any unlock message, and Next (only if another level exists) / Retry / Map |
-| UI-12 | Home: the Core is a button named "Endless" that starts a run; the stats strip shows best turn, runs and coins; Reduced motion adds a `still` class that stops the orbit and pulse |
+| UI-12 | Home: the Core is a button named "Endless" that starts a run; the stats strip shows best turn and runs (coins are on the Shop tile, UI-39); Reduced motion adds a `still` class that stops the orbit and pulse |
 | UI-15 | Screen changes crossfade without the View Transitions API: `crossfade` clones the outgoing UI into the fade layer (inert, aria-hidden, no `data-testid` / `data-screen` / `id`), sets `<html data-transitioning>` until the fade ends and then removes the clone; a second crossfade cancels the first; Reduced motion and GAME → PAUSED make no clone |
 | UI-19 | Menu motion survives remounts: `phaseVar` gives the negative seconds since the epoch; Home and the level map set `--phase` once on mount; `firstVisit` is true only on a screen's first mount per session, and only then do Home and the map carry the `intro` class |
 | UI-18 | Level map art: the header shows the star total ("n / max", `aria-label` "n of max stars"); the newest unlocked node is the current one (`aria-current="step"`) and shows its title and "Tap to play"; nodes carry ramp tone 1–4 cycling by level; 3-star nodes are marked perfect; `mapTrail` builds a path through every node centre, split at the current node (cleared part empty when level 1 is current); Reduced motion adds `still` |
@@ -472,6 +476,10 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-35 | Pre-run sheet: focus lands on the chosen ability (not the first), and only the chosen one carries the check mark |
 | UI-36 | Level map: when every unlocked level is cleared (the last level), the newest node shows its stars and no Core/callout |
 | UI-34 | Home: an Easy / Medium / Hard radio group (Difficulty) checks the current one and reports a pick; the stats strip reads "Best turn · <difficulty>" |
+| UI-37 | Game HUD coins show the coin icon (`.coin-dot`) and the count, never a "$"; VoiceOver still reads "n coins" |
+| UI-38 | Endless "Run over": a hero card with the score and a "New best!" ribbon only on a new best, chips for the best turn and "+n coins"; with a continue offer a "Keep going?" card shows the wallet balance; Play again and Home share one action row, Play again primary only without a continue |
+| UI-39 | Home stats strip: exactly two chips, "Best turn · <difficulty>" and "Runs", each number beside its label; no Coins chip (the Shop tile shows coins) |
+| UI-40 | Home difficulty switch: a `[data-segmented]` group with a thumb, `--seg-i` = the checked index, and 1 / 2 / 3 pips for Easy / Medium / Hard; the fine-aim bar shows the aim angle to 0.1° ("72.4°") and "–" with no aim |
 | E2E-13 | Safe-area insets that change after load with no `resize` event (the native WKWebView reports them late; seen on TestFlight build 1) re-lay out the game: the HUD, Pause, and tray move clear of the new insets |
 
 ### 4.23 Native smoke (nightly from M0)
@@ -563,6 +571,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | Security hardening (2026-12-06, before main protection) | SAV-13, SEC-01..04 |
 | 0.5.0 feedback | SAV-05 (v2 → v3)/14, INP-08, UI-25..28, TOUR-01..04, E2E-16..18 (onboarding and button feel) |
 | M7 | FX-14..16, FSM-05, SFX-01..03, HAP-02 (bumper boing), INP-09, UI-29/30, REL-06, E2E-07, PRF-04 (manual), device checklist (§5) |
+| Fine aim and screen polish (2026-12-10) | INT-08 (speed-scaled), INT-09, INP-11/12, ECO-11, UI-31/34/37..40, E2E-07 baselines regenerated |
 | Playtest fixes before M8 (2026-12-09) | PHY-07/18, PCE-10/14/15, ABL-01..05/08, TRN-15, END-01..04, SAV-05 (v3 → v4)/13/15, ECO-07..10, FSM-06, ADS-01, INT-08, INP-10, UI-08/31..36, LVL-05/09, BAL-02/03 (levels 101–200), GLD-01..05 regenerated |
 | iPad layout (2026-12-10) | LAY-05..08, E2E-19, REL-02 (universal app) |
 | M8 | IAP-01..04, DLY-01..03, SAV-05 (v4 → v5), STO-01/02, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |

@@ -23,7 +23,8 @@ function setup(o: { mode?: InputMode; pieces?: Record<string, 'mirror' | 'other'
           ? 'tray'
           : null,
     pieceAt: (c: Cellref) => o.pieces?.[`${c.row},${c.col}`] ?? null,
-    aimBarHit: (p) => p.y >= L.bottomBarRect.y && p.x > 100 && p.x < 340,
+    aimBarHit: (p) =>
+      p.y >= L.bottomBarRect.y && p.x > 100 && p.x < 340 ? (p.x < 220 ? 'left' : 'right') : null,
   };
   const dev = new PointerDevice(ctx, (i) => out.push(i));
   return { dev, out };
@@ -32,22 +33,51 @@ const at = (x: number, y: number) => worldToScreen(L, { x, y });
 const card = { x: ACTIVE_CARD.x + 30, y: ACTIVE_CARD.y + 30 };
 
 describe('pointer device (Tech Spec §7.3)', () => {
-  it('INT-08 dragging the aim bar → AimNudge of 0.1° per point moved; releasing never fires', () => {
+  it('INT-08 dragging the aim bar → AimNudge scaled by drag speed (slow = fine, fast = coarse); releasing never fires', () => {
     const { dev, out } = setup();
     const y = L.bottomBarRect.y + 40;
-    dev.down(1, 200, y);
-    dev.move(1, 230, y + 15);
-    dev.move(1, 220, y);
-    dev.up(1, 220, y);
-    expect(out).toEqual([
-      { t: 'AimNudge', deg: 3 },
-      { t: 'AimNudge', deg: -1 },
-    ]);
+    const nudges = () => out.map((i) => (i.t === 'AimNudge' ? i.deg : NaN));
+    // Slow drag: 0.05 pt/ms → 0.15°/pt. The first 4 pt only arm the drag, then the whole travel counts.
+    dev.down(1, 200, y, 0);
+    dev.move(1, 202, y, 40);
+    expect(out).toEqual([]);
+    dev.move(1, 205, y + 15, 100); // 5 pt from the press, 3 pt in 60 ms
+    dev.move(1, 207, y, 140); // 2 pt in 40 ms
+    dev.up(1, 207, y, 150);
+    expect(nudges().map((d) => +d.toFixed(6))).toEqual([0.75, 0.3]);
+    // Fast swipe: 20 pt in 10 ms (2 pt/ms) → 1.2°/pt; leftwards is negative.
+    out.length = 0;
+    dev.down(1, 300, y, 1000);
+    dev.move(1, 280, y, 1010);
+    dev.up(1, 280, y, 1020);
+    expect(nudges().map((d) => +d.toFixed(6))).toEqual([-24]);
+    // In between: 0.55 pt/ms → halfway gain 0.675°/pt.
+    out.length = 0;
+    dev.down(1, 150, y, 2000);
+    dev.move(1, 161, y, 2020);
+    expect(nudges().map((d) => +d.toFixed(6))).toEqual([7.425]);
+    dev.up(1, 161, y, 2030);
+    expect(out.some((i) => i.t === 'Fire')).toBe(false);
     // Not while balls fly.
     const busy = setup({ mode: 'resolving' });
-    busy.dev.down(1, 200, y);
-    busy.dev.move(1, 260, y);
+    busy.dev.down(1, 200, y, 0);
+    busy.dev.move(1, 260, y, 100);
+    busy.dev.up(1, 260, y, 120);
     expect(busy.out).toEqual([]);
+  });
+
+  it('INT-09 a tap on the aim bar turns the aim 0.1° toward the half tapped', () => {
+    const { dev, out } = setup();
+    const y = L.bottomBarRect.y + 40;
+    dev.down(1, 150, y, 0);
+    dev.move(1, 152, y, 30); // jitter under the 4 pt slop
+    dev.up(1, 152, y, 60);
+    dev.down(1, 300, y, 100);
+    dev.up(1, 300, y, 160);
+    expect(out).toEqual([
+      { t: 'AimNudge', deg: -0.1 },
+      { t: 'AimNudge', deg: 0.1 },
+    ]);
   });
 
   it('INT-01 drag on the board → AimSet(finger − launch point) in world units', () => {

@@ -92,7 +92,7 @@ describe('UI screens (GDD §10.1)', () => {
     const stats = screen.getByTestId('home-stats');
     expect(stats.textContent).toMatch(/12\s*Best turn/i);
     expect(stats.textContent).toMatch(/7\s*Runs/i);
-    expect(stats.textContent).toMatch(/31\s*Coins/i);
+    expect(stats.textContent).not.toMatch(/Coins/i);
     expect(container.querySelector('.home.still')).toBeNull();
     unmount();
     const r = render(<Home {...homeProps} hasActiveRun={false} reducedMotion />);
@@ -1221,5 +1221,76 @@ describe('playtest fixes before M8 (GDD §8, §9.1, §10.1)', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Hard' }));
     expect(onDifficulty).toHaveBeenCalledWith('hard');
     expect(screen.getByTestId('home-stats').textContent).toMatch(/12\s*Best turn · Medium/);
+  });
+
+  it('UI-37 the HUD shows coins with the coin icon, never a "$"', () => {
+    render(<Game {...props} hud={hud} />);
+    const coins = screen.getByTestId('hud-coins');
+    expect(coins.querySelector('.coin-dot')).not.toBeNull();
+    expect(coins.textContent).not.toContain('$');
+    expect(coins.textContent).toMatch(/2\s*coins/);
+  });
+
+  it('UI-38 Run over: hero score, New best ribbon, best and coin chips, a Keep going card with the wallet, one action row', () => {
+    const base = { score: 34, best: 41, coins: 27, onPlayAgain: noop, onHome: noop };
+    const { container, unmount } = render(
+      <Results {...base} newBest={false} wallet={180} continuePrice={50} />,
+    );
+    const hero = container.querySelector('.ro-hero');
+    expect(hero?.querySelector('[data-testid="score"]')?.textContent).toBe('34');
+    expect(screen.queryByText(/new best/i)).toBeNull();
+    const chips = [...container.querySelectorAll('.ro-chip')].map((c) => c.textContent);
+    expect(chips).toEqual([
+      expect.stringMatching(/Best\s*41/),
+      expect.stringMatching(/\+27\s*coins/),
+    ]);
+    const card = screen.getByTestId('continue-offer');
+    expect(card.textContent).toMatch(/Keep going\?/);
+    expect(screen.getByTestId('wallet').textContent).toMatch(/180/);
+    const row = container.querySelector('.ro-actions');
+    expect([...(row?.querySelectorAll('button') ?? [])].map((b) => b.textContent)).toEqual([
+      'Play again',
+      'Home',
+    ]);
+    expect(screen.getByRole('button', { name: 'Play again' }).classList.contains('primary')).toBe(
+      false,
+    );
+    unmount();
+    render(<Results {...base} newBest continuePrice={null} />);
+    expect(screen.getByText(/new best/i)).toBeTruthy();
+    expect(screen.queryByTestId('continue-offer')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Play again' }).classList.contains('primary')).toBe(
+      true,
+    );
+  });
+
+  it('UI-39 Home stats: two chips, best turn for the difficulty and runs, number beside label, no coins', () => {
+    render(<Home {...homeProps} hasActiveRun={false} difficulty="hard" />);
+    const chips = screen.getByTestId('home-stats').querySelectorAll('.stat-chip');
+    expect([...chips].map((c) => c.textContent)).toEqual([
+      expect.stringMatching(/^12\s*Best turn · Hard$/),
+      expect.stringMatching(/^7\s*Runs$/),
+    ]);
+  });
+
+  it('UI-40 the difficulty switch is a segmented track with a thumb and pips; the aim bar reads the angle', () => {
+    const { container, unmount } = render(
+      <Home {...homeProps} hasActiveRun={false} difficulty="medium" />,
+    );
+    const group = screen.getByRole('radiogroup', { name: 'Difficulty' });
+    expect(group.hasAttribute('data-segmented')).toBe(true);
+    expect(group.style.getPropertyValue('--seg-i')).toBe('1');
+    expect(group.querySelector('.seg-thumb')).not.toBeNull();
+    const pips = [...group.querySelectorAll('[role="radio"]')].map(
+      (r) => r.querySelectorAll('.pip.on').length,
+    );
+    expect(pips).toEqual([1, 2, 3]);
+    expect(container.querySelector('.difficulty.d-medium')).not.toBeNull();
+    unmount();
+    const g = render(<Game {...props} hud={{ ...hud, aimDeg: 72.4321 }} />);
+    expect(screen.getByTestId('aim-bar').textContent).toContain('72.4°');
+    g.unmount();
+    render(<Game {...props} hud={{ ...hud, aimDeg: null }} />);
+    expect(screen.getByTestId('aim-bar').textContent).toContain('–');
   });
 });

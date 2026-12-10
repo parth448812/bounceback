@@ -11,7 +11,7 @@ import {
   spend,
   walletOf,
 } from './economy';
-import { defaultSave, type SaveV4 } from './save';
+import { defaultSave, resetProgress, STARTING_COINS, type SaveV4 } from './save';
 
 const fresh = (coins = 0): SaveV4 => ({ ...defaultSave('2026-12-06T00:00:00.000Z'), coins });
 
@@ -110,5 +110,12 @@ describe('economy (GDD §13, RULE-META-01..03)', () => {
     const r = recordEndless(s, 61, 7, { prior: { score: 34, collected: 3 } });
     expect(r).toEqual({ coins: 13 - 6, best: 61, newBest: true });
     expect(s.endless.runs).toBe(5);
+  });
+
+  it('ECO-11 a new save starts with 100 coins, and so does Reset progress (RULE-META-11)', () => {
+    expect(STARTING_COINS).toBe(100);
+    const s = defaultSave('2026-12-10T00:00:00.000Z');
+    expect(s.coins).toBe(100);
+    expect(resetProgress({ ...s, coins: 7 }, '2026-12-10T00:00:01.000Z').coins).toBe(100);
   });
 });
