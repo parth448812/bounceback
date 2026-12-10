@@ -2936,32 +2936,23 @@ html.reduce-motion .run-over > * {
 }
 
 /* ---- iPad and other window sizes (GDD §10.4, Tech Spec §7.2) -------------------------------- */
-/* bootstrap sets --ui-scale (1 on phones, up to 1.3 on iPad). `zoom` scales an element's own
-   offsets too, so the game strips divide their layout positions by it. */
+/* bootstrap sets --ui-scale (1 on phones, up to 1.3 on iPad). Menus zoom as a whole. The game
+   strips stay at their layout rects in plain px and zoom only their children: how zoom treats a
+   positioned element's own left/top differs between engine versions (CI's Chrome 159). */
 .screen,
 .overlay,
+.hud > *,
+.tray-area > *,
+.bottom-bar > * {
+  zoom: var(--ui-scale, 1);
+}
 .hud,
 .tray-area,
 .bottom-bar {
-  zoom: var(--ui-scale, 1);
+  padding: 0 calc(12px * var(--ui-scale, 1));
 }
 .hud {
-  left: calc(var(--hud-x) / var(--ui-scale, 1));
-  top: calc(var(--hud-y) / var(--ui-scale, 1));
-  width: calc(var(--hud-w) / var(--ui-scale, 1));
-  height: calc(var(--hud-h) / var(--ui-scale, 1));
-}
-.tray-area {
-  left: calc(var(--tray-x) / var(--ui-scale, 1));
-  top: calc(var(--tray-y) / var(--ui-scale, 1));
-  width: calc(var(--tray-w) / var(--ui-scale, 1));
-  height: calc(var(--tray-h) / var(--ui-scale, 1));
-}
-.bottom-bar {
-  left: calc(var(--bar-x) / var(--ui-scale, 1));
-  top: calc(var(--bar-y) / var(--ui-scale, 1));
-  width: calc(var(--bar-w) / var(--ui-scale, 1));
-  height: calc(var(--bar-h) / var(--ui-scale, 1));
+  gap: calc(12px * var(--ui-scale, 1));
 }
 /* Side column: the HUD sits beside the board, so the danger banner goes over the board's top. */
 html[data-arrangement='side'] .danger-banner {

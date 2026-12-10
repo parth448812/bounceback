@@ -103,6 +103,15 @@ test('E2E-19 iPad landscape Home: two columns with even spacing', async ({ page 
   const landscape = { width: 1180, height: 820 };
   await page.setViewportSize(landscape);
   await open(page);
+  // Measure after the entrance animations (title drop, stat pops); the loops never finish.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
   const core = await box(page, '[data-screen="HOME"] button[aria-label="Endless"]');
   const diff = await box(page, '[data-screen="HOME"] [aria-label="Difficulty"]');
   const nav = await box(page, '[data-screen="HOME"] .home-nav');
