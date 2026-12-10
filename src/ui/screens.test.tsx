@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FakeClock, FakeStorage } from '../../tests/support/fakes';
 import { SaveStore, defaultSave } from '../meta/save';
@@ -204,6 +204,34 @@ describe('UI screens (GDD §10.1)', () => {
     expect(mv.disabled).toBe(false);
     fireEvent.input(mv, { target: { value: '10' } });
     expect(changes.at(-1)).toEqual({ musicVolume: 10 });
+  });
+
+  it('UI-46 Settings › Menu music: five choices, current one pressed, dimmed while Music is off', () => {
+    const changes: Record<string, unknown>[] = [];
+    const base = defaultSave('2026-12-10T00:00:00.000Z').settings;
+    const view = (over: Partial<typeof base>) => (
+      <Settings
+        settings={{ ...base, ...over }}
+        version="0.0.0"
+        {...settingsExtra}
+        onChange={(patch) => changes.push(patch)}
+        onBack={noop}
+      />
+    );
+    const { rerender } = render(view({ music: true, menuTrack: 'orbit' }));
+    const group = screen.getByRole('group', { name: 'Menu music' });
+    const names = ['Orbit', 'Glow Up', 'Lava Lamp', 'Bayou Bounce', 'Corner Store Club'];
+    for (const n of names) expect(within(group).getByRole('button', { name: n })).toBeTruthy();
+    expect(within(group).getByRole('button', { name: 'Orbit' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    fireEvent.click(within(group).getByRole('button', { name: 'Lava Lamp' }));
+    expect(changes.at(-1)).toEqual({ menuTrack: 'lavalamp' });
+    rerender(view({ music: false, menuTrack: 'lavalamp' }));
+    const off = screen.getByRole('group', { name: 'Menu music' });
+    expect(within(off).getByRole<HTMLButtonElement>('button', { name: 'Glow Up' }).disabled).toBe(
+      true,
+    );
   });
 
   it('UI-02 Settings toggles persist to the save', async () => {

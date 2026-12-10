@@ -144,4 +144,15 @@ describe('audio director (GDD §14)', () => {
     const focus = new FakeAudioFocus();
     expect(await focus.otherAudioPlaying()).toBe(false);
   });
+
+  it('MUS-05 the picked menu track plays on menus; the game keeps Pulse', () => {
+    expect(musicFor('HOME', false, 'bayou').track).toBe('bayou');
+    expect(musicFor('SHOP', false, 'glowup').track).toBe('glowup');
+    expect(musicFor('GAME', false, 'bayou').track).toBe('pulse');
+    const { audio, d } = setup();
+    d.apply('SETTINGS', false, settings({ menuTrack: 'lavalamp' }));
+    expect(audio.music.at(-1)?.track).toBe('lavalamp');
+    d.apply('SETTINGS', false, settings({ menuTrack: 'corner' }));
+    expect(audio.music.at(-1)?.track).toBe('corner');
+  });
 });

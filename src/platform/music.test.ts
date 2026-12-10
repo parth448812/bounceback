@@ -5,14 +5,17 @@ import {
   INSTRUMENT_IDS,
   PITCHED_INSTRUMENTS,
   TRACKS,
+  TRACK_INSTRUMENTS,
+  MENU_TRACKS,
   bankBytes,
   eventsBetween,
   renderBank,
   type MusicEvent,
+  type TrackId,
 } from './music';
 
 const D_MAJOR = new Set([2, 4, 6, 7, 9, 11, 1]);
-const all = (id: 'orbit' | 'pulse', intensity: 0 | 1) =>
+const all = (id: TrackId, intensity: 0 | 1) =>
   eventsBetween(id, 0, TRACKS[id].beats, intensity, []);
 
 describe('music tracks (GDD §14)', () => {
@@ -73,6 +76,41 @@ describe('music tracks (GDD §14)', () => {
       }
     }
     expect(bankBytes(AUDIO_RATE)).toBe(total * 2);
-    expect(bankBytes(AUDIO_RATE)).toBeLessThanOrEqual(640 * 1024);
+    const base = [...new Set([...TRACK_INSTRUMENTS.orbit, ...TRACK_INSTRUMENTS.pulse])];
+    expect(bankBytes(AUDIO_RATE, base)).toBeLessThanOrEqual(640 * 1024);
+  });
+
+  it('MUS-05 the four menu beats follow the track rules, use only their instruments and fit the budget', () => {
+    expect(MENU_TRACKS).toEqual(['orbit', 'glowup', 'lavalamp', 'bayou', 'corner']);
+    for (const id of ['glowup', 'lavalamp', 'bayou', 'corner'] as const) {
+      const t = TRACKS[id];
+      expect(t.beats % 4).toBe(0);
+      const a = all(id, 0);
+      expect(a.length, id).toBeGreaterThan(t.beats);
+      expect(all(id, 0)).toEqual(a);
+      for (let i = 1; i < a.length; i++)
+        expect(a[i]?.beat ?? 0).toBeGreaterThanOrEqual(a[i - 1]?.beat ?? 0);
+      for (const e of a) {
+        expect(TRACK_INSTRUMENTS[id], `${id} ${e.inst}`).toContain(e.inst);
+        if (PITCHED_INSTRUMENTS.includes(e.inst))
+          expect(D_MAJOR.has(e.midi % 12), `${id} ${e.inst} ${e.midi}`).toBe(true);
+      }
+      const next = eventsBetween(id, t.beats, t.beats * 2, 0, []);
+      expect(next.map((e) => e.beat - t.beats)).toEqual(a.map((e) => e.beat));
+      const across = eventsBetween(id, t.beats - 3, t.beats + 5, 0, []);
+      expect(across).toEqual([
+        ...eventsBetween(id, t.beats - 3, t.beats, 0, []),
+        ...eventsBetween(id, t.beats, t.beats + 5, 0, []),
+      ]);
+      // Drums from the first loop on (an intro may hold them back a few bars).
+      expect(
+        a.some((e) => e.inst === 'kick' || e.inst === 'e808'),
+        id,
+      ).toBe(true);
+      expect(bankBytes(AUDIO_RATE, TRACK_INSTRUMENTS[id]), id).toBeLessThanOrEqual(640 * 1024);
+    }
+    for (const id of Object.keys(TRACKS) as TrackId[])
+      for (const inst of TRACK_INSTRUMENTS[id]) expect(INSTRUMENT_IDS).toContain(inst);
+    expect(bankBytes(AUDIO_RATE)).toBeLessThanOrEqual(1.5 * 1024 * 1024);
   });
 });

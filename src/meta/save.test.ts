@@ -242,6 +242,19 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     });
   });
 
+  it('SAV-18 menu track: fresh Orbit; missing or unknown loads as Orbit', () => {
+    expect(valid().settings.menuTrack).toBe('orbit');
+    const old = JSON.parse(JSON.stringify(valid())) as { settings: Record<string, unknown> };
+    delete old.settings['menuTrack'];
+    expect(parseSave(JSON.stringify(old))?.settings.menuTrack).toBe('orbit');
+    old.settings['menuTrack'] = 'kazoo';
+    expect(parseSave(JSON.stringify(old))?.settings.menuTrack).toBe('orbit');
+    old.settings['menuTrack'] = 'bayou';
+    const s = parseSave(JSON.stringify(old));
+    expect(s?.settings.menuTrack).toBe('bayou');
+    expect(s?.version).toBe(5);
+  });
+
   it('SAV-11 unknown or unowned equipped items load as the defaults; unknown owned ids drop', () => {
     const s = valid();
     s.cosmetics = {
