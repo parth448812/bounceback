@@ -20,7 +20,7 @@ import type { InputMode, Intent } from '../input/intents';
 import { SaveStore, loadSave } from '../meta/save';
 import type { FormFactor, Platform } from '../platform/types';
 import { createWebPlatform } from '../platform/web';
-import { inRect, layout, type Insets, type Layout } from '../render/layout';
+import { inRect, layout, type Handed, type Insets, type Layout } from '../render/layout';
 import { BallTrail } from '../render/motion';
 import { Renderer } from '../render/stage';
 import { App } from '../ui/App';
@@ -132,12 +132,17 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   applyLooks();
   app.subscribe(applyLooks);
   let L = layout({ w: 1, h: 1 }, { top: 0, right: 0, bottom: 0, left: 0 }, formFactor);
+  // The side column follows Left-handed HUD (GDD §10.4), so that setting re-lays out too.
+  let handed: Handed = store.get().settings.leftHanded ? 'left' : 'right';
   const relayout = () => {
     L = layout(
       { w: root.clientWidth, h: root.clientHeight },
       readInsets(probe, insetOverride),
       formFactor,
+      handed,
     );
+    document.documentElement.style.setProperty('--ui-scale', String(L.uiScale));
+    document.documentElement.dataset['arrangement'] = L.arrangement;
     setRectVars(root, 'board', L.boardRect);
     setRectVars(root, 'hud', L.hudRect);
     setRectVars(root, 'tray', L.trayRect);
@@ -446,6 +451,13 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   };
   render(<App model={model} />, uiEl);
 
+  app.subscribe(() => {
+    const h: Handed = store.get().settings.leftHanded ? 'left' : 'right';
+    if (h !== handed) {
+      handed = h;
+      relayout();
+    }
+  });
   window.addEventListener('resize', relayout);
   window.addEventListener('orientationchange', relayout);
   // The native WKWebView reports env(safe-area-inset-*) after first layout and fires no resize

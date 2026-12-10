@@ -2568,3 +2568,62 @@ button.danger-outline {
 .test-ad b {
   font-size: 64px;
 }
+
+/* ---- iPad and other window sizes (GDD §10.4, Tech Spec §7.2) -------------------------------- */
+/* bootstrap sets --ui-scale (1 on phones, up to 1.3 on iPad). `zoom` scales an element's own
+   offsets too, so the game strips divide their layout positions by it. */
+.screen,
+.overlay,
+.hud,
+.tray-area,
+.bottom-bar {
+  zoom: var(--ui-scale, 1);
+}
+.hud {
+  left: calc(var(--hud-x) / var(--ui-scale, 1));
+  top: calc(var(--hud-y) / var(--ui-scale, 1));
+  width: calc(var(--hud-w) / var(--ui-scale, 1));
+  height: calc(var(--hud-h) / var(--ui-scale, 1));
+}
+.tray-area {
+  left: calc(var(--tray-x) / var(--ui-scale, 1));
+  top: calc(var(--tray-y) / var(--ui-scale, 1));
+  width: calc(var(--tray-w) / var(--ui-scale, 1));
+  height: calc(var(--tray-h) / var(--ui-scale, 1));
+}
+.bottom-bar {
+  left: calc(var(--bar-x) / var(--ui-scale, 1));
+  top: calc(var(--bar-y) / var(--ui-scale, 1));
+  width: calc(var(--bar-w) / var(--ui-scale, 1));
+  height: calc(var(--bar-h) / var(--ui-scale, 1));
+}
+/* Side column: the HUD sits beside the board, so the danger banner goes over the board's top. */
+html[data-arrangement='side'] .danger-banner {
+  left: calc(var(--board-x) + var(--board-w) / 2);
+  top: calc(var(--board-y) + 10px);
+}
+/* Viewport units inside a zoomed screen are zoomed too: divide them so sizes keep their share of
+   the window (the Core would otherwise outgrow a landscape iPad's height). */
+.core-stage {
+  width: min(calc(84vw / var(--ui-scale, 1)), calc(44vh / var(--ui-scale, 1)), 380px);
+}
+.core-button::before {
+  border-width: max(5px, calc(1.6vw / var(--ui-scale, 1)));
+}
+.map-callout {
+  max-width: calc(44vw / var(--ui-scale, 1));
+}
+/* The side column reads as one console card the height of the board. */
+html[data-arrangement='side'] .game::before {
+  content: '';
+  position: absolute;
+  left: var(--hud-x);
+  top: var(--board-y);
+  width: var(--hud-w);
+  height: var(--board-h);
+  box-sizing: border-box;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--panel) 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
+  pointer-events: none;
+}

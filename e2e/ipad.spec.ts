@@ -29,7 +29,9 @@ function overlaps(a: Box, b: Box): boolean {
   );
 }
 
-async function gameBoxes(page: Page): Promise<Record<string, Box>> {
+type GameBoxes = { board: Box; hud: Box; tray: Box; bar: Box };
+
+async function gameBoxes(page: Page): Promise<GameBoxes> {
   return {
     board: await box(page, '.board-frame'),
     hud: await box(page, '[data-testid="hud"]'),
@@ -38,7 +40,8 @@ async function gameBoxes(page: Page): Promise<Record<string, Box>> {
   };
 }
 
-function expectLaidOut(boxes: Record<string, Box>, vp: { width: number; height: number }): void {
+function expectLaidOut(g: GameBoxes, vp: { width: number; height: number }): void {
+  const boxes: Record<string, Box> = g;
   const names = Object.keys(boxes);
   for (const n of names) {
     const b = boxes[n];

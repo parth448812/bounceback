@@ -9,7 +9,18 @@ export const PHONE_HUD_H = 64;
 export const PHONE_TRAY_H = 84;
 export const PHONE_BAR_H = 96;
 export const PHONE_SIDE_MARGIN = 12;
+/** Side column (GDD §10.4): margin around board and column, column width range at uiScale 1. */
+export const SIDE_MARGIN = 16;
+export const SIDE_COL_MIN = 360;
+export const SIDE_COL_MAX = 440;
+/** Width the stacked strips keep on scaled windows (the phone design width). */
+export const STACK_COL_MIN = 440;
+/** The side column is used when its board is at least this much bigger than the stack's. */
+const SIDE_PREFERENCE = 1.05;
 const TV_OVERSCAN = 0.05;
+
+export type Arrangement = 'stack' | 'side' | 'tv';
+export type Handed = 'right' | 'left';
 
 export interface Rect {
   x: number;
@@ -25,6 +36,10 @@ export interface Insets {
 }
 export interface Layout {
   formFactor: 'phone' | 'tv';
+  /** stack = HUD, board, tray, bar top to bottom; side = one control column beside the board. */
+  arrangement: Arrangement;
+  /** Size multiplier for DOM controls and menus (GDD §10.4), in [1, 1.3]. */
+  uiScale: number;
   viewport: { w: number; h: number };
   boardRect: Rect;
   /** Screen points per world unit. */
@@ -34,29 +49,98 @@ export interface Layout {
   bottomBarRect: Rect;
 }
 
+/** GDD §10.4: bigger windows get bigger controls; phones and narrow windows stay at 1. */
+export function uiScale(w: number, h: number): number {
+  const s = Math.min(w / 600, h / 680, 1.3);
+  return s <= 1 ? 1 : Math.round(s * 100) / 100;
+}
+
 export function layout(
   viewport: { w: number; h: number },
   safe: Insets,
   formFactor: 'phone' | 'tv',
+  handed: Handed = 'right',
 ): Layout {
-  return formFactor === 'tv' ? tvLayout(viewport) : phoneLayout(viewport, safe);
+  if (formFactor === 'tv') return tvLayout(viewport);
+  const stack = stackLayout(viewport, safe);
+  const side = sideLayout(viewport, safe, stack.uiScale, handed);
+  return side && side.scale >= SIDE_PREFERENCE * stack.scale ? side : stack;
 }
 
-function phoneLayout(vp: { w: number; h: number }, safe: Insets): Layout {
+function stackLayout(vp: { w: number; h: number }, safe: Insets): Layout {
   const left = safe.left;
   const width = Math.max(0, vp.w - safe.left - safe.right);
   const top = safe.top;
   const bottom = vp.h - safe.bottom;
-  const hudRect = { x: left, y: top, w: width, h: PHONE_HUD_H };
-  const bottomBarRect = { x: left, y: bottom - PHONE_BAR_H, w: width, h: PHONE_BAR_H };
-  const trayRect = { x: left, y: bottomBarRect.y - PHONE_TRAY_H, w: width, h: PHONE_TRAY_H };
-  const regionTop = top + PHONE_HUD_H;
-  const regionH = Math.max(0, trayRect.y - regionTop);
-  const scale = Math.max(0, Math.min((width - 2 * PHONE_SIDE_MARGIN) / WORLD_W, regionH / WORLD_H));
+  const s = uiScale(width, Math.max(0, bottom - top));
+  const hudH = PHONE_HUD_H * s;
+  const trayH = PHONE_TRAY_H * s;
+  const barH = PHONE_BAR_H * s;
+  const margin = PHONE_SIDE_MARGIN * s;
+  const regionTop = top + hudH;
+  const regionH = Math.max(0, bottom - barH - trayH - regionTop);
+  const scale = Math.max(0, Math.min((width - 2 * margin) / WORLD_W, regionH / WORLD_H));
   const w = WORLD_W * scale;
   const h = WORLD_H * scale;
   const boardRect = { x: left + (width - w) / 2, y: regionTop + (regionH - h) / 2, w, h };
-  return { formFactor: 'phone', viewport: vp, boardRect, scale, hudRect, trayRect, bottomBarRect };
+  // Phones keep full-width strips; scaled windows keep them in a column under the board.
+  const colW = s > 1 ? Math.min(width, Math.max(w + 2 * margin, STACK_COL_MIN * s)) : width;
+  const colX = left + (width - colW) / 2;
+  const hudRect = { x: colX, y: top, w: colW, h: hudH };
+  const bottomBarRect = { x: colX, y: bottom - barH, w: colW, h: barH };
+  const trayRect = { x: colX, y: bottomBarRect.y - trayH, w: colW, h: trayH };
+  return {
+    formFactor: 'phone',
+    arrangement: 'stack',
+    uiScale: s,
+    viewport: vp,
+    boardRect,
+    scale,
+    hudRect,
+    trayRect,
+    bottomBarRect,
+  };
+}
+
+/** Wide windows: a full-height board with the HUD, tray and bar in one column beside it. */
+function sideLayout(
+  vp: { w: number; h: number },
+  safe: Insets,
+  s: number,
+  handed: Handed,
+): Layout | null {
+  const width = Math.max(0, vp.w - safe.left - safe.right);
+  const height = Math.max(0, vp.h - safe.top - safe.bottom);
+  if (width <= height) return null;
+  const m = SIDE_MARGIN;
+  const colMin = SIDE_COL_MIN * s;
+  let scale = (height - 2 * m) / WORLD_H;
+  if (width - WORLD_W * scale - 3 * m < colMin) scale = (width - 3 * m - colMin) / WORLD_W;
+  const barH = PHONE_BAR_H * s;
+  const trayH = PHONE_TRAY_H * s;
+  const hudH = PHONE_HUD_H * s;
+  const h = WORLD_H * scale;
+  // The column needs room for its three strips beside the board.
+  if (scale <= 0 || h < hudH + trayH + barH) return null;
+  const w = WORLD_W * scale;
+  const colW = Math.min(SIDE_COL_MAX * s, width - w - 3 * m);
+  const groupW = w + m + colW;
+  const x0 = safe.left + (width - groupW) / 2;
+  const y = safe.top + (height - h) / 2;
+  const boardX = handed === 'left' ? x0 + colW + m : x0;
+  const colX = handed === 'left' ? x0 : x0 + w + m;
+  const bottomBarRect = { x: colX, y: y + h - barH, w: colW, h: barH };
+  return {
+    formFactor: 'phone',
+    arrangement: 'side',
+    uiScale: s,
+    viewport: vp,
+    boardRect: { x: boardX, y, w, h },
+    scale,
+    hudRect: { x: colX, y, w: colW, h: hudH },
+    trayRect: { x: colX, y: bottomBarRect.y - trayH, w: colW, h: trayH },
+    bottomBarRect,
+  };
 }
 
 /** M9 fills in the side panels; the board already fits the overscan-safe height. */
@@ -70,6 +154,8 @@ function tvLayout(vp: { w: number; h: number }): Layout {
   const panelW = boardRect.x - mx;
   return {
     formFactor: 'tv',
+    arrangement: 'tv',
+    uiScale: 1,
     viewport: vp,
     boardRect,
     scale,

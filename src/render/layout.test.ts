@@ -11,7 +11,8 @@ import {
 } from './layout';
 
 function overlaps(a: Rect, b: Rect): boolean {
-  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const e = 1e-9; // rects that touch can differ by a rounding error
+  return a.x + e < b.x + b.w && b.x + e < a.x + a.w && a.y + e < b.y + b.h && b.y + e < a.y + a.h;
 }
 function inside(a: Rect, b: Rect): boolean {
   const e = 1e-9;
@@ -187,7 +188,7 @@ describe('iPad and other window sizes (GDD §10.4, Tech Spec §7.2)', () => {
           expectNoOverlaps(strips(l), tag);
           expect(l.scale, tag).toBeGreaterThan(0);
           expect(l.boardRect.w / l.boardRect.h).toBeCloseTo(0.75, 9);
-          if (l.arrangement === 'side') expect(w, tag).toBeGreaterThan(h);
+          if (l.arrangement === 'side') expect(w, tag).toBeGreaterThan(safe.h);
         },
       ),
     );
