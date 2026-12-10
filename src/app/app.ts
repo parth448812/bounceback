@@ -1,5 +1,6 @@
 // App controller: screens (FSM), save, lifecycle, and the current game session.
 import {
+  ENDLESS_DIFFICULTY,
   createRun,
   restoreRun,
   type AbilityId,
@@ -290,8 +291,11 @@ export class AppController {
     const s = this.session;
     if (this.fsm.state !== 'GAME' || !s) return false;
     const st = s.run.state;
+    const mode = s.run.config.mode;
+    // The run's first turn: Endless Medium / Hard start later (RULE-END-05).
+    const first = mode.kind === 'endless' ? ENDLESS_DIFFICULTY[mode.difficulty ?? 'easy'].turn : 1;
     return (
-      st.turn === 1 &&
+      st.turn === first &&
       st.phase === 'AIMING' &&
       st.pendingAbility === null &&
       st.abilityBuys === 0 &&
