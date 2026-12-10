@@ -141,6 +141,14 @@ describe('audio director (GDD §14)', () => {
     d.setOtherAudio(false);
     d.apply('GAME', true, settings());
     expect(audio.music.at(-1)).toEqual({ track: 'pulse', intensity: 1, duck: false });
+    // With Music switched off, the other app stopping never starts ours; the setting is untouched.
+    const off = settings({ music: false });
+    d.setOtherAudio(true);
+    d.apply('HOME', false, off);
+    d.setOtherAudio(false);
+    d.apply('HOME', false, off);
+    expect(audio.music.at(-1)?.track).toBeNull();
+    expect(off.music).toBe(false);
     const focus = new FakeAudioFocus();
     expect(await focus.otherAudioPlaying()).toBe(false);
   });
