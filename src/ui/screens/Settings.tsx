@@ -231,7 +231,7 @@ export function Settings(p: SettingsProps) {
           Built with PixiJS, Preact, Capacitor and fflate (all MIT). Set in Fredoka by the Fredoka
           Project Authors (SIL Open Font License). Thanks to everyone who playtested.
         </p>
-        <p class="sub">© 2026 Parth Patel. MIT licensed.</p>
+        <p class="sub">© 2026 Parth Patel. All rights reserved.</p>
       </SubPage>
     );
 

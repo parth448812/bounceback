@@ -1,21 +1,18 @@
-MIT License
+Copyright (c) 2026 Parth Patel. All rights reserved.
 
-Copyright (c) 2026 Parth Patel
+This repository (source code, documentation, levels, art, audio recipes,
+the "Bounceback" and "Bounceback Core" names and the app icon) is made
+public for viewing and reference only. No license is granted to copy,
+modify, distribute, publish, sublicense or sell any part of it, or to use
+it in another product, without prior written permission from the
+copyright holder.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Earlier commits published under the MIT License (up to and including
+commit b1d4498 / e676fba, 2026-12-10) remain available under the MIT License
+for those copies only. Everything committed after this change is all rights
+reserved.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Third-party components keep their own licenses: the Fredoka font
+(src/ui/fonts, SIL Open Font License 1.1, see src/ui/fonts/OFL.txt) and the
+npm packages listed in package.json (each under its own license, see
+docs/03-TECH-SPEC.md section 11).

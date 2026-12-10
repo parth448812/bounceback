@@ -19,7 +19,7 @@ Each milestone starts by writing its tests (mapping in [Test Plan §6](06-TEST-P
 ---
 
 ## M0 — Foundations
-1. Public repo `bounceback`; these docs, MIT LICENSE, `PRIVACY.md` draft, `.nvmrc` (22).
+1. Public repo `bounceback`; these docs, a LICENSE (MIT at first; all rights reserved since 2026-12-10, ADR 0011), `PRIVACY.md` draft, `.nvmrc` (22).
 2. Vite + TypeScript strict (`noUncheckedIndexedAccess`), path aliases, DOM-less `tsconfig.core.json`.
 3. ESLint, Prettier, dependency-cruiser rules, Vitest + coverage, fast-check, Playwright, commitlint, release-please, Dependabot, actionlint, PR template, `tests-first` script.
 4. Capacitor 8 init; `cap add ios` (SPM, works without a Mac) and commit `ios/`; Android project with the `phone` flavor (and an empty `tv` flavor stub).
@@ -103,7 +103,7 @@ Planned 2026-12-10 (thread "Plan M8 release and monetization"); Parth chose to s
 3. App Store Connect: the age-rating questionnaire (Apple's 2025 system; expect 4+, "In-App Purchases" shown), App Privacy "Data Not Collected", review notes, products attached to the version.
 4. `fastlane ios store` lane + `ios-store.yml` (environment `release`): `deliver` uploads metadata and screenshots and picks the build; Parth presses Submit for Review. Version 1.0.0 via release-please `release-as`.
 5. README refresh for 1.0 (Parth, 2026-12-10): the README's text, GIFs and screenshots match exactly what ships. `pnpm store:shots` also writes the README stills and the gameplay/danger GIFs into `docs/media/` from the same seeded scenes (one capture pipeline for the store and the README, so they can't drift). Update the feature list (Levels 1–200, Endless difficulties, pieces, abilities, Shop, coin packs and Supporter pack, daily streak, iPad), the Status section (version 1.0.0, milestone table), and add the App Store link once live. STO-03 checks it.
-6. **License and repo visibility (open, Parth deciding):** before 1.0 goes live, choose one of (a) keep MIT and public, (b) public but "all rights reserved" / source-available for code and assets, or (c) a private repo. MIT already granted on past commits can't be taken back; a change only covers new commits. Private costs Actions minutes (public standard runners are free; private repos get $12 of compute a month on GitHub Free, and macOS minutes are $0.062 each). Record the choice in `LICENSE`, the README and an ADR.
+6. **License and repo visibility: decided 2026-12-10.** Parth chose **all rights reserved** with the repo staying public (ADR 0011). Done before launch: `LICENSE`, `package.json` (`UNLICENSED`), README, Settings › Credits. Public repos keep free GitHub-hosted runners.
 7. After approval: manual release with phased release on.
 
 Optional, not on the critical path: Play Console + 14-day closed test → production (Play Billing would need its own plugin work).

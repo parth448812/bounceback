@@ -13,7 +13,7 @@ A portrait, one-thumb ricochet puzzle game for iPhone (Android and Google TV lat
 [![android](https://github.com/parth448812/bounceback/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/parth448812/bounceback/actions/workflows/android.yml)
 [![nightly](https://github.com/parth448812/bounceback/actions/workflows/nightly.yml/badge.svg)](https://github.com/parth448812/bounceback/actions/workflows/nightly.yml)
 [![release](https://img.shields.io/github/v/release/parth448812/bounceback?sort=semver&label=release)](CHANGELOG.md)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![license: all rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey.svg)](LICENSE)
 
 [How it plays](#how-it-plays) · [Features](#features) · [Themes](#four-themes) · [Run it locally](#run-it-locally) · [Status](#status) · [Docs](#documentation)
 
@@ -203,4 +203,4 @@ Contributing with an AI assistant? Read [CLAUDE.md](CLAUDE.md) first.
 
 ## License
 
-MIT for the code ([LICENSE](LICENSE)). Privacy policy: [PRIVACY.md](PRIVACY.md). The app collects no data. Found a security problem? See [SECURITY.md](SECURITY.md).
+All rights reserved ([LICENSE](LICENSE)): the code is public to read, not to reuse or republish. Commits before 2026-12-10 were MIT and stay MIT for those copies. The Fredoka font is under the SIL Open Font License. Privacy policy: [PRIVACY.md](PRIVACY.md). The app collects no data. Found a security problem? See [SECURITY.md](SECURITY.md).
