@@ -28,18 +28,18 @@ Batches 1–9 were approved for fixing before the App Store release (Parth, 2026
 | 2 Run state | QA-T1-04, QA-T2-01, QA-T3-03 | S2 | Continue, quit, Resume pays coins again and counts a second run | open |
 | 2 Run state | QA-T1-05, QA-T2-02, QA-T3-12 | S2 | Bought ability lost (coins kept by the store) after quit and Resume | open |
 | 2 Run state | QA-T2-11 | S3 | Paid Continue can be lost to a crash within 500 ms | open |
-| 3 Import | QA-T3-01, QA-T4-03 | S1 | Unsigned save codes import any coins, cosmetics, levels, achievements | open |
-| 3 Import | QA-T3-04 | S2 | Import accepts levels 501–999 (stars board) | open |
-| 3 Import | QA-T3-06 | S2 | Save v6 (M8) fields have no import rules | open |
-| 3 Import | QA-T3-11 | S3 | Reset and Import silently wipe bought coins | open |
-| 3 Import | QA-T3-13 | S3 | On-device save loads without range checks | open |
-| 3 Import | QA-T3-14 | S3 | Duplicate ability ids show a dead swap chip | open |
-| 4 Save | QA-T2-04 | S2 | Unreadable primary save copied over the good backup | open |
-| 4 Save | QA-T2-05 | S2 | Save the build can't read is destroyed after two writes | open |
-| 4 Save | QA-T2-10 | S2 | Failed storage read at launch silently wipes progress | open |
-| 4 Save | QA-T2-12 | S2 | One bad field throws away the whole save | open |
-| 4 Save | QA-T2-13, QA-T3-05 | S2 | Write failures are silent; `flush()` can't report them | open |
-| 4 Save | QA-T2-03 | S3 | Save timestamps are 1970 dates | open |
+| 3 Import | QA-T3-01, QA-T4-03 | S1 | Unsigned save codes import any coins, cosmetics, levels, achievements | fixed 978ae82 |
+| 3 Import | QA-T3-04 | S2 | Import accepts levels 501–999 (stars board) | fixed 978ae82 |
+| 3 Import | QA-T3-06 | S2 | Save v6 (M8) fields have no import rules | fixed 978ae82 |
+| 3 Import | QA-T3-11 | S3 | Reset and Import silently wipe bought coins | fixed 978ae82 |
+| 3 Import | QA-T3-13 | S3 | On-device save loads without range checks | fixed 978ae82 |
+| 3 Import | QA-T3-14 | S3 | Duplicate ability ids show a dead swap chip | fixed 978ae82 |
+| 4 Save | QA-T2-04 | S2 | Unreadable primary save copied over the good backup | fixed 978ae82 |
+| 4 Save | QA-T2-05 | S2 | Save the build can't read is destroyed after two writes | fixed 978ae82 |
+| 4 Save | QA-T2-10 | S2 | Failed storage read at launch silently wipes progress | fixed 978ae82 |
+| 4 Save | QA-T2-12 | S2 | One bad field throws away the whole save | fixed 978ae82 |
+| 4 Save | QA-T2-13, QA-T3-05 | S2 | Write failures are silent; `flush()` can't report them | fixed 978ae82 |
+| 4 Save | QA-T2-03 | S3 | Save timestamps are 1970 dates | fixed 978ae82 |
 | 5 Crash | QA-T2-08 | S2 | One thrown error freezes the loop; no global error/rejection handling; boot failure hangs | open |
 | 6 Misfires | QA-T6-03 | S2 | Double tap on Play again/Retry/Next fires the first shot | open |
 | 6 Misfires | QA-T6-05 | S2 | One Select press after Run over spends 50 coins on Continue | open |
