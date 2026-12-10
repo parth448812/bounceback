@@ -33,7 +33,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 - Multiplayer, leaderboards, accounts, cloud save (leaderboards and cloud are planned post-v1 as M9, Roadmap).
 - Forced ads (banners, interstitials), subscriptions, random paid rewards, and analytics/telemetry. The app makes **no network calls** of its own. In-app purchases go through Apple's StoreKit on the device (ADR 0010, accepted 2026-12-10), so the app still collects no data. Opt-in rewarded ads for coins are proposed (ADR 0009) and would be the only exception, behind the `Ads` platform port; until an ad network is wired, the shipping app shows no ad button.
 - Landscape on phones (iPhone stays portrait; iPad turns to every orientation, §5).
-- Music (SFX only, muted by default).
+- Licensed or recorded music: all sound and music is synthesized in code (GDD §14), muted by default.
 - An in-game level editor.
 
 ## 4. Users and contexts
@@ -41,7 +41,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 
 | Context | Implication |
 |---|---|
-| In a meeting | Sound off by default, nothing flashy, no timers, one thumb |
+| In a meeting | Sound and music off by default, nothing flashy, no timers, one thumb |
 | Standing in line | Survives interruptions; instant resume |
 | Longer waits | Endless and long level streaks |
 | Offline | Everything bundled; works in airplane mode |

@@ -308,6 +308,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | SAV-12 | `resetProgress` (RULE-META-04): coins, levels, Endless stats, unlocks, cosmetics and `activeRun` back to defaults, `createdAt` renewed, Settings kept; a shop theme falls back to Midnight |
 | SAV-14 | `onboarding`: a fresh save has `{ home: false, game: false }`; `resetProgress` keeps it; importing a code keeps the device's `onboarding` (and `activeRun`); a save whose `onboarding` isn't two booleans is `SCHEMA` |
 | SAV-15 | Difficulty (save v4 on): defaults Easy; an unknown difficulty loads as Easy; a save missing `bestHard` is rejected (the v3 → v4 migration adds them, SAV-05) |
+| SAV-17 | Audio settings: a fresh save has `sound` and `music` off with volumes 8 and 6; a save without `music`/`sfxVolume`/`musicVolume` loads with `music` = `sound` and the default volumes; non-number volumes load as the defaults and the rest round and clamp to 0…10; the version stays 5 |
 | SAV-16 | Save v5: `endless` = `{best, runs, bestMedium, runsMedium, bestHard, runsHard}` in a fresh save; a save missing `runsHard` is rejected (the v4 → v5 migration adds `runsMedium`/`runsHard` = 0 and keeps the old count as Easy's, SAV-05); export-code limits cover both counts (SAV-13) |
 | ECO-01 | 1★ (+5) then 3★ (+15) = 20 total; repeating 3★ gives 0 |
 | ECO-02 | Best stars/turns never decrease |
@@ -406,9 +407,14 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | DLY-02 | `claimDaily`: grants 10/15/20/25/30/40 coins for days 1–6 and 100 coins + one free power-up on day 7, records the date, flushes; a second claim the same day is refused |
 | DLY-03 | App: a stored free power-up makes the Buy ability chip read "Use free power-up", costs 0 and decrements the count; Home shows the Daily reward card once per new day and not again after Claim |
 | ADS-01 | `watchAd()`: no provider → false, no offer; closed early → no coins; watched → +25 coins (opt-in only, ADR 0009) |
-| SFX-01 | Synthesized SFX: every `SfxId` (12, ≤ 14) has a recipe; each renders 30–900 ms with a peak in (0.05, 1], first and last samples near 0 (no click), the same samples every time; all 12 together ≤ 150 KB as 16-bit samples |
-| SFX-02 | `SfxGate`: a sound replays only after its minimum gap; at most 8 voices at once; nothing with Sound off |
-| SFX-03 | `WebAudioSfx` (fake `AudioContext`): nothing plays before `unlock` or while disabled; `unlock` creates and resumes one context and builds 12 buffers once; `suspend` silences it until `resume`; no Web Audio → silent, no throw |
+| SFX-01 | Sound packs (`renderPack`): each of the 4 packs renders all 10 voices, each 30–2000 ms with a peak in (0.05, 1], first and last samples near 0 (no click), finite, the same samples every time; one pack ≤ 256 KB as 16-bit samples (`packBytes`) |
+| SFX-02 | `SfxGate`: a sound replays only after its minimum gap; at most 8 voices at once; nothing with Sound off; `play` returns whether it played and passes the semitones on |
+| SFX-03 | `WebAudioEngine` (fake `AudioContext`): nothing plays before `unlock`, while disabled, at SFX volume 0, or while suspended; `unlock` creates and resumes one context and renders the pack and the music bank once; `play(cue, semis)` starts one source per cue note at `currentTime + at`, with `playbackRate` 2^(semis/12) from the nearest root; `setPack` re-renders only on a change; no Web Audio → silent, no throw |
+| SFX-04 | Cues (`CUES`): every `SfxId` plus `startup` has at least one note; every voice named is rendered by every pack; every pitched note (note, high note, pop, sub) is in D major; `core` is Bounce-back (six bounces with shrinking gaps that climb, then a chord) and `startup` climbs the Dmaj9 arpeggio |
+| SFX-05 | `HitChain` (chain B): semitones 0, 4, 7, 11, 14, 12, 16, 19, 23, 26, then 12, 16, 19, 23, 26 cycling; `reset` starts at 0 again; bootstrap advances it only for played hits and resets it on `turnEnded`; `packForTheme` maps every `ThemeId` (glass/wood/paper/retro, GDD §14) |
+| MUS-01 | Tracks (`music.ts`): `eventsBetween` is pure and deterministic, returns events in beat order inside the window, wraps at the loop end (the window across the loop point equals the two halves), and every pitched note of Orbit and calm Pulse is in D major; danger Pulse adds kick, bass and hats; the music bank renders every instrument ≤ 640 KB as 16-bit samples |
+| MUS-02 | `WebAudioEngine` music (fake context and clock): no music before unlock, with Music off or at volume 0; `setMusic` schedules only the notes inside the lookahead window at exact context times; a track change fades the old track out and starts the new one at beat 0; `duck` lowers the track gain; `suspend` stops the scheduler until `resume` |
+| MUS-03 | `musicFor`: Orbit on HOME, LEVEL_MAP, SHOP, SETTINGS and RESULTS; Pulse in GAME (intensity 1 while in danger) and ducked in PAUSED; nothing in BOOT; bootstrap applies music, pack and volumes when the screen, danger, theme or audio settings change, and plays `startup` once when audio unlocks on Home |
 | ERR-01 | Injected invariant violation (prod) → last snapshot restored, toast emitted |
 
 ### 4.21 UI components (M3–M6)
@@ -487,6 +493,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-40 | Home difficulty switch: a `[data-segmented]` group with a thumb, `--seg-i` = the checked index, and 1 / 2 / 3 pips for Easy / Medium / Hard; the fine-aim bar shows the aim angle to 0.1° ("72.4°") and "–" with no aim |
 | UI-41 | Font: `styles.css` declares `@font-face` Fredoka 500/600/700 from bundled `src/ui/fonts/*.woff2` (files exist, OFL license beside them) and the body font starts with Fredoka; the Sans theme display token and the board's `GAME_FONT` start with Fredoka; Credits name Fredoka |
 | UI-42 | Ability callouts (RULE-ABL-01/06): "⇄ <Name> / tap to swap" chip (in place of the buy chip, `data-pointer-ignore`) when `canSwapAbility`; full meter while aiming → "<Name> ready · tap: <effect>"; armed → "<Name> on · <effect>"; none while charging or resolving; ability blurbs match GDD §8 (×3, 2 rows, pierce) |
+| UI-44 | Settings › Game feel: "Sound effects" and "Music" switches, each followed by a volume slider (`input[type=range]` 0–10, labelled "Sound effects volume" / "Music volume") that sends the new value via `onChange`; a slider is disabled while its switch is off |
 | UI-43 | Pause card: kicker "Paused", the run line from `subtitle` ("Endless · Turn 34"), Resume (primary) first, Restart and Settings in one `.pause-tiles` row, Back to menu last; the restart confirm shows "This run's progress is lost." with Restart and Cancel in one row |
 | E2E-13 | Safe-area insets that change after load with no `resize` event (the native WKWebView reports them late; seen on TestFlight build 1) re-lay out the game: the HUD, Pause, and tray move clear of the new insets |
 
@@ -588,4 +595,5 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | Per-difficulty runs and drag feel (2026-12-10) | SAV-05 (v4 → v5), SAV-13, SAV-16, ECO-07, END-04, INP-11, INP-13, UI-39 |
 | Levels to 500 (2026-12-10) | LVL-05 (1..500), LVL-10, BAL-02 (500 levels, replay in 20 blocks of 25), BAL-03 (candidates at 201/300/500), BAL-05 |
 | M8 | COS-03, IAP-01..04, DLY-01..03, SAV-05 (v5 → v6), STO-01..03, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
+| Sound and music (2026-12-10) | SFX-01..05, MUS-01..03, SAV-17, UI-44 (Parth picked chain B, Core C Bounce-back and Orbit from the auditions) |
 | M10 | LAY-04, TV-01..08, NAT-03 |
