@@ -75,7 +75,11 @@ test('E2E-19 iPad: scaled Home, portrait stack, rotate mid-run to the side colum
     expectInside(await box(page, sel), portrait, sel);
 
   await startEndless(page, BUMPER_FIRST);
-  expectLaidOut(await gameBoxes(page), portrait);
+  const pg = await gameBoxes(page);
+  expectLaidOut(pg, portrait);
+  // Breathing room: the glowing piece card never touches the board (GDD §10.4).
+  const card = await box(page, '[data-testid="tray-active"]');
+  expect(card.y - (pg.board.y + pg.board.height)).toBeGreaterThanOrEqual(12);
 
   const landscape = { width: 1180, height: 820 };
   await page.setViewportSize(landscape);
@@ -93,4 +97,24 @@ test('E2E-19 iPad: scaled Home, portrait stack, rotate mid-run to the side colum
 
   await touchDrag(page, await center(page, 'tray-active'), await cellCenter(page, 5, 1));
   expect((await state(page)).tentative).toEqual({ type: 'bumper', at: { row: 5, col: 1 } });
+});
+
+test('E2E-19 iPad landscape Home: two columns with even spacing', async ({ page }) => {
+  const landscape = { width: 1180, height: 820 };
+  await page.setViewportSize(landscape);
+  await open(page);
+  const core = await box(page, '[data-screen="HOME"] button[aria-label="Endless"]');
+  const diff = await box(page, '[data-screen="HOME"] [aria-label="Difficulty"]');
+  const nav = await box(page, '[data-screen="HOME"] .home-nav');
+  const stats = await box(page, '[data-testid="home-stats"]');
+  for (const [b, tag] of [
+    [core, 'Core'],
+    [diff, 'difficulty'],
+    [nav, 'tiles'],
+    [stats, 'stats'],
+  ] as const)
+    expectInside(b, landscape, tag);
+  expect(core.x + core.width).toBeLessThanOrEqual(nav.x);
+  expect(nav.y - (diff.y + diff.height)).toBeGreaterThanOrEqual(12);
+  expect(stats.y - (nav.y + nav.height)).toBeGreaterThanOrEqual(12);
 });

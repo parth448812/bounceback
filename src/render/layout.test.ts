@@ -130,6 +130,8 @@ describe('iPad and other window sizes (GDD §10.4, Tech Spec §7.2)', () => {
     expect(l.hudRect.w).toBeGreaterThanOrEqual(440 * s - 1e-9);
     expect(l.hudRect.w).toBeLessThan(820);
     expect(l.boardRect.w / l.boardRect.h).toBeCloseTo(0.75, 9);
+    expect(l.boardRect.y - (l.hudRect.y + l.hudRect.h)).toBeGreaterThanOrEqual(14 * s - 1e-9);
+    expect(l.trayRect.y - (l.boardRect.y + l.boardRect.h)).toBeGreaterThanOrEqual(14 * s - 1e-9);
     expect(l.scale).toBeGreaterThan(0.6);
   });
 
