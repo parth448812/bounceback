@@ -125,7 +125,7 @@ export const BALLS: readonly BallSkin[] = [
   ball('galaxy', 'Galaxy', 500, 'dot', 0x2a1f5c, 0xffffff),
   // Art skins (GDD §13): spin in turns per second.
   art('tennis', 'Tennis', 150, 0xd8f03f, { spin: 0.6 }),
-  art('smiley', 'Smiley', 200, 0xffd43b),
+  art('smiley', 'Sunny Face', 200, 0xffd43b),
   art('bullseye', 'Bullseye', 200, 0xe03131),
   art('eightball', '8-Ball', 250, 0x16181d, { spin: 0.5 }),
   art('basketball', 'Basketball', 250, 0xf08a24, { spin: 0.6 }),

@@ -409,7 +409,7 @@ Cosmetics only, and nothing affects gameplay. Defaults: "Classic" ball, no trail
 | Price | Art skins |
 |---|---|
 | 150 | Tennis (0.6) |
-| 200 | Smiley, Bullseye, Cookie (0.3), Volleyball (0.6) |
+| 200 | Sunny Face, Bullseye, Cookie (0.3), Volleyball (0.6) |
 | 250 | 8-Ball (0.5), Basketball (0.6), Watermelon (0.5), Pizza (0.4), Orange (0.5), Kiwi (0.5) |
 | 300 | Yin Yang (0.5), Soccer (0.6), Donut (0.4), Moon (0.2), Flower (0.5), Peppermint (1.2), Ladybug (faces its direction) |
 | 350 | Eyeball (faces its direction), Sun (0.3), Earth (0.2), Pinwheel (2) |
