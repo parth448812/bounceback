@@ -20,7 +20,12 @@ export interface PointerContext {
   pieceAt(cell: Cellref): 'mirror' | 'other' | null;
   /** Which half of the fine-aim bar (GDD §10.1) the point is over, or null when off it. */
   aimBarHit?(p: Vec2): 'left' | 'right' | null;
+  /** Monotonic ms (the platform clock); times the fire guard. */
+  now?(): number;
 }
+
+/** After the game opens, board presses are ignored this long (GDD RULE-AIM-08, INP-14). */
+export const FIRE_GUARD_MS = 300;
 
 /** Movement (screen points) under which a press on a placed piece counts as a tap. */
 export const TAP_SLOP = 10;
@@ -35,6 +40,7 @@ type Gesture =
 export class PointerDevice {
   private id: number | null = null;
   private g: Gesture | null = null;
+  private guardUntil = -Infinity;
 
   constructor(
     private readonly ctx: PointerContext,
@@ -60,6 +66,9 @@ export class PointerDevice {
       return;
     }
     if (!inRect(l.boardRect, p)) return;
+    // RULE-AIM-08: the second tap of a double tap on the button that opened the game. Judged by
+    // the event's own time: a busy first frame can delay its handling past the guard.
+    if ((t > 0 ? t : this.now()) < this.guardUntil) return;
     const cell = cellAtScreen(l, p);
     if (mode === 'place') {
       // Still choosing a cell (e.g. a portal's exit): touch and drag the cursor, release places.
@@ -179,6 +188,15 @@ export class PointerDevice {
       el.removeEventListener('pointerup', onUp);
       el.removeEventListener('pointercancel', onCancel);
     };
+  }
+
+  /** Ignore presses that start on the board for the next `ms` (the game screen just opened). */
+  guardBoard(ms: number): void {
+    this.guardUntil = this.now() + ms;
+  }
+
+  private now(): number {
+    return this.ctx.now?.() ?? 0;
   }
 
   /** Drop any gesture in progress (screen change). */

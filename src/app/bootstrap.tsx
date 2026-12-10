@@ -15,7 +15,7 @@ import {
 import { GamepadDevice } from '../input/devices/gamepad';
 import { KeysDevice } from '../input/devices/keys';
 import { enableActiveStates, onFirstGesture } from '../input/devices/press';
-import { PointerDevice } from '../input/devices/pointer';
+import { FIRE_GUARD_MS, PointerDevice } from '../input/devices/pointer';
 import { attachSegmentedDrag } from '../input/devices/segmented';
 import type { InputMode, Intent } from '../input/intents';
 import { SaveStore, loadSave } from '../meta/save';
@@ -284,6 +284,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
         if (t.at.row !== c.row || t.at.col !== c.col) return null;
         return t.type === 'mirror' ? 'mirror' : 'other';
       },
+      now: () => platform.clock.now(),
     },
     onIntent,
   );
@@ -422,8 +423,10 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     syncAudio();
     pointer.reset();
     keys.releaseAll();
-    if (to === 'GAME') loop.start();
-    else {
+    if (to === 'GAME') {
+      pointer.guardBoard(FIRE_GUARD_MS); // RULE-AIM-08: a double tap's second tap can't fire
+      loop.start();
+    } else {
       loop.stop();
       perf.pause();
     }

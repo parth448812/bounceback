@@ -19,6 +19,15 @@ const ARROWS: Readonly<Record<string, NavDir>> = {
 };
 const SELECT = new Set(['Enter', ' ', 'Select', 'NumpadEnter']);
 const BACK = new Set(['Escape', 'GoBack', 'BrowserBack', 'Backspace']);
+/** Keys that still mean Back while typing in a text field (Backspace deletes there). */
+const BACK_IN_FIELD = new Set(['Escape', 'GoBack', 'BrowserBack']);
+
+function isTextField(t: EventTarget | null): boolean {
+  if (typeof Element === 'undefined' || !(t instanceof Element)) return false;
+  if (t.closest('input, textarea, select')) return true;
+  const ce = t.closest('[contenteditable]');
+  return ce !== null && ce.getAttribute('contenteditable') !== 'false';
+}
 const DELTA: Readonly<Record<NavDir, [number, number]>> = {
   up: [0, -1],
   down: [0, 1],
@@ -112,6 +121,8 @@ export class KeysDevice {
 
   attach(target: Window): () => void {
     const onDown = (e: KeyboardEvent) => {
+      // A text field keeps its keys (INP-15); Escape still leaves the page.
+      if (isTextField(e.target) && !BACK_IN_FIELD.has(e.key)) return;
       if (this.keyDown(e.key, e.repeat)) e.preventDefault();
     };
     const onUp = (e: KeyboardEvent) => {

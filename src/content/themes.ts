@@ -77,9 +77,15 @@ export const CSS_TOKENS = [
   '--bg',
   '--panel',
   '--on-panel',
+  '--muted-on-panel',
   '--fg',
   '--muted',
   '--accent',
+  '--accent-ink',
+  '--accent-ink-on-panel',
+  '--danger-ink',
+  '--danger-ink-on-panel',
+  '--danger-fill',
   '--on-accent',
   '--danger',
   '--focus',
@@ -99,6 +105,8 @@ export const CSS_TOKENS = [
   '--ramp-ink-2',
   '--ramp-ink-3',
   '--ramp-ink-4',
+  '--tile',
+  '--seg-easy',
 ] as const;
 export type CssToken = (typeof CSS_TOKENS)[number];
 
@@ -114,6 +122,10 @@ export interface Theme {
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 const SANS = "'Fredoka', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const SERIF = "ui-serif, 'New York', Georgia, serif";
+/** Origami Dusk's sky: indigo to a deep sunset rose, dark enough for its cream text (THM-04). */
+const ORIGAMI_SKY = 'linear-gradient(#2a1f5c 0%, #4f3278 45%, #7e3a6a 78%, #9a3f55 100%)';
+/** Origami's cream card, and the same card at 80% over the sky (Shop tabs, see-through chips). */
+const ORIGAMI_CARD = [0xfffaf0, 0xd5cfd5];
 const ORIGAMI_RAMP: PixiTheme['blockRamp'] = [
   0x7fd6c4, 0xf4c46e, 0xf08c64, 0xe25c78, 0x9664be, 0x4660aa,
 ];
@@ -131,21 +143,128 @@ function rampTokens(
   | '--ramp-ink-1'
   | '--ramp-ink-2'
   | '--ramp-ink-3'
-  | '--ramp-ink-4',
+  | '--ramp-ink-4'
+  | '--tile'
+  | '--seg-easy',
   string
 > {
-  const ink = (i: number) => hex(pickText(ramp[i] ?? ramp[0], hpLight, hpDark));
+  const inkOf = (i: number) => pickText(ramp[i] ?? ramp[0], hpLight, hpDark);
+  // Fills that carry small text (Home tiles, the Easy thumb) move away from their ink until it reads.
+  const under = (bg: number, ink: number) =>
+    hex(inkFor(bg, [ink], luminance(ink) > 0.5 ? 0x000000 : 0xffffff, SHEEN_TARGET));
   return {
     '--ramp-1': hex(ramp[1]),
     '--ramp-2': hex(ramp[2]),
     '--ramp-3': hex(ramp[3]),
     '--ramp-4': hex(ramp[4]),
-    '--ramp-ink-1': ink(1),
-    '--ramp-ink-2': ink(2),
-    '--ramp-ink-3': ink(3),
-    '--ramp-ink-4': ink(4),
+    '--ramp-ink-1': hex(inkOf(1)),
+    '--ramp-ink-2': hex(inkOf(2)),
+    '--ramp-ink-3': hex(inkOf(3)),
+    '--ramp-ink-4': hex(inkOf(4)),
+    '--tile': under(ramp[3], inkOf(3)),
+    '--seg-easy': under(ramp[4], inkOf(4)),
   };
 }
+
+/** Text inks for a mono theme (GDD §11.1, THM-04): each text colour reaches 4.5:1 on its surface. */
+function textInks(o: {
+  scheme: 'dark' | 'light';
+  bg: string;
+  panel: number;
+  fg: number;
+  muted: number;
+  accent: number;
+  onAccent: number;
+  danger: number;
+}): Record<
+  | '--on-panel'
+  | '--muted-on-panel'
+  | '--fg'
+  | '--muted'
+  | '--accent'
+  | '--accent-ink'
+  | '--accent-ink-on-panel'
+  | '--on-accent'
+  | '--danger'
+  | '--danger-ink'
+  | '--danger-ink-on-panel'
+  | '--danger-fill',
+  string
+> {
+  const sky = bgStops(o.bg);
+  const away = o.scheme === 'light' ? 0x000000 : 0xffffff;
+  // Accent buttons: keep the label, deepen (or lift) the fill just enough for it.
+  const fill = inkFor(
+    o.accent,
+    [o.onAccent],
+    luminance(o.onAccent) > 0.5 ? 0x000000 : 0xffffff,
+    FILL_TARGET,
+  );
+  // Cards are often see-through over the sky, and hero cards glow in the accent: inks read on all.
+  const card = [o.panel, mix(o.panel, o.accent, 0.22), ...sky];
+  const ink = (c: number, on: readonly number[]) => hex(inkFor(c, on, away, INK_TARGET));
+  return {
+    '--fg': ink(o.fg, sky),
+    '--on-panel': ink(o.fg, card),
+    '--muted': ink(o.muted, sky),
+    '--muted-on-panel': ink(o.muted, card),
+    '--accent': hex(fill),
+    '--accent-ink': ink(o.accent, sky),
+    '--accent-ink-on-panel': ink(o.accent, card),
+    '--on-accent': hex(o.onAccent),
+    '--danger': hex(o.danger),
+    '--danger-ink': ink(o.danger, sky),
+    '--danger-ink-on-panel': ink(o.danger, [o.panel, ...sky]),
+    '--danger-fill': hex(dangerFill(o.danger)),
+  };
+}
+
+/** The red behind white labels (Danger banner, Yes, reset): the theme's danger, deepened to read. */
+function dangerFill(danger: number): number {
+  return inkFor(danger, [0xffffff], 0x000000, FILL_TARGET);
+}
+
+/** The colour stops of a CSS gradient (or a single colour) as 0xRRGGBB. */
+function bgStops(css: string): number[] {
+  return (css.match(/#[0-9a-f]{6}/gi) ?? []).map((h) => parseInt(h.slice(1), 16));
+}
+
+/** Mix `a` toward `b` by t (0..1). */
+function mix(a: number, b: number, t: number): number {
+  const ch = (sh: number) => Math.round(((a >> sh) & 0xff) * (1 - t) + ((b >> sh) & 0xff) * t);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
+function contrast(a: number, b: number): number {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+/**
+ * `color` moved toward `toward` in 2% steps until it reaches 4.5:1 on every surface; a colour that
+ * already passes comes back unchanged, so a theme keeps its own hue wherever it reads.
+ */
+export function inkFor(
+  color: number,
+  surfaces: readonly number[],
+  toward: number,
+  min = TEXT_CONTRAST,
+): number {
+  for (let t = 0; t <= 1; t += 0.02) {
+    const c = mix(color, toward, t);
+    if (surfaces.every((s) => contrast(c, s) >= min)) return c;
+  }
+  return toward;
+}
+
+/** Inks aim a little above 4.5:1 so screens that tint the sky or the cards still pass. */
+const INK_TARGET = 5;
+/** Fills under labels get more room: buttons carry price pills, tiles and thumbs a sheen. */
+const FILL_TARGET = 5.5;
+const SHEEN_TARGET = 6;
+
+/** WCAG AA for body text. */
+export const TEXT_CONTRAST = 4.5;
 
 function mono(o: {
   id: ThemeId;
@@ -220,12 +339,7 @@ function mono(o: {
     css: {
       '--bg': o.bg,
       '--panel': hex(o.panel),
-      '--on-panel': hex(o.fg),
-      '--fg': hex(o.fg),
-      '--muted': hex(o.muted),
-      '--accent': hex(o.accent),
-      '--on-accent': hex(o.onAccent),
-      '--danger': hex(o.danger),
+      ...textInks(o),
       '--focus': hex(o.accent),
       '--overlay': o.scheme === 'dark' ? 'rgba(5, 8, 20, 0.7)' : 'rgba(40, 40, 40, 0.35)',
       '--piece-bumper': hex(pc.bumper),
@@ -281,7 +395,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     muted: 0x6f8574,
     piece: 0x2b4233,
     accent: 0xff6f4f,
-    onAccent: 0xffffff,
+    onAccent: 0x2a1208,
     danger: 0xe5533a,
     coin: 0xe8a530,
     steel: 0xcfd6cc,
@@ -355,14 +469,21 @@ export const THEMES: Record<ThemeId, Theme> = {
       highlightAlpha: 0,
     },
     css: {
-      '--bg': 'linear-gradient(#2a1f5c 0%, #5b3a7a 45%, #c0607a 80%, #f09a6a 100%)',
+      '--bg': ORIGAMI_SKY,
+      // Cream paper cards take dark plum ink; the dusk sky keeps light text (THM-04).
       '--panel': '#fffaf0',
       '--on-panel': '#241c4a',
-      '--fg': '#fff1d6',
-      '--muted': '#d9c7e8',
+      '--muted-on-panel': hex(inkFor(0x7a6a9a, ORIGAMI_CARD, 0x000000, INK_TARGET)),
+      '--accent-ink-on-panel': hex(inkFor(0xb07a10, ORIGAMI_CARD, 0x000000, INK_TARGET)),
+      '--danger-ink-on-panel': hex(inkFor(0xd9485c, ORIGAMI_CARD, 0x000000, INK_TARGET)),
+      '--fg': hex(inkFor(0xfff1d6, bgStops(ORIGAMI_SKY), 0xffffff, INK_TARGET)),
+      '--muted': hex(inkFor(0xd9c7e8, bgStops(ORIGAMI_SKY), 0xffffff, INK_TARGET)),
       '--accent': '#ffcf6b',
+      '--accent-ink': hex(inkFor(0xffcf6b, bgStops(ORIGAMI_SKY), 0xffffff, INK_TARGET)),
       '--on-accent': '#241c4a',
       '--danger': '#ff5a6e',
+      '--danger-ink': hex(inkFor(0xff6b7e, bgStops(ORIGAMI_SKY), 0xffffff, INK_TARGET)),
+      '--danger-fill': hex(dangerFill(0xff5a6e)),
       '--focus': '#ffcf6b',
       '--overlay': 'rgba(20, 12, 45, 0.7)',
       '--piece-bumper': '#e25c78',
@@ -415,7 +536,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     muted: 0x5f8f93,
     piece: 0x0f4a50,
     accent: 0xf2762e,
-    onAccent: 0xffffff,
+    onAccent: 0x2a1206,
     danger: 0xe5533a,
     coin: 0xe8a530,
     steel: 0xcde0e0,

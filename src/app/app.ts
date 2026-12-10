@@ -35,6 +35,18 @@ export interface AppDeps {
   store: SaveStore;
   dev: boolean;
   log: (msg: string) => void;
+  /** The local calendar day, `YYYY-MM-DD` (rewarded-ad daily cap); default: from the wall clock. */
+  today?: () => string;
+}
+
+/** Storage key of the rewarded-ad day count, `{ day, count }` (RULE-META-06, ADS-02). */
+export const AD_KEY = 'bb.ads';
+/** Rewarded ads that pay per local day (RULE-META-06). */
+export const AD_DAILY_CAP = 5;
+
+function localDay(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
 export interface EndlessResult {
@@ -121,6 +133,11 @@ export class AppController {
   private frameErrors: number[] = [];
   /** Test hook: fixed seed for the next Endless run (E2E only). */
   nextSeed: number | null = null;
+  /** Rewarded ads (RULE-META-06): one showing now, the Run over that already paid, today's count. */
+  private adShowing = false;
+  private adPaidFor: EndlessResult | null = null;
+  private adDay = { day: '', count: 0 };
+  private adDayLoad: Promise<void> | null = null;
 
   constructor(private readonly d: AppDeps) {
     this.fsm = new Fsm({ dev: d.dev, log: d.log });
@@ -172,7 +189,7 @@ export class AppController {
             : null,
       finale: this.finale,
       continueOffer: this.continueOffer(),
-      adAvailable: this.d.platform.ads.available(),
+      adAvailable: this.adOffered(),
     };
   }
 
@@ -233,20 +250,68 @@ export class AppController {
     return true;
   }
 
-  /** Watch a rewarded ad for coins (RULE-META-06); only ever when the player asks. */
+  /**
+   * Watch a rewarded ad for coins (RULE-META-06); only ever when the player asks. Limits (ADS-02):
+   * Endless Run over only, one reward per Run over, AD_DAILY_CAP a day, never two at once.
+   */
   async watchAd(): Promise<boolean> {
-    const ads = this.d.platform.ads;
-    if (!ads.available()) return false;
-    const watched = await ads.showRewarded();
-    if (watched) {
-      this.d.store.update((s) => {
-        s.coins += AD_REWARD_COINS;
-      });
-      void this.d.store.flush();
-      this.showToast(`+${AD_REWARD_COINS} coins`);
+    if (!this.adOffered()) return false;
+    const results = this.results;
+    this.adShowing = true;
+    this.notify();
+    try {
+      await this.adDayLoad;
+      if (this.adsLeftToday() <= 0) return false;
+      const watched = await this.d.platform.ads.showRewarded();
+      if (watched) {
+        this.adPaidFor = results;
+        const day = this.today();
+        this.adDay = { day, count: (this.adDay.day === day ? this.adDay.count : 0) + 1 };
+        void this.d.platform.storage.set(AD_KEY, JSON.stringify(this.adDay)).catch(() => undefined);
+        this.d.store.update((s) => {
+          s.coins += AD_REWARD_COINS;
+        });
+        void this.d.store.flush();
+        this.showToast(`+${AD_REWARD_COINS} coins`);
+      }
+      return watched;
+    } finally {
+      this.adShowing = false;
+      this.notify();
+    }
+  }
+
+  /** A rewarded ad can be offered now (`view().adAvailable`). */
+  private adOffered(): boolean {
+    if (!this.d.platform.ads.available() || this.adShowing) return false;
+    if (this.fsm.state !== 'RESULTS' || !this.results || this.adPaidFor === this.results)
+      return false;
+    this.adDayLoad ??= this.loadAdDay();
+    return this.adsLeftToday() > 0;
+  }
+
+  private adsLeftToday(): number {
+    return this.adDay.day === this.today() ? AD_DAILY_CAP - this.adDay.count : AD_DAILY_CAP;
+  }
+
+  private today(): string {
+    return this.d.today?.() ?? localDay(new Date(this.d.platform.clock.wallNow()));
+  }
+
+  /** Read today's ad count once (it only matters on a Run over); a bad value counts as none. */
+  private async loadAdDay(): Promise<void> {
+    try {
+      const raw = await this.d.platform.storage.get(AD_KEY);
+      const v: unknown = raw ? JSON.parse(raw) : null;
+      if (typeof v === 'object' && v !== null) {
+        const { day, count } = v as Record<string, unknown>;
+        if (typeof day === 'string' && typeof count === 'number' && Number.isFinite(count))
+          this.adDay = { day, count: Math.max(0, Math.floor(count)) };
+      }
+    } catch {
+      /* unreadable: no ads counted yet today */
     }
     this.notify();
-    return watched;
   }
 
   // ---- first-time tours (GDD §10.1) ----------------------------------------------------------

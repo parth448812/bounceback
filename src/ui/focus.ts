@@ -14,9 +14,10 @@ function setRoving(items: HTMLElement[], current: HTMLElement): void {
   for (const el of items) el.tabIndex = el === current ? 0 : -1;
 }
 
+/** Focus the screen's preferred control (`data-autofocus`, UI-49), else its first one. */
 export function focusFirst(root: Element): void {
   const items = focusables(root);
-  const first = items[0];
+  const first = items.find((el) => el.hasAttribute('data-autofocus')) ?? items[0];
   if (!first) return;
   setRoving(items, first);
   first.focus();

@@ -83,7 +83,8 @@ export function Results(p: ResultsProps) {
         </section>
       )}
       <nav class="ro-actions">
-        <button type="button" class={offer ? '' : 'primary'} onClick={p.onPlayAgain}>
+        {/* Focus starts here, never on the paid Continue (UI-49). */}
+        <button type="button" class={offer ? '' : 'primary'} data-autofocus onClick={p.onPlayAgain}>
           Play again
         </button>
         <button type="button" onClick={p.onHome}>
