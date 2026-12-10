@@ -163,7 +163,8 @@ describe('cosmetic art (GDD §13, Tech Spec §7.5)', () => {
 
 describe('cosmetic names (Roadmap M8 IP check)', () => {
   // Names that are registered trademarks or franchise names; cosmetics must not use them.
-  const RESERVED = /\b(smiley|pac-?man|pok[eé]mon|pikachu|mario|sonic|minecraft|fortnite|nerf|frisbee|hello kitty|lego)\b/i;
+  const RESERVED =
+    /\b(smiley|pac-?man|pok[eé]mon|pikachu|mario|sonic|minecraft|fortnite|nerf|frisbee|hello kitty|lego)\b/i;
 
   it('COS-03 no ball or trail name uses a reserved trademark name', () => {
     const names = [...BALLS, ...TRAILS].map((c) => c.name);
