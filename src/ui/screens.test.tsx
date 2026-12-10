@@ -206,7 +206,7 @@ describe('UI screens (GDD §10.1)', () => {
     expect(changes.at(-1)).toEqual({ musicVolume: 10 });
   });
 
-  it('UI-46 Settings › Menu music: five choices, current one pressed, dimmed while Music is off', () => {
+  it('UI-46 Settings › Menu music opens the Music page: Now playing, five sleeves, pick turns music on', () => {
     const changes: Record<string, unknown>[] = [];
     const base = defaultSave('2026-12-10T00:00:00.000Z').settings;
     const view = (over: Partial<typeof base>) => (
@@ -218,20 +218,32 @@ describe('UI screens (GDD §10.1)', () => {
         onBack={noop}
       />
     );
-    const { rerender } = render(view({ music: true, menuTrack: 'orbit' }));
+    const { rerender } = render(view({ music: false, menuTrack: 'orbit' }));
+    const row = screen.getByRole('button', { name: /^Menu music/ });
+    expect(row.textContent).toContain('Orbit');
+    fireEvent.click(row);
+    expect(screen.getByRole('heading', { name: 'Music' })).toBeTruthy();
+    const hero = screen.getByRole('region', { name: 'Now playing' });
+    expect(hero.textContent).toContain('Music is off');
+    fireEvent.click(within(hero).getByRole('button', { name: 'Turn music on' }));
+    expect(changes.at(-1)).toEqual({ music: true });
     const group = screen.getByRole('group', { name: 'Menu music' });
     const names = ['Orbit', 'Glow Up', 'Lava Lamp', 'Bayou Bounce', 'Corner Store Club'];
-    for (const n of names) expect(within(group).getByRole('button', { name: n })).toBeTruthy();
-    expect(within(group).getByRole('button', { name: 'Orbit' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    );
-    fireEvent.click(within(group).getByRole('button', { name: 'Lava Lamp' }));
-    expect(changes.at(-1)).toEqual({ menuTrack: 'lavalamp' });
-    rerender(view({ music: false, menuTrack: 'lavalamp' }));
-    const off = screen.getByRole('group', { name: 'Menu music' });
-    expect(within(off).getByRole<HTMLButtonElement>('button', { name: 'Glow Up' }).disabled).toBe(
-      true,
-    );
+    for (const n of names)
+      expect(within(group).getByRole('button', { name: new RegExp(`^${n}`) })).toBeTruthy();
+    expect(
+      within(group)
+        .getByRole('button', { name: /^Orbit/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    fireEvent.click(within(group).getByRole('button', { name: /^Lava Lamp/ }));
+    expect(changes.at(-1)).toEqual({ menuTrack: 'lavalamp', music: true });
+    rerender(view({ music: true, menuTrack: 'lavalamp' }));
+    const on = screen.getByRole('region', { name: 'Now playing' });
+    expect(on.textContent).toContain('Lava Lamp');
+    expect(within(on).queryByRole('button', { name: 'Turn music on' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy();
   });
 
   it('UI-02 Settings toggles persist to the save', async () => {
