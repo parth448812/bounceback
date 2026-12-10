@@ -89,7 +89,7 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
-/// The storyboard's bridge view controller: registers the app's local plugins.
+/// The app's bridge view controller (SceneDelegate makes it the window root): registers the local plugins.
 class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(AudioSessionPlugin())
