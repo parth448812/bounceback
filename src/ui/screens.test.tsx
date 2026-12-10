@@ -699,9 +699,9 @@ describe('M6 shop and settings (GDD §10.1, §13)', () => {
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map((t) => t.textContent)).toEqual(['Balls', 'Trails', 'Themes']);
     expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
-    // Balls: Classic + 40 skins; art skins preview as SVG.
-    expect(container.querySelectorAll('.shop-item')).toHaveLength(41);
-    expect(container.querySelectorAll('.prev-art svg').length).toBe(20);
+    // Balls: Classic + 56 skins; art skins preview as SVG.
+    expect(container.querySelectorAll('.shop-item')).toHaveLength(57);
+    expect(container.querySelectorAll('.prev-art svg').length).toBe(36);
     expect(container.querySelector('.prev-art.spin')).not.toBeNull();
     const classic = screen.getByRole('button', { name: 'Classic equipped' });
     expect(classic.getAttribute('aria-pressed')).toBe('true');
@@ -712,12 +712,12 @@ describe('M6 shop and settings (GDD §10.1, §13)', () => {
     // Trails tab.
     fireEvent.click(screen.getByRole('tab', { name: 'Trails' }));
     expect(screen.getByRole('tab', { name: 'Trails' }).getAttribute('aria-selected')).toBe('true');
-    expect(container.querySelectorAll('.shop-item')).toHaveLength(23);
+    expect(container.querySelectorAll('.shop-item')).toHaveLength(35);
     expect(container.querySelectorAll('.prev-trail svg').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'None equipped' })).toBeTruthy();
-    // Themes tab: four built-ins (owned) and six shop themes.
+    // Themes tab: four built-ins (owned) and twelve shop themes.
     fireEvent.click(screen.getByRole('tab', { name: 'Themes' }));
-    expect(container.querySelectorAll('.shop-item')).toHaveLength(10);
+    expect(container.querySelectorAll('.shop-item')).toHaveLength(16);
     expect(screen.getByRole('button', { name: 'Midnight equipped' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Equip Sage' }));
     expect(onEquip).toHaveBeenCalledWith('theme.sage');

@@ -19,19 +19,19 @@ const isColor = (x: unknown) =>
   typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 0xffffff;
 
 describe('cosmetics catalog (GDD §13)', () => {
-  it('COS-01 40 ball skins (50–600) and 22 trails (100–500) plus the free defaults', () => {
+  it('COS-01 56 ball skins (50–750) and 34 trails (100–500) plus the free defaults', () => {
     expect(DEFAULT_BALL).toBe('ball.classic');
     expect(DEFAULT_TRAIL).toBe('trail.none');
     expect(BALLS[0]).toMatchObject({ id: DEFAULT_BALL, name: 'Classic', price: 0, fill: null });
     expect(TRAILS[0]).toMatchObject({ id: DEFAULT_TRAIL, name: 'None', price: 0, length: 0 });
     const skins = BALLS.slice(1);
     const trails = TRAILS.slice(1);
-    expect(skins).toHaveLength(40);
-    expect(trails).toHaveLength(22);
+    expect(skins).toHaveLength(56);
+    expect(trails).toHaveLength(34);
     for (const b of skins) {
       expect(b.id).toMatch(/^ball\.[a-z]+$/);
       expect(b.price).toBeGreaterThanOrEqual(50);
-      expect(b.price).toBeLessThanOrEqual(600);
+      expect(b.price).toBeLessThanOrEqual(750);
       expect(BALL_PATTERNS).toContain(b.pattern);
       expect(isColor(b.fill), b.id).toBe(true);
       expect(isColor(b.second), b.id).toBe(true);
@@ -96,7 +96,7 @@ function svgParts(markup: string): { tags: string[]; numbers: number[] } {
 describe('cosmetic art (GDD §13, Tech Spec §7.5)', () => {
   it('COS-02 art skins: simple SVG inside the -32…32 box; spin or face', () => {
     const art = BALLS.filter((b) => b.pattern === 'art');
-    expect(art).toHaveLength(20);
+    expect(art).toHaveLength(36);
     for (const b of art) {
       expect(b.art, b.id).toBeTruthy();
       const { tags, numbers } = svgParts(b.art ?? '');
@@ -112,6 +112,15 @@ describe('cosmetic art (GDD §13, Tech Spec §7.5)', () => {
     expect(ballById('ball.eyeball')?.face).toBe(true);
     expect(ballById('ball.shuriken')?.spin).toBeGreaterThan(1);
     expect(ballById('ball.yinyang')?.name).toBe('Yin Yang');
+    // The 2026-12-10 batch: ninja blades, faces and a 750-coin top tier.
+    expect(ballById('ball.compass')?.face).toBe(true);
+    expect(ballById('ball.ladybug')?.face).toBe(true);
+    expect(ballById('ball.starblade')?.spin).toBeGreaterThan(1);
+    expect(ballById('ball.chakram')?.spin).toBeGreaterThan(1);
+    expect(ballById('ball.blackhole')?.price).toBe(750);
+    // Every art skin draws its own picture (none falls back to the plain disc).
+    const arts = art.map((b) => b.art);
+    expect(new Set(arts).size).toBe(arts.length);
   });
 
   it('COS-02 trail shapes: white SVG for each shape; shaped trails use known shapes', () => {
@@ -125,9 +134,29 @@ describe('cosmetic art (GDD §13, Tech Spec §7.5)', () => {
       expect(trailShapeSvg(shape, '#123456'), shape).not.toMatch(/#ffffff/);
     }
     const shaped = TRAILS.filter((t) => (t.shape ?? 'dot') !== 'dot');
-    expect(shaped).toHaveLength(12);
+    expect(shaped).toHaveLength(24);
     for (const t of TRAILS) expect(TRAIL_SHAPES, t.id).toContain(t.shape ?? 'dot');
     expect(trailById('trail.inferno')?.face).toBe(true);
     expect(trailById('trail.lightning')?.zigzag).toBeGreaterThan(0);
+    for (const shape of [
+      'petal',
+      'leaf',
+      'note',
+      'diamond',
+      'coin',
+      'paw',
+      'feather',
+      'chevron',
+      'clover',
+      'hex',
+      'crescent',
+    ] as const)
+      expect(TRAIL_SHAPES).toContain(shape);
+    expect(trailById('trail.paws')).toMatchObject({ shape: 'paw', face: true });
+    expect(trailById('trail.warp')).toMatchObject({ shape: 'chevron', face: true });
+    expect(trailById('trail.wisp')?.shape).toBe('glow');
+    // Every shape draws something different.
+    const svgs = TRAIL_SHAPES.map((sh) => trailShapeSvg(sh, '#ffffff'));
+    expect(new Set(svgs).size).toBe(svgs.length);
   });
 });

@@ -28,9 +28,22 @@ const isColor = (x: unknown) =>
   typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 0xffffff;
 
 describe('theme catalog (GDD §11.1)', () => {
-  it('THM-01 built-ins Midnight, Sage, Sand, Origami Dusk; six shop themes; every token defined', () => {
+  it('THM-01 built-ins Midnight, Sage, Sand, Origami Dusk; twelve shop themes; every token defined', () => {
     expect(BUILTIN_THEMES).toEqual(['midnight', 'sage', 'sand', 'origami']);
-    expect(SHOP_THEMES).toEqual(['deepsea', 'lagoon', 'ember', 'peach', 'nebula', 'lilac']);
+    expect(SHOP_THEMES).toEqual([
+      'deepsea',
+      'lagoon',
+      'ember',
+      'peach',
+      'nebula',
+      'lilac',
+      'synthwave',
+      'candy',
+      'aurora',
+      'arctic',
+      'evergreen',
+      'citrus',
+    ]);
     expect(THEME_IDS).toEqual([...BUILTIN_THEMES, ...SHOP_THEMES]);
     expect(SHOP_THEMES.map((id) => THEMES[id].name)).toEqual([
       'Deep Sea',
@@ -39,8 +52,14 @@ describe('theme catalog (GDD §11.1)', () => {
       'Peach',
       'Nebula',
       'Lilac',
+      'Synthwave',
+      'Cotton Candy',
+      'Aurora',
+      'Arctic',
+      'Evergreen',
+      'Citrus',
     ]);
-    // Three light/dark pairs.
+    // Six light/dark pairs.
     expect(SHOP_THEMES.map((id) => THEMES[id].scheme)).toEqual([
       'dark',
       'light',
@@ -48,7 +67,17 @@ describe('theme catalog (GDD §11.1)', () => {
       'light',
       'dark',
       'light',
+      'dark',
+      'light',
+      'dark',
+      'light',
+      'dark',
+      'light',
     ]);
+    // Synthwave gives each piece its own neon colour.
+    const sw = THEMES.synthwave.pixi;
+    expect(new Set([sw.bumper, sw.mirror, sw.booster, sw.portal, sw.splitter]).size).toBe(5);
+    expect(isShopTheme('citrus')).toBe(true);
     expect(isShopTheme('ember')).toBe(true);
     expect(isShopTheme('sage')).toBe(false);
     expect(isThemeId('lilac')).toBe(true);
