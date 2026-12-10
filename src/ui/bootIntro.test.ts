@@ -67,7 +67,8 @@ describe('boot intro (GDD §10.1a)', () => {
     expect(intro).not.toBeNull();
     expect(html).toMatch(/<div id="boot-intro"[^>]*aria-hidden="true"/);
     const body = intro?.[1] ?? '';
-    const floaters = [...body.matchAll(/class="floater"\s*style="([^"]*)"\s*>(\d+)</g)];
+    // A floater the ball hits counts down to Home's number: <b class="bi-was">7</b><b class="bi-now">6</b>.
+    const floaters = [...body.matchAll(/class="floater"\s*style="([^"]*)"\s*>([\s\S]*?)<\/span/g)];
     expect(floaters).toHaveLength(FLOATERS.length);
     floaters.forEach((m, i) => {
       const [x, y, step, hp, tilt] = FLOATERS[i] ?? [];
@@ -76,7 +77,11 @@ describe('boot intro (GDD §10.1a)', () => {
       expect(style).toContain(`top: ${y}%`);
       expect(style).toContain(`var(--ramp-${step})`);
       expect(style).toContain(`--tilt: ${tilt}deg`);
-      expect(Number(m[2])).toBe(hp);
+      const inner = m[2] ?? '';
+      const now = /<b class="bi-now">(\d+)<\/b>/.exec(inner)?.[1] ?? inner.trim();
+      expect(Number(now)).toBe(hp);
+      const was = /<b class="bi-was">(\d+)<\/b>/.exec(inner)?.[1];
+      if (was !== undefined) expect(Number(was)).toBe((hp ?? 0) + 1);
     });
     const letters = [...body.matchAll(/<span style="--i: \d+">(\w)<\/span\s*>/g)].map((m) => m[1]);
     expect(letters.join('')).toBe('Bounceback');
