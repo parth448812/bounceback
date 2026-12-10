@@ -101,6 +101,11 @@ describe('REL-02 iOS project', () => {
     expect(read('ios/App/App/SceneDelegate.swift')).toMatch(
       /class SceneDelegate[^{]*UIWindowSceneDelegate/,
     );
+    // The window's root is the app's bridge subclass, which registers the local plugins
+    // (AudioSession, MUS-04); a plain CAPBridgeViewController would leave them unregistered.
+    expect(read('ios/App/App/SceneDelegate.swift')).toMatch(
+      /rootViewController = MainViewController\(\)/,
+    );
     expect(pbx).toMatch(/\/\* SceneDelegate\.swift in Sources \*\/,/);
     expect(pbx).not.toMatch(/= undefined;/);
     expect(read('ios/App/App/AppDelegate.swift')).toMatch(/configurationForConnecting/);
