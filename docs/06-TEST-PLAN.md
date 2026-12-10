@@ -376,6 +376,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | FX-13 | `trailStyle`: alpha and scale match `trailDot` for a plain trail; `grow` makes older dots bigger; `size` scales them; `zigzag` alternates the sideways offset sign; `drift` stays within ±drift; `spin` turns the rotation with time; `flicker` keeps alpha in (0, base]; under Reduced motion rotation from spin and flicker are off; palette index cycles with k |
 | FX-14 | `squash(now, start, reduced)`: 1×1 before the hit and from 60 ms on; at 30 ms (1.15, 0.85); Reduced motion → 1×1 |
 | FX-15 | `implode`: at 0 ms core 1, ring 0, alpha 1; over 500 ms the core scale never grows and the ring never shrinks; at 500 ms core 0 and alpha 0; Reduced motion → core 0 at once. `desaturation`: 0 before the loss, between 0.5 and 1 at 200 ms, 1 from 400 ms; Reduced motion → 1 |
+| FX-17 | `lossGrey(now, lostAt, phase, reduced)`: the loss desaturation while the run is LOST, 0 in any other phase (after a Continue) and before a loss; the renderer drops the board filter at 0 |
 | FX-16 | `PerfMonitor`: 16.7 ms frames never turn performance mode on; a 2 s gap is ignored; 25 ms frames turn it on after 3–3.1 s and it stays on when frames speed up; a 150 ms hitch every 60 fast frames doesn't; forced on for TV. `sparkCount(n, perf)` = n, or round(0.3n) ≥ 1 in performance mode |
 | FX-06 | Guide dots: spaced 26 units along the path (across bounces), none on a portal jump; the phase shifts every dot forward; radius and alpha never increase along the path; a bounce ring at each interior point that isn't a portal jump; the end marker is the last point |
 
@@ -385,7 +386,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | FSM-01 | Table-driven legal transitions; illegal ones throw (dev) / are ignored (prod) |
 | FSM-02 | Background during GAME → PAUSED + save flushed |
 | FSM-03 | Foreground stays PAUSED |
-| FSM-04 | Levels flow: Home → map → level (locked levels refuse); a level run never touches the Endless `activeRun`; a win records stars/coins, unlocks the next level and shows level results (Next plays it); a loss shows the reason and changes no progress; Retry and Pause › Restart replay the level; Map returns; clearing 10 unlocks Shockwave and then levels open the pre-run sheet (Back → map); Back to menu from a level → Home |
+| FSM-04 | Levels flow: Home → map → level (locked levels refuse); a level run never touches the Endless `activeRun`; a win records stars/coins, unlocks the next level and shows level results (Next plays it); a loss shows the reason and changes no progress; Retry and Pause › Restart replay the level; Map returns; clearing 10 unlocks Shockwave and the next level starts straight away with it; Back to menu from a level → Home |
 | LOOP-01 | 16.667 ms frames at 1× → 2 ticks/frame |
 | LOOP-02 | Multiplier 3 → 6 ticks/frame |
 | LOOP-03 | 5 s gap → ≤ 16 ticks, accumulator reset |
@@ -428,7 +429,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-18 | Level map art: the header shows the star total ("n / max", `aria-label` "n of max stars"); the newest unlocked node is the current one (`aria-current="step"`) and shows its title and "Tap to play"; nodes carry ramp tone 1–4 cycling by level; 3-star nodes are marked perfect; `mapTrail` builds a path through every node centre, split at the current node (cleared part empty when level 1 is current); Reduced motion adds `still` |
 | UI-16 | Home floating blocks: tapping one lowers its number by 1 and marks it hit; at 0 it pops and returns with a new number from 1 to 20; Pause's last button reads "Back to menu" |
 | UI-13 | Game bottom bar: the ability button is named after the equipped ability with its charge ("Power Shot, 40% charged" / "Power Shot ready" / "Power Shot armed"), shows a meter ring, and is enabled only when full and aiming; the top HUD shows the run's coins |
-| UI-14 | Pre-run sheet lists only unlocked abilities with the last one used preselected; Start begins Endless with the choice and remembers it. With a single ability unlocked, tapping the Core skips the sheet |
+| UI-14 | No pre-run sheet (RULE-ABL-01): the Core and a map node start at once with the last ability used (Power Shot at first); clearing level 10 makes Shockwave the one used. `swapAbility()` on turn 1 before the first shot cycles through unlocked abilities, keeping the seed, board and placed piece and saving the choice; refused after the first shot, with an ability armed or bought, or with one ability |
 | DNG-04 | Game screen: with `hud.danger` true the `.game` root has the `danger` class and a status banner reads "Danger"; it is gone when false |
 | UI-11 | Settings lists the owned themes (the four built-ins plus bought shop themes) by name with the current one checked; choosing one calls `onChange({ theme })` and persists |
 | UI-22 | Shop: Back and the coin balance in the header; tabs Balls / Trails / Themes (`role=tab`, `aria-selected`) switch the item list; each item shows its name, a preview and Buy (price) / Equip / Equipped (`aria-pressed`); Equip calls `onEquip(id)`; art skins and shaped trails preview as inline SVG; Home has a **Shop** button; Reduced motion adds `still` |
@@ -470,18 +471,19 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | E2E-18 | Home's Settings button never overlaps the title: on 375×667, 390×844 and 440×956 its box ends above the title's box (0.6.0 iPhone feedback) |
 | E2E-19 | iPad: at 820×1180 Home's Core, difficulty switch and Levels/Shop tiles are inside the viewport and scaled up (`--ui-scale` 1.3); the game's active piece card ends at least 12 pt below the board; at 1180×820 Home is two columns (the Core left of the Levels tile) with at least 12 pt between the difficulty switch, the tiles and the stats; in Endless the board, HUD, tray and bottom bar are inside the viewport without overlaps; rotating to 1180×820 mid-run re-lays out to the side column (HUD and bar right of the board) with the same turn, and dragging the piece from the tray onto a cell still places it |
 | UI-29 | VoiceOver (NFR-08): no unnamed control on the Game HUD (danger, resolving, ability ready), level win/loss, both tour cards, Home, Shop, Settings, Results, Pause or the map; no `aria-label` on a role-less `div`/`span`/`p` (VoiceOver ignores it); the HUD coins and balls read "2 coins", "5 balls" (symbols `aria-hidden`); the turn line is `aria-live="polite"` |
-| UI-30 | D-pad focus order on the menus UI-08 doesn't cover: Shop starts on Back then the Balls / Trails / Themes tabs; the pre-run sheet ends on Back after Start; the level loss screen is Retry, Map |
+| UI-30 | D-pad focus order on the menus UI-08 doesn't cover: Shop starts on Back then the Balls / Trails / Themes tabs; the level loss screen is Retry, Map |
 | UI-31 | Game: while aiming the bottom bar shows the "Fine aim" strip and a **Fire** button (calls `fire`); both hidden while resolving |
 | UI-32 | Game: an uncharged ability shows a "Buy <ability> for n coins" chip (disabled when coins are short); none when charged, armed, or no price |
 | UI-33 | Endless results: **Continue for n coins** (disabled with "Need m more" when short), the "Clears the bottom rows" line, **Watch an ad for 25 coins** only when an ad is available; no Continue when the price is null |
-| UI-35 | Pre-run sheet: focus lands on the chosen ability (not the first), and only the chosen one carries the check mark |
+| UI-35 | Retired 2026-12-10 with the pre-run sheet (RULE-ABL-01) |
 | UI-36 | Level map: when every unlocked level is cleared (the last level), the newest node shows its stars and no Core/callout |
 | UI-34 | Home: an Easy / Medium / Hard radio group (Difficulty) checks the current one and reports a pick; the stats strip reads "Best turn · <difficulty>" |
 | UI-37 | Game HUD coins show the coin icon (`.coin-dot`) and the count, never a "$"; VoiceOver still reads "n coins" |
-| UI-38 | Endless "Run over": a hero card with the score and a "New best!" ribbon only on a new best, chips for the best turn and "+n coins"; with a continue offer a "Keep going?" card shows the wallet balance; Play again and Home share one action row, Play again primary only without a continue |
+| UI-38 | Endless "Run over": a hero card with the score and a "New best!" ribbon only on a new best, chips for the best turn and "+n coins"; with a continue offer a "Keep going?" card shows the wallet balance as "You have n"; Play again and Home share one action row, Play again primary only without a continue |
 | UI-39 | Home stats strip: exactly two chips, "Best turn · <difficulty>" and "Runs", each number beside its label; no Coins chip (the Shop tile shows coins) |
 | UI-40 | Home difficulty switch: a `[data-segmented]` group with a thumb, `--seg-i` = the checked index, and 1 / 2 / 3 pips for Easy / Medium / Hard; the fine-aim bar shows the aim angle to 0.1° ("72.4°") and "–" with no aim |
 | UI-41 | Font: `styles.css` declares `@font-face` Fredoka 500/600/700 from bundled `src/ui/fonts/*.woff2` (files exist, OFL license beside them) and the body font starts with Fredoka; the Sans theme display token and the board's `GAME_FONT` start with Fredoka; Credits name Fredoka |
+| UI-42 | Ability callouts (RULE-ABL-01/06): "⇄ <Name> · tap to swap" button when `canSwapAbility`; full meter while aiming → "<Name> ready · tap: <effect>"; armed → "<Name> on · <effect>"; none while charging or resolving; ability blurbs match GDD §8 (×3, 2 rows, pierce) |
 | E2E-13 | Safe-area insets that change after load with no `resize` event (the native WKWebView reports them late; seen on TestFlight build 1) re-lay out the game: the HUD, Pause, and tray move clear of the new insets |
 
 ### 4.23 Native smoke (nightly from M0)
@@ -575,6 +577,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | Security hardening (2026-12-06, before main protection) | SAV-13, SEC-01..04 |
 | 0.5.0 feedback | SAV-05 (v2 → v3)/14, INP-08, UI-25..28, TOUR-01..04, E2E-16..18 (onboarding and button feel) |
 | M7 | FX-14..16, FSM-05, SFX-01..03, HAP-02 (bumper boing), INP-09, UI-29/30, REL-06, E2E-07, PRF-04 (manual), device checklist (§5) |
+| Playtest fixes 2026-12-10 | FX-17, UI-14 (no pre-run sheet), UI-30, UI-35 retired, UI-38, UI-42, FSM-01/04 |
 | Fine aim and screen polish (2026-12-10) | INT-08 (speed-scaled), INT-09, INP-11/12, ECO-11, UI-31/34/37..41, E2E-07 baselines regenerated |
 | Playtest fixes before M8 (2026-12-09) | PHY-07/18, PCE-10/14/15, ABL-01..05/08, TRN-15, END-01..04, SAV-05 (v3 → v4)/13/15, ECO-07..10, FSM-06, ADS-01, INT-08, INP-10, UI-08/31..36, LVL-05/09, BAL-02/03 (levels 101–200), GLD-01..05 regenerated |
 | iPad layout (2026-12-10) | LAY-05..08, E2E-19, REL-02 (universal app) |

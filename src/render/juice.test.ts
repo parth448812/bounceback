@@ -15,6 +15,7 @@ import {
   SQUASH_MS,
   breathe,
   desaturation,
+  lossGrey,
   hitPulse,
   implode,
   sparkCount,
@@ -154,6 +155,14 @@ describe('juice helpers (GDD §11)', () => {
     expect(desaturation(400, 0, false)).toBe(1);
     expect(desaturation(5000, 0, false)).toBe(1);
     expect(desaturation(0, 0, true)).toBe(1);
+  });
+
+  it('FX-17 lossGrey: the loss fade only while the run is LOST, cleared after a Continue', () => {
+    expect(lossGrey(200, 0, 'LOST', false)).toBe(desaturation(200, 0, false));
+    expect(lossGrey(5000, 0, 'LOST', false)).toBe(1);
+    expect(lossGrey(5000, 0, 'AIMING', false)).toBe(0);
+    expect(lossGrey(5000, 0, 'RESOLVING', true)).toBe(0);
+    expect(lossGrey(5000, -1, 'LOST', false)).toBe(0);
   });
 
   it('FX-16 PerfMonitor: performance mode turns on once the average frame over a 3 s window exceeds 20 ms and stays on; long gaps are ignored; forced on for TV; sparkCount scales bursts by 0.3', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FakeClock } from '../../tests/support/fakes';
 import { resolve } from '../../tests/support/index';
-import { stateHash } from '../core/index';
+import { stateHash, type Placement } from '../core/index';
 import { decodeSave, encodeSave } from '../meta/exportCode';
 import { SAVE_KEY, SaveStore, STARTING_COINS, defaultSave, type SaveV4 } from '../meta/save';
 import { createFakePlatform } from '../platform/fake';
@@ -144,25 +144,58 @@ describe('app shell (Tech Spec §7.4)', () => {
   });
 });
 
-describe('pre-run sheet (UI-14)', () => {
-  it('UI-14 the Core skips the pre-run sheet with one ability; with more it opens it and remembers the pick', () => {
+describe('no pre-run sheet (UI-14, RULE-ABL-01)', () => {
+  it('UI-14 the Core and a level start at once with the last ability used', () => {
     const one = setup();
     one.app.endless();
     expect(one.app.fsm.state).toBe('GAME');
     expect(one.app.session?.run.config.ability).toBe('powerShot');
+    expect(one.app.swapAbility()).toBe(false); // only one unlocked
 
+    const two = setup({
+      abilitiesUnlocked: ['powerShot', 'shockwave', 'pierce'],
+      highestUnlocked: 5,
+    });
+    two.store.update((s) => {
+      s.settings.lastAbility = 'pierce';
+    });
+    two.app.openLevels();
+    expect(two.app.playLevel(2)).toBe(true);
+    expect(two.app.fsm.state).toBe('GAME');
+    expect(two.app.session?.run.config.ability).toBe('pierce');
+  });
+
+  it('UI-14 swapAbility on turn 1 cycles the unlocked abilities on the same board and keeps the placed piece', () => {
     const { app, store } = setup({ abilitiesUnlocked: ['powerShot', 'shockwave'] });
+    app.nextSeed = 5;
     app.endless();
-    expect(app.fsm.state).toBe('PRE_RUN');
-    expect(app.view().abilities).toEqual(['powerShot', 'shockwave']);
-    app.preRunBack();
-    expect(app.fsm.state).toBe('HOME');
-    app.endless();
-    app.startEndless('shockwave');
-    expect(app.fsm.state).toBe('GAME');
-    expect(app.session?.run.config.ability).toBe('shockwave');
+    const s0 = app.session ?? fail();
+    const seed = s0.run.config.seed;
+    const piece = s0.run.pieceQueue()[0] ?? fail();
+    const at = { row: 5, col: 1 };
+    const placed: Placement =
+      piece === 'mirror'
+        ? { type: 'mirror', at, dir: '/' }
+        : piece === 'portal'
+          ? { type: 'portal', entry: at, exit: { row: 6, col: 7 } }
+          : { type: piece, at };
+    expect(s0.run.setPlacement(placed).ok).toBe(true);
+    expect(app.view().canSwapAbility).toBe(true);
+    expect(app.swapAbility()).toBe(true);
+    const s1 = app.session ?? fail();
+    expect(s1.run.config.ability).toBe('shockwave');
+    expect(s1.run.config.seed).toBe(seed);
+    expect(s1.run.state.pieces.tentative).toEqual(s0.run.state.pieces.tentative);
+    expect(s1.run.state.grid).toEqual(s0.run.state.grid);
     expect(store.get().settings.lastAbility).toBe('shockwave');
-    expect(app.view().lastAbility).toBe('shockwave');
+    expect(app.fsm.state).toBe('GAME');
+    expect(app.swapAbility()).toBe(true);
+    expect(app.session?.run.config.ability).toBe('powerShot');
+    // After the first shot it is locked in.
+    const s2 = app.session ?? fail();
+    s2.run.state.turn = 2;
+    expect(app.view().canSwapAbility).toBe(false);
+    expect(app.swapAbility()).toBe(false);
   });
 });
 
@@ -325,7 +358,7 @@ describe('levels flow (FSM-04)', () => {
     expect(app.fsm.state).toBe('HOME');
   });
 
-  it('FSM-04 clearing level 10 unlocks Shockwave; with two abilities a level opens the pre-run sheet', () => {
+  it('FSM-04 clearing level 10 unlocks Shockwave; the next level starts straight away with it', () => {
     const { app, store, clock } = setup({ highestUnlocked: 10 });
     app.openLevels();
     app.playLevel(10);
@@ -337,12 +370,8 @@ describe('levels flow (FSM-04)', () => {
     expect(app.view().levelResults).toMatchObject({ won: true, unlocked: 'Shockwave unlocked!' });
     expect(store.get().abilitiesUnlocked).toEqual(['powerShot', 'shockwave']);
     app.toMap();
+    expect(store.get().settings.lastAbility).toBe('shockwave');
     app.playLevel(3);
-    expect(app.fsm.state).toBe('PRE_RUN');
-    app.preRunBack();
-    expect(app.fsm.state).toBe('LEVEL_MAP');
-    app.playLevel(3);
-    app.preRunStart('shockwave');
     expect(app.fsm.state).toBe('GAME');
     expect(app.session?.run.config.ability).toBe('shockwave');
     const mode = app.session?.run.config.mode;

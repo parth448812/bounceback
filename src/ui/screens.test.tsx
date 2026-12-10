@@ -12,7 +12,6 @@ import { Game } from './screens/Game';
 import { Home } from './screens/Home';
 import { LevelMap, mapTrail } from './screens/LevelMap';
 import { LevelResults } from './screens/LevelResults';
-import { PreRun } from './screens/PreRun';
 import { Pause } from './screens/Pause';
 import { Results } from './screens/Results';
 import { Settings } from './screens/Settings';
@@ -499,49 +498,6 @@ describe('UI screens (GDD §10.1)', () => {
     expect(screen.getByRole('alert').textContent).toMatch(/danger/i);
   });
 
-  it('UI-14 the pre-run sheet lists unlocked abilities, preselects the last one, and starts with the choice', () => {
-    const onStart = vi.fn();
-    const onBack = vi.fn();
-    render(
-      <PreRun
-        abilities={['powerShot', 'shockwave']}
-        selected="shockwave"
-        onStart={onStart}
-        onBack={onBack}
-      />,
-    );
-    const radios = screen.getAllByRole('radio');
-    expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual(['Power Shot', 'Shockwave']);
-    expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'true']);
-    expect(screen.queryByRole('radio', { name: 'Pierce' })).toBeNull();
-    fireEvent.click(radios[0] as HTMLElement);
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    expect(onStart).toHaveBeenCalledWith('powerShot');
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(onBack).toHaveBeenCalledOnce();
-  });
-
-  it('UI-35 the pre-run sheet focuses the chosen ability and marks it with a check', () => {
-    render(
-      <PreRun
-        abilities={['powerShot', 'shockwave', 'pierce']}
-        selected="pierce"
-        onStart={vi.fn()}
-        onBack={vi.fn()}
-      />,
-    );
-    const pierce = screen.getByRole('radio', { name: 'Pierce' });
-    expect(document.activeElement).toBe(pierce);
-    expect(pierce.querySelector('.ability-check')).not.toBeNull();
-    expect(
-      screen.getByRole('radio', { name: 'Power Shot' }).querySelector('.ability-check'),
-    ).toBeNull();
-    fireEvent.click(screen.getByRole('radio', { name: 'Shockwave' }));
-    expect(
-      screen.getAllByRole('radio').filter((r) => r.querySelector('.ability-check')),
-    ).toHaveLength(1);
-  });
-
   it('UI-36 when every unlocked level is cleared the newest one shows its stars, not the Core', () => {
     const spy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
     const levels = Array.from({ length: 3 }, (_, i) => ({
@@ -924,17 +880,6 @@ describe('M6 shop and settings (GDD §10.1, §13)', () => {
       ],
       ['pause', () => <Pause onResume={noop} onRestart={noop} onSettings={noop} onQuit={noop} />],
       [
-        'prerun',
-        () => (
-          <PreRun
-            abilities={['powerShot', 'shockwave']}
-            selected="powerShot"
-            onStart={noop}
-            onBack={noop}
-          />
-        ),
-      ],
-      [
         'map',
         () => (
           <LevelMap
@@ -1088,25 +1033,13 @@ describe('M7 accessibility pass (NFR-08)', () => {
     expect(screen.getByTestId('turn').getAttribute('aria-live')).toBe('polite');
   });
 
-  it('UI-30 D-pad focus order on the remaining menus: Shop, pre-run sheet, level loss', () => {
+  it('UI-30 D-pad focus order on the remaining menus: Shop, level loss', () => {
     const shop = render(<Shop {...shopBase} />);
     const order = focusOrder(shop.container);
     expect(order[0]).toBe('Back');
     expect(order.slice(1, 4)).toEqual(['Balls', 'Trails', 'Themes']);
     expect(order.length).toBeGreaterThan(4);
     shop.unmount();
-    const pre = render(
-      <PreRun
-        abilities={['powerShot', 'shockwave']}
-        selected="shockwave"
-        onStart={noop}
-        onBack={noop}
-      />,
-    );
-    const po = focusOrder(pre.container);
-    expect(po[po.length - 1]).toBe('Back');
-    expect(po).toContain('Start');
-    pre.unmount();
     const lost = render(<LevelResults {...lrBase} won={false} stars={0} reason="crushed" />);
     expect(focusOrder(lost.container)).toEqual(['Retry', 'Map']);
     lost.unmount();
@@ -1246,7 +1179,7 @@ describe('playtest fixes before M8 (GDD §8, §9.1, §10.1)', () => {
     ]);
     const card = screen.getByTestId('continue-offer');
     expect(card.textContent).toMatch(/Keep going\?/);
-    expect(screen.getByTestId('wallet').textContent).toMatch(/180/);
+    expect(screen.getByTestId('wallet').textContent).toMatch(/You have\s*180/);
     const row = container.querySelector('.ro-actions');
     expect([...(row?.querySelectorAll('button') ?? [])].map((b) => b.textContent)).toEqual([
       'Play again',
@@ -1292,5 +1225,30 @@ describe('playtest fixes before M8 (GDD §8, §9.1, §10.1)', () => {
     g.unmount();
     render(<Game {...props} hud={{ ...hud, aimDeg: null }} />);
     expect(screen.getByTestId('aim-bar').textContent).toContain('–');
+  });
+
+  it('UI-42 the ability explains itself: swap tag on turn 1, ready and armed callouts, none while charging or flying', () => {
+    const onSwap = vi.fn();
+    const callout = () => document.querySelector('[data-testid="ability-callout"]');
+    const r1 = render(
+      <Game {...props} hud={{ ...hud, canSwapAbility: true }} onSwapAbility={onSwap} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Swap ability, now Power Shot' }));
+    expect(onSwap).toHaveBeenCalledOnce();
+    expect(callout()?.textContent).toMatch(/Power Shot.*tap to swap/);
+    r1.unmount();
+    const r2 = render(<Game {...props} hud={hud} />);
+    expect(callout()).toBeNull(); // charging
+    r2.unmount();
+    const ready = { ...hud, ability: { ...hud.ability, charge: 100 } };
+    const r3 = render(<Game {...props} hud={ready} />);
+    expect(callout()?.textContent).toMatch(/Power Shot ready · tap: ×3 damage next shot/);
+    r3.unmount();
+    const armed = { ...hud, ability: { ...hud.ability, id: 'shockwave' as const, armed: true } };
+    const r4 = render(<Game {...props} hud={armed} />);
+    expect(callout()?.textContent).toMatch(/Shockwave on · clears the 2 lowest rows/);
+    r4.unmount();
+    render(<Game {...props} hud={{ ...ready, resolving: true }} />);
+    expect(callout()).toBeNull();
   });
 });
