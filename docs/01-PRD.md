@@ -4,7 +4,7 @@
 |---|---|
 | Owner | Parth Patel |
 | Status | Approved for planning; implementation starts at M0 |
-| Last updated | 2026-12-05 (v2: Build & Break + Target Core, native-only, TV-ready) |
+| Last updated | 2026-12-10 (in-app purchases at launch, ADR 0010) |
 | Related | [Game Design](02-GAME-DESIGN.md) · [Tech Spec](03-TECH-SPEC.md) · [Test Plan](06-TEST-PLAN.md) |
 
 ---
@@ -13,7 +13,7 @@
 I regularly have 2–20 minute gaps (passive meetings, lines, waiting rooms) and want a game on my iPhone 16 Pro Max that is:
 - quick to pick up but deep enough to chase progress for weeks,
 - one-handed, portrait, **silent**, and pausable at any instant without penalty,
-- a real challenge, with no forced ads, tracking, or real-money pay-to-win (any ad is opt-in and rewarded, ADR 0009, proposed).
+- a real challenge, with no forced ads and no tracking (any ad is opt-in and rewarded, ADR 0009, proposed). Optional in-app purchases (coin packs and a Supporter pack, ADR 0010) never gate content: everything they buy can also be earned in play, and in-run help stays capped.
 
 Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounceback adds a puzzle layer: **place a piece, then shoot**, and in Levels **thread a ball into a hidden Core** instead of grinding every block down. It's also a portfolio project in a new domain: game dev, mobile release pipelines, and TDD on a simulation.
 
@@ -31,7 +31,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 ## 3. Non-goals (v1)
 - Any hosted web version (no website, no PWA). The web build exists only for local development and automated tests.
 - Multiplayer, leaderboards, accounts, cloud save.
-- Real-money purchases, forced ads (banners, interstitials), and analytics/telemetry. The app makes **no network calls** today. Opt-in rewarded ads for coins are proposed (ADR 0009) and would be the only exception, behind the `Ads` platform port; until an ad network is wired, the shipping app shows no ad button.
+- Forced ads (banners, interstitials), subscriptions, random paid rewards, and analytics/telemetry. The app makes **no network calls** of its own. In-app purchases go through Apple's StoreKit on the device (ADR 0010, accepted 2026-12-10), so the app still collects no data. Opt-in rewarded ads for coins are proposed (ADR 0009) and would be the only exception, behind the `Ads` platform port; until an ad network is wired, the shipping app shows no ad button.
 - Landscape on phones; tablets as a first-class target (they work, letterboxed).
 - Music (SFX only, muted by default).
 - An in-game level editor.
@@ -106,6 +106,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 |---|---|---|
 | FR-040 | Coins from pickups, Golden Cores, stars, Endless runs (1 per 10 turns reached) | P1 |
 | FR-041 | Cosmetics-only shop (balls, trails, themes); coins are also spent in play on abilities and continues | P1 |
+| FR-04A | In-app purchases (ADR 0010): four coin packs and a one-time Supporter pack in a Shop **Coins** tab, bought through StoreKit, coins granted exactly once per transaction, Restore Purchases in the Shop and Settings | P0 (M8) |
 | FR-049 | Opt-in rewarded ads for coins (never forced), behind a platform port; shipping only once an ad network and privacy changes are approved (ADR 0009) | P2 |
 | FR-042 | Settings: sound, haptics, aim guide length, reduced motion, theme, left-handed HUD | P0 (sound, theme), P1 |
 | FR-043 | Export/import save code; reset progress with double confirm | P1 |
@@ -139,11 +140,11 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | NFR-02 | Performance | `tick()` (300 balls, 70 blocks, 9 pieces) ≤ 0.6 ms median in Node on CI |
 | NFR-03 | Startup | Cold start to Home ≤ 2 s on iPhone 12 |
 | NFR-04 | Size | Web bundle ≤ 1.5 MB gzipped (JS ≤ 400 KB); iOS app download ≤ 15 MB |
-| NFR-05 | Offline | 100%; zero network requests at runtime |
+| NFR-05 | Offline | 100% playable offline; the app makes no network requests of its own (StoreKit talks to Apple only while buying or restoring) |
 | NFR-06 | Battery | No rendering while paused or on menus |
 | NFR-07 | Reliability | Zero unhandled errors in E2E; invariant violations recover to the last snapshot |
 | NFR-08 | Accessibility | Tap targets ≥ 44 pt; HP always shown as a number; pieces distinguished by shape, not only color; reduced motion; VoiceOver labels on menus; full D-pad navigation of menus |
-| NFR-09 | Privacy | Collects nothing. App Store label "Data Not Collected"; Play Data safety "No data collected" |
+| NFR-09 | Privacy | Collects nothing. App Store label "Data Not Collected" (in-app purchases don't change it, ADR 0010); Play Data safety "No data collected" |
 | NFR-10 | Security | CSP in the app shell; no secrets in the repo; signing material only in encrypted CI secrets / private certs repo |
 | NFR-11 | Quality | `core` ≥ 95% lines / 90% branches; global ≥ 85% lines; tests written first |
 | NFR-12 | Cost | $0 beyond the Apple membership (and the optional $25 Google fee) |

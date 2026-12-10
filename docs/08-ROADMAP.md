@@ -12,7 +12,7 @@ Each milestone starts by writing its tests (mapping in [Test Plan §6](06-TEST-P
 | M5 | Target Core levels | 2–3 wk | Core, level format, tutorial 1–24, levelgen + bot, 100 levels, map |
 | M6 | Meta & shop | 1–2 wk | Coins, cosmetics, settings, save export/import |
 | M7 | Polish | 1–2 wk | Juice, audio, accessibility, perf on device |
-| M8 | Store release | 1 wk (+14 days if Play) | App Store submission; optional Google Play |
+| M8 | Store release + in-app purchases | 2–3 wk (+14 days if Play) | App Store 1.0 with coin packs and a Supporter pack (ADR 0010); optional Google Play |
 | M9 | Google TV (post-v1) | 2 wk | `tv` flavor, landscape layout, D-pad/gamepad, sideload + optional Play TV |
 
 ---
@@ -80,10 +80,23 @@ Juice (GDD §11) with reduced-motion variants → SFX + ambient session → acce
 ### Playtest fixes before M8 (2026-12-09)
 Parth's notes after daily use of 0.7 (GDD changelog 2026-12-09): seam hits damage both blocks, a 3-way Splitter that adds a ball, stronger abilities that can be bought with coins, Continue for coins after an Endless loss, Endless Easy / Medium / Hard, a fine-aim bar with a Fire button, levels 101–200, and opt-in rewarded-ad hooks (ADR 0009, proposed; no ad network wired). Tests: PHY-07/18, PCE-10/15, ABL-01..08, TRN-15, END-01..04, SAV-15, ECO-08..10, FSM-06, ADS-01, INP-10, INT-08, UI-31..34, BAL-02/03, LVL-05. Left for Parth: play it on device (difficulty starts, prices, aim bar feel) and decide on ads.
 
-## M8 — Store release
-Screenshots via Playwright → fastlane metadata → final name/subtitle → `fastlane deliver` → review. Optional: Play Console + 14-day closed test → production.
+## M8 — Store release + in-app purchases
+Planned 2026-12-10 (thread "Plan M8 release and monetization"); Parth chose to sell coin packs and a Supporter pack at launch (ADR 0010).
 
-**DoD:** App Store approved (or a documented decision to stay on TestFlight).
+**Entry criteria:** the 2026-12-10 playtest polish round is on main and played on device; the iPad layout is on main if 1.0 ships universal (Release guide §2.4); M7's PRF-04 and daily use show no blockers.
+
+**Parth, in App Store Connect (start now; banking and tax can take days):** accept the Paid Apps agreement, add bank and tax details, enroll in the App Store Small Business Program (15% instead of 30%), then create the five products (GDD §13) with prices, review screenshots and descriptions.
+
+**Build (tests first):**
+1. `Store` port + `FakeStore` → `meta/purchases.ts` (IAP-01..04) → save v5 (`purchases.granted`, `purchases.supporterBonusClaimed`; SAV-05 fixture) → native StoreKit 2 plugin (pinned in Tech Spec §11) → Shop Coins tab, Supporter card and bonus, Restore in Shop and Settings (UI) → E2E with `?teststore` → StoreKit sandbox test on TestFlight (buy, cancel, kill-mid-purchase, restore on a second device).
+2. Store listing: `pnpm store:shots` (Playwright, seeded scenes, CI fonts like E2E-07): iPhone 6.9" 1320×2868 and 6.3" 1206×2622, iPad 13" 2064×2752 if universal; 5–6 captioned shots each. `fastlane/metadata/en-US`: name "Bounceback Core", a subtitle of ≤ 30 characters (the old "Build the bounce. Break the core." is 33), description, keywords, promo text, support URL (`SUPPORT.md`), privacy URL, copyright. STO-01/02 check lengths and image sizes.
+3. App Store Connect: the age-rating questionnaire (Apple's 2025 system; expect 4+, "In-App Purchases" shown), App Privacy "Data Not Collected", review notes, products attached to the version.
+4. `fastlane ios store` lane + `ios-store.yml` (environment `release`): `deliver` uploads metadata and screenshots and picks the build; Parth presses Submit for Review. Version 1.0.0 via release-please `release-as`.
+5. After approval: manual release with phased release on.
+
+Optional, not on the critical path: Play Console + 14-day closed test → production (Play Billing would need its own plugin work).
+
+**DoD:** App Store 1.0 approved with all five products approved; a sandbox purchase, a restore and a crash-mid-purchase recovery verified on TestFlight (or a documented decision to stay on TestFlight).
 
 ## M9 — Google TV (post-v1)
 Spike first: run the phone APK on a Google TV emulator and a real device if available; measure fps → TV layout (landscape panels, overscan) → key and gamepad devices (already behind intents) → TV focus styles → performance mode tuning → `tv` flavor manifest + banner → sideload → optional Play TV submission.

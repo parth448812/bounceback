@@ -386,6 +386,10 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | DNG-03 | `HapticGate.turnStart(danger)`: a warning haptic once per turn when that turn starts in danger, none when not in danger or haptics are off |
 | FSM-05 | Run finale: winning a level saves progress at once but stays on GAME with `finale: 'won'` for `FINALE_MS.won`, then RESULTS; Pause and background don't pause it meanwhile; with Reduced motion a run goes to RESULTS at once (losses use `FINALE_MS.lost`) |
 | FSM-06 | Continue: after an Endless loss `view().continueOffer` = `{price: 50, adAvailable}`; `continueRun()` spends it, revives, saves the new turn as `activeRun`, RESULTS → GAME; a second loss counts no new run and offers 100; short of coins → refused; level runs never offer it |
+| IAP-01 | `meta/purchases.ts` with `FakeStore`: a verified `coins.1500` adds 1,500 coins, flushes the save, then finishes the transaction (in that order); the same transaction id again is finished without coins (RULE-META-07) |
+| IAP-02 | Cancelled, pending and failed purchases change nothing; a store that isn't available hides the Coins tab's Buy buttons and shows "Store unavailable" |
+| IAP-03 | Supporter: an entitlement at launch grants 1,000 coins once (not again after relaunch or Restore), unlocks the Supporter ball and theme, survives Reset progress (RULE-META-08) |
+| IAP-04 | Supporter bonus: shown where Watch an ad would be, with the same limits; claiming adds 25 coins; never shown without the entitlement. Restore says "Purchases restored" or "Nothing to restore" (RULE-META-09); Redeem code opens the store's sheet and a redeemed product is granted like a purchase |
 | ADS-01 | `watchAd()`: no provider → false, no offer; closed early → no coins; watched → +25 coins (opt-in only, ADR 0009) |
 | SFX-01 | Synthesized SFX: every `SfxId` (12, ≤ 14) has a recipe; each renders 30–900 ms with a peak in (0.05, 1], first and last samples near 0 (no click), the same samples every time; all 12 together ≤ 150 KB as 16-bit samples |
 | SFX-02 | `SfxGate`: a sound replays only after its minimum gap; at most 8 voices at once; nothing with Sound off |
@@ -480,6 +484,12 @@ Static checks on the native project, fastlane, and workflows (`tests/release/rel
 | REL-05 | App icon: `AppIcon.appiconset/Contents.json` lists exactly one universal iOS 1024×1024 image; that PNG is 1024×1024, 8-bit RGB with no alpha (IHDR colour type 2), and byte-identical to `assets/brand/app-icon-1024.png` (exported from `assets/brand/app-icon.svg`) |
 | REL-06 | Launch screen: `LaunchScreen.storyboard` has no image view and no system background, only a view in sRGB Midnight navy `#0b0f1c`; `Splash.imageset` is gone; Info.plist names `LaunchScreen`; `capacitor.config.ts` `backgroundColor` and `index.html`'s `<html style>` use the same navy |
 
+### 4.23c Store listing (M8)
+| ID | Spec |
+|---|---|
+| STO-01 | `fastlane/metadata/en-US`: name ≤ 30, subtitle ≤ 30, keywords ≤ 100 (comma-separated, no spaces after commas), promo text ≤ 170, description ≤ 4,000 characters; support and privacy URLs point into the public repo and those files exist |
+| STO-02 | Every store screenshot is PNG with no alpha at an accepted App Store size for its device folder (iPhone 1320×2868 or 1206×2622; iPad 2064×2752), 1–10 per folder |
+
 ### 4.23b Supply chain and workflow security
 Static checks on `.github/` (`tests/release/release-config.test.ts`), with the live gates in CI/CD §3–4.
 | ID | Spec |
@@ -546,4 +556,5 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | 0.5.0 feedback | SAV-05 (v2 → v3)/14, INP-08, UI-25..28, TOUR-01..04, E2E-16..18 (onboarding and button feel) |
 | M7 | FX-14..16, FSM-05, SFX-01..03, HAP-02 (bumper boing), INP-09, UI-29/30, REL-06, E2E-07, PRF-04 (manual), device checklist (§5) |
 | Playtest fixes before M8 (2026-12-09) | PHY-07/18, PCE-10/14/15, ABL-01..05/08, TRN-15, END-01..04, SAV-05 (v3 → v4)/13/15, ECO-07..10, FSM-06, ADS-01, INT-08, INP-10, UI-08/31..36, LVL-05/09, BAL-02/03 (levels 101–200), GLD-01..05 regenerated |
+| M8 | IAP-01..04, SAV-05 (v4 → v5), STO-01/02, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
 | M9 | LAY-04, TV-01..08, NAT-03 |

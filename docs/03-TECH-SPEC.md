@@ -448,13 +448,25 @@ interface Audio { unlock(): Promise<void>; play(id: SfxId): void; setEnabled(on:
 interface Lifecycle { onBackground(cb: () => void): void; onForeground(cb: () => void): void }
 interface Clock { now(): number; setTimeout(cb: () => void, ms: number): unknown; clearTimeout(h: unknown): void }
 interface Ads { available(): boolean; showRewarded(): Promise<boolean> } // opt-in rewarded ads only (ADR 0009)
-interface Platform { storage: Storage; ads: Ads; haptics: Haptics; audio: Audio; lifecycle: Lifecycle; clock: Clock;
+type StoreProductId = 'coins.500' | 'coins.1500' | 'coins.3500' | 'coins.8000' | 'supporter'
+type StorePurchase = { productId: StoreProductId; transactionId: string; finish(): Promise<void> }
+interface Store {                    // in-app purchases, StoreKit 2 on device (ADR 0010)
+  available(): boolean
+  products(): Promise<{ id: StoreProductId; displayPrice: string }[]>
+  buy(id: StoreProductId): Promise<'purchased' | 'cancelled' | 'pending' | 'failed'>
+  onPurchase(cb: (p: StorePurchase) => void): void   // verified transactions, including ones left unfinished last session
+  entitlements(): Promise<StoreProductId[]>            // non-consumables owned now (Supporter)
+  restore(): Promise<StoreProductId[]>
+  redeemCode(): Promise<void>                          // Apple's offer-code sheet; redeemed products arrive through onPurchase
+}
+interface Platform { storage: Storage; ads: Ads; store: Store; haptics: Haptics; audio: Audio; lifecycle: Lifecycle; clock: Clock;
   isNative: boolean; formFactor: 'phone' | 'tv'; randomSeed(): number }
 ```
 - `native` (shipping): `@capacitor/preferences`, `@capacitor/haptics`, `@capacitor/app`. `formFactor` comes from a build-time flag (`VITE_FORM_FACTOR`, set by the Android `tv` flavor's web build).
 - `web` (dev server and Playwright only; never deployed): localStorage, Web Audio, `visibilitychange`, haptics no-op.
 - **Audio** (both `native` and `web`, GDD §14): `WebAudioSfx` (`src/platform/webAudio.ts`, SFX-03) creates its `AudioContext` on `unlock()`, which bootstrap calls on the first `pointerdown` / `touchend` / `keydown` (`onFirstGesture` in `input/devices/press.ts`, INP-09; it reads nothing from the event, ADR 0008), because WebKit only starts audio inside a gesture. Unlock renders the 12 sounds once from `synth.ts` (`renderSfx(def, sampleRate)`, pure, seeded noise) into 22.05 kHz `AudioBuffer`s (Web Audio resamples on playback) behind one gain node (0.8); `play` starts a buffer source and does nothing before unlock, while disabled, or while suspended. The context is suspended on background and resumed on foreground. In the native app WKWebView plays it under the `.ambient` session from `AppDelegate`. A browser without Web Audio stays silent.
 - **Ads** (ADR 0009, proposed): `native` has no ad network yet (`available()` false, so no ad button shows); `web` shows a 3-second full-screen test ad only with `?testads` in the URL (Close early = false); `fake` has `FakeAds` (`ready`, `nextResult`).
+- **Store** (ADR 0010, M8): `native` wraps a Capacitor StoreKit 2 plugin (chosen and pinned in §11 when built); only StoreKit-verified transactions reach `onPurchase`. `meta/purchases.ts` grants coins (RULE-META-07: add, flush, then `finish()`; ids already in `save.purchases.granted` are finished without granting) and caches the Supporter entitlement. `web` sells nothing unless `?teststore` is in the URL (instant fake purchases for E2E); `fake` has `FakeStore`.
 - `fake` (unit tests).
 
 ## 8. Native shell (Capacitor 8)
@@ -521,6 +533,7 @@ Validated at load by a hand-written guard: exactly one `K`, matching `PA`/`PZ` d
 | tsx | 4.23.15 | Runs TypeScript tools (`tools/*.ts`) on Windows and CI | MIT | M0 |
 | @types/node | 22.x | Node types for tools/configs | MIT | M0 |
 | tar (override, transitive via @capacitor/cli) | 8.1.3 | `@capacitor/cli` 8.x asks for `tar ^7`, which has high-severity advisories; `pnpm-workspace.yaml` `overrides:` pins the patched 8.x (the CLI only calls `tar.extract({ file, cwd })`, unchanged in 8). Drop the override once Capacitor depends on tar 8 | ISC | Security hardening |
+| (M8) Capacitor StoreKit 2 plugin | TBD when M8 builds it | In-app purchases behind the `Store` port (ADR 0010): open source, StoreKit 2, no server, no analytics | must be MIT/Apache | M8 |
 | fastlane (Ruby gem via Bundler, CI only; `Gemfile.lock` committed) | 2.242.0 | iOS signing (`match`), build, TestFlight upload (Android upload from M8) | MIT | M3b |
 
 Runtime: Node 22 LTS (required by Capacitor 8; Capacitor 9 needs Node 24, so stay on 8 until a deliberate upgrade), pnpm 10 via corepack (`packageManager` in `package.json`). CI-only tools: actionlint 1.7.12 (`go run`), Ruby 3.3 + Bundler on macOS runners for fastlane (`ruby/setup-ruby`), GitHub Actions pinned by commit SHA (SEC-01). Dependency advisories are a CI gate (`pnpm audit --audit-level high`, SEC-02): fix one by upgrading, or by pinning a patched transitive version under `overrides:` in `pnpm-workspace.yaml` and listing it in the table above.
