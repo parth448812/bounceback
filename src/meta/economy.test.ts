@@ -105,7 +105,7 @@ describe('economy (GDD §13, RULE-META-01..03)', () => {
   });
 
   it('ECO-08 prices: abilities 15 + 10 per earlier buy; continues 50, 100, 200, then none; spend', () => {
-    expect([0, 1, 2, 5].map(abilityPrice)).toEqual([15, 25, 35, 65]);
+    expect([0, 1, 2, 4].map(abilityPrice)).toEqual([15, 25, 35, 55]);
     expect([0, 1, 2, 3].map(continuePrice)).toEqual([50, 100, 200, null]);
     expect(AD_REWARD_COINS).toBe(25);
     const s = fresh(40);
@@ -113,6 +113,10 @@ describe('economy (GDD §13, RULE-META-01..03)', () => {
     expect(s.coins).toBe(40);
     expect(spend(s, 15)).toEqual({ ok: true, value: { coins: 25 } });
     expect(s.coins).toBe(25);
+  });
+
+  it('ECO-13 abilityPrice is null from the sixth buy on (MAX_ABILITY_BUYS = 5, RULE-ABL-05)', () => {
+    expect([5, 6, 20].map(abilityPrice)).toEqual([null, null, null]);
   });
 
   it('ECO-09 a continued run records again: no second run, only the coins and turns earned since', () => {

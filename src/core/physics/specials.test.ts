@@ -12,6 +12,7 @@ import {
   type ScenarioOpts,
 } from '../../../tests/support/index';
 import {
+  MAX_ABILITY_BUYS,
   restoreRun,
   type Ball,
   type BlockCell,
@@ -621,6 +622,24 @@ describe('abilities (GDD §8, Tech Spec §5.8)', () => {
     const snap = run.snapshot();
     expect(snap.abilityBuys).toBe(1);
     expect(restoreRun(snap).state.abilityBuys).toBe(1);
+  });
+
+  it('ABL-10 at most MAX_ABILITY_BUYS (5) bought activations per run, then BUY_LIMIT; the meter still works', () => {
+    expect(MAX_ABILITY_BUYS).toBe(5);
+    const run = make({ 2: '. . . S99 . . . . .' });
+    for (let i = 0; i < 5; i++) {
+      expect(run.activateAbility({ bought: true }).ok).toBe(true);
+      fireAndResolve(run, STRAIGHT_UP);
+    }
+    expect(run.state.abilityBuys).toBe(5);
+    run.state.meter.charge = 0;
+    expect(run.activateAbility({ bought: true })).toEqual({ ok: false, error: 'BUY_LIMIT' });
+    expect(run.state.pendingAbility).toBeNull();
+    expect(run.state.abilityBuys).toBe(5);
+    // A full meter still gives its free use.
+    run.state.meter.charge = 10 * run.state.ballCount;
+    run.state.meterFullEmitted = true;
+    expect(run.activateAbility().ok).toBe(true);
   });
 });
 

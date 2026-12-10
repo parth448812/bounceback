@@ -783,6 +783,26 @@ describe('QA batch 9: rules in the app shell', () => {
     expect(run.state.pendingAbility).toBeNull();
   });
 
+  it('ECO-13 after five bought uses in a run the buy chip is gone: abilityPrice null, no coins spent', () => {
+    const { app, store } = setup({ coins: 1000 });
+    app.startEndless();
+    const run = app.session?.run ?? fail();
+    for (let i = 0; i < 5; i++) {
+      run.state.meter.charge = 0;
+      expect(app.buyAbility()).toBe(true);
+      run.fire({ x: 0, y: -1 });
+      resolve(run);
+      app.session?.endFrame();
+      if (run.state.phase !== 'AIMING') break;
+    }
+    expect(run.state.abilityBuys).toBe(5);
+    expect(store.get().coins).toBe(1000 - (15 + 25 + 35 + 45 + 55));
+    run.state.meter.charge = 0;
+    expect(app.abilityPrice()).toBeNull();
+    expect(app.buyAbility()).toBe(false);
+    expect(store.get().coins).toBe(825);
+  });
+
   it('FSM-11 Reset progress or Import from Settings opened in Pause ends the run and goes Home', () => {
     for (const how of ['reset', 'import'] as const) {
       const { app } = setup({ coins: 40 });
