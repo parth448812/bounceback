@@ -16,6 +16,8 @@ import { Pause } from './screens/Pause';
 import { Results } from './screens/Results';
 import { Settings } from './screens/Settings';
 import { Shop } from './screens/Shop';
+import { PRIVACY_POINTS, PRIVACY_SUMMARY, PRIVACY_URL } from './legal/privacy';
+import NOTICES from './legal/notices.json';
 
 afterEach(cleanup);
 
@@ -935,6 +937,58 @@ describe('M6 shop and settings (GDD §10.1, §13)', () => {
     expect(screen.getByText(/PixiJS/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('switch', { name: /sound/i })).toBeTruthy();
+  });
+
+  it('UI-48 Privacy shows the shared policy points and links to the full policy (QA-T4-05)', () => {
+    render(
+      <Settings
+        settings={settingsBase}
+        version="0.0.0"
+        {...settingsExtra}
+        onChange={noop}
+        onBack={noop}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Privacy' }));
+    expect(screen.getByText(PRIVACY_SUMMARY)).toBeTruthy();
+    for (const pt of PRIVACY_POINTS) {
+      expect(screen.getByText(pt.title)).toBeTruthy();
+      expect(screen.getByText(pt.text)).toBeTruthy();
+    }
+    // Game Center (M8) is named; the old "no sign-in" line is gone.
+    expect(PRIVACY_POINTS.some((pt) => pt.text.includes('Game Center'))).toBe(true);
+    expect(screen.queryByText(/no sign-in/i)).toBeNull();
+    const link = screen.getByRole('link', { name: 'Full privacy policy' });
+    expect(link.getAttribute('href')).toBe(PRIVACY_URL);
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('UI-47 Credits › Open-source licences lists every bundled notice with its licence text', () => {
+    render(
+      <Settings
+        settings={settingsBase}
+        version="0.0.0"
+        {...settingsExtra}
+        onChange={noop}
+        onBack={noop}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Credits' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open-source licences' }));
+    expect(screen.getByRole('heading', { name: 'Licences' })).toBeTruthy();
+    const page = screen.getByTestId('settings');
+    expect(NOTICES.packages.length).toBeGreaterThan(5);
+    for (const n of NOTICES.packages) {
+      const row = within(page).getByTestId(`notice-${n.name}`);
+      expect(row.textContent).toContain(n.name);
+      expect(row.textContent).toContain(n.license);
+      for (const c of n.copyright) expect(row.textContent).toContain(c);
+    }
+    const texts = page.querySelectorAll('pre.licence-text');
+    expect(texts).toHaveLength(NOTICES.texts.length);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('heading', { name: 'Credits' })).toBeTruthy();
   });
 
   it('UI-24 Endless results show the coins earned', () => {

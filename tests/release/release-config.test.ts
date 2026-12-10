@@ -1,6 +1,7 @@
 // Test Plan §4.23a: static checks on the iOS release pipeline (M3b). The real proof is the
 // first signed TestFlight upload from CI (ADR 0005); these keep the config from drifting.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -140,6 +141,94 @@ describe('REL-02 iOS project', () => {
     expect(key('ITSAppUsesNonExemptEncryption')).toBe('<false/>');
     expect(key('CFBundleShortVersionString')).toBe('<string>$(MARKETING_VERSION)</string>');
     expect(key('CFBundleVersion')).toBe('<string>$(CURRENT_PROJECT_VERSION)</string>');
+  });
+
+  it('REL-02 requires arm64, not the 32-bit armv7 of the Capacitor template (QA-T4-10)', () => {
+    expect(key('UIRequiredDeviceCapabilities')).toMatch(
+      /^<array>\s*<string>arm64<\/string>\s*<\/array>$/,
+    );
+    expect(plist).not.toContain('armv7');
+  });
+});
+
+describe('Test Plan §4.23a store compliance (REL-08..10)', () => {
+  const MANIFEST = 'ios/App/App/PrivacyInfo.xcprivacy';
+
+  it('REL-08 the App target ships a privacy manifest declaring UserDefaults (CA92.1), no tracking, no collected data', () => {
+    const m = read(MANIFEST);
+    expect(m).toMatch(/<key>NSPrivacyTracking<\/key>\s*<false\/>/);
+    expect(m).toMatch(/<key>NSPrivacyTrackingDomains<\/key>\s*<array\/>/);
+    expect(m).toMatch(/<key>NSPrivacyCollectedDataTypes<\/key>\s*<array\/>/);
+    // @capacitor/preferences stores the save in UserDefaults, a required-reason API (ITMS-91053).
+    const apis =
+      /<key>NSPrivacyAccessedAPITypes<\/key>\s*<array>([\s\S]*)<\/array>\s*<\/dict>\s*<\/plist>/.exec(
+        m,
+      )?.[1] ?? '';
+    const entries = [...apis.matchAll(/<dict>([\s\S]*?)<\/dict>/g)].map((e) => e[1] ?? '');
+    const types = entries.map(
+      (e) => /<key>NSPrivacyAccessedAPIType<\/key>\s*<string>(\w+)<\/string>/.exec(e)?.[1],
+    );
+    expect(types).toEqual(['NSPrivacyAccessedAPICategoryUserDefaults']);
+    expect(entries[0]).toMatch(
+      /<key>NSPrivacyAccessedAPITypeReasons<\/key>\s*<array>\s*<string>CA92\.1<\/string>\s*<\/array>/,
+    );
+    // Copied into the app bundle: a file reference plus a Resources build file.
+    const pbx = read('ios/App/App.xcodeproj/project.pbxproj');
+    expect(pbx).toMatch(
+      /\/\* PrivacyInfo\.xcprivacy \*\/ = \{isa = PBXFileReference;[^}]*path = PrivacyInfo\.xcprivacy;/,
+    );
+    expect(pbx).toMatch(/\/\* PrivacyInfo\.xcprivacy in Resources \*\/ = \{isa = PBXBuildFile;/);
+    const resources =
+      /isa = PBXResourcesBuildPhase;[\s\S]*?files = \(([\s\S]*?)\);/.exec(pbx)?.[1] ?? '';
+    expect(resources).toContain('PrivacyInfo.xcprivacy in Resources');
+  });
+
+  it('REL-09 SUPPORT.md is the support URL: bugs, purchases, saves, contact', () => {
+    const s = read('SUPPORT.md');
+    for (const h of [
+      /^## Report a bug/m,
+      /^## Restore purchases/m,
+      /^## Move or back up your save/m,
+      /^## Contact/m,
+    ])
+      expect(s).toMatch(h);
+    expect(s).toContain('https://github.com/parth448812/bounceback/issues');
+    expect(s).toMatch(/PRIVACY\.md/);
+    const url = 'https://github.com/parth448812/bounceback/blob/main/SUPPORT.md';
+    expect(read('docs/05-CI-CD.md')).toContain(`| Support URL | \`${url}\` |`);
+    expect(read('docs/07-RELEASE-AND-DISTRIBUTION.md')).toContain(url);
+  });
+
+  it('REL-10 the bundled licence notices match the shipped dependencies (pnpm notices --check)', () => {
+    const r = spawnSync(process.execPath, [join(ROOT, 'tools/notices.mjs'), '--check'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+    expect(r.stderr + r.stdout).toContain('notices up to date');
+    expect(r.status).toBe(0);
+    const n = JSON.parse(read('src/ui/legal/notices.json')) as {
+      packages: { name: string; license: string; copyright: string[]; text: number }[];
+      texts: string[];
+    };
+    const names = n.packages.map((p) => p.name);
+    // Runtime JS in the bundle, the native Capacitor runtime, and the bundled font.
+    for (const want of [
+      'pixi.js',
+      'preact',
+      'fflate',
+      '@capacitor/core',
+      '@capacitor/ios',
+      'earcut',
+      'tiny-lru',
+      'Fredoka',
+    ])
+      expect(names).toContain(want);
+    // Type-only packages ship no code.
+    expect(names.filter((x) => x.startsWith('@types/') || x === '@webgpu/types')).toEqual([]);
+    for (const p of n.packages) {
+      expect(p.copyright.length, p.name).toBeGreaterThan(0);
+      expect(n.texts[p.text], p.name).toBeTruthy();
+    }
   });
 });
 
@@ -374,5 +463,16 @@ describe('Test Plan §4.23a launch screen (REL-06)', () => {
   it('REL-06 the web view and the page start navy too (Capacitor backgroundColor, <html> style)', () => {
     expect(read('capacitor.config.ts')).toMatch(new RegExp(`backgroundColor: '${NAVY}'`));
     expect(read('index.html')).toMatch(new RegExp(`<html[^>]*style="background:\\s*${NAVY}"`));
+  });
+});
+
+describe('Test Plan §4.23a privacy text (UI-48)', () => {
+  it('UI-48 PRIVACY.md carries every in-app privacy point word for word', async () => {
+    const { PRIVACY_POINTS, PRIVACY_SUMMARY, PRIVACY_URL } =
+      await import('../../src/ui/legal/privacy');
+    const md = read('PRIVACY.md');
+    expect(md).toContain(PRIVACY_SUMMARY);
+    for (const pt of PRIVACY_POINTS) expect(md).toContain(`- **${pt.title}.** ${pt.text}`);
+    expect(PRIVACY_URL).toBe('https://github.com/parth448812/bounceback/blob/main/PRIVACY.md');
   });
 });
