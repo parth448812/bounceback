@@ -90,7 +90,7 @@ Run `ios-bootstrap.yml` (Actions → ios-bootstrap → Run workflow, then approv
 2. Enroll in the **App Store Small Business Program** (developer.apple.com/app-store/small-business-program): Apple's commission drops from 30% to 15% while proceeds stay under $1M a year. Enroll before the first sale.
 3. App → Monetization → In-App Purchases: create the five products with the ids in GDD §13.
 4. Users and Access → Sandbox: create a sandbox tester to buy on TestFlight builds without being charged.
-5. Giving products away (owner gifts, giveaways, support refunds): the product's page → Offer Codes → a **Free Offer**, then one-time-use codes (500–25,000 per batch, expire within 6 months) or a custom code. Players redeem in the App Store or with Shop › Coins › Redeem code. Up to 10 active offers and 1 million codes per quarter; each customer redeems one code per offer. No server needed: the redeemed product arrives as a normal verified transaction.
+5. Giving products away (owner gifts, giveaways, support refunds): the product's page → Offer Codes → a **Free Offer**, then one-time-use codes (500–25,000 per batch, expire within 6 months) or a custom code. Players redeem inside the game (Shop › Coins › Redeem code opens Apple's sheet in the app; the App Store also accepts them). A free Supporter code gives ad-free plus the Supporter perks. Up to 10 active offers and 1 million codes per quarter; each customer redeems one code per offer. No server needed: the redeemed product arrives as a normal verified transaction.
 
 Submit with `fastlane deliver`, then "Submit for Review" (typically 1–2 days).
 

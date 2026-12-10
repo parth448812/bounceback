@@ -16,7 +16,7 @@ Constraints:
 - **StoreKit 2, on device.** A Capacitor StoreKit 2 plugin behind a new `Store` platform port (Tech Spec §7.6), like `Ads`. Verification uses StoreKit 2's signed transactions on the device; no receipt server and no third-party purchase service (RevenueCat and similar add an SDK, a network service and data collection). The plugin is chosen and pinned in Tech Spec §11 when M8 builds it.
 - **Grant once.** A coin pack's coins are added and the save flushed before the transaction is finished, and a transaction id is never granted twice (survives a crash between the two).
 - **Supporter is an entitlement, not save data.** It's read from StoreKit's current entitlements at launch and on Restore; the save only caches it. Reset progress (RULE-META-04) doesn't remove it.
-- **Owner gifts through Apple offer codes.** Free offer codes from App Store Connect work for coin packs and the Supporter pack; the Shop has a Redeem code link. No in-house gift-code system (it would need signing keys and couldn't be revoked).
+- **Owner gifts through Apple offer codes.** Free offer codes from App Store Connect work for coin packs and the Supporter pack; redemption is fully in-app (a Redeem code button in Shop › Coins opens StoreKit's offer-code sheet; the player never leaves the game). A free Supporter code is also how to give someone ad-free, since Supporter owners never see ads (ADR 0009). No in-house gift-code system (it would need signing keys and couldn't be revoked).
 - **Web and tests.** The `web` build sells nothing unless `?teststore` is in the URL (a fake store for E2E); `fake` has `FakeStore`.
 
 ## Consequences

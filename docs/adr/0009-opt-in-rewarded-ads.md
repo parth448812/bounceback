@@ -13,6 +13,8 @@ Today the app makes no network calls, collects no data and has no third-party SD
 - Until an ad network is chosen and wired, the shipping app's `ads.available()` is false and no ad button shows. Dev and E2E web builds have a 3-second test ad behind `?testads`.
 - Wiring a real network is its own change: plugin and version noted in Tech Spec §11, `PRIVACY.md` and the App Store privacy label updated, the ATT prompt (or non-personalised ads only), and these docs moved to Accepted.
 
+- Owners of the Supporter pack (ADR 0010) never see an ad: they get the same reward from a "Supporter bonus" button with no ad, and any future ad format is skipped for them too.
+
 ## Consequences
 - ✅ Everything else in the playtest pass (continue, bought abilities, coins) ships without waiting on ads.
 - ✅ The ad decision stays reversible: removing the port's real implementation removes ads.
