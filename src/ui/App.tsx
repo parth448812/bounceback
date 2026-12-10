@@ -129,6 +129,11 @@ export function App({ model }: { model: UiModel }) {
         )}
         {v.screen === 'PAUSED' && (
           <Pause
+            subtitle={
+              hud
+                ? `${hud.level === null ? 'Endless' : `Level ${hud.level}`} · Turn ${hud.turn}`
+                : undefined
+            }
             onResume={a.resumeGame}
             onRestart={a.restart}
             onSettings={a.openSettings}
