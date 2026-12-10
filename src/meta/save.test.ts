@@ -377,7 +377,14 @@ describe('save robustness (QA batch 4, Tech Spec §6.3)', () => {
       '5': { stars: 2, bestTurns: 3 },
     });
     const e = load({
-      endless: { best: -3, runs: 2.5, bestMedium: 1e300, runsMedium: 'x', bestHard: 4, runsHard: 5 },
+      endless: {
+        best: -3,
+        runs: 2.5,
+        bestMedium: 1e300,
+        runsMedium: 'x',
+        bestHard: 4,
+        runsHard: 5,
+      },
     })?.endless;
     expect(e).toEqual({
       best: 0,
@@ -418,7 +425,10 @@ describe('save robustness (QA batch 4, Tech Spec §6.3)', () => {
       [['settings'], null],
       [['createdAt'], null],
       [['updatedAt'], 5],
-      [['cosmetics', 'owned'], ['ball.classic', null, 'ball.cherry']],
+      [
+        ['cosmetics', 'owned'],
+        ['ball.classic', null, 'ball.cherry'],
+      ],
       [['cosmetics'], 'x'],
       [['cosmetics', 'equipped'], null],
       [['endless', 'bestHard'], undefined],
@@ -434,8 +444,9 @@ describe('save robustness (QA batch 4, Tech Spec §6.3)', () => {
     expect(s?.settings.aimGuide).toBe('short');
     expect(wipes(['onboarding'], null)?.onboarding).toEqual({ home: true, game: true });
     expect(wipes(['createdAt'], null)?.createdAt).toBe(base.updatedAt);
-    expect(wipes(['cosmetics', 'owned'], ['ball.classic', null, 'ball.cherry'])?.cosmetics.owned)
-      .toEqual(['ball.classic', 'trail.none', 'ball.cherry']);
+    expect(
+      wipes(['cosmetics', 'owned'], ['ball.classic', null, 'ball.cherry'])?.cosmetics.owned,
+    ).toEqual(['ball.classic', 'trail.none', 'ball.cherry']);
     expect(wipes(['levels', '1', 'stars'], null)?.levels).toEqual({});
     // Progress that can't be read is not guessed.
     for (const [path, v] of [

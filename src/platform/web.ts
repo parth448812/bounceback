@@ -40,6 +40,7 @@ class WebLifecycle implements Lifecycle {
 
 export const browserClock: Clock = {
   now: () => performance.now(),
+  wallNow: () => Date.now(),
   setTimeout: (cb, ms) => window.setTimeout(cb, ms),
   clearTimeout: (h) => {
     window.clearTimeout(h as number);

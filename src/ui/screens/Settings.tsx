@@ -11,6 +11,8 @@ import { MusicPage } from './MusicPage';
 export interface SettingsProps {
   settings: S;
   version: string;
+  /** Coin balance: Reset's last confirmation names it (UI-06). */
+  coins: number;
   /** Owned cosmetics: bought shop themes join the theme picker. */
   owned: readonly string[];
   exportCode: () => string;
@@ -197,7 +199,9 @@ function ImportPage(p: { onImport: (code: string) => ImportError | null; onBack:
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   return (
     <SubPage title="Import save" onBack={p.onBack}>
-      <p class="sub">Paste a save code. It replaces your current progress.</p>
+      <p class="sub">
+        Paste a save code. It replaces your levels, stats and items. Your coins stay on this device.
+      </p>
       <textarea
         class="save-code"
         aria-label="Paste a save code"
@@ -502,7 +506,7 @@ export function Settings(p: SettingsProps) {
               <p>
                 {resetStep === 1
                   ? 'Reset all progress? Coins, levels, items and stats will be erased.'
-                  : "This can't be undone. Settings are kept."}
+                  : `This can't be undone. Your ${p.coins.toLocaleString('en-US')} ${p.coins === 1 ? 'coin goes' : 'coins go'} too, bought coins included. They can't be restored. Settings are kept.`}
               </p>
               <button
                 type="button"

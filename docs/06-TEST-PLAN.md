@@ -491,7 +491,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | E2E-11 | Keyboard-only: start Endless, place a Mirror, aim with arrows, fire, pause via Escape, resume (TV readiness) |
 | E2E-12 | Fresh load uses Midnight; choosing Sage in Settings changes `data-theme` and the page background; it survives a reload |
 | E2E-14 | Shop: with coins granted through the test hook, buy a ball skin and a shop theme in the Shop; the coin balance drops by the prices, the theme applies (`data-theme`), and both stay equipped after a reload |
-| E2E-15 | Settings › Export save produces a `BB1.` code; after Reset progress (two confirmations) coins are 0; importing the code restores the coins |
+| E2E-15 | Settings › Export save (after buying Cherry) produces a `BB1.` code; after Reset progress (two confirmations) coins are the starting 100; importing the code brings Cherry back (equipped) and keeps the device's 100 coins (RULE-META-17) |
 | E2E-16 | First-time tours: a fresh load (no `?tour=off`) shows the Home tour over the Core; Next × 3 then "Let's play" closes it; after a reload it doesn't show; starting Endless shows the game coach on the piece card; dragging the piece onto the board moves it to the aim step; Skip tour closes it and it stays closed after a reload |
 | E2E-17 | Button press: holding the mouse down on Home's Settings button gives a computed `scale` below 1; after release it returns to 1 |
 | E2E-18 | Home's Settings button never overlaps the title: on 375×667, 390×844 and 440×956 its box ends above the title's box (0.6.0 iPhone feedback) |

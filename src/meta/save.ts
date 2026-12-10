@@ -1,13 +1,20 @@
 // Save data (Tech Spec §6.3): primary → backup → defaults, debounced writes, never throws to the UI.
+// A save that can't be read is quarantined, never rotated away; device loads salvage per field.
 import type { AbilityId, Difficulty, RunSnapshot } from '../core/index';
 import { DEFAULT_BALL, DEFAULT_TRAIL, cosmeticKind } from '../content/cosmetics';
 import { DEFAULT_MENU_TRACK, isMenuTrack, type MenuTrackId } from '../content/menuMusic';
+import { LEVEL_COUNT } from '../content/levels/index';
 import { DEFAULT_THEME, isShopTheme, isThemeId, type ThemeId } from '../content/themes';
 import type { Clock, Storage } from '../platform/types';
 import { SAVE_VERSION, migrate } from './migrations';
 
 export const SAVE_KEY = 'bb.save';
 export const BACKUP_KEY = 'bb.save.bak';
+/** Where a stored save this build couldn't read is kept (SAV-22). */
+export const QUARANTINE_KEY = 'bb.save.unreadable';
+/** Largest coin count or Endless stat a save holds (load clamps to it, import refuses more). */
+export const MAX_SAVE_COUNT = 999_999_999;
+const MAX_TURNS = 9_999;
 export const SAVE_DEBOUNCE_MS = 500;
 const SNAPSHOT_VERSION = 3;
 
@@ -102,7 +109,14 @@ const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFin
 const isStr = (x: unknown): x is string => typeof x === 'string';
 const isBool = (x: unknown): x is boolean => typeof x === 'boolean';
 const isStrArr = (x: unknown): x is string[] => Array.isArray(x) && x.every(isStr);
-const ABILITIES: readonly unknown[] = ['powerShot', 'shockwave', 'pierce'];
+/** Every ability in game order (SAV-20). */
+const ABILITIES: readonly AbilityId[] = ['powerShot', 'shockwave', 'pierce'];
+const isAbility = (x: unknown): x is AbilityId => ABILITIES.includes(x as AbilityId);
+const ENDLESS_KEYS = ['best', 'runs', 'bestMedium', 'runsMedium', 'bestHard', 'runsHard'] as const;
+
+/** An integer in lo..hi, or `d` when `v` isn't a number (SAV-20). */
+const clampInt = (v: unknown, lo: number, hi: number, d: number): number =>
+  isNum(v) ? Math.min(hi, Math.max(lo, Math.trunc(v))) : d;
 
 function isSettings(x: unknown): x is Settings {
   return (
@@ -112,7 +126,7 @@ function isSettings(x: unknown): x is Settings {
     (x['aimGuide'] === 'short' || x['aimGuide'] === 'long') &&
     isBool(x['reducedMotion']) &&
     isBool(x['leftHanded']) &&
-    ABILITIES.includes(x['lastAbility'])
+    isAbility(x['lastAbility'])
   );
 }
 
@@ -126,7 +140,44 @@ function isLevels(x: unknown): x is SaveV5['levels'] {
   return true;
 }
 
-/** Validate a save object of any supported version (migrating it first). */
+/**
+ * Every field present with the right type (no salvage). Import requires this: a damaged code is
+ * refused, not repaired (Tech Spec §6.3 import limits). `x` is an already migrated save.
+ */
+export function isCompleteSave(x: Obj): boolean {
+  const endless = x['endless'];
+  const cosmetics = x['cosmetics'];
+  const equipped = isObj(cosmetics) ? cosmetics['equipped'] : null;
+  const abilities = x['abilitiesUnlocked'];
+  const onboarding = x['onboarding'];
+  return (
+    x['version'] === SAVE_VERSION &&
+    isStr(x['createdAt']) &&
+    isStr(x['updatedAt']) &&
+    isNum(x['coins']) &&
+    isLevels(x['levels']) &&
+    isNum(x['highestUnlocked']) &&
+    isObj(endless) &&
+    ENDLESS_KEYS.every((k) => isNum(endless[k])) &&
+    Array.isArray(abilities) &&
+    abilities.every(isAbility) &&
+    isObj(cosmetics) &&
+    isStrArr(cosmetics['owned']) &&
+    isObj(equipped) &&
+    isStr(equipped['ball']) &&
+    isStr(equipped['trail']) &&
+    isSettings(x['settings']) &&
+    isObj(onboarding) &&
+    isBool(onboarding['home']) &&
+    isBool(onboarding['game'])
+  );
+}
+
+/**
+ * Validate a save object of any supported version (migrating it first). Only unreadable
+ * `version`, `coins`, `levels` or `highestUnlocked` fail; every other field is salvaged on its own
+ * and every number clamped to what the game writes (SAV-20, SAV-21).
+ */
 export function validateSave(input: unknown):
   | { ok: true; value: SaveV5 }
   | {
@@ -136,63 +187,135 @@ export function validateSave(input: unknown):
   const m = migrate(input);
   if (!m.ok) return m;
   const x = m.value;
-  const endless = x['endless'];
-  const cosmetics = x['cosmetics'];
-  const equipped = isObj(cosmetics) ? cosmetics['equipped'] : null;
-  const abilities = x['abilitiesUnlocked'];
-  const onboarding = x['onboarding'];
-  const ok =
-    x['version'] === SAVE_VERSION &&
-    isStr(x['createdAt']) &&
-    isStr(x['updatedAt']) &&
-    isNum(x['coins']) &&
-    isLevels(x['levels']) &&
-    isNum(x['highestUnlocked']) &&
-    isObj(endless) &&
-    isNum(endless['best']) &&
-    isNum(endless['runs']) &&
-    isNum(endless['bestMedium']) &&
-    isNum(endless['runsMedium']) &&
-    isNum(endless['bestHard']) &&
-    isNum(endless['runsHard']) &&
-    Array.isArray(abilities) &&
-    abilities.every((a) => ABILITIES.includes(a)) &&
-    isObj(cosmetics) &&
-    isStrArr(cosmetics['owned']) &&
-    isObj(equipped) &&
-    isStr(equipped['ball']) &&
-    isStr(equipped['trail']) &&
-    isSettings(x['settings']) &&
-    isObj(onboarding) &&
-    isBool(onboarding['home']) &&
-    isBool(onboarding['game']);
-  if (!ok) return { ok: false, error: 'SCHEMA' };
-  const save = x as unknown as SaveV5;
+  const levels = x['levels'];
+  if (
+    x['version'] !== SAVE_VERSION ||
+    !isNum(x['coins']) ||
+    !isObj(levels) ||
+    !isNum(x['highestUnlocked'])
+  )
+    return { ok: false, error: 'SCHEMA' };
+  const created = x['createdAt'];
+  const updated = x['updatedAt'];
+  const epoch = new Date(0).toISOString();
+  const endless = isObj(x['endless']) ? x['endless'] : {};
+  const save: SaveV5 = {
+    version: SAVE_VERSION,
+    createdAt: isStr(created) ? created : isStr(updated) ? updated : epoch,
+    updatedAt: isStr(updated) ? updated : isStr(created) ? created : epoch,
+    coins: clampInt(x['coins'], 0, MAX_SAVE_COUNT, 0),
+    levels: salvageLevels(levels),
+    highestUnlocked: clampInt(x['highestUnlocked'], 1, LEVEL_COUNT, 1),
+    endless: {
+      best: clampInt(endless['best'], 0, MAX_SAVE_COUNT, 0),
+      runs: clampInt(endless['runs'], 0, MAX_SAVE_COUNT, 0),
+      bestMedium: clampInt(endless['bestMedium'], 0, MAX_SAVE_COUNT, 0),
+      runsMedium: clampInt(endless['runsMedium'], 0, MAX_SAVE_COUNT, 0),
+      bestHard: clampInt(endless['bestHard'], 0, MAX_SAVE_COUNT, 0),
+      runsHard: clampInt(endless['runsHard'], 0, MAX_SAVE_COUNT, 0),
+    },
+    abilitiesUnlocked: salvageAbilities(x['abilitiesUnlocked']),
+    cosmetics: salvageCosmetics(x['cosmetics']),
+    settings: salvageSettings(x['settings']),
+    onboarding: salvageOnboarding(x['onboarding']),
+    activeRun: null,
+  };
   normalizeCosmetics(save);
-  normalizeAudio(save.settings);
-  // SAV-15: an unknown difficulty loads as Easy.
-  const diff: unknown = save.settings.difficulty;
-  if (diff !== 'easy' && diff !== 'medium' && diff !== 'hard') save.settings.difficulty = 'easy';
   // SAV-10/11: an unknown theme (including the pre-themes system/light/dark), or a shop theme
   // that isn't owned, falls back to the default.
   const theme: unknown = save.settings.theme;
   if (!isThemeId(theme) || (isShopTheme(theme) && !save.cosmetics.owned.includes(`theme.${theme}`)))
     save.settings.theme = DEFAULT_THEME;
+  // ---- activeRun and the fields attached to it ----
   // SAV-09: an in-progress run in an unsupported snapshot format is dropped; the rest loads.
   const run: unknown = x['activeRun'];
-  if (!isObj(run) || run['v'] !== SNAPSHOT_VERSION) save.activeRun = null;
+  if (isObj(run) && run['v'] === SNAPSHOT_VERSION) save.activeRun = run as unknown as RunSnapshot;
   return { ok: true, value: save };
 }
 
+/** Canonical ids 1..LEVEL_COUNT with numeric stars and turns; the rest is dropped (SAV-20). */
+function salvageLevels(x: Obj): SaveV5['levels'] {
+  const out: SaveV5['levels'] = {};
+  for (const k of Object.keys(x)) {
+    const v = x[k];
+    if (!/^[1-9]\d{0,5}$/.test(k) || Number(k) > LEVEL_COUNT) continue;
+    if (!isObj(v) || !isNum(v['stars']) || !isNum(v['bestTurns'])) continue;
+    out[k] = {
+      stars: clampInt(v['stars'], 0, 3, 0) as 0 | 1 | 2 | 3,
+      bestTurns: clampInt(v['bestTurns'], 1, MAX_TURNS, 1),
+    };
+  }
+  return out;
+}
+
+/** Known abilities once each, in game order; Power Shot when none are left (SAV-20). */
+function salvageAbilities(x: unknown): AbilityId[] {
+  const list: unknown[] = Array.isArray(x) ? x : [];
+  const out = ABILITIES.filter((a) => list.includes(a));
+  return out.length > 0 ? out : ['powerShot'];
+}
+
+function salvageCosmetics(x: unknown): SaveV5['cosmetics'] {
+  const c = isObj(x) ? x : {};
+  const eq = isObj(c['equipped']) ? c['equipped'] : {};
+  const owned = Array.isArray(c['owned']) ? c['owned'].filter(isStr) : [];
+  return {
+    owned,
+    equipped: {
+      ball: isStr(eq['ball']) ? eq['ball'] : DEFAULT_BALL,
+      trail: isStr(eq['trail']) ? eq['trail'] : DEFAULT_TRAIL,
+    },
+  };
+}
+
+/** Each setting that is missing or of the wrong kind takes its default (SAV-21). */
+function salvageSettings(x: unknown): Settings {
+  const raw = isObj(x) ? x : {};
+  const d = defaultSave('').settings;
+  const bool = (k: keyof Settings): boolean => {
+    const v = raw[k];
+    return isBool(v) ? v : (d[k] as boolean);
+  };
+  const aim = raw['aimGuide'];
+  const ability = raw['lastAbility'];
+  const diff = raw['difficulty'];
+  const st: Settings = {
+    sound: bool('sound'),
+    music: bool('music'),
+    sfxVolume: d.sfxVolume,
+    musicVolume: d.musicVolume,
+    menuTrack: d.menuTrack,
+    haptics: bool('haptics'),
+    aimGuide: aim === 'short' || aim === 'long' ? aim : d.aimGuide,
+    reducedMotion: bool('reducedMotion'),
+    // Checked against the owned themes once cosmetics are known.
+    theme: isThemeId(raw['theme']) ? raw['theme'] : DEFAULT_THEME,
+    leftHanded: bool('leftHanded'),
+    lastAbility: isAbility(ability) ? ability : d.lastAbility,
+    // SAV-15: an unknown difficulty loads as Easy.
+    difficulty: diff === 'easy' || diff === 'medium' || diff === 'hard' ? diff : 'easy',
+  };
+  normalizeAudio(st, raw);
+  return st;
+}
+
+/** A flag that isn't a boolean loads as seen; Help › Replay tour shows it again (SAV-14). */
+function salvageOnboarding(x: unknown): SaveV5['onboarding'] {
+  const o = isObj(x) ? x : {};
+  const home = o['home'];
+  const game = o['game'];
+  return { home: isBool(home) ? home : true, game: isBool(game) ? game : true };
+}
+
 /** SAV-17: audio settings added without a version bump; music follows sound on older saves. */
-function normalizeAudio(st: Settings): void {
-  const raw = st as unknown as Record<string, unknown>;
+function normalizeAudio(st: Settings, raw: Obj): void {
   if (!isBool(raw['music'])) st.music = st.sound;
   const vol = (v: unknown, d: number) => (isNum(v) ? Math.min(10, Math.max(0, Math.round(v))) : d);
   st.sfxVolume = vol(raw['sfxVolume'], DEFAULT_SFX_VOLUME);
   st.musicVolume = vol(raw['musicVolume'], DEFAULT_MUSIC_VOLUME);
   // SAV-18: unknown or missing menu track loads as Orbit.
-  if (!isMenuTrack(raw['menuTrack'])) st.menuTrack = DEFAULT_MENU_TRACK;
+  const track = raw['menuTrack'];
+  st.menuTrack = isMenuTrack(track) ? track : DEFAULT_MENU_TRACK;
 }
 
 /** SAV-11: defaults always owned, unknown ids dropped, equipped items owned (else defaults). */
@@ -241,57 +364,132 @@ export function resetProgress(save: SaveV5, nowIso: string): SaveV5 {
 
 export interface LoadResult {
   save: SaveV5;
-  recoveredFrom: 'primary' | 'backup' | 'defaults';
+  recoveredFrom: 'primary' | 'backup' | 'quarantine' | 'defaults';
   /** True when a stored save existed but couldn't be read (show a toast once). */
   corrupt: boolean;
+  /**
+   * True when storage itself failed (a read, or the quarantine copy): open the store with
+   * `persist: false` so nothing is written over the real save this session (SAV-23).
+   */
+  readFailed: boolean;
 }
 
-async function read(storage: Storage, key: string): Promise<string | null> {
+type Read = { ok: true; raw: string | null } | { ok: false };
+
+/** Read a key, trying twice; a failed read is not "no save" (SAV-23). */
+async function read(storage: Storage, key: string): Promise<Read> {
+  for (let i = 0; i < 2; i++) {
+    try {
+      return { ok: true, raw: await storage.get(key) };
+    } catch {
+      // try once more
+    }
+  }
+  return { ok: false };
+}
+
+/** The `version` a stored save claims, 0 if it has none. */
+function storedVersion(raw: string): number {
   try {
-    return await storage.get(key);
+    const x: unknown = JSON.parse(raw);
+    const v = isObj(x) ? x['version'] : null;
+    return isNum(v) ? v : 0;
   } catch {
-    return null;
+    return 0;
+  }
+}
+
+/** A newer build's save outranks a damaged one in quarantine. */
+const quarantineRank = (raw: string) => (storedVersion(raw) > SAVE_VERSION ? 2 : 1);
+
+/** Keep an unreadable save where no write ever rotates it away (SAV-22). False if that failed. */
+async function quarantine(storage: Storage, raw: string): Promise<boolean> {
+  const held = await read(storage, QUARANTINE_KEY);
+  if (!held.ok) return false;
+  if (held.raw === raw) return true;
+  if (held.raw !== null && quarantineRank(held.raw) > quarantineRank(raw)) return true;
+  try {
+    await storage.set(QUARANTINE_KEY, raw);
+    return true;
+  } catch {
+    return false;
   }
 }
 
 export async function loadSave(storage: Storage, clock: Clock): Promise<LoadResult> {
+  const fresh = (corrupt: boolean, readFailed: boolean): LoadResult => ({
+    save: defaultSave(isoNow(clock)),
+    recoveredFrom: 'defaults',
+    corrupt,
+    readFailed,
+  });
+  const primary = await read(storage, SAVE_KEY);
+  if (!primary.ok) return fresh(false, true);
   let corrupt = false;
-  for (const [key, from] of [
-    [SAVE_KEY, 'primary'],
-    [BACKUP_KEY, 'backup'],
-  ] as const) {
-    const raw = await read(storage, key);
-    if (raw === null) continue;
-    const save = parseSave(raw);
-    if (save) return { save, recoveredFrom: from, corrupt };
+  let storageFailed = false;
+  if (primary.raw !== null) {
+    const save = parseSave(primary.raw);
+    if (save) {
+      // Back on a build that reads a save quarantined by an older one: restore it.
+      const held = await read(storage, QUARANTINE_KEY);
+      if (held.ok && held.raw !== null && storedVersion(held.raw) > storedVersion(primary.raw)) {
+        const back = parseSave(held.raw);
+        if (back)
+          return { save: back, recoveredFrom: 'quarantine', corrupt: false, readFailed: false };
+      }
+      return { save, recoveredFrom: 'primary', corrupt: false, readFailed: false };
+    }
+    corrupt = true;
+    storageFailed = !(await quarantine(storage, primary.raw));
+  }
+  const backup = await read(storage, BACKUP_KEY);
+  if (!backup.ok) return fresh(corrupt, true);
+  if (backup.raw !== null) {
+    const save = parseSave(backup.raw);
+    if (save) return { save, recoveredFrom: 'backup', corrupt, readFailed: storageFailed };
     corrupt = true;
   }
-  return { save: defaultSave(isoNow(clock)), recoveredFrom: 'defaults', corrupt };
+  return fresh(corrupt, storageFailed);
 }
 
 function isoNow(clock: Clock): string {
-  return new Date(clock.now()).toISOString();
+  return new Date(clock.wallNow()).toISOString();
 }
 
 // ---- store ------------------------------------------------------------------------------------
 
-/** In-memory save with debounced persistence (SAV-06, SAV-08). */
+/** Failed writes in a row before the player is told (SAV-24). */
+const FAILURES_TO_REPORT = 2;
+
+/** In-memory save with debounced persistence (SAV-06, SAV-08, SAV-22..24). */
 export class SaveStore {
   private save: SaveV5;
   private dirty = false;
   private timer: unknown = null;
-  private writing: Promise<void> = Promise.resolve();
+  /** The last write; resolves true once the save reached storage. */
+  private writing: Promise<boolean> = Promise.resolve(true);
+  private failures = 0;
+  private failureListener: (() => void) | null = null;
+  private readonly persist: boolean;
 
   constructor(
     private readonly storage: Storage,
     private readonly clock: Clock,
     initial: SaveV5,
+    /** `persist: false` never writes (storage failed at launch, SAV-23). */
+    opts: { persist?: boolean } = {},
   ) {
     this.save = initial;
+    this.persist = opts.persist ?? true;
   }
 
   get(): SaveV5 {
     return this.save;
+  }
+
+  /** Called once when writes keep failing; again only after a success and new failures. */
+  onPersistFailure(cb: () => void): void {
+    this.failureListener = cb;
   }
 
   /** Mutate the save; persisted 500 ms after the last change (or on flush). */
@@ -306,14 +504,17 @@ export class SaveStore {
   }
 
   /** Swap in a whole new save (import, reset) and write it now; the old primary becomes `.bak`. */
-  replace(next: SaveV5): Promise<void> {
+  replace(next: SaveV5): Promise<boolean> {
     this.save = next;
     this.dirty = true;
     return this.flush();
   }
 
-  /** Write now (backgrounding, quitting). No-op when nothing changed. */
-  flush(): Promise<void> {
+  /**
+   * Write now (backgrounding, quitting, purchases). Resolves true once the save is in storage
+   * (or nothing changed), false when the write failed or this store doesn't persist (SAV-24).
+   */
+  flush(): Promise<boolean> {
     if (this.timer !== null) {
       this.clock.clearTimeout(this.timer);
       this.timer = null;
@@ -322,24 +523,30 @@ export class SaveStore {
   }
 
   /** Resolves when any in-progress write finished. */
-  idle(): Promise<void> {
-    return this.writing;
+  async idle(): Promise<void> {
+    await this.writing;
   }
 
-  private write(): Promise<void> {
+  private write(): Promise<boolean> {
+    if (!this.persist) return Promise.resolve(false);
     if (!this.dirty) return this.writing;
     this.dirty = false;
     this.save.updatedAt = isoNow(this.clock);
     const json = JSON.stringify(this.save);
-    const prev = this.writing;
     // Writes are chained so the backup copy and the primary never interleave.
-    this.writing = prev.then(async () => {
+    this.writing = this.writing.then(async () => {
       try {
         const old = await this.storage.get(SAVE_KEY);
-        if (old !== null) await this.storage.set(BACKUP_KEY, old);
+        // An unreadable primary never replaces a good backup (SAV-22; loadSave quarantined it).
+        if (old !== null && parseSave(old) !== null) await this.storage.set(BACKUP_KEY, old);
         await this.storage.set(SAVE_KEY, json);
+        this.failures = 0;
+        return true;
       } catch {
         this.dirty = true; // retry on the next change or flush
+        this.failures += 1;
+        if (this.failures === FAILURES_TO_REPORT) this.failureListener?.();
+        return false;
       }
     });
     return this.writing;

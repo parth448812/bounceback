@@ -36,11 +36,17 @@ test('E2E-14 buy a ball skin and a shop theme; both stay equipped after a reload
   await expect(coinsChip(page)).toContainText('150');
 });
 
-test('E2E-15 export, reset (two confirmations), then import restores the coins', async ({
+test('E2E-15 export, reset (two confirmations), then import restores items but keeps the coins', async ({
   page,
 }) => {
   await open(page);
   await grant(page, 123);
+  await page.getByRole('button', { name: 'Shop' }).click();
+  await settled(page);
+  await page.getByRole('button', { name: 'Buy Cherry for 50 coins' }).click();
+  await expect(page.getByRole('button', { name: 'Cherry equipped' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await settled(page);
   await page.getByRole('button', { name: 'Settings' }).click();
   await settled(page);
   await page.getByRole('button', { name: 'Export save' }).click();
@@ -65,7 +71,11 @@ test('E2E-15 export, reset (two confirmations), then import restores the coins',
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Back' }).click();
   await settled(page);
-  await expect(page.locator('.shop-tile .tile-badge')).toHaveText('223');
+  // A code never moves coins (RULE-META-17): the device keeps its 100; the ball comes back.
+  await expect(page.locator('.shop-tile .tile-badge')).toHaveText('100');
+  await page.getByRole('button', { name: 'Shop' }).click();
+  await settled(page);
+  await expect(page.getByRole('button', { name: 'Cherry equipped' })).toBeVisible();
 });
 
 test('UI-07 tap targets on Home, Shop and Settings are at least 44×44', async ({ page }) => {

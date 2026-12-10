@@ -144,6 +144,7 @@ export function App({ model }: { model: UiModel }) {
           <Settings
             settings={v.settings}
             version={v.version}
+            coins={v.coins}
             owned={v.cosmetics.owned}
             exportCode={a.exportCode}
             onImport={a.importCode}

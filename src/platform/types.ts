@@ -71,7 +71,10 @@ export interface Lifecycle {
   onForeground(cb: () => void): void;
 }
 export interface Clock {
+  /** Monotonic milliseconds, for timers and frames. */
   now(): number;
+  /** Wall-clock milliseconds (`Date.now()`), for save timestamps (SAV-25). */
+  wallNow(): number;
   setTimeout(cb: () => void, ms: number): unknown;
   clearTimeout(h: unknown): void;
 }

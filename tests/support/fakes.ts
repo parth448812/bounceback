@@ -12,11 +12,18 @@ export class FakeClock {
   private t: number;
   private timers: Timer[] = [];
   private nextId = 1;
-  constructor(start = 0) {
+  /** The wall clock reads `wallStart` at `start` and moves with `now()`. */
+  constructor(
+    private readonly start = 0,
+    private readonly wallStart = start,
+  ) {
     this.t = start;
   }
   now(): number {
     return this.t;
+  }
+  wallNow(): number {
+    return this.wallStart + (this.t - this.start);
   }
   setTimeout(cb: () => void, ms: number): number {
     const id = this.nextId++;

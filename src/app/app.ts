@@ -20,7 +20,7 @@ import {
   type PurchaseError,
   ENDLESS_STAT_KEYS,
 } from '../meta/economy';
-import { decodeSave, encodeSave, type ImportError } from '../meta/exportCode';
+import { decodeSave, encodeSave, importMerge, type ImportError } from '../meta/exportCode';
 import { reconcileUnlocks, recordLevelWin } from '../meta/progression';
 import { resetProgress, type SaveStore, type Settings } from '../meta/save';
 import { ABILITY_NAME } from '../ui/abilities';
@@ -502,9 +502,8 @@ export class AppController {
   importCode(code: string): ImportError | null {
     const r = decodeSave(code);
     if (!r.ok) return r.error;
-    const { activeRun, onboarding } = this.d.store.get();
-    // The run and which tours this device has seen stay with the device (Tech Spec §6.3).
-    void this.d.store.replace({ ...r.value, activeRun, onboarding: { ...onboarding } });
+    // Coins, the run and which tours this device has seen stay with the device (SAV-19).
+    void this.d.store.replace(importMerge(this.d.store.get(), r.value));
     this.notify();
     return null;
   }
@@ -513,7 +512,7 @@ export class AppController {
   resetProgress(): void {
     const s = this.d.store.get();
     void this.d.store.replace(
-      resetProgress(s, new Date(this.d.platform.clock.now()).toISOString()),
+      resetProgress(s, new Date(this.d.platform.clock.wallNow()).toISOString()),
     );
     this.showToast('Progress reset');
   }

@@ -124,7 +124,10 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     ? (await import('../platform/native')).createNativePlatform(formFactor)
     : createWebPlatform(formFactor);
   const loaded = await loadSave(platform.storage, platform.clock);
-  const store = new SaveStore(platform.storage, platform.clock, loaded.save);
+  // A failed storage read must not be written over (SAV-23).
+  const store = new SaveStore(platform.storage, platform.clock, loaded.save, {
+    persist: !loaded.readFailed,
+  });
   const app = new AppController({ platform, store, dev: import.meta.env.DEV, log });
   applyTheme(document.documentElement, store.get().settings.theme);
 
@@ -559,7 +562,14 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     allowOverrides && params.get('intro') === 'off',
     store.get().settings.reducedMotion,
   );
-  if (loaded.corrupt)
+  store.onPersistFailure(() => {
+    log('error: save write failed twice in a row');
+    app.showToast("Progress can't be saved right now");
+  });
+  if (loaded.readFailed)
+    app.showToast("Progress can't be loaded right now. Restart the app to try again");
+  else if (loaded.recoveredFrom === 'quarantine') app.showToast('Save restored');
+  else if (loaded.corrupt)
     app.showToast(
       loaded.recoveredFrom === 'backup' ? 'Save restored from backup' : 'Save data was reset',
     );

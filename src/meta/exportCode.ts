@@ -1,7 +1,8 @@
 // Save export codes (Tech Spec §6.3): "BB1." + base64url(deflateRaw(JSON)) + "." + CRC-32 hex.
 // The CRC covers the payload text, so a damaged code is caught before decoding.
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
-import { validateSave, type SaveV5 } from './save';
+import { migrate } from './migrations';
+import { MAX_SAVE_COUNT, isCompleteSave, validateSave, type SaveV5 } from './save';
 
 export type ImportError = 'PREFIX' | 'CRC' | 'VERSION' | 'SCHEMA';
 export type DecodeResult = { ok: true; value: SaveV5 } | { ok: false; error: ImportError };
@@ -16,7 +17,13 @@ export const MAX_CODE_LENGTH = 32 * 1024;
 /** Most bytes a payload may inflate to. */
 export const MAX_INFLATED_BYTES = 256 * 1024;
 /** Upper bound for coins and Endless stats in an imported save. */
-export const MAX_IMPORT_COUNT = 999_999_999;
+export const MAX_IMPORT_COUNT = MAX_SAVE_COUNT;
+
+/**
+ * Fields that stay with the device on import (SAV-19, RULE-META-17): a code is public, unsigned
+ * text, so it never moves coins (or, from save v6, purchase, reward and Game Center state).
+ */
+export const DEVICE_FIELDS = ['coins', 'activeRun', 'onboarding'] as const;
 const MAX_LEVEL_ID = 999;
 const MAX_TURNS = 9_999;
 const MAX_TEXT = 64;
@@ -79,7 +86,7 @@ function noPrototypeKeys(this: unknown, key: string, value: unknown): unknown {
 const isCount = (n: number, max: number) => Number.isSafeInteger(n) && n >= 0 && n <= max;
 const isLevelId = (k: string) => /^[1-9]\d{0,2}$/.test(k);
 
-/** Ranges the game itself never leaves (validateSave checks only the types). */
+/** Ranges the game itself never leaves (checked before validateSave clamps anything). */
 function withinImportLimits(s: SaveV5): boolean {
   return (
     isCount(s.coins, MAX_IMPORT_COUNT) &&
@@ -117,8 +124,23 @@ export function decodeSave(code: string): DecodeResult {
   } catch {
     return { ok: false, error: 'SCHEMA' };
   }
+  // Import is strict: every field typed and in range, nothing salvaged (Tech Spec §6.3).
+  const m = migrate(json);
+  if (!m.ok) return m;
+  if (!isCompleteSave(m.value) || !withinImportLimits(m.value as unknown as SaveV5))
+    return { ok: false, error: 'SCHEMA' };
+  // Then the device rules: levels past LEVEL_COUNT dropped, abilities deduped (SAV-19, SAV-20).
   const r = validateSave(json);
   if (!r.ok) return r;
-  if (!withinImportLimits(r.value)) return { ok: false, error: 'SCHEMA' };
   return { ok: true, value: { ...r.value, activeRun: null } };
+}
+
+/** The save after importing `imported` on this device: its DEVICE_FIELDS stay (SAV-19). */
+export function importMerge(device: SaveV5, imported: SaveV5): SaveV5 {
+  return {
+    ...imported,
+    coins: device.coins,
+    activeRun: device.activeRun,
+    onboarding: { ...device.onboarding },
+  };
 }
