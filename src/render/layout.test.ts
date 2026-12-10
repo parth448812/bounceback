@@ -48,7 +48,7 @@ describe('phone layout (Tech Spec §7.2)', () => {
     const l = layout({ w: 375, h: 667 }, { top: 20, right: 0, bottom: 0, left: 0 }, 'phone');
     expect(l.scale).toBeGreaterThan(0.33);
     expect(l.boardRect.y).toBeGreaterThanOrEqual(l.hudRect.y + l.hudRect.h);
-    expect(l.boardRect.y + l.boardRect.h).toBeLessThanOrEqual(l.trayRect.y + 1e-9);
+    expect(l.trayRect.y - (l.boardRect.y + l.boardRect.h)).toBeGreaterThanOrEqual(6 - 1e-9);
     expect(l.bottomBarRect.y + l.bottomBarRect.h).toBeLessThanOrEqual(667 + 1e-9);
   });
 

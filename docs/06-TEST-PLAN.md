@@ -348,7 +348,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | ID | Spec |
 |---|---|
 | LAY-01 | Phone 440×956, insets 62/34 → board, tray, and HUD don't overlap; board aspect 0.75; centered |
-| LAY-02 | Phone 375×667 → fits; scale > 0.33 (the board is 900 × 1200 units) |
+| LAY-02 | Phone 375×667 → fits; scale > 0.33 (the board is 900 × 1200 units); at least 6 pt between the board and the tray |
 | LAY-03 | (property) `screenToWorld(worldToScreen(p))` ≈ p |
 | LAY-04 | TV 1920×1080 → board inside the 5% overscan margin, full height of the safe area; panels fill the remaining width (no uncovered region) |
 | LAY-05 | `uiScale`: 440×956 and 375×667 → 1; 320×1133 (narrow split view) → 1; 820×1180 → 1.3 (capped); 1180×776 → 1.14; 744×1089 → 1.24; always in [1, 1.3] |
