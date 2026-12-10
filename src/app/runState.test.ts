@@ -44,6 +44,8 @@ function rigLoss(app: AppController): void {
     maxHp: 99,
     shape: 'square',
   };
+  // Keep the hand-built id below nextEntityId, as real runs do (SNP-06 range checks).
+  s.run.state.nextEntityId = Math.max(s.run.state.nextEntityId, 1000);
 }
 
 function loseEndless(app: AppController, clock: FakeClock): void {
