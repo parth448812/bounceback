@@ -109,7 +109,13 @@ export const ENDLESS_STAT_KEYS: Readonly<Record<Difficulty, readonly [EndlessKey
   hard: ['bestHard', 'runsHard'],
 };
 
-const runCoins = (score: number, collected: number): number => Math.floor(score / 10) + collected;
+/** RULE-META-03: Endless pays one coin per ENDLESS_TURNS_PER_COIN turns reached... */
+export const ENDLESS_TURNS_PER_COIN = 5;
+/** ...plus each coin picked up in the run (Golden Cores included) this many times (QA-T3-16). */
+export const ENDLESS_PICKUP_MULTIPLIER = 2;
+
+const runCoins = (score: number, collected: number): number =>
+  Math.floor(score / ENDLESS_TURNS_PER_COIN) + ENDLESS_PICKUP_MULTIPLIER * collected;
 
 /**
  * RULE-META-03 / RULE-END-04: record an Endless run's end. After a continue (RULE-END-06) the

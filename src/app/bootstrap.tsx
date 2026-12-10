@@ -20,6 +20,7 @@ import { FIRE_GUARD_MS, PointerDevice } from '../input/devices/pointer';
 import { attachSegmentedDrag } from '../input/devices/segmented';
 import type { InputMode, Intent } from '../input/intents';
 import { SaveStore, loadSave } from '../meta/save';
+import { ENDLESS_PICKUP_MULTIPLIER } from '../meta/economy';
 import type { FormFactor, Platform } from '../platform/types';
 import { createWebPlatform } from '../platform/web';
 import { inRect, layout, type Handed, type Insets, type Layout } from '../render/layout';
@@ -316,7 +317,11 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       placing: s.placement.active(),
       portalExit: s.placement.state === 'PLACING_EXIT',
       placed: st.pieces.tentative !== null,
-      coins: st.coinsThisRun,
+      // Endless pickups pay double at the run's end (RULE-META-03), so the HUD counts them that way.
+      coins:
+        s.run.config.mode.kind === 'endless'
+          ? ENDLESS_PICKUP_MULTIPLIER * st.coinsThisRun
+          : st.coinsThisRun,
       ability: {
         id: s.run.config.ability,
         charge: st.meter.charge,

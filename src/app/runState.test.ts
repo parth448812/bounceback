@@ -216,7 +216,7 @@ describe('run state survives leaving and resuming (QA batch 2)', () => {
     expect(next.app.resumeRun()).toBe(true);
     loseEndless(next.app, next.clock);
     expect(next.store.get().endless.runs).toBe(1);
-    expect(next.store.get().coins).toBeLessThan(130 + 10);
+    expect(next.store.get().coins).toBeLessThan(210 + 10);
   });
 
   it('FSM-09 a bought ability is written with its coins: Back to menu and Resume keep it armed', async () => {
