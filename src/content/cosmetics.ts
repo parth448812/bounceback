@@ -144,6 +144,23 @@ export const BALLS: readonly BallSkin[] = [
   art('atom', 'Atom', 450, 0x7fd8ff, { spin: 0.8 }),
   art('saw', 'Saw Blade', 500, 0xadb5bd, { spin: 3 }),
   art('vortex', 'Vortex', 600, 0xb197fc, { spin: 1.2 }),
+  // 2026-12-10 batch (GDD §13).
+  art('cookie', 'Cookie', 200, 0xe0a96d, { spin: 0.3 }),
+  art('volleyball', 'Volleyball', 200, 0xffd43b, { spin: 0.6 }),
+  art('pizza', 'Pizza', 250, 0xffd166, { spin: 0.4 }),
+  art('orange', 'Orange', 250, 0xff922b, { spin: 0.5 }),
+  art('kiwi', 'Kiwi', 250, 0x94c94a, { spin: 0.5 }),
+  art('peppermint', 'Peppermint', 300, 0xe03131, { spin: 1.2 }),
+  art('ladybug', 'Ladybug', 300, 0xe03131, { face: true }),
+  art('earth', 'Earth', 350, 0x1c7ed6, { spin: 0.2 }),
+  art('pinwheel', 'Pinwheel', 350, 0xffd43b, { spin: 2 }),
+  art('compass', 'Compass', 400, 0xc9a227, { face: true }),
+  art('cog', 'Cog', 400, 0xf2b84b, { spin: 1 }),
+  art('disco', 'Disco Ball', 400, 0xdee2e6, { spin: 0.6 }),
+  art('hypno', 'Hypno', 500, 0x7048e8, { spin: 1.5 }),
+  art('starblade', 'Star Blade', 500, 0xced4da, { spin: 3 }),
+  art('chakram', 'Chakram', 600, 0xffd43b, { spin: 2.5 }),
+  art('blackhole', 'Black Hole', 750, 0xff922b, { spin: 1 }),
 ];
 
 const trail = (
@@ -221,6 +238,66 @@ export const TRAILS: readonly TrailDef[] = [
   }),
   trail('shurikens', 'Shuriken', 450, [0xced4da, 0x868e96], 6, { shape: 'shuriken', spin: 3 }),
   trail('neon', 'Neon', 500, 'accent', 10, { shape: 'glow', size: 1.6 }),
+  // 2026-12-10 batch (GDD §13).
+  trail('petals', 'Petals', 250, [0xffc9de, 0xffa8c5, 0xfff0f6], 9, {
+    shape: 'petal',
+    spin: 0.6,
+    drift: 7,
+    size: 0.9,
+  }),
+  trail('autumn', 'Autumn', 250, [0xff922b, 0xf76707, 0xfab005, 0xe03131], 9, {
+    shape: 'leaf',
+    spin: 0.5,
+    drift: 7,
+  }),
+  trail('paws', 'Paw Prints', 300, [0xf8f9fa, 0xdee2e6], 6, {
+    shape: 'paw',
+    face: true,
+    zigzag: 5,
+  }),
+  trail('feathers', 'Feathers', 300, [0xffffff, 0xe7f5ff, 0xd0bfff], 8, {
+    shape: 'feather',
+    face: true,
+    drift: 4,
+  }),
+  trail('honeycomb', 'Honeycomb', 300, [0xffd43b, 0xfab005, 0xf59f00], 8, {
+    shape: 'hex',
+    grow: true,
+    size: 0.9,
+  }),
+  trail('melody', 'Melody', 350, [0xb197fc, 0x74c0fc, 0xff8fab, 0x63e6be], 7, {
+    shape: 'note',
+    drift: 6,
+    flicker: true,
+  }),
+  trail('clover', 'Lucky Clover', 350, [0x69db7c, 0x40c057, 0x8ce99a], 8, {
+    shape: 'clover',
+    spin: 0.5,
+    drift: 5,
+  }),
+  trail('moonbeam', 'Moonbeam', 350, [0xfff3bf, 0xd0ebff, 0xe5dbff], 8, {
+    shape: 'crescent',
+    spin: 0.3,
+    flicker: true,
+  }),
+  trail('crystals', 'Crystals', 400, [0x99e9f2, 0xd0bfff, 0xffffff, 0x74c0fc], 9, {
+    shape: 'diamond',
+    spin: 0.5,
+    flicker: true,
+    drift: 5,
+  }),
+  trail('warp', 'Warp', 450, 'accent', 8, { shape: 'chevron', face: true, size: 1.1 }),
+  trail('jackpot', 'Jackpot', 500, [0xffd43b, 0xfab005, 0xffe066], 9, {
+    shape: 'coin',
+    spin: 1.5,
+    drift: 5,
+    flicker: true,
+  }),
+  trail('wisp', 'Wisp', 500, [0x63e6be, 0x38d9a9, 0x74c0fc, 0xb197fc, 0xe599f7], 10, {
+    shape: 'glow',
+    drift: 4,
+    size: 1.5,
+  }),
 ];
 
 /** Rainbow trail colours, newest dot first. */

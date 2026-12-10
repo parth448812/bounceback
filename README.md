@@ -73,7 +73,7 @@ The same placement and angle from the same state always give the same result. No
 
 **Abilities.** Deal damage to fill the meter ring, then spend it, or buy a use with coins when you can't wait. Power Shot (triple damage on the next shot) is available from the start. Shockwave (clears the two lowest rows) unlocks when you clear level 10, Pierce (balls punch through blocks for 2 damage) at level 30.
 
-**Shop.** Coins come from pickups, Golden Cores, level stars and Endless runs (one coin per 10 turns reached). Spend them on 40 ball skins (half of them illustrated, like Yin Yang, Shuriken and Saw Blade, some spinning), 22 trails (12 shaped: flames, hearts, stars, lightning, confetti and more) and 6 extra themes. Shop items are cosmetics only; in a run, coins can also buy an ability use or a Continue.
+**Shop.** Coins come from pickups, Golden Cores, level stars and Endless runs (one coin per 10 turns reached). Spend them on 56 ball skins (36 illustrated, like Yin Yang, Star Blade, Chakram and Black Hole, most spinning), 34 trails (24 shaped: flames, petals, paw prints, music notes, coins, lightning and more) and 12 extra themes (including Synthwave with neon pieces). Shop items are cosmetics only; in a run, coins can also buy an ability use or a Continue.
 
 <img src="docs/media/shop.png" alt="The Shop: ball skins, trails, and themes" width="100%">
 

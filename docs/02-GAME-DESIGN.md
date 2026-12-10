@@ -314,7 +314,7 @@ Four built-in themes, all free and selectable in Settings. Switching updates the
 | Sand | Mono, light: warm cream board, blocks from sand to deep clay | Teal |
 | Origami Dusk | Folded-paper pyramids (four lit facets per block) on a dusk gradient, warm multi-color ramp | Gold |
 
-Six more themes are sold in the Shop (§13, 300 coins each) and join the same catalog, as three light/dark pairs. All are mono-style like Midnight:
+Twelve more themes are sold in the Shop (§13, 300 coins each) and join the same catalog, as six light/dark pairs. All are mono-style like Midnight; Synthwave also gives each piece its own neon color (Bumper pink, Mirror cyan, Booster yellow, Portal violet, Splitter mint) instead of one piece color:
 
 | Shop theme | Look | Accent |
 |---|---|---|
@@ -324,6 +324,12 @@ Six more themes are sold in the Shop (§13, 300 coins each) and join the same ca
 | Peach | Light: soft peach board, blocks from blush to deep rose | Plum |
 | Nebula | Dark: deep violet board, blocks from plum to lilac | Mint |
 | Lilac | Light: pale lavender board, blocks from lilac to deep purple | Teal |
+| Synthwave | Dark: night-purple board on a purple-to-sunset gradient, blocks from violet through magenta to sunset orange, neon pieces | Cyan |
+| Cotton Candy | Light: pale pink-to-blue background, blocks from baby blue through lilac to berry pink | Blue |
+| Aurora | Dark: midnight-teal board under a northern-lights gradient, blocks from deep teal to pale mint | Violet |
+| Arctic | Light: icy white board, blocks from frost to deep glacier blue | Red |
+| Evergreen | Dark: forest-night board, blocks from pine to fern | Gold |
+| Citrus | Light: lemon-cream board, blocks from lemon through orange to blood orange | Green |
 
 Every theme's HP text keeps at least 3:1 contrast against each ramp color (WCAG large text).
 
@@ -381,9 +387,9 @@ Every theme's HP text keeps at least 3:1 contrast against each ramp color (WCAG 
 
 | Shop item | Count at launch | Price range |
 |---|---|---|
-| Ball skins | 40 (20 color skins + 20 art skins) | 50–600 |
-| Trails | 22 (10 dot trails + 12 shaped trails) | 100–500 |
-| Themes (light + dark variants) | 6 | 300 each |
+| Ball skins | 56 (20 color skins + 36 art skins) | 50–750 |
+| Trails | 34 (10 dot trails + 24 shaped trails) | 100–500 |
+| Themes (light + dark variants) | 12 | 300 each |
 
 Cosmetics only, and nothing affects gameplay. Defaults: "Classic" ball, no trail, "Midnight" theme. The four built-in themes (§11.1) are free; shop themes are extra. The free Classic ball and "None" trail are owned from the start and are not counted above.
 
@@ -398,19 +404,20 @@ Cosmetics only, and nothing affects gameplay. Defaults: "Classic" ball, no trail
 | 400 | Pearl (ring), Obsidian (ring) |
 | 500 | Gold (halo), Galaxy (dot) |
 
-**Art skins** are small drawings (the same vector art in the game and the Shop). Most spin as the ball flies (turns per second in brackets); the Eyeball looks where it's going. Under Reduced motion nothing spins.
+**Art skins** are small drawings (the same vector art in the game and the Shop). Most spin as the ball flies (turns per second in brackets); the Eyeball and Ladybug look where they're going and the Compass needle points that way. Under Reduced motion nothing spins.
 
 | Price | Art skins |
 |---|---|
 | 150 | Tennis (0.6) |
-| 200 | Smiley, Bullseye |
-| 250 | 8-Ball (0.5), Basketball (0.6), Watermelon (0.5) |
-| 300 | Yin Yang (0.5), Soccer (0.6), Donut (0.4), Moon (0.2), Flower (0.5) |
-| 350 | Eyeball (faces its direction), Sun (0.3) |
-| 400 | Shuriken (2.5), Planet (ringed), Gem (0.6) |
+| 200 | Smiley, Bullseye, Cookie (0.3), Volleyball (0.6) |
+| 250 | 8-Ball (0.5), Basketball (0.6), Watermelon (0.5), Pizza (0.4), Orange (0.5), Kiwi (0.5) |
+| 300 | Yin Yang (0.5), Soccer (0.6), Donut (0.4), Moon (0.2), Flower (0.5), Peppermint (1.2), Ladybug (faces its direction) |
+| 350 | Eyeball (faces its direction), Sun (0.3), Earth (0.2), Pinwheel (2) |
+| 400 | Shuriken (2.5), Planet (ringed), Gem (0.6), Compass (needle faces its direction), Cog (1), Disco Ball (0.6) |
 | 450 | Fireball (1), Atom (0.8) |
-| 500 | Saw Blade (3) |
-| 600 | Vortex (1.2) |
+| 500 | Saw Blade (3), Hypno (1.5), Star Blade (3, an 8-point throwing star) |
+| 600 | Vortex (1.2), Chakram (2.5, a hollow ring blade) |
+| 750 | Black Hole (1, a glowing accretion disc) |
 
 **Trails**: a fading tail of soft dots behind every flying ball, sampled by distance (one dot every 14 units along the ball's path, so frame rate doesn't change its look; a portal jump restarts it), newest largest. Not drawn in performance mode.
 
@@ -422,16 +429,16 @@ Cosmetics only, and nothing affects gameplay. Defaults: "Classic" ball, no trail
 | 300 | Comet (white, 10), Gilded (gold, 9) |
 | 400 | Rainbow (hue cycles along the tail, 10) |
 
-**Shaped trails** leave shapes instead of dots, with their own effects: *grow* (older shapes get bigger as they fade, like smoke or bubbles), *spin*, *drift* (shapes scatter a little to the sides), *zigzag* (alternate sides, like a bolt), *flicker* (twinkle), and *face* (point back along the path, like flames). Spin and flicker stop under Reduced motion.
+**Shaped trails** leave shapes instead of dots, with their own effects: *grow* (older shapes get bigger as they fade, like smoke or bubbles), *spin*, *drift* (shapes scatter a little to the sides), *zigzag* (alternate sides, like a bolt), *flicker* (twinkle), and *face* (line up with the path, like flames, paw prints or Warp's chevrons). Spin and flicker stop under Reduced motion.
 
 | Price | Shaped trails (shape, effects) |
 |---|---|
-| 250 | Sparkle (4-point sparks, white and gold; drift, flicker), Bubbles (hollow rings; grow, drift), Smoke (soft puffs, greys; grow) |
-| 300 | Pixel (squares, greens), Hearts (pinks; drift) |
-| 350 | Confetti (rainbow bits; spin, drift), Stardust (5-point stars, gold/violet/cyan; spin), Snowfall (snowflakes; spin, drift) |
-| 400 | Inferno (flames from yellow to red; face, flicker) |
-| 450 | Lightning (electric sparks; zigzag, flicker), Shuriken (spinning ninja stars) |
-| 500 | Neon (soft glow in the theme accent, long) |
+| 250 | Sparkle (4-point sparks, white and gold; drift, flicker), Bubbles (hollow rings; grow, drift), Smoke (soft puffs, greys; grow), Petals (cherry-blossom petals, pinks; spin, drift), Autumn (leaves, orange/red/gold; spin, drift) |
+| 300 | Pixel (squares, greens), Hearts (pinks; drift), Paw Prints (paws, white; face, zigzag like steps), Feathers (white/lavender; face, drift), Honeycomb (hexagon cells, honey; grow) |
+| 350 | Confetti (rainbow bits; spin, drift), Stardust (5-point stars, gold/violet/cyan; spin), Snowfall (snowflakes; spin, drift), Melody (music notes, pastels; drift, flicker), Lucky Clover (four-leaf clovers, greens; spin, drift), Moonbeam (crescent moons, pale gold/blue; spin, flicker) |
+| 400 | Inferno (flames from yellow to red; face, flicker), Crystals (diamonds, ice/violet; spin, flicker, drift) |
+| 450 | Lightning (electric sparks; zigzag, flicker), Shuriken (spinning ninja stars), Warp (chevrons in the theme accent pointing the way; face) |
+| 500 | Neon (soft glow in the theme accent, long), Jackpot (spinning gold coins; drift, flicker), Wisp (soft northern-lights glow, green/teal/violet; drift, long) |
 
 **Rewarded ads (RULE-META-06, ADR 0009, proposed):** an ad only ever plays when the player taps **Watch an ad** (on the Endless results screen, beside Continue); watched to the end it grants 25 coins, closed early it grants nothing. No banners, no interstitials, nothing forced. The shipping app has no ad network yet, so the button is hidden; dev/E2E web builds show a 3-second test ad with `?testads`.
 
