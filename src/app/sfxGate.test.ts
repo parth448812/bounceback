@@ -4,16 +4,26 @@ import { MAX_VOICES, SFX_MIN_GAP_MS, SfxGate } from './sfxGate';
 function setup(on = true) {
   const played: string[] = [];
   let enabled = on;
-  const gate = new SfxGate({ play: (id) => played.push(id) }, () => enabled);
-  return { gate, played, set: (v: boolean) => (enabled = v) };
+  const semis: number[] = [];
+  const gate = new SfxGate(
+    {
+      play: (id, s = 0) => {
+        played.push(id);
+        semis.push(s);
+      },
+    },
+    () => enabled,
+  );
+  return { gate, played, semis, set: (v: boolean) => (enabled = v) };
 }
 
 describe('SFX gate (Tech Spec §7.6)', () => {
   it('SFX-02 each sound plays at most once per its gap, voices are capped, and nothing plays with Sound off', () => {
     const t = setup();
-    t.gate.play('hit', 1000);
-    t.gate.play('hit', 1000 + SFX_MIN_GAP_MS.hit - 1);
+    expect(t.gate.play('hit', 1000, 7)).toBe(true);
+    expect(t.gate.play('hit', 1000 + SFX_MIN_GAP_MS.hit - 1)).toBe(false);
     expect(t.played).toEqual(['hit']);
+    expect(t.semis).toEqual([7]);
     t.gate.play('pop', 1001);
     expect(t.played).toEqual(['hit', 'pop']);
     t.gate.play('hit', 1000 + SFX_MIN_GAP_MS.hit);

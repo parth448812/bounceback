@@ -208,6 +208,40 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     expect(parseSave(JSON.stringify(noRuns))).toBeNull();
   });
 
+  it('SAV-17 audio settings: fresh off with volumes 8/6; missing fields fill in (music follows sound); volumes clamp; still v5', () => {
+    const d = valid();
+    expect(d.settings).toMatchObject({ sound: false, music: false, sfxVolume: 8, musicVolume: 6 });
+    const old = JSON.parse(JSON.stringify(valid())) as { settings: Record<string, unknown> };
+    old.settings['sound'] = true;
+    delete old.settings['music'];
+    delete old.settings['sfxVolume'];
+    delete old.settings['musicVolume'];
+    const loaded = parseSave(JSON.stringify(old));
+    expect(loaded?.version).toBe(5);
+    expect(loaded?.settings).toMatchObject({
+      sound: true,
+      music: true,
+      sfxVolume: 8,
+      musicVolume: 6,
+    });
+    old.settings['sound'] = false;
+    expect(parseSave(JSON.stringify(old))?.settings.music).toBe(false);
+    old.settings['music'] = 'yes';
+    old.settings['sfxVolume'] = 14.6;
+    old.settings['musicVolume'] = 'loud';
+    expect(parseSave(JSON.stringify(old))?.settings).toMatchObject({
+      music: false,
+      sfxVolume: 10,
+      musicVolume: 6,
+    });
+    old.settings['sfxVolume'] = -3;
+    old.settings['musicVolume'] = 4.4;
+    expect(parseSave(JSON.stringify(old))?.settings).toMatchObject({
+      sfxVolume: 0,
+      musicVolume: 4,
+    });
+  });
+
   it('SAV-11 unknown or unowned equipped items load as the defaults; unknown owned ids drop', () => {
     const s = valid();
     s.cosmetics = {

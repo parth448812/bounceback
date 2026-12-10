@@ -171,6 +171,41 @@ describe('UI screens (GDD §10.1)', () => {
     expect(n).toBeLessThanOrEqual(20);
   });
 
+  it('UI-44 Settings has Sound effects and Music switches, each with a 0–10 volume slider', () => {
+    const changes: Record<string, unknown>[] = [];
+    const base = defaultSave('2026-12-10T00:00:00.000Z').settings;
+    const view = (over: Partial<typeof base>) => (
+      <Settings
+        settings={{ ...base, ...over }}
+        version="0.0.0"
+        {...settingsExtra}
+        onChange={(patch) => changes.push(patch)}
+        onBack={noop}
+      />
+    );
+    const { rerender } = render(view({ sound: true, music: false }));
+    expect(screen.getByRole('switch', { name: 'Sound effects' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    const music = screen.getByRole('switch', { name: 'Music' });
+    expect(music.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(music);
+    expect(changes.at(-1)).toEqual({ music: true });
+    const sfxVol = screen.getByRole<HTMLInputElement>('slider', { name: 'Sound effects volume' });
+    const musicVol = screen.getByRole<HTMLInputElement>('slider', { name: 'Music volume' });
+    expect([sfxVol.min, sfxVol.max, sfxVol.value]).toEqual(['0', '10', '8']);
+    expect(musicVol.value).toBe('6');
+    expect(sfxVol.disabled).toBe(false);
+    expect(musicVol.disabled).toBe(true);
+    fireEvent.input(sfxVol, { target: { value: '3' } });
+    expect(changes.at(-1)).toEqual({ sfxVolume: 3 });
+    rerender(view({ sound: true, music: true }));
+    const mv = screen.getByRole<HTMLInputElement>('slider', { name: 'Music volume' });
+    expect(mv.disabled).toBe(false);
+    fireEvent.input(mv, { target: { value: '10' } });
+    expect(changes.at(-1)).toEqual({ musicVolume: 10 });
+  });
+
   it('UI-02 Settings toggles persist to the save', async () => {
     const storage = new FakeStorage();
     const clock = new FakeClock(0);
