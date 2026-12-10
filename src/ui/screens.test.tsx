@@ -1197,12 +1197,12 @@ describe('playtest fixes before M8 (GDD §8, §9.1, §10.1)', () => {
     );
   });
 
-  it('UI-39 Home stats: two chips, best turn for the difficulty and runs, number beside label, no coins', () => {
+  it('UI-39 Home stats: two chips, best turn and runs for the difficulty, number beside label, no coins', () => {
     render(<Home {...homeProps} hasActiveRun={false} difficulty="hard" />);
     const chips = screen.getByTestId('home-stats').querySelectorAll('.stat-chip');
     expect([...chips].map((c) => c.textContent)).toEqual([
       expect.stringMatching(/^12\s*Best turn · Hard$/),
-      expect.stringMatching(/^7\s*Runs$/),
+      expect.stringMatching(/^7\s*Runs · Hard$/),
     ]);
   });
 
