@@ -71,7 +71,7 @@ export function dangerColumns(s: Readonly<RunState>, out: number[]): number; // 
 export const AIM_TABLE: readonly Vec2[];                    // 329 entries, RULE-AIM-06
 
 export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
-export class SnapshotError extends Error { code: 'HASH_MISMATCH' | 'VERSION' | 'UNKNOWN_LEVEL' | 'WRONG_PHASE' }
+export class SnapshotError extends Error { code: 'HASH_MISMATCH' | 'VERSION' | 'UNKNOWN_LEVEL' | 'WRONG_PHASE' | 'RANGE' }
 export type PlaceError = 'WRONG_PHASE' | 'NO_PIECE' | 'TYPE_MISMATCH' | 'OUT_OF_RANGE'
   | 'CELL_OCCUPIED' | 'SAME_CELL';
 export type FireError = 'WRONG_PHASE' | 'INVALID_AIM';
@@ -117,7 +117,7 @@ export interface Ball {
   damageBonus: 0 | 1 | 2;             // from boosters (RULE-PC-12)
   insideTriggers: number[];           // entity ids of triggers currently overlapped (max 9)
   insidePierce: number[];             // block ids currently overlapped while piercing
-  splitUsed: number[];                // splitter ids this ball has already split at (RULE-PC-14)
+  splitUsed: number[]; splitN: number;  // first splitN entries: splitter ids this ball split at (RULE-PC-14)
 }
 
 export type Cell =
@@ -164,7 +164,7 @@ export type GameEvent =
   | { t: 'won'; turnsUsed: number; stars: 1 | 2 | 3 }
   | { t: 'lost'; turn: number; reason: LoseReason };
 ```
-The ring buffer holds 4096 events. On overflow, cosmetic events (`ballBounced`, `blockHit`) are dropped first (a new cosmetic event is discarded; a new gameplay event evicts the oldest cosmetic one); gameplay events are never dropped. Event objects are recycled: a consumer must finish with the drained events before the next `drainEvents`.
+The ring buffer holds 4096 events. On overflow, cosmetic events (`ballBounced`, `blockHit`) are dropped first (a new cosmetic event is discarded; a new gameplay event evicts the oldest cosmetic one); gameplay events are never dropped while a cosmetic one can go instead. A buffer full of gameplay events (only when nobody drains it, e.g. headless tools) drops its oldest event and counts it in `dropped`, so it never grows past 4096 and every write stays O(1) (a true ring: `head` + `count`; EVT-02). The app drains every frame, so it never loses one. Event objects are recycled: a consumer must finish with the drained events before the next `drainEvents`.
 
 ## 3. RNG (`src/core/rng.ts`)
 - Algorithm: **sfc32** (128-bit state, uint32 math via `>>> 0`, `| 0`).
@@ -312,7 +312,7 @@ Exactly GDD RULE-GEN-01…09, drawing from `rngBoard` in the listed order. Empty
 `activateAbility(o?)`: AIMING and `pendingAbility === null` and (`charge ≥ cap` or `o.bought`). Power Shot/Pierce set `pendingAbility`. Shockwave runs immediately: from the bottom up, destroy every block in each on-board row that contains one until `SHOCKWAVE_ROWS` (2) such rows are cleared (cause `shockwave`; Bombs explode after both rows; the explosion queue is processed immediately). The Golden Core uses the same routine with 1 row. Then `charge = 0`, unless bought: a bought activation leaves the charge alone and does `abilityBuys++` (the price is the app's: `meta/economy.ts` `abilityPrice(abilityBuys)`).
 
 ### 5.9 Aim preview
-`aimPreview(dir, mode)` simulates a **ghost ball** with the same substep code against the overlay view, read-only (no damage, no collection, no events). Portal entries teleport the ghost; boosters, splitters, pickups, and cores are ignored. It stops at the first collider/wall/ceiling contact (short: plus a 120-unit reflected stub; long: continue to the second contact) or the floor. Cap: 2000 substeps. Returns `{ points: Vec2[], portalJumps: number[] }` (indices where the path jumps, so the renderer doesn't draw a line across the board).
+`aimPreview(dir, mode)` simulates a **ghost ball** with the same substep code against the overlay view, read-only (no damage, no collection, no events). Portal entries teleport the ghost. While `pendingAbility === 'pierce'` the ghost skips non-Steel blocks as a piercing ball does (it still damages nothing). Boosters, splitters, pickups, and cores are ignored. It stops at the first collider/wall/ceiling contact (short: plus a 120-unit reflected stub; long: continue to the second contact) or the floor. Cap: 2000 substeps. Returns `{ points: Vec2[], portalJumps: number[] }` (indices where the path jumps, so the renderer doesn't draw a line across the board).
 
 ### 5.10 `AIM_TABLE`
 329 unit vectors for angles 8.0°, 8.5°, …, 172.0°, measured from +x, upward = −y: `(cos θ, −sin θ)`. Generated once by `tools/gen-constants.ts`: entries 0–163 from Node `Math.cos/sin`, entry 164 set to exactly `(0, −1)`, entries 165–328 mirrored as `T[328−i] = (−T[i].x, T[i].y)` so symmetry is exact. Committed as `src/core/aimTable.generated.ts`, and validated by tests (unit length within 1e-15, strictly increasing angle, symmetry `T[i].x = −T[328−i].x`).
@@ -341,7 +341,7 @@ interface RunSnapshot {
   hash: string;
 }
 ```
-Taken only in AIMING (at turn start); otherwise `snapshot()` throws `SnapshotError('WRONG_PHASE')`. The tentative placement is not included. Every non-empty grid code carries its entity id (`#<id>`), and `restoreRun` restores those ids and `nextEntityId` exactly, so ids are never re-derived and the hash covers them. Level files never contain `#` (LVL-04). `restoreRun` recomputes the hash; a mismatch throws `SnapshotError('HASH_MISMATCH')`, an unknown `v`, or a grid whose length isn't `(ROWS + offRows) × COLS` (a save from an older board size), throws `SnapshotError('VERSION')` before the hash is checked, and a level snapshot whose `levelId` the `levels` lookup doesn't know (or no lookup was passed) throws `SnapshotError('UNKNOWN_LEVEL')`. A level snapshot's `config` is `{ mode: 'level', levelId }`; the restored run's config carries the looked-up `LevelDef`, so the hash matches only when the bundled level is unchanged. Snapshot grid codes always write blocks as `<code><hp>/<maxHp>#<id>`.
+Taken only in AIMING (at turn start); otherwise `snapshot()` throws `SnapshotError('WRONG_PHASE')`. The tentative placement is not included. Every non-empty grid code carries its entity id (`#<id>`), and `restoreRun` restores those ids and `nextEntityId` exactly, so ids are never re-derived and the hash covers them. Level files never contain `#` (LVL-04). `restoreRun` recomputes the hash; a mismatch throws `SnapshotError('HASH_MISMATCH')`, an unknown `v`, or a grid whose length isn't `(ROWS + offRows) × COLS` (a save from an older board size), throws `SnapshotError('VERSION')` before the hash is checked, and a level snapshot whose `levelId` the `levels` lookup doesn't know (or no lookup was passed) throws `SnapshotError('UNKNOWN_LEVEL')`. The hash catches accidents, not edits (anyone can recompute it), so before the hash `restoreRun` range-checks every field and throws `SnapshotError('RANGE')`: `turn` ≥ 1; `1 ≤ ballCount ≤ SNAPSHOT_MAX_BALLS` (10,000); `launchX` in `[12, 888]`; `0 ≤ meter ≤ 10 × ballCount`; `pendingAbility` null or the run's own Power Shot/Pierce; `ability` a known id; queue, bag and `levelRemaining` known piece types; `0 ≤ bagPos ≤ bag.length`; `nextPortalPair` above every pair on the board and `nextEntityId` above every id (ids unique and ≥ 1); `offRows`, `coinsThisRun`, `abilityBuys`, `revives` and the stats non-negative integers; `seed` and both RNG states u32 (4 words each). A level snapshot's `config` is `{ mode: 'level', levelId }`; the restored run's config carries the looked-up `LevelDef`, so the hash matches only when the bundled level is unchanged. Snapshot grid codes always write blocks as `<code><hp>/<maxHp>#<id>`.
 
 ### 6.2 State hash
 Canonical serialization (keys sorted, `Number#toString`, alive balls only, sorted by id, tentative placement included) → FNV-1a 64-bit (BigInt) over the string's char codes (ASCII as one byte; others as high byte then low byte) → 16 hex digits. Dead pool slots don't enter the hash.
@@ -386,7 +386,7 @@ interface SaveV5 {
 - **Reset progress** (`resetProgress(save, nowIso)`, RULE-META-04): a fresh `defaultSave` that keeps `settings` and `onboarding` (with the theme falling back to Midnight when it's a shop theme) and is written at once, old primary to `.bak` as usual. Its final confirmation names the coins it erases ("Your *n* coins go too, bought coins included. They can't be restored.", UI-06).
 
 ### 6.4 Memory
-Balls live in a pooled array. Slots are handed out in launch/spawn order and never reused within a turn, so slot order is id order; `fire()` marks every slot dead and restarts at slot 0. It grows (in chunks of 64) only in `fire()`, to cover the turn's worst case: `ballCount × (1 + 2 × splitters on board) + 2 × clusters on board`. Nothing can add splitters or on-board clusters mid-turn, so `tick()` never grows it. Events are recycled objects. `tick()` performs no allocations, enforced by benchmark PRF-03.
+Balls live in a pooled array. Slots are handed out in launch/spawn order and never reused within a turn, so slot order is id order; `fire()` marks every slot dead and restarts at slot 0. It grows (in chunks of 64) only in `fire()`, to cover the turn's worst case: `ballCount × (1 + 2 × splitters on board) + 2 × clusters on board`. Nothing can add splitters or on-board clusters mid-turn, so `tick()` never grows it. Events are recycled objects. `tick()` performs no allocations, enforced by benchmark PRF-03; END_TURN (which runs inside `tick()`) uses module-level scratch arrays (moved blocks, the generator's columns, blocks and empty cells; the explosion queue is pre-sized for every cell) and a ball's `splitUsed` is a pre-sized list with a count, so the only objects it creates are the spawned row's new cells.
 
 ## 7. App layer
 ### 7.1 Game loop (`src/app/loop.ts`)
@@ -588,6 +588,7 @@ Validated at load by a hand-written guard: exactly one `K`, matching `PA`/`PZ` d
 | eslint, @eslint/js, typescript-eslint, eslint-config-prettier, globals | 10.16.0, 10.0.1, 8.74.0, 10.1.9, 17.15.0 | Lint | MIT | M0 |
 | prettier | 3.10.2 | Formatting | MIT | M0 |
 | dependency-cruiser | 18.9.0 | Module boundaries | MIT | M0 |
+| @stryker-mutator/core, @stryker-mutator/vitest-runner | 10.1.1 | Mutation testing of `src/core` (`pnpm mutation`, `stryker.config.json` + `vitest.stryker.config.ts`; nightly, report only, Test Plan §2). Dev only, never bundled; it brings 6 moderate dev-only advisories (`qs` via `typed-rest-client`, `minimatch` ~10.2), below the high gate (SEC-02) | Apache-2.0 | QA 2026-12-10 |
 | @commitlint/cli, @commitlint/config-conventional | 21.3.0 | Conventional Commits check | MIT | M0 |
 | tsx | 4.23.15 | Runs TypeScript tools (`tools/*.ts`) on Windows and CI | MIT | M0 |
 | @types/node | 22.x | Node types for tools/configs | MIT | M0 |

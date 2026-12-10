@@ -14,6 +14,8 @@ export default tseslint.config(
       'coverage/',
       'playwright-report/',
       'test-results/',
+      'reports/',
+      '.stryker-tmp/',
       'ios/',
       'android/',
       'node_modules/',

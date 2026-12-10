@@ -20,3 +20,7 @@ build/
 *.dSYM.zip
 .bundle/
 vendor/bundle/
+
+# Stryker mutation reports and sandbox (pnpm mutation)
+reports/
+.stryker-tmp/

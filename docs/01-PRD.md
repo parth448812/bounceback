@@ -142,7 +142,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 |---|---|---|
 | NFR-01 | Performance | 60 fps on iPhone 12+ with 300 balls + 70 blocks + 9 pieces + particles; ball motion interpolated between ticks so flight looks smooth at 60 and 120 Hz |
 | NFR-02 | Performance | `tick()` (300 balls, 70 blocks, 9 pieces) ≤ 0.6 ms median in Node on CI |
-| NFR-03 | Startup | Cold start to Home ≤ 2 s on iPhone 12 |
+| NFR-03 | Startup | On iPhone 12: the boot intro's first frame ≤ 0.5 s after launch (it is static HTML/CSS, GDD §10.1a), and Home interactive ≤ 2.5 s. The intro itself takes 1.97 s from navigation, so "Home in 2 s" was not reachable with it (QA-T5-02); measure both on device |
 | NFR-04 | Size | Web bundle ≤ 1.5 MB gzipped (JS ≤ 400 KB); iOS app download ≤ 15 MB |
 | NFR-05 | Offline | 100% playable offline; the app makes no network requests of its own (StoreKit talks to Apple only while buying or restoring) |
 | NFR-06 | Battery | No rendering while paused or on menus |

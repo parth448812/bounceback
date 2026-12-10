@@ -19,6 +19,7 @@ pnpm test           # unit + property + golden (Vitest)
 pnpm test:watch
 pnpm bench          # benchmarks (vitest bench)
 pnpm perf           # PRF-01..03 budgets in plain Node (also asserted by tests/bench/perf.test.ts)
+pnpm mutation       # Stryker mutation testing of src/core (nightly, report only; ~95 min)
 pnpm e2e            # Playwright
 pnpm e2e:update-visual           # rewrite E2E-07 baselines (Linux/CI fonts only; see CI/CD §3)
 pnpm lint && pnpm typecheck && pnpm depcruise

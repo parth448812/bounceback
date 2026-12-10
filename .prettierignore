@@ -18,3 +18,5 @@ src/content/levels/levels.json
 tools/levelgen/solutions.json
 # Written by tools/notices.mjs (REL-10)
 src/ui/legal/notices.json
+reports/
+.stryker-tmp/

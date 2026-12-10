@@ -31,7 +31,7 @@ for each catalog group in the milestone:
 | Benchmarks | `vitest bench` | Tick cost, allocations | Every PR |
 | Balance | Bot simulation | Difficulty bands, level validation | Nightly |
 | Native smoke | iOS simulator (macOS runner), Android emulator | App launches, renders Home | Nightly |
-| Mutation | Stryker (core) | Test strength (target ≥ 80%) | Nightly, report only |
+| Mutation | Stryker (core): `pnpm mutation` (`stryker.config.json`, unit tests of `src/core` + `src/meta` via `vitest.stryker.config.ts`; goldens and level replays left out, so the score is a lower bound; about 95 min on 4 cores) | Test strength (target ≥ 80%; 81.4% on 2026-12-10) | Nightly, report only (HTML/JSON artifact `mutation-core`) |
 | Manual device QA | Checklist §5 | Feel, iOS quirks | Each milestone |
 
 **Coverage gates:** `src/core/**` ≥ 95% lines / 90% branches; `src/meta/**`, `src/input/**` ≥ 90% lines; global ≥ 85% lines.
@@ -70,7 +70,8 @@ Notation: **G** given, **W** when, **T** then; "≈" = within 1e-9. Geometry: bo
 ### 4.1a Events (M1)
 | ID | Spec |
 |---|---|
-| EVT-01 | The event buffer keeps emission order, recycles event objects, drops a new cosmetic event when full, and evicts the oldest cosmetic event for a gameplay event; gameplay events are never dropped |
+| EVT-01 | The event buffer keeps emission order, recycles event objects, drops a new cosmetic event when full, and evicts the oldest cosmetic event for a gameplay event; a gameplay event is never dropped while a cosmetic one can go |
+| EVT-02 | Full of gameplay events (nobody drains): the oldest event goes and `dropped` counts it; 200,000 undrained events keep exactly the newest 4,096, in order, in well under 2 s (O(1) per write; QA-T5-05) |
 
 ### 4.2 Math, geometry, aim table (M0–M1)
 | ID | Spec |
@@ -111,13 +112,14 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | AIM-02 | 8° and 172° valid; 7.99° and 172.01° invalid |
 | AIM-03 | Invalid `fire` → `INVALID_AIM`, hash unchanged |
 | AIM-04 | `fire` while RESOLVING → `WRONG_PHASE` |
-| AIM-05 | `aimPreview` changes no state and emits no events |
+| AIM-05 | `aimPreview` changes no state and emits no events, also on a path through every trigger type (coin, ring, the three lasers, Golden Core, Splitter, Booster, level Core) |
 | AIM-06 | (property, boards incl. bumpers/mirrors and a tentative piece) preview's first contact ≈ the first ball's first `ballBounced` position |
 | AIM-07 | Short stub length = 120; Long = second contact |
 | AIM-08 | Invalid aim → null |
 | AIM-09 | Pickups, boosters, splitters, the Core, and off-board rows never stop the guide |
 | AIM-10 | A path through a portal entry continues from the exit; `portalJumps` marks the jump index |
 | AIM-11 | Setting, moving, or clearing a tentative placement changes the preview accordingly, with no state change besides `tentative` |
+| AIM-13 | With Pierce armed the guide passes through a non-Steel block (first contact the ceiling) and still stops at Steel; unarmed it stops at the block |
 
 ### 4.5 Physics (M1; pieces M2)
 | ID | Spec |
@@ -242,6 +244,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | ABL-04 | Shockwave destroys the two lowest block rows incl. Steel; Bombs explode after; pickups/pieces/Core untouched; charge = 0; the row above survives |
 | ABL-05 | Pierce: passes through three `S5` damaging each once per entry for 2 (S5 → 1 after up and down); reflects off Steel, walls, bumpers, mirrors |
 | ABL-06 | Activating while armed → `ALREADY_ARMED` |
+| ABL-09 | Shockwave while aiming: a Bomb it destroys explodes at once (its neighbour above the two rows is destroyed by `bomb` before any shot); a Cluster it destroys releases no balls |
 | ABL-08 | `activateAbility({ bought: true })` works with the meter not full, leaves the charge as it was, `abilityBuys` +1 (kept by snapshots); `ALREADY_ARMED` and `WRONG_PHASE` still apply |
 
 ### 4.13 Row generator (M1 basic; M4 specials)
@@ -276,6 +279,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | SNP-02 | Snapshot at turn 5 → restore → same inputs → identical per-turn hashes to the uninterrupted run (incl. piece queue/bag continuity) |
 | SNP-03 | Tampered snapshot → `HASH_MISMATCH` |
 | SNP-04 | Unknown `v` → `VERSION`; a grid of the wrong length (older board size) → `VERSION`; a level snapshot whose level id isn't known → `UNKNOWN_LEVEL`; `snapshot()` outside AIMING → `WRONG_PHASE` |
+| SNP-06 | `restoreRun` of a hash-valid snapshot with an out-of-range field → `RANGE`: ball count 2,000,000 / 0 / 1.5, launchX −5000 or NaN, turn 0, meter < 0 or over the cap, an armed ability not the run's, an unknown piece, bagPos past the bag, a reused portal pair or entity id, negative coins / buys / revives / stats, a short or non-u32 RNG state |
 | SNP-05 | A tentative placement is not in the snapshot; after restore `tentative` = null |
 | HSH-01 | Canonical serialization is insertion-order independent |
 
@@ -329,6 +333,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | ECO-08 | Prices: `abilityPrice(buys)` = 15 + 10·buys; `continuePrice(revives)` = 50, 100, 200, then null; `AD_REWARD_COINS` = 25; `spend` refuses `INSUFFICIENT_COINS` without changing coins |
 | ECO-09 | A continued run records again with `prior`: no second run, coins = this run's total − what the first recording paid |
 | ECO-11 | A new save (`defaultSave`) starts with `STARTING_COINS` = 100 coins; Reset progress gives the same 100 (RULE-META-11) |
+| ECO-12 | App: while the meter is full `abilityPrice()` is null and `buyAbility()` spends nothing and arms nothing (RULE-ABL-05; QA-T1-11) |
 | ECO-10 | App: buying an uncharged ability spends 15 and arms it; `abilityPrice()` is null while armed, 25 next turn; short of coins → no buy |
 
 ### 4.18 Input: devices, intents, controllers (M3)
@@ -413,6 +418,8 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | FSM-09 | A bought ability is written with its coins in one flushed update (the AIMING snapshot with it armed, or Shockwave's blast done); Back to menu and Resume keep it (QA-T1-05, QA-T2-02, QA-T3-12) |
 | FSM-10 | `continueRun()` revives first, then writes the spend and the new turn's snapshot in one flushed update, so a crash right after a Continue loses neither (QA-T2-11) |
 | FSM-06 | Continue: after an Endless loss `view().continueOffer` = `{price: 50, adAvailable}`; `continueRun()` spends it, revives, saves the new turn as `activeRun`, RESULTS → GAME; a second loss counts no new run and offers 100; short of coins → refused; level runs never offer it |
+| FSM-11 | Reset progress or Import from Settings opened in Pause ends the run (no session) and closes to Home; from Home, Settings stays open (QA-T2-06) |
+| FSM-12 | Pause › Restart of an Endless run keeps the run's difficulty and ability even after the Home switch and last ability changed (QA-T2-07) |
 | IAP-01 | `meta/purchases.ts` with `FakeStore`: a verified `coins.1500` adds 1,500 coins, flushes the save, then finishes the transaction (in that order); the same transaction id again is finished without coins (RULE-META-07) |
 | IAP-02 | Cancelled, pending and failed purchases change nothing; a store that isn't available hides the Coins tab's Buy buttons and shows "Store unavailable" |
 | IAP-03 | Supporter: an entitlement at launch grants 1,000 coins once (not again after relaunch or Restore), unlocks the Supporter ball and theme, survives Reset progress (RULE-META-08) |
@@ -635,6 +642,7 @@ The deep QA pass of 2026-12-10 (findings beyond CI and their fix status) is in [
 | Levels to 500 (2026-12-10) | LVL-05 (1..500), LVL-10, BAL-02 (500 levels, replay in 20 blocks of 25), BAL-03 (candidates at 201/300/500), BAL-05 |
 | M8 | COS-03, IAP-01..04, DLY-01..03, GC-01..07, REL-07, SAV-05 (v5 → v6, with `gameCenter` played bests), STO-01..03, UI and E2E entries for the Coins tab and a `?testgc` Game Center E2E (IDs picked from main when built), then StoreKit and Game Center sandbox runs on TestFlight |
 | Boot intro (2026-12-10) | UI-45, E2E-20, UI-19 (epoch at the time origin) |
+| QA fixes, rules (2026-12-10, batches 8–9) | AIM-05 (every trigger), AIM-13, ABL-09, SNP-06, EVT-01/02, ECO-12, FSM-11, FSM-12; nightly Stryker job |
 | Sound and music (2026-12-10) | SFX-01..05, MUS-01..05, SAV-18, UI-46, SAV-17, UI-44 (Parth picked chain B, Core C Bounce-back and Orbit from the auditions) |
 | QA batch 1, store blockers (2026-12-10) | REL-02 (arm64), REL-08..10, UI-23, UI-47, UI-48 |
 | QA fixes: save import and robustness (2026-12-10, batches 3–4) | SAV-19..25, SAV-06/07/13/14/15/16 (amended), UI-06 (coin wording) |
