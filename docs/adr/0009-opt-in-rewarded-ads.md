@@ -1,6 +1,6 @@
 # ADR 0009 — Opt-in rewarded ads only
 
-- **Status:** Proposed (2026-12-09) · would amend the PRD non-goal "no ads" and ADR 0007's "no network calls"
+- **Status:** Proposed (2026-12-09) · 2026-12-10: Parth scheduled real ads for M9, together with the cloud backend (Roadmap M9) · would amend the PRD non-goal "no ads" and ADR 0007's "no network calls"
 
 ## Context
 After daily use of 0.7, Parth asked for ad integration "for profit", but only when the player chooses it: an ad for an extra life (continue) or for power-ups. The same pass made coins matter in play (buying abilities, continuing a lost Endless run), so an ad that grants coins covers both.

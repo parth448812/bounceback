@@ -13,7 +13,7 @@ Each milestone starts by writing its tests (mapping in [Test Plan §6](06-TEST-P
 | M6 | Meta & shop | 1–2 wk | Coins, cosmetics, settings, save export/import |
 | M7 | Polish | 1–2 wk | Juice, audio, accessibility, perf on device |
 | M8 | Store release + in-app purchases + Game Center | 3–4 wk (+14 days if Play) | App Store 1.0 with coin packs and a Supporter pack (ADR 0010) and Game Center leaderboards and achievements (ADR 0012); optional Google Play |
-| M9 | Cloud backend (post-v1, plan only) | 2–3 wk | A small AWS backend on Parth's account: verified boards, cloud save; Game Center already shipped in M8 |
+| M9 | Cloud backend + real rewarded ads (post-v1, plan only) | 3–4 wk | A small AWS backend on Parth's account (verified boards, cloud save) and Google AdMob rewarded ads, so the privacy label changes once; Game Center already shipped in M8 |
 | M10 | Google TV (post-v1) | 2 wk | `tv` flavor, landscape layout, D-pad/gamepad, sideload + optional Play TV |
 
 ---
@@ -112,7 +112,7 @@ Optional, not on the critical path: Play Console + 14-day closed test → produc
 
 **DoD:** App Store 1.0 approved with all five products, four leaderboards and ten achievements approved; a TestFlight sandbox player posts an Endless score and earns an achievement; README and `docs/media` show the 1.0 build; a sandbox purchase, a restore and a crash-mid-purchase recovery verified on TestFlight (or a documented decision to stay on TestFlight).
 
-## M9 — Cloud backend (post-v1, plan only)
+## M9 — Cloud backend + real rewarded ads (post-v1, plan only)
 Added 2026-12-10 at Parth's request as "leaderboards and cloud". Later that day Game Center moved into M8 (ADR 0012), so M9 is now only the optional "full-stack" cloud piece on his own AWS account (the AWS row below), building on Game Center rather than replacing it (the old Hybrid option). Parth: "We can keep the AWS scaling stuff for later"; work for other platforms waits too. Placed before Google TV; Parth can swap the order. No code until it starts. If it needs our own sign-in, use Sign in with Apple or an anonymous id with a display name and preset avatars (ball skins), never passwords or photo uploads (ADR 0012).
 
 | Option | How | Pros | Cons |
@@ -123,7 +123,14 @@ Added 2026-12-10 at Parth's request as "leaderboards and cloud". Later that day 
 
 Alternatives to note at the time: CloudKit (Apple, free) for cloud save without our own server. Whatever is picked: offline play stays 100%; scores queue and upload later.
 
-**DoD (draft):** an ADR for the backend; verified boards or cloud save live in a TestFlight build; privacy label and policy updated if any data leaves the device.
+### Real rewarded ads (added 2026-12-10)
+Parth chose to ship real ads **together with M9**, so the app's network use and privacy label change once, not twice. Until then the shipping app keeps the hooks only (no ad button; `?testads` in dev). Plan doc: "Bounceback: rewarded ads plan" (project docs). Proposed there, not yet confirmed by Parth:
+- **Placements** (all opt-in, no banners or interstitials): Run over (as now, once per Run over), a **Free coins** card in Shop › Coins (5-minute cooldown), **Double today's daily reward** (once a day), and a **+25 for an ad** shortcut wherever a "Need n more" message appears.
+- **Cap:** 8 ads a day shared by every placement (today 5, Run over only, RULE-META-06); +25 coins each. Supporter owners never see an ad (Supporter bonus instead).
+- **Tracking:** non-personalised ads, no ATT prompt to start; Google's UMP consent form in the EU, UK and Switzerland.
+- **Work:** Parth's AdMob account (payments, tax, ad units once the app is live; never tap his own live ads); a developer website for `app-ads.txt` (a free GitHub Pages page is enough; amends ADR 0007 for one static file); an MIT AdMob plugin behind the `Ads` port (Tech Spec §11); Info.plist AdMob id and SKAdNetwork ids; privacy label, `PRIVACY.md` and age rating updated; ADR 0009 to Accepted; new ADS tests first.
+
+**DoD (draft):** an ADR for the backend; verified boards or cloud save live in a TestFlight build; privacy label and policy updated if any data leaves the device; rewarded ads live from AdMob with the agreed placements and cap.
 
 ## M10 — Google TV (post-v1)
 Spike first: run the phone APK on a Google TV emulator and a real device if available; measure fps → TV layout (landscape panels, overscan) → key and gamepad devices (already behind intents) → TV focus styles → performance mode tuning → `tv` flavor manifest + banner → sideload → optional Play TV submission.
