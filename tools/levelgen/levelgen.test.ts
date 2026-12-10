@@ -184,12 +184,16 @@ describe('shipped levels (BAL-02..04)', () => {
     }
   });
 
-  // Replays run in blocks of 25 so each test stays well inside the timeout on CI runners.
+  // Replays run in blocks of 25 so each test stays well inside the timeout on CI runners. Under
+  // coverage on CI, replaying all of 201–500 took 20+ minutes, so every commit replays 1–200 and
+  // every 10th chapter level; nightly sets BAL_FULL=1 to replay all 500 (CI/CD §2).
+  const full = process.env.BAL_FULL === '1';
   it.each(Array.from({ length: 20 }, (_, k) => 1 + 25 * k))(
     'BAL-02 levels %i+ are won by their bot solutions within par2',
     SLOW,
     (from) => {
-      for (const level of LEVELS.slice(from - 1, from + 24)) {
+      const block = LEVELS.slice(from - 1, from + 24);
+      for (const level of block.filter((l) => full || l.id <= 200 || l.id % 10 === 0)) {
         const run = replaySolution(level, movesFor(level.id));
         expect(run.state.phase, `level ${level.id}`).toBe('WON');
         expect(run.state.turn, `level ${level.id}`).toBeLessThanOrEqual(level.par2);

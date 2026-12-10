@@ -153,3 +153,8 @@ jobs:
       - run: pnpm levelgen --check --from "${RANGE% *}" --to "${RANGE#* }"
         env:
           RANGE: ${{ matrix.range }}
+      # BAL-02 full replay: CI on every commit replays 1–200 and every 10th level of 201–500.
+      - if: matrix.range == '25 200'
+        run: pnpm vitest run tools/levelgen/levelgen.test.ts -t "BAL-02 levels"
+        env:
+          BAL_FULL: '1'
