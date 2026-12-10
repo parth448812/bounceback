@@ -160,3 +160,17 @@ describe('cosmetic art (GDD §13, Tech Spec §7.5)', () => {
     expect(new Set(svgs).size).toBe(svgs.length);
   });
 });
+
+describe('cosmetic names (Roadmap M8 IP check)', () => {
+  // Names that are registered trademarks or franchise names; cosmetics must not use them.
+  const RESERVED = /\b(smiley|pac-?man|pok[eé]mon|pikachu|mario|sonic|minecraft|fortnite|nerf|frisbee|hello kitty|lego)\b/i;
+
+  it('COS-03 no ball or trail name uses a reserved trademark name', () => {
+    const names = [...BALLS, ...TRAILS].map((c) => c.name);
+    expect(names.filter((n) => RESERVED.test(n))).toEqual([]);
+  });
+
+  it('COS-03 the renamed smiley ball keeps its id so saves still own it', () => {
+    expect(ballById('ball.smiley')?.name).toBe('Sunny Face');
+  });
+});

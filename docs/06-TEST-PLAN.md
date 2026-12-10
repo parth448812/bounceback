@@ -449,6 +449,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | THM-02 | In every theme, the HP text color drawn on each ramp step has contrast ≥ 3:1 |
 | COS-01 | Cosmetics catalog: 56 ball skins priced 50–750 and 34 trails priced 100–500 (plus the free Classic and None), unique `ball.*`/`trail.*` ids and names, valid colors, patterns in the allowed set, trail lengths 1–10; `cosmeticKind(id)` and `isCosmeticId` recognize balls, trails and shop themes only |
 | COS-02 | Art: every art skin has SVG markup made only of `circle`, `path`, `polygon` and `rect` elements with numeric coordinates inside the −32…32 box and either a `spin` ≥ 0 or `face`, and no two art skins share markup (Compass and Ladybug face their direction; Star Blade and Chakram spin faster than 1 turn/s; Black Hole costs 750); every trail shape in `TRAIL_SHAPES` (including petal, leaf, note, diamond, coin, paw, feather, chevron, clover, hex, crescent) has distinct markup, filled white; Paw Prints and Warp face their direction; every shaped trail names a known shape and its palette colors are valid |
+| COS-03 | Ball and trail names use no reserved trademark or franchise name (list in the test: Smiley, Pac-Man, Pokémon, Mario, Nerf, Frisbee, LEGO, …); `ball.smiley` keeps its id and is named "Sunny Face" (M8 IP check) |
 | THM-03 | `applyTheme(root, id)` sets every CSS token as a custom property and `data-theme`; switching replaces all values |
 
 ### 4.22 End-to-end (M3 onward)
@@ -586,5 +587,5 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | iPad layout (2026-12-10) | LAY-05..08, E2E-19, REL-02 (universal app) |
 | Per-difficulty runs and drag feel (2026-12-10) | SAV-05 (v4 → v5), SAV-13, SAV-16, ECO-07, END-04, INP-11, INP-13, UI-39 |
 | Levels to 500 (2026-12-10) | LVL-05 (1..500), LVL-10, BAL-02 (500 levels, replay in 20 blocks of 25), BAL-03 (candidates at 201/300/500), BAL-05 |
-| M8 | IAP-01..04, DLY-01..03, SAV-05 (v5 → v6), STO-01..03, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
+| M8 | COS-03, IAP-01..04, DLY-01..03, SAV-05 (v5 → v6), STO-01..03, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
 | M10 | LAY-04, TV-01..08, NAT-03 |
