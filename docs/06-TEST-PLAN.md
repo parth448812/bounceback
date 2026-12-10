@@ -504,6 +504,7 @@ Static checks on the native project, fastlane, and workflows (`tests/release/rel
 | ID | Spec |
 |---|---|
 | STO-01 | `fastlane/metadata/en-US`: name ≤ 30, subtitle ≤ 30, keywords ≤ 100 (comma-separated, no spaces after commas), promo text ≤ 170, description ≤ 4,000 characters; support and privacy URLs point into the public repo and those files exist |
+| STO-03 | README: every `docs/media/*` it references exists, no file in `docs/media/` is unreferenced, and the version in its Status section equals `package.json` |
 | STO-02 | Every store screenshot is PNG with no alpha at an accepted App Store size for its device folder (iPhone 1320×2868 or 1206×2622; iPad 2064×2752), 1–10 per folder |
 
 ### 4.23b Supply chain and workflow security
@@ -574,5 +575,5 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | Fine aim and screen polish (2026-12-10) | INT-08 (speed-scaled), INT-09, INP-11/12, ECO-11, UI-31/34/37..40, E2E-07 baselines regenerated |
 | Playtest fixes before M8 (2026-12-09) | PHY-07/18, PCE-10/14/15, ABL-01..05/08, TRN-15, END-01..04, SAV-05 (v3 → v4)/13/15, ECO-07..10, FSM-06, ADS-01, INT-08, INP-10, UI-08/31..36, LVL-05/09, BAL-02/03 (levels 101–200), GLD-01..05 regenerated |
 | iPad layout (2026-12-10) | LAY-05..08, E2E-19, REL-02 (universal app) |
-| M8 | IAP-01..04, DLY-01..03, SAV-05 (v4 → v5), STO-01/02, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
+| M8 | IAP-01..04, DLY-01..03, SAV-05 (v4 → v5), STO-01..03, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
 | M9 | LAY-04, TV-01..08, NAT-03 |

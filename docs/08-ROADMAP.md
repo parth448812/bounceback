@@ -98,11 +98,12 @@ Planned 2026-12-10 (thread "Plan M8 release and monetization"); Parth chose to s
 2. Store listing: `pnpm store:shots` (Playwright, seeded scenes, CI fonts like E2E-07): iPhone 6.9" 1320×2868 and 6.3" 1206×2622, iPad 13" 2064×2752 (the app is universal); 5–6 captioned shots each. `fastlane/metadata/en-US`: name "Bounceback Core", a subtitle of ≤ 30 characters (the old "Build the bounce. Break the core." is 33), description, keywords, promo text, support URL (`SUPPORT.md`), privacy URL, copyright. STO-01/02 check lengths and image sizes.
 3. App Store Connect: the age-rating questionnaire (Apple's 2025 system; expect 4+, "In-App Purchases" shown), App Privacy "Data Not Collected", review notes, products attached to the version.
 4. `fastlane ios store` lane + `ios-store.yml` (environment `release`): `deliver` uploads metadata and screenshots and picks the build; Parth presses Submit for Review. Version 1.0.0 via release-please `release-as`.
-5. After approval: manual release with phased release on.
+5. README refresh for 1.0 (Parth, 2026-12-10): the README's text, GIFs and screenshots match exactly what ships. `pnpm store:shots` also writes the README stills and the gameplay/danger GIFs into `docs/media/` from the same seeded scenes (one capture pipeline for the store and the README, so they can't drift). Update the feature list (Levels 1–200, Endless difficulties, pieces, abilities, Shop, coin packs and Supporter pack, daily streak, iPad), the Status section (version 1.0.0, milestone table), and add the App Store link once live. STO-03 checks it.
+6. After approval: manual release with phased release on.
 
 Optional, not on the critical path: Play Console + 14-day closed test → production (Play Billing would need its own plugin work).
 
-**DoD:** App Store 1.0 approved with all five products approved; a sandbox purchase, a restore and a crash-mid-purchase recovery verified on TestFlight (or a documented decision to stay on TestFlight).
+**DoD:** App Store 1.0 approved with all five products approved; README and `docs/media` show the 1.0 build; a sandbox purchase, a restore and a crash-mid-purchase recovery verified on TestFlight (or a documented decision to stay on TestFlight).
 
 ## M9 — Google TV (post-v1)
 Spike first: run the phone APK on a Google TV emulator and a real device if available; measure fps → TV layout (landscape panels, overscan) → key and gamepad devices (already behind intents) → TV focus styles → performance mode tuning → `tv` flavor manifest + banner → sideload → optional Play TV submission.
