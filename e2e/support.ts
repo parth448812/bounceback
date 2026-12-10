@@ -10,6 +10,7 @@ export type Pt = { x: number; y: number };
 export async function open(page: Page, query = '', opts: { tour?: boolean } = {}): Promise<void> {
   const params = new URLSearchParams(query.replace(/^\?/, ''));
   if (opts.tour !== true) params.set('tour', 'off');
+  params.set('intro', 'off');
   const q = params.toString();
   await page.goto(`/${q ? `?${q}` : ''}`);
   await page.waitForFunction(() => window.__bb?.ready === true);
