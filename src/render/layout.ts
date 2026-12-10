@@ -154,7 +154,7 @@ function sideLayout(
   };
 }
 
-/** M9 fills in the side panels; the board already fits the overscan-safe height. */
+/** M10 (Google TV) fills in the side panels; the board already fits the overscan-safe height. */
 function tvLayout(vp: { w: number; h: number }): Layout {
   const mx = vp.w * TV_OVERSCAN;
   const my = vp.h * TV_OVERSCAN;
