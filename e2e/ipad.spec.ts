@@ -6,8 +6,11 @@ const BUMPER_FIRST = 5;
 
 type Box = { x: number; y: number; width: number; height: number };
 
-async function box(page: Page, selector: string): Promise<Box> {
-  const b = await page.locator(selector).first().boundingBox();
+async function box(page: Page, selector: string, timeout?: number): Promise<Box> {
+  const b = await page
+    .locator(selector)
+    .first()
+    .boundingBox(timeout === undefined ? undefined : { timeout });
   if (!b) throw new Error(`${selector} not visible`);
   return b;
 }
@@ -31,12 +34,12 @@ function overlaps(a: Box, b: Box): boolean {
 
 type GameBoxes = { board: Box; hud: Box; tray: Box; bar: Box };
 
-async function gameBoxes(page: Page): Promise<GameBoxes> {
+async function gameBoxes(page: Page, timeout?: number): Promise<GameBoxes> {
   return {
-    board: await box(page, '.board-frame'),
-    hud: await box(page, '[data-testid="hud"]'),
-    tray: await box(page, '[data-testid="tray-area"]'),
-    bar: await box(page, '[data-testid="bottom-bar"]'),
+    board: await box(page, '.board-frame', timeout),
+    hud: await box(page, '[data-testid="hud"]', timeout),
+    tray: await box(page, '[data-testid="tray-area"]', timeout),
+    bar: await box(page, '[data-testid="bottom-bar"]', timeout),
   };
 }
 
@@ -85,12 +88,23 @@ test('E2E-19 iPad: scaled Home, portrait stack, rotate mid-run to the side colum
   await page.setViewportSize(landscape);
   // Report the arrangement and boxes on failure, so a CI-only miss says what it saw.
   await expect
-    .poll(async () => {
-      const g = await gameBoxes(page);
-      const arr = await page.evaluate(() => document.documentElement.dataset['arrangement']);
-      const ok = g.hud.x >= g.board.x + g.board.width;
-      return ok ? 'side' : `${String(arr)} hud.x=${g.hud.x} board=${g.board.x}+${g.board.width}`;
-    })
+    .poll(
+      async () => {
+        // Each probe gives up after 1 s, so a slow CI frame reports what it saw instead of
+        // hanging the predicate (CI Chromium timed out "waiting on the predicate").
+        try {
+          const g = await gameBoxes(page, 1000);
+          const arr = await page.evaluate(() => document.documentElement.dataset['arrangement']);
+          const ok = g.hud.x >= g.board.x + g.board.width;
+          return ok
+            ? 'side'
+            : `${String(arr)} hud.x=${g.hud.x} board=${g.board.x}+${g.board.width}`;
+        } catch (e) {
+          return `not laid out yet: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`;
+        }
+      },
+      { timeout: 15_000 },
+    )
     .toBe('side');
   const g = await gameBoxes(page);
   expectLaidOut(g, landscape);
