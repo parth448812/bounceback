@@ -8,6 +8,7 @@ const TRIG = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cos
 export default tseslint.config(
   {
     ignores: [
+      'tests/qa/**',
       'dist/',
       'dist-tv/',
       'dist-e2e/',
