@@ -1618,6 +1618,60 @@ button.danger-outline {
 .sub-body p {
   margin: 0;
 }
+/* Long sub-pages (Licences) scroll from the top. */
+.settings.sub-page.long {
+  justify-content: flex-start;
+}
+.privacy-list,
+.notice-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.privacy-list li,
+.notice-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.privacy-list span,
+.licence-copy,
+.licence-id {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.policy-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-align: center;
+}
+.licence-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--on-panel);
+}
+.licence-group .licence-copy,
+.licence-group .licence-id {
+  color: color-mix(in srgb, var(--on-panel) 70%, transparent);
+}
+.licence-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    0.72rem/1.35 ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+  color: color-mix(in srgb, var(--on-panel) 80%, transparent);
+}
 .plain-list {
   margin: 0;
   padding-left: 1.2rem;

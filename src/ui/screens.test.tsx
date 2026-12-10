@@ -930,7 +930,7 @@ describe('M6 shop and settings (GDD §10.1, §13)', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Privacy' }));
     expect(screen.getByRole('heading', { name: 'Privacy' })).toBeTruthy();
-    expect(screen.getByText(/does not collect/i)).toBeTruthy();
+    expect(screen.getByText(/collects no personal data/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.click(screen.getByRole('button', { name: 'Credits' }));
     expect(screen.getByRole('heading', { name: 'Credits' })).toBeTruthy();

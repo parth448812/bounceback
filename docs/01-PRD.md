@@ -113,7 +113,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | FR-049 | Opt-in rewarded ads for coins (never forced), behind a platform port; shipping only once an ad network and privacy changes are approved (ADR 0009) | P2 |
 | FR-042 | Settings: sound, haptics, aim guide length, reduced motion, theme, left-handed HUD | P0 (sound, theme), P1 |
 | FR-043 | Export/import save code; reset progress with double confirm | P1 |
-| FR-044 | Privacy and credits screens | P1 |
+| FR-044 | Privacy and credits screens: the in-app privacy text is the same as `PRIVACY.md` and links to it; Credits lists every bundled open-source licence | P1 |
 | FR-045 | Polished, lively menus: animated Core home screen and smooth animated transitions between every screen (off with Reduced motion) | P1 |
 | FR-046 | Lively level map in the Core home's style: themed block nodes, glowing progress trail, mini-Core current level with its title, star total and progress bar (motion off with Reduced motion) | P1 |
 | FR-047 | First-time tours: a spotlight tour of Home (Core/Endless, Levels, Shop, Settings) on the first app open and an in-game coach for dragging pieces, aiming and the ability on the first run; shown once, replayable from Settings, skippable | P1 |
@@ -134,7 +134,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | FR-062 | Native haptics, ambient audio session, safe areas | P0 |
 | FR-063 | Input via intents: touch, keyboard/D-pad, and gamepad all drive the same actions | P0 (touch + keyboard), P2 (gamepad) |
 | FR-064 | Google TV flavor: landscape layout without bars, fully D-pad navigable, leanback launcher + banner | P2 |
-| FR-065 | Privacy policy published as `PRIVACY.md` in the public repo (store requirement) | P1 |
+| FR-065 | Privacy policy published as `PRIVACY.md` and support page as `SUPPORT.md` in the public repo (store requirements); the iOS app ships a privacy manifest (`PrivacyInfo.xcprivacy`) | P1 |
 | FR-066 | A branded boot intro (Ricochet Wordmark) plays from the first frame while the game loads and glides into Home with no visible seam and at most ~1.4 s of intro before Home; reduced to a fade with Reduced motion (GDD §10.1a) | P1 |
 
 ## 7. Non-functional requirements

@@ -68,7 +68,7 @@ Standard GitHub-hosted runners, including macOS (`xcode-27` is the macOS 27 imag
 | Need | Where |
 |---|---|
 | Privacy policy | `https://github.com/parth448812/bounceback/blob/main/PRIVACY.md` |
-| Support URL | `https://github.com/parth448812/bounceback/issues` |
+| Support URL | `https://github.com/parth448812/bounceback/blob/main/SUPPORT.md` |
 | Marketing URL (optional) | Repo README |
 
 ## 6. Local development (no deployment involved)

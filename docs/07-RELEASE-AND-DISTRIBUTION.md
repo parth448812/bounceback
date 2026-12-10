@@ -78,8 +78,10 @@ Run `ios-bootstrap.yml` (Actions → ios-bootstrap → Run workflow, then approv
 | Screenshots (iPad) | 13" iPad 2064×2752 (required: the app is universal since 2026-12-10) |
 | Text limits | Name ≤ 30, subtitle ≤ 30 (the subtitle above is 33 and must be shortened), keywords ≤ 100, promo text ≤ 170 characters (STO-01) |
 | Age rating | Apple's age-rating questionnaire (the 2025 system with 13+/16+/18+ tiers): no violence, no user content, no ads; expect 4+. In-app purchases are listed on the product page |
-| Privacy policy URL | `PRIVACY.md` in the public repo |
-| Support URL | Required: `SUPPORT.md` in the public repo (how to report a bug, restore purchases, export a save) |
+| Privacy policy URL | `https://github.com/parth448812/bounceback/blob/main/PRIVACY.md` (the in-app Privacy page shows the same points and links to it, UI-48) |
+| Support URL | `https://github.com/parth448812/bounceback/blob/main/SUPPORT.md` (report a bug, restore purchases, move or back up a save, contact; REL-09) |
+| Privacy manifest | `ios/App/App/PrivacyInfo.xcprivacy` (REL-08): no tracking, no collected data, `UserDefaults` with reason `CA92.1`. If an upload email mentions ITMS-91053 or another "Missing API declaration", add that API and reason there. Re-check when StoreKit, Game Center or any ad SDK lands |
+| Licence notices | Settings › Credits › Open-source licences, from `src/ui/legal/notices.json` (`pnpm notices`, REL-10) |
 | App Privacy | Data Not Collected (StoreKit purchases don't change it, ADR 0010; Game Center data goes to Apple, not to us, ADR 0012; re-read Apple's questions at submission) |
 | Game Center | Four leaderboards and ten achievements (GDD §13), attached to the 1.0 version (§4.2) |
 | Pricing | Free, with in-app purchases |

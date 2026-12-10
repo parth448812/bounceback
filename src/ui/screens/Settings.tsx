@@ -4,6 +4,8 @@ import { BUILTIN_THEMES, SHOP_THEMES, THEMES, type ThemeId } from '../../content
 import type { ImportError } from '../../meta/exportCode';
 import type { Settings as S } from '../../meta/save';
 import { focusFirst } from '../focus';
+import NOTICES from '../legal/notices.json';
+import { PRIVACY_POINTS, PRIVACY_SUMMARY, PRIVACY_URL } from '../legal/privacy';
 import { MusicPage } from './MusicPage';
 
 export interface SettingsProps {
@@ -29,7 +31,7 @@ export const IMPORT_MESSAGES: Readonly<Record<ImportError, string>> = {
   SCHEMA: 'That save is invalid.',
 };
 
-type Page = 'main' | 'music' | 'export' | 'import' | 'privacy' | 'credits';
+type Page = 'main' | 'music' | 'export' | 'import' | 'privacy' | 'credits' | 'licences';
 
 /** Small 24×24 line icons for the rows. */
 const ICONS = {
@@ -138,9 +140,19 @@ function LinkRow(p: {
   );
 }
 
-function SubPage(p: { title: string; onBack: () => void; children: preact.ComponentChildren }) {
+function SubPage(p: {
+  title: string;
+  onBack: () => void;
+  /** Long pages start at the top and scroll instead of centring. */
+  long?: boolean;
+  children: preact.ComponentChildren;
+}) {
   return (
-    <main class="screen settings sub-page" data-screen="SETTINGS" data-testid="settings">
+    <main
+      class={`screen settings sub-page${p.long ? ' long' : ''}`}
+      data-screen="SETTINGS"
+      data-testid="settings"
+    >
       <h2>{p.title}</h2>
       <div class="sub-body">{p.children}</div>
       <nav class="menu">
@@ -243,14 +255,19 @@ export function Settings(p: SettingsProps) {
   if (page === 'privacy')
     return (
       <SubPage title="Privacy" onBack={back}>
-        <p>Bounceback does not collect, store, transmit, or share any personal data.</p>
-        <ul class="plain-list">
-          <li>No accounts, no sign-in.</li>
-          <li>No internet use. Everything is in the app.</li>
-          <li>No analytics, tracking, or ads.</li>
-          <li>Your progress stays on this device. Deleting the app deletes it.</li>
-          <li>Export save makes a text code that goes only where you paste it.</li>
+        <p>{PRIVACY_SUMMARY}</p>
+        <ul class="privacy-list">
+          {PRIVACY_POINTS.map((pt) => (
+            <li key={pt.title}>
+              <strong>{pt.title}</strong>
+              <span>{pt.text}</span>
+            </li>
+          ))}
         </ul>
+        {/* Capacitor opens a link that leaves the app in Safari (QA-T4-05, guideline 5.1.1). */}
+        <a class="policy-link" href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
+          Full privacy policy
+        </a>
       </SubPage>
     );
   if (page === 'credits')
@@ -261,7 +278,46 @@ export function Settings(p: SettingsProps) {
           Built with PixiJS, Preact, Capacitor and fflate (all MIT). Set in Fredoka by the Fredoka
           Project Authors (SIL Open Font License). Thanks to everyone who playtested.
         </p>
+        <button
+          type="button"
+          onClick={() => {
+            setPage('licences');
+          }}
+        >
+          Open-source licences
+        </button>
         <p class="sub">© 2026 Parth Patel. All rights reserved.</p>
+      </SubPage>
+    );
+  if (page === 'licences')
+    return (
+      <SubPage
+        title="Licences"
+        long
+        onBack={() => {
+          setPage('credits');
+        }}
+      >
+        <p class="sub">Bounceback includes these open-source packages and font. Thank you.</p>
+        {NOTICES.texts.map((text, i) => (
+          <section class="licence-group" key={i}>
+            <ul class="notice-list">
+              {NOTICES.packages
+                .filter((n) => n.text === i)
+                .map((n) => (
+                  <li key={n.name} data-testid={`notice-${n.name}`}>
+                    <strong>{n.name}</strong> <span class="licence-id">{n.license}</span>
+                    {n.copyright.map((c) => (
+                      <span class="licence-copy" key={c}>
+                        {c}
+                      </span>
+                    ))}
+                  </li>
+                ))}
+            </ul>
+            <pre class="licence-text">{text}</pre>
+          </section>
+        ))}
       </SubPage>
     );
 

@@ -16,3 +16,5 @@ tests/golden/*.json
 # Written by tools/levelgen (byte-identical output, BAL-03)
 src/content/levels/levels.json
 tools/levelgen/solutions.json
+# Written by tools/notices.mjs (REL-10)
+src/ui/legal/notices.json
