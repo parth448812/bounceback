@@ -63,6 +63,8 @@ export const TURN_HARD_CAP_TICK = 10_800;
 export const MAX_STEPS_PER_FRAME = 16;
 
 export const ABILITY_CHARGE_PER_BALL = 10;
+/** At most this many ability uses can be bought in one run (RULE-ABL-05, QA-T3-08). */
+export const MAX_ABILITY_BUYS = 5;
 /** Power Shot: damage per hit on the armed shot (RULE-ABL-10). */
 export const POWER_SHOT_DAMAGE = 3;
 /** Pierce: damage per entry on the armed shot (RULE-ABL-12). */

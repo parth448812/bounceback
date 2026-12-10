@@ -1,7 +1,7 @@
 // Economy (GDD §13, RULE-META-01..03): purchases, equipping, Endless coins. Mutates the save.
 import { cosmeticKind, priceOf, themeOf } from '../content/cosmetics';
 import { isShopTheme, type ThemeId } from '../content/themes';
-import type { Difficulty } from '../core/index';
+import { MAX_ABILITY_BUYS, type Difficulty } from '../core/index';
 import type { SaveV5 } from './save';
 
 export type PurchaseError = 'INSUFFICIENT_COINS' | 'ALREADY_OWNED' | 'UNKNOWN_ITEM';
@@ -80,9 +80,12 @@ export function purchase(s: SaveV5, id: string): Result<{ coins: number }, Purch
 /** Coins one rewarded ad grants (RULE-META-06). */
 export const AD_REWARD_COINS = 25;
 
-/** RULE-ABL-05: an ability bought with coins costs 15, +10 for each earlier buy in the run. */
-export function abilityPrice(buys: number): number {
-  return 15 + 10 * buys;
+/**
+ * RULE-ABL-05: an ability bought with coins costs 15, +10 for each earlier buy in the run;
+ * at most MAX_ABILITY_BUYS (5) buys per run, then null.
+ */
+export function abilityPrice(buys: number): number | null {
+  return buys < MAX_ABILITY_BUYS ? 15 + 10 * buys : null;
 }
 
 /** RULE-END-06: continuing costs 50, 100, 200; at most three continues per run (then null). */

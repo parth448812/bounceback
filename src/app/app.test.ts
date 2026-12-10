@@ -415,7 +415,7 @@ function fail(): never {
 }
 
 describe('M6 economy, shop, import and reset in the app', () => {
-  it('ECO-07 an Endless loss adds floor(score/10) + collected coins and shows them', () => {
+  it('ECO-07 an Endless loss adds floor(score/5) + 2 × collected coins and shows them', () => {
     const { app, store, clock } = setup({ coins: 10 });
     app.startEndless();
     const s = app.session ?? fail();
@@ -434,7 +434,7 @@ describe('M6 economy, shop, import and reset in the app', () => {
     s.endFrame();
     clock.advance(FINALE_MS.lost);
     expect(app.fsm.state).toBe('RESULTS');
-    const earned = Math.floor(1 / 10) + s.run.state.coinsThisRun;
+    const earned = Math.floor(1 / 5) + 2 * s.run.state.coinsThisRun;
     expect(earned).toBeGreaterThanOrEqual(4);
     expect(app.view().results?.coins).toBe(earned);
     expect(store.get().coins).toBe(10 + earned);

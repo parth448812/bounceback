@@ -69,10 +69,10 @@ describe('economy (GDD §13, RULE-META-01..03)', () => {
     expect(itemState(w, 'trail.none')).toEqual({ kind: 'equipped' });
   });
 
-  it('ECO-07 Endless: best only increases and runs +1 (both per difficulty), coins = floor(score/10) + collected', () => {
+  it('ECO-07 Endless: best only increases and runs +1 (both per difficulty), coins = floor(score/5) + 2 × collected', () => {
     const s = fresh(5);
     s.endless = { best: 30, runs: 2, bestMedium: 0, runsMedium: 0, bestHard: 0, runsHard: 0 };
-    expect(recordEndless(s, 27, 4)).toEqual({ coins: 6, best: 30, newBest: false });
+    expect(recordEndless(s, 27, 4)).toEqual({ coins: 13, best: 30, newBest: false });
     expect(s.endless).toEqual({
       best: 30,
       runs: 3,
@@ -81,15 +81,15 @@ describe('economy (GDD §13, RULE-META-01..03)', () => {
       bestHard: 0,
       runsHard: 0,
     });
-    expect(s.coins).toBe(11);
+    expect(s.coins).toBe(18);
     // Golden Core coins arrive inside `collected` (coinsThisRun).
-    expect(recordEndless(s, 59, 3 + 1)).toEqual({ coins: 9, best: 59, newBest: true });
+    expect(recordEndless(s, 59, 3 + 1)).toEqual({ coins: 19, best: 59, newBest: true });
     expect(s.endless.best).toBe(59);
-    expect(s.coins).toBe(20);
+    expect(s.coins).toBe(37);
     expect(recordEndless(s, 59, 0).newBest).toBe(false);
     // Medium and Hard keep their own bests.
     expect(recordEndless(s, 40, 0, { difficulty: 'medium' })).toEqual({
-      coins: 4,
+      coins: 8,
       best: 40,
       newBest: true,
     });
@@ -122,11 +122,11 @@ describe('economy (GDD §13, RULE-META-01..03)', () => {
   it('ECO-09 a continued run records again: no second run, only the coins and turns earned since', () => {
     const s = fresh(0);
     s.endless = { best: 50, runs: 4, bestMedium: 0, runsMedium: 0, bestHard: 0, runsHard: 0 };
-    expect(recordEndless(s, 34, 3)).toEqual({ coins: 6, best: 50, newBest: false });
+    expect(recordEndless(s, 34, 3)).toEqual({ coins: 12, best: 50, newBest: false });
     s.coins -= 50; // paid to continue (the app spends it)
     // Lost again on turn 61 with 7 coins collected in the whole run.
     const r = recordEndless(s, 61, 7, { prior: { score: 34, collected: 3 } });
-    expect(r).toEqual({ coins: 13 - 6, best: 61, newBest: true });
+    expect(r).toEqual({ coins: 26 - 12, best: 61, newBest: true });
     expect(s.endless.runs).toBe(5);
   });
 

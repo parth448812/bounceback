@@ -52,7 +52,7 @@ export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 export type FireError = 'WRONG_PHASE' | 'INVALID_AIM';
 export type PlaceError =
   'WRONG_PHASE' | 'NO_PIECE' | 'TYPE_MISMATCH' | 'OUT_OF_RANGE' | 'CELL_OCCUPIED' | 'SAME_CELL';
-export type AbilityError = 'WRONG_PHASE' | 'NOT_CHARGED' | 'ALREADY_ARMED';
+export type AbilityError = 'WRONG_PHASE' | 'NOT_CHARGED' | 'ALREADY_ARMED' | 'BUY_LIMIT';
 export type ReviveError = 'WRONG_PHASE' | 'NOT_ENDLESS';
 
 export type BlockType = 'square' | 'triangle' | 'bomb' | 'steel' | 'cluster' | 'moving';

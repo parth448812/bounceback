@@ -189,19 +189,19 @@ describe('run state survives leaving and resuming (QA batch 2)', () => {
     app.startEndless();
     (app.session ?? fail()).run.state.coinsThisRun = 80;
     loseEndless(app, clock);
-    expect(store.get().coins).toBe(180);
+    expect(store.get().coins).toBe(260);
     expect(store.get().endless.runs).toBe(1);
     expect(app.continueRun()).toBe(true);
-    expect(store.get().coins).toBe(130);
+    expect(store.get().coins).toBe(210);
     app.pause();
     app.quit();
     expect(app.resumeRun()).toBe(true);
     const r = app.session?.run ?? fail();
     loseEndless(app, clock);
     const earnedSince =
-      Math.floor(r.state.turn / 10) - Math.floor(1 / 10) + r.state.coinsThisRun - 80;
+      Math.floor(r.state.turn / 5) - Math.floor(1 / 5) + 2 * (r.state.coinsThisRun - 80);
     expect(store.get().endless.runs).toBe(1);
-    expect(store.get().coins).toBe(130 + earnedSince);
+    expect(store.get().coins).toBe(210 + earnedSince);
   });
 
   it('FSM-08 the recorded loss survives an app kill after a Continue', async () => {

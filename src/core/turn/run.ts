@@ -15,6 +15,7 @@ import {
   ENDLESS_SPAWN_ROW,
   ENDLESS_DIFFICULTY,
   PIERCE_DAMAGE,
+  MAX_ABILITY_BUYS,
   POWER_SHOT_DAMAGE,
   SHOCKWAVE_ROWS,
   LAUNCH_X_MAX,
@@ -402,6 +403,7 @@ class RunImpl implements Run, PhysicsHost {
     if (s.phase !== 'AIMING') return err('WRONG_PHASE');
     if (s.pendingAbility !== null) return err('ALREADY_ARMED');
     if (!bought && s.meter.charge < meterCap(s)) return err('NOT_CHARGED');
+    if (bought && s.abilityBuys >= MAX_ABILITY_BUYS) return err('BUY_LIMIT');
     const id = this.config.ability;
     this.events.abilityActivated(id);
     if (id === 'shockwave') shockwave(this, 'shockwave', SHOCKWAVE_ROWS);
