@@ -98,7 +98,7 @@ export function Game({
           {hud.level === null ? 'Endless' : `Level ${hud.level}`} · Turn {hud.turn}
         </div>
         <div class="hud-coins" data-testid="hud-coins">
-          <span aria-hidden="true">$&nbsp;</span>
+          <i class="coin-dot" aria-hidden="true" />
           {hud.coins}
           <span class="sr-only"> coins</span>
         </div>
@@ -134,10 +134,22 @@ export function Game({
           )}
         </div>
         {!hud.resolving && (
-          // Fine aim (GDD §10.1): the pointer device reads drags here; this only draws the bar.
-          <div class="aim-bar" data-testid="aim-bar" aria-hidden="true">
-            <i class="aim-bar-ticks" />
-            <span>◀ Fine aim ▶</span>
+          // Fine aim (RULE-AIM-07): the pointer device reads drags and taps here; this only draws
+          // the scrubber. Its ruler slides with the aim so even a 0.1° turn visibly moves.
+          <div
+            class="aim-bar"
+            data-testid="aim-bar"
+            aria-hidden="true"
+            style={{ '--aim': (hud.aimDeg ?? 90).toFixed(2) }}
+          >
+            <i class="aim-ruler" />
+            <i class="aim-needle" />
+            <b class="aim-chev left">‹</b>
+            <span class="aim-read">
+              <small>Fine aim</small>
+              {hud.aimDeg == null ? '–' : `${hud.aimDeg.toFixed(1)}°`}
+            </span>
+            <b class="aim-chev right">›</b>
           </div>
         )}
         <div class="bar-side bar-actions">

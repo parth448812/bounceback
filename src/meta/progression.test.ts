@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultSave } from './save';
 import { reconcileUnlocks, recordLevelWin } from './progression';
 
-const fresh = () => defaultSave('2026-12-06T00:00:00.000Z');
+const fresh = () => ({ ...defaultSave('2026-12-06T00:00:00.000Z'), coins: 0 });
 const win = (id: number, turns: number, stars: 1 | 2 | 3, coinsCollected = 0) => ({
   id,
   turns,

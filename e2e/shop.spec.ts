@@ -13,19 +13,19 @@ test('E2E-14 buy a ball skin and a shop theme; both stay equipped after a reload
   page,
 }) => {
   await open(page);
-  await grant(page, 400);
+  await grant(page, 400); // on top of the 100 a new save starts with (RULE-META-07)
   await page.getByRole('button', { name: 'Shop' }).click();
   await settled(page);
-  await expect(coinsChip(page)).toContainText('400');
+  await expect(coinsChip(page)).toContainText('500');
 
   await page.getByRole('button', { name: 'Buy Cherry for 50 coins' }).click();
   await expect(page.getByRole('button', { name: 'Cherry equipped' })).toBeVisible();
-  await expect(coinsChip(page)).toContainText('350');
+  await expect(coinsChip(page)).toContainText('450');
 
   await page.getByRole('tab', { name: 'Themes' }).click();
   await page.getByRole('button', { name: 'Buy Ember for 300 coins' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'ember');
-  await expect(coinsChip(page)).toContainText('50');
+  await expect(coinsChip(page)).toContainText('150');
 
   // Purchases are written at once.
   await open(page);
@@ -33,7 +33,7 @@ test('E2E-14 buy a ball skin and a shop theme; both stay equipped after a reload
   await page.getByRole('button', { name: 'Shop' }).click();
   await settled(page);
   await expect(page.getByRole('button', { name: 'Cherry equipped' })).toBeVisible();
-  await expect(coinsChip(page)).toContainText('50');
+  await expect(coinsChip(page)).toContainText('150');
 });
 
 test('E2E-15 export, reset (two confirmations), then import restores the coins', async ({
@@ -53,7 +53,8 @@ test('E2E-15 export, reset (two confirmations), then import restores the coins',
   await page.getByRole('button', { name: 'Erase everything' }).click();
   await page.getByRole('button', { name: 'Back' }).click();
   await settled(page);
-  await expect(page.getByTestId('home-stats')).toContainText(/0\s*Coins/);
+  // A fresh save holds the starting 100 coins (RULE-META-07), shown on the Shop tile.
+  await expect(page.locator('.shop-tile .tile-badge')).toHaveText('100');
 
   await page.getByRole('button', { name: 'Settings' }).click();
   await settled(page);
@@ -64,7 +65,7 @@ test('E2E-15 export, reset (two confirmations), then import restores the coins',
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Back' }).click();
   await settled(page);
-  await expect(page.getByTestId('home-stats')).toContainText(/123\s*Coins/);
+  await expect(page.locator('.shop-tile .tile-badge')).toHaveText('223');
 });
 
 test('UI-07 tap targets on Home, Shop and Settings are at least 44×44', async ({ page }) => {

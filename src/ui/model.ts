@@ -63,6 +63,8 @@ export interface HudView {
   abilityPrice?: number | null;
   /** The player's coin balance (for the buy button). */
   wallet?: number;
+  /** The current aim in degrees (90 = straight up), or null with no aim (fine-aim readout). */
+  aimDeg?: number | null;
 }
 
 export interface UiActions {

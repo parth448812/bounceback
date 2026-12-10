@@ -16,6 +16,7 @@ import { GamepadDevice } from '../input/devices/gamepad';
 import { KeysDevice } from '../input/devices/keys';
 import { enableActiveStates, onFirstGesture } from '../input/devices/press';
 import { PointerDevice } from '../input/devices/pointer';
+import { attachSegmentedDrag } from '../input/devices/segmented';
 import type { InputMode, Intent } from '../input/intents';
 import { SaveStore, loadSave } from '../meta/save';
 import type { FormFactor, Platform } from '../platform/types';
@@ -192,10 +193,12 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       },
       aimBarHit: (p) => {
         const bar = uiEl.querySelector('[data-testid="aim-bar"]');
-        if (!bar) return false;
+        if (!bar) return null;
         const r = bar.getBoundingClientRect();
         const o = root.getBoundingClientRect();
-        return inRect({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }, p);
+        const x = r.left - o.left;
+        if (!inRect({ x, y: r.top - o.top, w: r.width, h: r.height }, p)) return null;
+        return p.x < x + r.width / 2 ? 'left' : 'right';
       },
       pieceAt: (c) => {
         const t = app.session?.run.state.pieces.tentative;
@@ -207,6 +210,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     onIntent,
   );
   pointer.attach(root);
+  attachSegmentedDrag(uiEl);
   const keys = new KeysDevice({ mode }, onIntent, platform.clock);
   keys.attach(window);
   const pad = new GamepadDevice({ mode }, onIntent, platform.clock);
@@ -224,6 +228,9 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   const perf = new PerfMonitor(platform.formFactor === 'tv');
   renderer.setPerformanceMode(perf.on);
   const trail = new BallTrail();
+  // The fine-aim readout (RULE-AIM-07) to 0.1°, so the HUD only re-renders when it changes.
+  const aimDegrees = (d: number | null): number | null =>
+    d === null ? null : Math.round(d * 10) / 10;
   const hud = (): HudView | null => {
     const s = app.session;
     if (!s) return null;
@@ -249,6 +256,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       level: app.levelId(),
       abilityPrice: app.abilityPrice(),
       wallet: store.get().coins,
+      aimDeg: aimDegrees(s.aim.degrees()),
     };
   };
   let loopAlpha = (): number => 0;
@@ -280,7 +288,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     );
     const h = hud();
     const sig = h
-      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.placed}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}|${h.abilityPrice}|${h.wallet}`
+      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.placed}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}|${h.abilityPrice}|${h.wallet}|${h.aimDeg}`
       : '';
     if (hudDirty || sig !== hudSig) {
       hudSig = sig;

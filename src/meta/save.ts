@@ -40,12 +40,15 @@ export interface SaveV4 {
   activeRun: RunSnapshot | null;
 }
 
+/** Coins a new save starts with, so new players can try the Shop (RULE-META-07). */
+export const STARTING_COINS = 100;
+
 export function defaultSave(nowIso: string): SaveV4 {
   return {
     version: SAVE_VERSION,
     createdAt: nowIso,
     updatedAt: nowIso,
-    coins: 0,
+    coins: STARTING_COINS,
     levels: {},
     highestUnlocked: 1,
     endless: { best: 0, runs: 0, bestMedium: 0, bestHard: 0 },

@@ -118,8 +118,23 @@ export function Home(p: HomeProps) {
         </button>
       </div>
       <p class="core-hint">Tap the Core to play</p>
-      <div class="difficulty" role="radiogroup" aria-label="Difficulty">
-        {DIFFICULTIES.map(([id, name]) => (
+      {/* A segmented switch: tap a name or drag the thumb (input/devices/segmented.ts, UI-40). */}
+      <div
+        class={`difficulty d-${p.difficulty}`}
+        role="radiogroup"
+        aria-label="Difficulty"
+        data-segmented=""
+        style={{
+          '--seg-i': String(
+            Math.max(
+              0,
+              DIFFICULTIES.findIndex(([id]) => id === p.difficulty),
+            ),
+          ),
+        }}
+      >
+        <i class="seg-thumb" aria-hidden="true" />
+        {DIFFICULTIES.map(([id, name], i) => (
           <button
             key={id}
             type="button"
@@ -131,6 +146,11 @@ export function Home(p: HomeProps) {
             }}
           >
             {name}
+            <span class="pips" aria-hidden="true">
+              {[0, 1, 2].map((k) => (
+                <i key={k} class={k <= i ? 'pip on' : 'pip'} />
+              ))}
+            </span>
           </button>
         ))}
       </div>
@@ -200,18 +220,39 @@ export function Home(p: HomeProps) {
           <i class="tile-sheen" aria-hidden="true" />
         </button>
       </nav>
+      {/* Two slim chips, number beside label; coins live on the Shop tile (UI-39). */}
       <div class="home-stats" data-testid="home-stats">
-        <div>
+        <div class="stat-chip">
+          <i class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M7 4h10v3a5 5 0 0 1-10 0z" />
+              <path
+                d="M7 6H4.5a2.5 2.5 0 0 0 3 3M17 6h2.5a2.5 2.5 0 0 1-3 3M12 12v4M8.5 20h7M9.5 16h5v4h-5z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </i>
           <b>{p.best}</b>
           <span>Best turn · {DIFFICULTIES.find(([id]) => id === p.difficulty)?.[1]}</span>
         </div>
-        <div>
+        <div class="stat-chip">
+          <i class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </i>
           <b>{p.runs}</b>
           <span>Runs</span>
-        </div>
-        <div>
-          <b>{p.coins}</b>
-          <span>Coins</span>
         </div>
       </div>
       {/* Last in the DOM so D-pad focus starts on the Core; CSS shows it first, top right. */}

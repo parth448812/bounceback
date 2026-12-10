@@ -8,6 +8,7 @@ import {
   SAVE_KEY,
   SaveStore,
   defaultSave,
+  STARTING_COINS,
   loadSave,
   parseSave,
   resetProgress,
@@ -27,7 +28,7 @@ describe('save basics (Tech Spec §6.3)', () => {
     expect(r.recoveredFrom).toBe('defaults');
     expect(r.corrupt).toBe(false);
     expect(r.save.version).toBe(SAVE_VERSION);
-    expect(r.save.coins).toBe(0);
+    expect(r.save.coins).toBe(STARTING_COINS);
     expect(r.save.endless).toEqual({ best: 0, runs: 0, bestMedium: 0, bestHard: 0 });
     expect(r.save.settings.sound).toBe(false);
     expect(r.save.settings.haptics).toBe(true);
@@ -94,7 +95,7 @@ describe('save basics (Tech Spec §6.3)', () => {
     const r = await loadSave(storage, new FakeClock(NOW));
     expect(r.recoveredFrom).toBe('defaults');
     expect(r.corrupt).toBe(true);
-    expect(r.save.coins).toBe(0);
+    expect(r.save.coins).toBe(STARTING_COINS);
   });
 
   it('SAV-04 a storage that throws gives defaults', async () => {

@@ -83,6 +83,9 @@ Parth's notes after daily use of 0.7 (GDD changelog 2026-12-09): seam hits damag
 ### iPad layout (2026-12-10)
 Parth asked for iPad support before M8 (a good part of the audience plays on tablets). The iOS app is universal: iPhone stays portrait, iPad turns to all four orientations and Split View / Stage Manager windows (GDD §10.4, Tech Spec §7.2). Bigger windows scale the UI (up to 1.3×); landscape uses a side control column beside a full-height board. Tests: LAY-05..08, E2E-19, REL-02. Left for Parth: try it on an iPad (or the iPad simulator in a CI build) in both orientations and in Split View. M8 now also needs 13-inch iPad screenshots.
 
+### Fine aim and screen polish (2026-12-10)
+Parth's notes after more 0.8 testing (GDD changelog 2026-12-10): the fine-aim bar was too slow, so it became a scrubber with speed-scaled gain, 0.1° taps and an angle readout; the Endless Run over screen, the Home difficulty switch (now draggable) and the Home stats strip were redesigned; the HUD shows coins with the coin icon; new saves start with 100 coins. Tests: INT-08/09, INP-11/12, ECO-11, UI-37..40. Left for Parth: feel the new aim bar on device.
+
 ## M8 — Store release + in-app purchases
 Planned 2026-12-10 (thread "Plan M8 release and monetization"); Parth chose to sell coin packs and a Supporter pack at launch (ADR 0010).
 

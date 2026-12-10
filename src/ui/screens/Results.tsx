@@ -16,36 +16,59 @@ export interface ResultsProps {
 
 const AD_COINS = 25;
 
-/** Endless results (GDD §10.1): score, best, coins earned. */
+/** Endless "Run over" (GDD §10.1, UI-33, UI-38): hero score, chips, Keep going card, actions. */
 export function Results(p: ResultsProps) {
+  const offer = p.continuePrice != null;
+  const wallet = p.wallet ?? 0;
   return (
-    <main class="screen results" data-screen="RESULTS" data-testid="results">
-      <h2>Run over</h2>
-      <p class="score-label">You reached turn</p>
-      <p class="score" data-testid="score">
-        {p.score}
-      </p>
-      {p.newBest && <p class="new-best">New best!</p>}
-      <p class="sub">Best: turn {p.best}</p>
-      <p class="coins-won">
-        <i class="coin-dot" aria-hidden="true" />+{p.coins} coins
-      </p>
-      {p.continuePrice != null && (
-        <section class="continue-offer" data-testid="continue-offer">
+    <main class="screen results run-over" data-screen="RESULTS" data-testid="results">
+      <section class="ro-hero">
+        <h2 class="ro-kicker">Run over</h2>
+        <div class="ro-ring">
+          <small>Turn</small>
+          <p class="score" data-testid="score">
+            {p.score}
+          </p>
+        </div>
+        {p.newBest && <p class="new-best">★ New best!</p>}
+        <div class="ro-chips">
+          <span class="ro-chip">
+            <small>Best</small>
+            <b>{p.best}</b>
+          </span>
+          <span class="ro-chip coins">
+            <i class="coin-dot" aria-hidden="true" />
+            <b>+{p.coins} coins</b>
+          </span>
+        </div>
+      </section>
+      {offer && (
+        <section class="continue-offer ro-continue" data-testid="continue-offer">
+          <header class="ro-continue-head">
+            <h3>Keep going?</h3>
+            <span class="ro-wallet" data-testid="wallet">
+              <i class="coin-dot" aria-hidden="true" />
+              {wallet}
+              <span class="sr-only"> coins</span>
+            </span>
+          </header>
+          <p class="sub">Clears the bottom rows and keeps your run going.</p>
           <button
             type="button"
             class="primary continue-btn"
             aria-label={`Continue for ${p.continuePrice} coins`}
-            disabled={(p.wallet ?? 0) < p.continuePrice}
+            disabled={wallet < (p.continuePrice ?? 0)}
             onClick={p.onContinue}
           >
-            Continue <i class="coin-dot" aria-hidden="true" />
-            {p.continuePrice}
-            {(p.wallet ?? 0) < p.continuePrice && (
-              <small> · Need {p.continuePrice - (p.wallet ?? 0)} more</small>
+            <span>Continue</span>
+            <span class="price">
+              <i class="coin-dot" aria-hidden="true" />
+              {p.continuePrice}
+            </span>
+            {wallet < (p.continuePrice ?? 0) && (
+              <small> · Need {(p.continuePrice ?? 0) - wallet} more</small>
             )}
           </button>
-          <p class="sub">Clears the bottom rows and keeps your run going.</p>
           {p.adAvailable === true && (
             <button
               type="button"
@@ -53,17 +76,13 @@ export function Results(p: ResultsProps) {
               aria-label={`Watch an ad for ${AD_COINS} coins`}
               onClick={p.onWatchAd}
             >
-              ▶ Watch an ad · +{AD_COINS} coins
+              ▶ Watch an ad · +{AD_COINS} <i class="coin-dot" aria-hidden="true" />
             </button>
           )}
         </section>
       )}
-      <nav class="menu">
-        <button
-          type="button"
-          class={p.continuePrice != null ? '' : 'primary'}
-          onClick={p.onPlayAgain}
-        >
+      <nav class="ro-actions">
+        <button type="button" class={offer ? '' : 'primary'} onClick={p.onPlayAgain}>
           Play again
         </button>
         <button type="button" onClick={p.onHome}>

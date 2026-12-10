@@ -57,6 +57,12 @@ export class AimController {
     return this.free && isValidAim(this.free) ? this.free : null;
   }
 
+  /** The current aim as an angle: 0° = right, 90° = straight up, 180° = left; null with none. */
+  degrees(): number | null {
+    const d = this.current();
+    return d ? (Math.atan2(-d.y, d.x) * 180) / Math.PI : null;
+  }
+
   preview(run: Run, mode: 'short' | 'long'): AimPreview | null {
     const d = this.current();
     return d ? run.aimPreview(d, mode) : null;

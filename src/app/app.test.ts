@@ -3,7 +3,7 @@ import { FakeClock } from '../../tests/support/fakes';
 import { resolve } from '../../tests/support/index';
 import { stateHash } from '../core/index';
 import { decodeSave, encodeSave } from '../meta/exportCode';
-import { SAVE_KEY, SaveStore, defaultSave, type SaveV4 } from '../meta/save';
+import { SAVE_KEY, SaveStore, STARTING_COINS, defaultSave, type SaveV4 } from '../meta/save';
 import { createFakePlatform } from '../platform/fake';
 import { AppController, FINALE_MS } from './app';
 
@@ -278,7 +278,7 @@ describe('levels flow (FSM-04)', () => {
     });
     expect(store.get().levels['1']).toEqual({ stars: 3, bestTurns: 1 });
     expect(store.get().highestUnlocked).toBe(2);
-    expect(store.get().coins).toBe(20);
+    expect(store.get().coins).toBe(STARTING_COINS + 20);
     expect(store.get().activeRun).toBeNull();
     app.nextLevel();
     expect(app.fsm.state).toBe('GAME');
@@ -487,7 +487,7 @@ describe('M6 economy, shop, import and reset in the app', () => {
     app.updateSettings({ sound: true });
     app.openSettings();
     app.resetProgress();
-    expect(store.get().coins).toBe(0);
+    expect(store.get().coins).toBe(STARTING_COINS);
     expect(store.get().endless).toEqual({ best: 0, runs: 0, bestMedium: 0, bestHard: 0 });
     expect(store.get().settings.sound).toBe(true);
     expect(app.view().toast).toBe('Progress reset');
