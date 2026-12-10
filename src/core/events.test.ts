@@ -33,7 +33,10 @@ describe('event buffer (Tech Spec §2.3)', () => {
     b.ballLanded(2, 300, true);
     expect(drain(b).map((e) => e.t)).toEqual(['blockHit', 'ballLaunched', 'ballLanded']);
 
-    const g = new EventBuffer(2);
+    // Gameplay events are never dropped while a cosmetic one can go instead (EVT-02: full of
+    // gameplay events, the oldest one goes).
+    const g = new EventBuffer(3);
+    g.ballBounced(1, 'wall', 0, 0, -1);
     g.ballLaunched(1);
     g.ballLaunched(2);
     g.ballLaunched(3);
@@ -67,5 +70,27 @@ describe('event buffer (Tech Spec §2.3)', () => {
       { t: 'rowSpawned', turn: 2 },
       { t: 'lost', turn: 9, reason: 'crushed' },
     ]);
+  });
+
+  it('EVT-02 an undrained buffer stays at capacity: the oldest gameplay event goes, in O(1)', () => {
+    const b = new EventBuffer(3);
+    b.ballLaunched(1);
+    b.ballLaunched(2);
+    b.ballLaunched(3);
+    b.ballLaunched(4);
+    b.ballBounced(4, 'wall', 0, 0, -1); // full of gameplay events: a cosmetic one is dropped
+    b.ballLaunched(5);
+    expect(drain(b).map((e) => (e.t === 'ballLaunched' ? e.ballId : 0))).toEqual([3, 4, 5]);
+    expect(b.dropped).toBe(3);
+
+    // Nobody drains (headless tools): the buffer never grows past its capacity and stays fast.
+    const big = new EventBuffer(4096);
+    const t0 = Date.now();
+    for (let i = 0; i < 200_000; i++) big.ballLaunched(i);
+    expect(Date.now() - t0).toBeLessThan(2000);
+    const out: GameEvent[] = [];
+    expect(big.drain(out)).toBe(4096);
+    expect(out[0]).toEqual({ t: 'ballLaunched', ballId: 200_000 - 4096 });
+    expect(out[4095]).toEqual({ t: 'ballLaunched', ballId: 199_999 });
   });
 });

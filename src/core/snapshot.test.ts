@@ -170,3 +170,41 @@ describe('snapshots (Tech Spec §6.1)', () => {
     expect(code(() => run.snapshot())).toBe('WRONG_PHASE');
   });
 });
+
+describe('snapshot range checks (QA-T1-06)', () => {
+  /** A hash-valid snapshot of a run whose state was edited by `edit` (the hash is computable). */
+  function forged(edit: (r: Run) => void, cfg?: Parameters<typeof scenario>[0]): RunSnapshot {
+    const run = scenario({ rows: ['S3 . PA1 . . . . . .', '. . . . PZ1 . . . .'], ...cfg });
+    run.state.pieces.nextPortalPair = 2;
+    edit(run);
+    return run.snapshot();
+  }
+  const bad = (edit: (r: Run) => void): string => code(() => restoreRun(forged(edit)));
+
+  it('SNP-06 out-of-range fields in a hash-valid snapshot → RANGE', () => {
+    expect(code(() => restoreRun(forged(() => undefined)))).toBe('NO_THROW');
+    const s = (r: Run) => r.state as unknown as Record<string, unknown>;
+    const cases: [string, (r: Run) => void][] = [
+      ['ballCount huge', (r) => (r.state.ballCount = 2_000_000)],
+      ['ballCount 0', (r) => (r.state.ballCount = 0)],
+      ['ballCount fraction', (r) => (r.state.ballCount = 1.5)],
+      ['launchX left of the wall', (r) => (r.state.launchX = -5000)],
+      ['launchX NaN', (r) => (r.state.launchX = Number.NaN)],
+      ['turn 0', (r) => (r.state.turn = 0)],
+      ['meter negative', (r) => (r.state.meter.charge = -50)],
+      ['meter over cap', (r) => (r.state.meter.charge = 11)],
+      ['armed ability not the run’s', (r) => (r.state.pendingAbility = 'pierce')],
+      ['unknown piece', (r) => (r.state.pieces.queue = ['bogus' as never])],
+      ['bagPos past the bag', (r) => (r.state.pieces.bagPos = r.state.pieces.bag.length + 1)],
+      ['portal pair reused', (r) => (r.state.pieces.nextPortalPair = 1)],
+      ['entity id reused', (r) => (r.state.nextEntityId = 2)],
+      ['negative coins', (r) => (r.state.coinsThisRun = -1)],
+      ['negative buys', (r) => (r.state.abilityBuys = -1)],
+      ['negative revives', (r) => (r.state.revives = -1)],
+      ['negative stats', (r) => (r.state.stats.blocksDestroyed = -3)],
+      ['rng state short', (r) => (s(r).rngBoard = [1, 2, 3])],
+      ['rng state not u32', (r) => (r.state.rngPieces[0] = -1)],
+    ];
+    for (const [name, edit] of cases) expect(bad(edit), name).toBe('RANGE');
+  });
+});

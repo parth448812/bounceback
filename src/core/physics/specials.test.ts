@@ -524,6 +524,26 @@ describe('abilities (GDD §8, Tech Spec §5.8)', () => {
     expect(run.state.stats.damageDealt).toBe(0);
   });
 
+  it('ABL-09 Shockwave while aiming: Bombs explode at once; a Cluster releases nothing', () => {
+    const run = make(
+      {
+        2: '. . . S5 . . . . .',
+        3: '. . . B5 . . . . .',
+        4: 'C5 . . . . . . . .',
+      },
+      { ability: 'shockwave' },
+    );
+    charge(run);
+    expect(run.activateAbility().ok).toBe(true);
+    const evs = events(run);
+    expect(of(evs, 'bombExploded').map((e) => e.blockId)).toEqual([2]);
+    expect(of(evs, 'blockDestroyed').find((e) => e.row === 2)?.cause).toBe('bomb');
+    expect(cell(run, 2, 3).kind).toBe('empty');
+    expect(of(evs, 'bonusBallSpawned')).toEqual([]);
+    expect(run.state.balls.some((b) => b.alive)).toBe(false);
+    expect(run.state.phase).toBe('AIMING');
+  });
+
   it('ABL-05 / PHY-17 Pierce passes through blocks (once per entry, +1 damage) and reflects off Steel, bumpers, mirrors', () => {
     const run = make(
       {

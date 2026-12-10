@@ -680,3 +680,50 @@ describe('playtest fixes before M8 (GDD §8, §9.1, §13)', () => {
     expect(app.view().runs).toBe(1);
   });
 });
+
+describe('QA batch 9: rules in the app shell', () => {
+  it('ECO-12 the ability can’t be bought while the meter is full: abilityPrice is null, no coins spent', () => {
+    const { app, store } = setup({ coins: 100 });
+    app.startEndless();
+    const run = app.session?.run ?? fail();
+    run.state.meter.charge = 10 * run.state.ballCount;
+    expect(app.abilityPrice()).toBeNull();
+    expect(app.buyAbility()).toBe(false);
+    expect(store.get().coins).toBe(100);
+    expect(run.state.abilityBuys).toBe(0);
+    expect(run.state.pendingAbility).toBeNull();
+  });
+
+  it('FSM-11 Reset progress or Import from Settings opened in Pause ends the run and goes Home', () => {
+    for (const how of ['reset', 'import'] as const) {
+      const { app } = setup({ coins: 40 });
+      app.startEndless();
+      const code = app.exportCode();
+      app.pause();
+      app.openSettings();
+      if (how === 'reset') app.resetProgress();
+      else expect(app.importCode(code)).toBeNull();
+      expect(app.session, how).toBeNull();
+      expect(app.fsm.state, how).toBe('HOME');
+      app.back();
+      expect(app.fsm.state, how).toBe('HOME');
+    }
+    // From Home, Settings stays open as before (SAV-12).
+    const { app } = setup();
+    app.openSettings();
+    app.resetProgress();
+    expect(app.fsm.state).toBe('SETTINGS');
+  });
+
+  it('FSM-12 Pause › Restart keeps the run’s difficulty and ability, not the Home switch’s', () => {
+    const { app } = setup({ abilitiesUnlocked: ['powerShot', 'pierce'] });
+    app.updateSettings({ difficulty: 'medium' });
+    app.startEndless('pierce');
+    app.updateSettings({ difficulty: 'easy', lastAbility: 'powerShot' });
+    app.pause();
+    app.restart();
+    const cfg = app.session?.run.config ?? fail();
+    expect(cfg.mode).toEqual({ kind: 'endless', difficulty: 'medium' });
+    expect(cfg.ability).toBe('pierce');
+  });
+});

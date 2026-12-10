@@ -34,6 +34,28 @@ describe('aim preview (Tech Spec §5.9)', () => {
     run.aimPreview(dirFromDegrees(120), 'short');
     expect(stateHash(run)).toBe(before);
     expect(events(run)).toEqual([]);
+
+    // Every trigger type on the path: the ghost collects, fires, boosts, splits and sinks nothing.
+    const all = scenario({
+      rows: [
+        '. . . LH . . . . .',
+        '. . . $ . . . . .',
+        '. . . + . . . . .',
+        '. . . G . . . . .',
+        '. . . PS . . . . .',
+        '. . . PD . . . . .',
+        '. . . LV . . . . .',
+        '. . . LX . . . . .',
+        '. . . K . . . . .',
+      ],
+      mode: 'level',
+    });
+    const h = stateHash(all);
+    for (const mode of ['long', 'short'] as const) all.aimPreview(STRAIGHT_UP, mode);
+    expect(stateHash(all)).toBe(h);
+    expect(events(all)).toEqual([]);
+    expect(all.state.coinsThisRun).toBe(0);
+    expect(all.state.ballsGainedThisTurn).toBe(0);
   });
 
   it('AIM-06 (property) the first preview contact matches the first ball’s first bounce', () => {
@@ -152,5 +174,24 @@ describe('aim preview (Tech Spec §5.9)', () => {
 
     const off = scenario({ rows: ['S5 S5 S5 S5 S5 S5 S5 . .'], offRows: 1 });
     expect(off.aimPreview(STRAIGHT_UP, 'short')?.points[1]).toEqual({ x: 350, y: 12 });
+  });
+
+  it('AIM-13 an armed Pierce guide passes through non-Steel blocks and stops at Steel', () => {
+    const run = scenario({
+      rows: [EMPTY_ROW, EMPTY_ROW, EMPTY_ROW, '. . . S5 . . . . .'],
+      ability: 'pierce',
+    });
+    run.state.meter.charge = 10;
+    expect(run.aimPreview(STRAIGHT_UP, 'short')?.points[1]?.y).toBeCloseTo(408, 3);
+    expect(run.activateAbility().ok).toBe(true);
+    expect(run.aimPreview(STRAIGHT_UP, 'short')?.points[1]).toEqual({ x: 350, y: 12 });
+
+    const steel = scenario({
+      rows: [EMPTY_ROW, EMPTY_ROW, '. . . X . . . . .', '. . . S5 . . . . .'],
+      ability: 'pierce',
+    });
+    steel.state.meter.charge = 10;
+    steel.activateAbility();
+    expect(steel.aimPreview(STRAIGHT_UP, 'short')?.points[1]?.y).toBeCloseTo(308, 3);
   });
 });
