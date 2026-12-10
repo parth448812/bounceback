@@ -228,8 +228,8 @@ export function Settings(p: SettingsProps) {
       <SubPage title="Credits" onBack={back}>
         <p>Design and development by Parth Patel.</p>
         <p class="sub">
-          Built with PixiJS, Preact, Capacitor and fflate (all MIT). Thanks to everyone who
-          playtested.
+          Built with PixiJS, Preact, Capacitor and fflate (all MIT). Set in Fredoka by the Fredoka
+          Project Authors (SIL Open Font License). Thanks to everyone who playtested.
         </p>
         <p class="sub">© 2026 Parth Patel. MIT licensed.</p>
       </SubPage>

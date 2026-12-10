@@ -1,6 +1,7 @@
 // PixiJS scene (Tech Spec §7.5). Draws in world units inside a board container scaled by the layout.
 // Reads core state; never mutates it.
 import 'pixi.js/unsafe-eval';
+import { GAME_FONT } from './font';
 import {
   Application,
   BitmapText,
@@ -196,7 +197,7 @@ export class Renderer {
     this.launchLabel = new BitmapText({
       text: '',
       style: {
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: GAME_FONT,
         fontSize: 40,
         fill: 0xffffff,
         fontWeight: 'bold',
@@ -226,7 +227,7 @@ export class Renderer {
       const t = new BitmapText({
         text: '',
         style: {
-          fontFamily: 'system-ui, sans-serif',
+          fontFamily: GAME_FONT,
           fontSize: 44,
           fill: 0xffffff,
           fontWeight: 'bold',
@@ -684,7 +685,7 @@ export class Renderer {
           label: new BitmapText({
             text: '',
             style: {
-              fontFamily: 'system-ui, sans-serif',
+              fontFamily: GAME_FONT,
               fontSize: 40,
               fill: 0xffffff,
               fontWeight: 'bold',

@@ -1,3 +1,26 @@
+/* Fredoka (SIL OFL 1.1, fonts/OFL.txt): the app font (GDD §11, UI-41). Bundled, never fetched. */
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./fonts/fredoka-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/fredoka-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/fredoka-latin-700-normal.woff2') format('woff2');
+}
+
 :root {
   /* Midnight (the default theme) until ui/theme.ts applies the saved one (GDD §11.1). */
   color-scheme: dark;
@@ -17,7 +40,7 @@
   --piece-portal: #c9d5f5;
   --piece-splitter: #c9d5f5;
   --ball: #ffffff;
-  --font-display: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Fredoka', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --ramp-1: #2e3d66;
   --ramp-2: #3b4e82;
   --ramp-3: #5068a6;
@@ -35,6 +58,7 @@ body {
   background: var(--bg) fixed;
   color: var(--fg);
   font-family:
+    'Fredoka',
     system-ui,
     -apple-system,
     'Segoe UI',

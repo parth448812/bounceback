@@ -94,7 +94,7 @@ export interface Theme {
 }
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
-const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+const SANS = "'Fredoka', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const SERIF = "ui-serif, 'New York', Georgia, serif";
 const ORIGAMI_RAMP: PixiTheme['blockRamp'] = [
   0x7fd6c4, 0xf4c46e, 0xf08c64, 0xe25c78, 0x9664be, 0x4660aa,

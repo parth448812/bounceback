@@ -71,6 +71,15 @@ function setRectVars(
   el.style.setProperty(`--${name}-h`, `${r.h}px`);
 }
 
+/** Resolve once `spec` is loaded, or after 1.5 s (a missing font must never block boot). */
+function loadFont(spec: string): Promise<unknown> {
+  if (typeof document === 'undefined' || !('fonts' in document)) return Promise.resolve();
+  return Promise.race([
+    document.fonts.load(spec).catch(() => undefined),
+    new Promise((r) => setTimeout(r, 1500)),
+  ]);
+}
+
 export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Promise<Booted> {
   const logs = new LogBuffer();
   const log = (m: string) => {
@@ -113,6 +122,8 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   platform.audio.setEnabled(store.get().settings.sound);
   onFirstGesture(document, () => void platform.audio.unlock());
 
+  // The board's bitmap numbers are drawn from GAME_FONT once: wait (briefly) for Fredoka first.
+  await loadFont('700 40px Fredoka');
   const renderer = await Renderer.create(stage);
   renderer.setTheme(store.get().settings.theme);
   renderer.setReducedMotion(store.get().settings.reducedMotion);
