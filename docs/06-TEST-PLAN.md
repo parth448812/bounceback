@@ -247,6 +247,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | ABL-05 | Pierce: passes through three `S5` damaging each once per entry for 2 (S5 → 1 after up and down); reflects off Steel, walls, bumpers, mirrors |
 | ABL-06 | Activating while armed → `ALREADY_ARMED` |
 | ABL-09 | Shockwave while aiming: a Bomb it destroys explodes at once (its neighbour above the two rows is destroyed by `bomb` before any shot); a Cluster it destroys releases no balls |
+| ABL-10 | `MAX_ABILITY_BUYS` = 5: the sixth `activateAbility({ bought: true })` in a run → `BUY_LIMIT` with nothing armed and `abilityBuys` still 5; a full meter still activates for free |
 | ABL-08 | `activateAbility({ bought: true })` works with the meter not full, leaves the charge as it was, `abilityBuys` +1 (kept by snapshots); `ALREADY_ARMED` and `WRONG_PHASE` still apply |
 
 ### 4.13 Row generator (M1 basic; M4 specials)
@@ -331,10 +332,11 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | ECO-04 | Shockwave unlocks at first clear of 10, Pierce at 30 |
 | ECO-05 | Purchase errors `INSUFFICIENT_COINS`, `ALREADY_OWNED` (built-in themes and defaults count as owned), `UNKNOWN_ITEM`; success deducts, owns and equips (a theme sets `settings.theme`) |
 | ECO-06 | Equip unowned → `NOT_OWNED`; equipping an owned ball/trail/theme sets it; `itemState` reports `equipped` / `owned` / `buy` with the shortfall |
-| ECO-07 | Endless (`recordEndless`): best only increases and runs +1, both per difficulty (`best`/`runs` = Easy, `bestMedium`/`runsMedium`, `bestHard`/`runsHard`); coins = floor(score/10) + collected (incl. Golden Core coins) |
-| ECO-08 | Prices: `abilityPrice(buys)` = 15 + 10·buys; `continuePrice(revives)` = 50, 100, 200, then null; `AD_REWARD_COINS` = 25; `spend` refuses `INSUFFICIENT_COINS` without changing coins |
+| ECO-07 | Endless (`recordEndless`): best only increases and runs +1, both per difficulty (`best`/`runs` = Easy, `bestMedium`/`runsMedium`, `bestHard`/`runsHard`); coins = floor(score/5) + 2 × collected (incl. Golden Core coins; QA-T3-16) |
+| ECO-08 | Prices: `abilityPrice(buys)` = 15 + 10·buys for buys 0–4 (15…55); `continuePrice(revives)` = 50, 100, 200, then null; `AD_REWARD_COINS` = 25; `spend` refuses `INSUFFICIENT_COINS` without changing coins |
 | ECO-09 | A continued run records again with `prior`: no second run, coins = this run's total − what the first recording paid |
 | ECO-11 | A new save (`defaultSave`) starts with `STARTING_COINS` = 100 coins; Reset progress gives the same 100 (RULE-META-11) |
+| ECO-13 | `abilityPrice(buys)` is null from buys = 5 (`MAX_ABILITY_BUYS`); App: after five bought uses in a run `abilityPrice()` is null and `buyAbility()` spends nothing (RULE-ABL-05, QA-T3-08) |
 | ECO-12 | App: while the meter is full `abilityPrice()` is null and `buyAbility()` spends nothing and arms nothing (RULE-ABL-05; QA-T1-11) |
 | ECO-10 | App: buying an uncharged ability spends 15 and arms it; `abilityPrice()` is null while armed, 25 next turn; short of coins → no buy |
 
@@ -427,9 +429,11 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | IAP-01 | `meta/purchases.ts` with `FakeStore`: a verified `coins.1500` adds 1,500 coins, flushes the save, then finishes the transaction (in that order); the same transaction id again is finished without coins (RULE-META-07) |
 | IAP-02 | Cancelled, pending and failed purchases change nothing; a store that isn't available hides the Coins tab's Buy buttons and shows "Store unavailable" |
 | IAP-03 | Supporter: an entitlement at launch grants 1,000 coins once (not again after relaunch or Restore), unlocks the Supporter ball and theme, survives Reset progress (RULE-META-08) |
+| IAP-05 | Refunds (`FakeStore` revocations, RULE-META-18): a revoked granted `coins.1500` removes 1,500 coins, never below 0; the same revocation again changes nothing; a revoked Supporter removes its 1,000 coins (floor 0), its ball, theme, bonus and ad-free, with an equipped Supporter ball/theme falling back to Classic/Midnight; a revocation of an id never granted changes nothing |
 | IAP-04 | Supporter bonus: shown where Watch an ad would be, with the same limits; claiming adds 25 coins; never shown without the entitlement. Restore says "Purchases restored" or "Nothing to restore" (RULE-META-09); Redeem code opens the store's sheet and a redeemed product is granted like a purchase |
 | DLY-01 | `meta/daily.ts` `dailyState(save, today)`: first ever → day 1 claimable; claimed today → not claimable; claimed yesterday → next day (7 → 1); last claim 2+ days ago → one day back, never below 1; today before the last claim (clock moved back) → not claimable |
 | DLY-02 | `claimDaily`: grants 10/15/20/25/30/40 coins for days 1–6 and 100 coins + one free power-up on day 7, records the date, flushes; a second claim the same day is refused |
+| DLY-04 | Free power-ups: `freeAbilities` never exceeds 3 (a day-7 claim at 3 still pays 100 coins); using one counts toward the run's 5 buys at price 0 and doesn't raise the next coin price; claims after moving the date forward are allowed (RULE-META-10, QA-T3-09) |
 | DLY-03 | App: a stored free power-up makes the Buy ability chip read "Use free power-up", costs 0 and decrements the count; Home shows the Daily reward card once per new day and not again after Claim |
 | GC-01 | `meta/gameCenter.ts` `gcSync(save)`: the three Endless boards take `save.gameCenter` (played bests), never `endless.best*`; `bb.levels.stars` is the sum of all level stars; a fresh save gives zeros and 0% everywhere (GDD §13) |
 | GC-02 | Played bests (save v6): `recordEndless` raises `gameCenter[difficulty]` only above its value (a continued run counts once with its final turn); the export code leaves `gameCenter` out; import keeps the device's `gameCenter` even when the code's `endless.best*` are higher; Reset progress clears it |
@@ -649,7 +653,7 @@ The deep QA pass of 2026-12-10 (findings beyond CI and their fix status) is in [
 | iPad layout (2026-12-10) | LAY-05..08, E2E-19, REL-02 (universal app) |
 | Per-difficulty runs and drag feel (2026-12-10) | SAV-05 (v4 → v5), SAV-13, SAV-16, ECO-07, END-04, INP-11, INP-13, UI-39 |
 | Levels to 500 (2026-12-10) | LVL-05 (1..500), LVL-10, BAL-02 (500 levels, replay in 20 blocks of 25), BAL-03 (candidates at 201/300/500), BAL-05 |
-| M8 | COS-03, IAP-01..04, DLY-01..03, GC-01..07, REL-07, SAV-05 (v5 → v6, with `gameCenter` played bests), STO-01..03, UI and E2E entries for the Coins tab and a `?testgc` Game Center E2E (IDs picked from main when built), then StoreKit and Game Center sandbox runs on TestFlight |
+| M8 | COS-03, IAP-01..05, DLY-01..04, GC-01..07, REL-07, SAV-05 (v5 → v6, with `gameCenter` played bests), STO-01..03, UI and E2E entries for the Coins tab and a `?testgc` Game Center E2E (IDs picked from main when built), then StoreKit and Game Center sandbox runs on TestFlight |
 | Boot intro (2026-12-10) | UI-45, E2E-20, UI-19 (epoch at the time origin) |
 | QA fix, portal pairs once per flight (2026-12-10, batch 8) | PCE-16, AIM-12; GLD-02/04/05 regenerated; levels 25–200 re-solved (pars raised where needed), 201–500 regenerated; BAL-05 hashes frozen layouts without pars |
 | QA fixes, rules (2026-12-10, batches 8–9) | AIM-05 (every trigger), AIM-13, ABL-09, SNP-06, EVT-01/02, ECO-12, FSM-11, FSM-12; nightly Stryker job |
@@ -657,5 +661,6 @@ The deep QA pass of 2026-12-10 (findings beyond CI and their fix status) is in [
 | QA batch 1, store blockers (2026-12-10) | REL-02 (arm64), REL-08..10, UI-23, UI-47, UI-48 |
 | QA fixes: save import and robustness (2026-12-10, batches 3–4) | SAV-19..25, SAV-06/07/13/14/15/16 (amended), UI-06 (coin wording) |
 | QA fixes: run state and crash resilience (2026-12-10) | FSM-07..10, SAV-26, LOOP-06, ERR-02..04, E2E-21 (QA batches 2 and 5, docs/10-QA-REPORT.md) |
+| QA batch 10: economy decisions (2026-12-10) | ABL-10, ECO-07/08/09 and FSM-08 (amended), ECO-13; for M8: DLY-04, IAP-05 |
 | QA batches 6–7: misfires and theme readability (2026-12-10) | INP-14, INP-15, UI-49, UI-50, ADS-01 (Endless Run over only), ADS-02, THM-04, E2E-22 |
 | M10 | LAY-04, TV-01..08, NAT-03 |
