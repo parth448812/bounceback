@@ -414,6 +414,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | SFX-05 | `HitChain` (chain B): semitones 0, 4, 7, 11, 14, 12, 16, 19, 23, 26, then 12, 16, 19, 23, 26 cycling; `reset` starts at 0 again; bootstrap advances it only for played hits and resets it on `turnEnded`; `packForTheme` maps every `ThemeId` (glass/wood/paper/retro, GDD §14) |
 | MUS-01 | Tracks (`music.ts`): `eventsBetween` is pure and deterministic, returns events in beat order inside the window, wraps at the loop end (the window across the loop point equals the two halves), and every pitched note of Orbit and calm Pulse is in D major; danger Pulse adds kick, bass and hats; the music bank renders every instrument ≤ 640 KB as 16-bit samples |
 | MUS-02 | `WebAudioEngine` music (fake context and clock): no music before unlock, with Music off or at volume 0; `setMusic` schedules only the notes inside the lookahead window at exact context times; a track change fades the old track out and starts the new one at beat 0; `duck` lowers the track gain; `suspend` stops the scheduler until `resume` |
+| MUS-04 | Other apps' audio: `setOtherAudio(true)` makes the director ask for no track whatever the screen, sound effects still play; `setOtherAudio(false)` brings back the screen's track; the web/fake `AudioFocus` reports false |
 | MUS-03 | `musicFor`: Orbit on HOME, LEVEL_MAP, SHOP, SETTINGS and RESULTS; Pulse in GAME (intensity 1 while in danger) and ducked in PAUSED; nothing in BOOT; bootstrap applies music, pack and volumes when the screen, danger, theme or audio settings change, and plays `startup` once when audio unlocks on Home |
 | ERR-01 | Injected invariant violation (prod) → last snapshot restored, toast emitted |
 
@@ -595,5 +596,5 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | Per-difficulty runs and drag feel (2026-12-10) | SAV-05 (v4 → v5), SAV-13, SAV-16, ECO-07, END-04, INP-11, INP-13, UI-39 |
 | Levels to 500 (2026-12-10) | LVL-05 (1..500), LVL-10, BAL-02 (500 levels, replay in 20 blocks of 25), BAL-03 (candidates at 201/300/500), BAL-05 |
 | M8 | COS-03, IAP-01..04, DLY-01..03, SAV-05 (v5 → v6), STO-01..03, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
-| Sound and music (2026-12-10) | SFX-01..05, MUS-01..03, SAV-17, UI-44 (Parth picked chain B, Core C Bounce-back and Orbit from the auditions) |
+| Sound and music (2026-12-10) | SFX-01..05, MUS-01..04, SAV-17, UI-44 (Parth picked chain B, Core C Bounce-back and Orbit from the auditions) |
 | M10 | LAY-04, TV-01..08, NAT-03 |
