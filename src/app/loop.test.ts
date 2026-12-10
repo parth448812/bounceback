@@ -123,4 +123,62 @@ describe('game loop (Tech Spec §7.1)', () => {
     expect(s.frame(5000)).toBe(16);
     expect(s.loop.alpha()).toBe(0);
   });
+
+  it('LOOP-06 a frame that throws is reported to onError and the loop keeps running', () => {
+    const cbs: ((t: number) => void)[] = [];
+    const errors: unknown[] = [];
+    let frames = 0;
+    let steps = 0;
+    const loop = new Loop({
+      raf: (cb) => {
+        cbs.push(cb);
+        return cbs.length;
+      },
+      caf: () => undefined,
+      step: () => {
+        steps++;
+        if (steps === 3) throw new Error('step hiccup');
+      },
+      multiplier: () => 1,
+      afterFrame: () => {
+        frames++;
+        if (frames === 2) throw new Error('renderer hiccup');
+      },
+      onError: (e) => {
+        errors.push(e);
+      },
+    });
+    loop.start();
+    for (let t = 0; t < 6; t++) (cbs.shift() ?? (() => undefined))(t * 16.667);
+    expect(errors.map((e) => (e as Error).message)).toEqual(['step hiccup', 'renderer hiccup']);
+    expect(cbs.length).toBe(1); // still scheduled
+    expect(frames).toBeGreaterThan(3);
+    // An onError that stops the loop (the app can't go on) leaves nothing scheduled.
+    const loop2 = new Loop({
+      raf: (cb) => {
+        cbs.push(cb);
+        return cbs.length;
+      },
+      caf: () => {
+        cbs.length = 0;
+      },
+      step: () => undefined,
+      multiplier: () => 1,
+      afterFrame: () => {
+        throw new Error('boom');
+      },
+      onError: () => {
+        loop2.stop();
+      },
+    });
+    cbs.length = 0;
+    loop2.start();
+    (cbs.shift() ?? fail)(0);
+    expect(cbs.length).toBe(0);
+    expect(loop2.running).toBe(false);
+  });
 });
+
+function fail(): never {
+  throw new Error('no frame scheduled');
+}

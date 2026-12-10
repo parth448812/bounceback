@@ -318,6 +318,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | SAV-23 | Failed reads (QA-T2-10): a read that fails twice gives `readFailed: true`; a store opened with `persist: false` never writes (flush resolves `false`) and the real save loads intact later; one failed read is retried and loads normally |
 | SAV-24 | Write failures (QA-T2-13, QA-T3-05): `flush()` resolves `false` while storage rejects and `true` once the save is written (and when nothing is dirty); `onPersistFailure` fires once after two failures in a row and again only after a success and new failures |
 | SAV-25 | Wall clock (QA-T2-03): `updatedAt`, a fresh save's `createdAt` and Reset's `createdAt` come from `Clock.wallNow()`, not the monotonic `Clock.now()` |
+| SAV-26 | `activeMove` and `activeRecorded` (no version bump): missing loads as null; a malformed one (non-finite aim, non-object placement, negative recall tick or score) is dropped and the rest loads; both are dropped when there is no `activeRun`; the export code leaves both out and an import keeps the device's |
 | ECO-01 | 1★ (+5) then 3★ (+15) = 20 total; repeating 3★ gives 0 |
 | ECO-02 | Best stars/turns never decrease |
 | ECO-03 | Clearing n unlocks n+1; failing doesn't |
@@ -402,10 +403,15 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | LOOP-02 | Multiplier 3 → 6 ticks/frame |
 | LOOP-03 | 5 s gap → ≤ 16 ticks, accumulator reset |
 | LOOP-04 | Paused/menus → no rAF scheduled |
+| LOOP-06 | A frame whose `step` or `afterFrame` throws is passed to `onError` and the next frame is still scheduled; an `onError` that stops the loop leaves nothing scheduled (QA-T2-08) |
 | LOOP-05 | `alpha()` is the leftover accumulator over one tick, in [0, 1): 0 right after start, 0.5 after a 12.5 ms frame at 1× (1 tick run, 4.17 ms left) |
 | HAP-01 | `HapticGate`: block-destroyed impacts are throttled to one per 90 ms; nothing plays with the Haptics setting off |
 | DNG-03 | `HapticGate.turnStart(danger)`: a warning haptic once per turn when that turn starts in danger, none when not in danger or haptics are off |
 | FSM-05 | Run finale: winning a level saves progress at once but stays on GAME with `finale: 'won'` for `FINALE_MS.won`, then RESULTS; Pause and background don't pause it meanwhile; with Reduced motion a run goes to RESULTS at once (losses use `FINALE_MS.lost`) |
+| FSM-07 | A fired shot is committed (RULE-TURN-07): Fire writes the pre-fire snapshot and the move (placement, aim, later the recall tick) at once; Back to menu or an app kill mid-shot, then Resume, finishes that turn exactly as fired (same hash as playing it straight, recall at the same tick, an armed ability included) and play goes on from the next turn; a losing shot is recorded as lost on Resume (QA-T3-02) |
+| FSM-08 | Continue › Back to menu (or app kill) › Resume › lose again: still one run and only the coins earned since the first loss; the recorded loss is saved with the run as `activeRecorded` (QA-T1-04, QA-T2-01, QA-T3-03) |
+| FSM-09 | A bought ability is written with its coins in one flushed update (the AIMING snapshot with it armed, or Shockwave's blast done); Back to menu and Resume keep it (QA-T1-05, QA-T2-02, QA-T3-12) |
+| FSM-10 | `continueRun()` revives first, then writes the spend and the new turn's snapshot in one flushed update, so a crash right after a Continue loses neither (QA-T2-11) |
 | FSM-06 | Continue: after an Endless loss `view().continueOffer` = `{price: 50, adAvailable}`; `continueRun()` spends it, revives, saves the new turn as `activeRun`, RESULTS → GAME; a second loss counts no new run and offers 100; short of coins → refused; level runs never offer it |
 | IAP-01 | `meta/purchases.ts` with `FakeStore`: a verified `coins.1500` adds 1,500 coins, flushes the save, then finishes the transaction (in that order); the same transaction id again is finished without coins (RULE-META-07) |
 | IAP-02 | Cancelled, pending and failed purchases change nothing; a store that isn't available hides the Coins tab's Buy buttons and shows "Store unavailable" |
@@ -433,6 +439,9 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | MUS-05 | Menu tracks: Glow Up, Lava Lamp, Bayou Bounce, Corner Store Club, Summer Static, Neon Diary, Sunset Funk, Island Hours and Rooftop Bounce meet MUS-01's rules (pure, ordered, loop wrap, pitched notes in D major) and use only instruments in their `TRACK_INSTRUMENTS` set; each track's set renders ≤ 640 KB and all instruments ≤ 1.5 MB as 16-bit samples; `musicFor` plays the picked menu track on menu screens and Pulse in game |
 | MUS-03 | `musicFor`: Orbit on HOME, LEVEL_MAP, SHOP, SETTINGS and RESULTS; Pulse in GAME (intensity 1 while in danger) and ducked in PAUSED; nothing in BOOT; bootstrap applies music, pack and volumes when the screen, danger, theme or audio settings change, and plays `startup` once when audio unlocks on Home |
 | ERR-01 | Injected invariant violation (prod) → last snapshot restored, toast emitted |
+| ERR-02 | Global handlers: an uncaught `error` is logged to the ring buffer and shows the error banner ("Something went wrong", Reload / Dismiss, one at a time); an `unhandledrejection` is logged only; Chrome's benign ResizeObserver notice is logged only (QA-T2-08) |
+| ERR-03 | A failed boot (e.g. no WebGL) removes the boot intro and shows the "couldn't start" screen, naming WebGL when it is unavailable, with Try again (reload) (QA-T2-08) |
+| ERR-04 | `AppController.frameError(e)`: prod logs it, restores the last turn snapshot with "Turn reset" and keeps going; the third error within 5 s gives up (false: the loop stops and the banner shows); dev gives up at once |
 
 ### 4.21 UI components (M3–M6)
 | ID | Spec |
@@ -496,6 +505,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | E2E-17 | Button press: holding the mouse down on Home's Settings button gives a computed `scale` below 1; after release it returns to 1 |
 | E2E-18 | Home's Settings button never overlaps the title: on 375×667, 390×844 and 440×956 its box ends above the title's box (0.6.0 iPhone feedback) |
 | E2E-20 | Boot intro: a fresh load without `?intro=off` shows `#boot-intro` over Home, then within 2.5 s it is gone, `<html data-intro>` is `done`, and the Endless Core is tappable; Home's Core and title are visible |
+| E2E-21 | With WebGL unavailable (the page's `getContext('webgl'/'webgl2')` returns null), the boot intro gives way to the "couldn't start" screen naming WebGL, and Try again reloads (QA-T2-08) |
 | E2E-19 | iPad: at 820×1180 Home's Core, difficulty switch and Levels/Shop tiles are inside the viewport and scaled up (`--ui-scale` 1.3); the game's active piece card ends at least 12 pt below the board; at 1180×820 Home is two columns (the Core left of the Levels tile) with at least 12 pt between the difficulty switch, the tiles and the stats; in Endless the board, HUD, tray and bottom bar are inside the viewport without overlaps; rotating to 1180×820 mid-run re-lays out to the side column (HUD and bar right of the board) with the same turn, and dragging the piece from the tray onto a cell still places it |
 | UI-29 | VoiceOver (NFR-08): no unnamed control on the Game HUD (danger, resolving, ability ready), level win/loss, both tour cards, Home, Shop, Settings, Results, Pause or the map; no `aria-label` on a role-less `div`/`span`/`p` (VoiceOver ignores it); the HUD coins and balls read "2 coins", "5 balls" (symbols `aria-hidden`); the turn line is `aria-live="polite"` |
 | UI-30 | D-pad focus order on the menus UI-08 doesn't cover: Shop starts on Back then the Balls / Trails / Themes tabs; the level loss screen is Retry, Map |
@@ -628,4 +638,5 @@ The deep QA pass of 2026-12-10 (findings beyond CI and their fix status) is in [
 | Sound and music (2026-12-10) | SFX-01..05, MUS-01..05, SAV-18, UI-46, SAV-17, UI-44 (Parth picked chain B, Core C Bounce-back and Orbit from the auditions) |
 | QA batch 1, store blockers (2026-12-10) | REL-02 (arm64), REL-08..10, UI-23, UI-47, UI-48 |
 | QA fixes: save import and robustness (2026-12-10, batches 3–4) | SAV-19..25, SAV-06/07/13/14/15/16 (amended), UI-06 (coin wording) |
+| QA fixes: run state and crash resilience (2026-12-10) | FSM-07..10, SAV-26, LOOP-06, ERR-02..04, E2E-21 (QA batches 2 and 5, docs/10-QA-REPORT.md) |
 | M10 | LAY-04, TV-01..08, NAT-03 |
