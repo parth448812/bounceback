@@ -97,6 +97,15 @@ export function spend(s: SaveV5, price: number): Result<{ coins: number }, 'INSU
   return { ok: true, value: { coins: s.coins } };
 }
 
+type EndlessKey = keyof SaveV5['endless'];
+
+/** Where each difficulty keeps its best and run count (RULE-END-05). */
+export const ENDLESS_STAT_KEYS: Readonly<Record<Difficulty, readonly [EndlessKey, EndlessKey]>> = {
+  easy: ['best', 'runs'],
+  medium: ['bestMedium', 'runsMedium'],
+  hard: ['bestHard', 'runsHard'],
+};
+
 const runCoins = (score: number, collected: number): number => Math.floor(score / 10) + collected;
 
 /**
@@ -115,10 +124,9 @@ export function recordEndless(
 ): { coins: number; best: number; newBest: boolean } {
   const coins =
     runCoins(score, collected) - (o.prior ? runCoins(o.prior.score, o.prior.collected) : 0);
-  const key =
-    o.difficulty === 'medium' ? 'bestMedium' : o.difficulty === 'hard' ? 'bestHard' : 'best';
+  const [key, runs] = ENDLESS_STAT_KEYS[o.difficulty ?? 'easy'];
   const newBest = score > s.endless[key];
-  if (!o.prior) s.endless.runs += 1;
+  if (!o.prior) s.endless[runs] += 1;
   if (newBest) s.endless[key] = score;
   s.coins += coins;
   return { coins, best: s.endless[key], newBest };

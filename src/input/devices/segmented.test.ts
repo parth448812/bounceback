@@ -96,7 +96,7 @@ describe('segmented switch drag (Tech Spec §7.3)', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('INP-13 the thumb keeps its grab point, stretches with speed, and a flick lands on the next option', () => {
+  it('INP-13 the thumb keeps its grab point, stretches with speed, and a flick lands on the next option', async () => {
     const { group, opts, clicks, fire } = setup();
     const [a, b] = opts as [HTMLElement, HTMLElement];
     b.setAttribute('aria-checked', 'true');
@@ -112,6 +112,7 @@ describe('segmented switch drag (Tech Spec §7.3)', () => {
     expect(stretch).toBeLessThanOrEqual(1 + SEGMENT_MAX_STRETCH);
     fire(b, 'pointerup', 230, 40);
     expect(group.style.getPropertyValue('--seg-stretch')).toBe('');
+    await new Promise((r) => setTimeout(r, 0)); // the after-drag click guard lapses
     // A flick from a towards b: released over a, it carries on to b.
     clicks.length = 0;
     b.removeAttribute('aria-checked');

@@ -162,7 +162,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | END-01 | Easy (or no difficulty) is the classic start: turn 1, 1 ball, the turn-1 row at row 1, same hash as before |
 | END-02 | `ENDLESS_DIFFICULTY` = easy 1/1/1, medium 10/10/4, hard 25/25/6 (turn/balls/rows); Medium and Hard start on that turn with that many balls, row 0 empty, rows 1…rows filled with the newest (strongest) row on top |
 | END-03 | The difficulty is in the snapshot config (`{mode: endless, difficulty}`; Easy omits it) and survives `restoreRun` with the same hash |
-| END-04 | App: Endless starts at `settings.difficulty`; Home shows that difficulty's best; a Hard loss records `bestHard` only |
+| END-04 | App: Endless starts at `settings.difficulty`; Home shows that difficulty's best and runs; a Hard loss records `bestHard` and `runsHard` only |
 | DNG-01 | `dangerColumns(state, out)` lists the columns of row 10 holding a non-steel block or a non-golden Core (the cells the next advance loses on), in column order; steel, pieces, pickups and a Golden Core don't count; empty board → 0 |
 
 ### 4.7 Speed controls (M1; turbo M4)
@@ -307,14 +307,15 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | SAV-13 | Export-code fuzzing and limits (fast-check): `decodeSave` never throws and only answers `ok` or one of the four errors for arbitrary text, arbitrary payload bytes with a valid CRC, arbitrary JSON in a valid code, and a valid save with one field replaced by arbitrary JSON; arbitrary JSON never imports; any one-character change to a code is rejected or decodes to the same save; 200k-deep nesting is `SCHEMA`; a code over `MAX_CODE_LENGTH` (whitespace not counted) and a deflate bomb (or a save padded past `MAX_INFLATED_BYTES`) are `SCHEMA` without inflating it all; negative, fractional or too-large coins/Endless stats, `highestUnlocked` outside 1…999, non-canonical level ids (`0`, `01`, `1000`, `x`), `bestTurns` < 1 or fractional, and over-long timestamps are `SCHEMA`; `__proto__`/`constructor` keys are rejected and never reach `Object.prototype` |
 | SAV-12 | `resetProgress` (RULE-META-04): coins, levels, Endless stats, unlocks, cosmetics and `activeRun` back to defaults, `createdAt` renewed, Settings kept; a shop theme falls back to Midnight |
 | SAV-14 | `onboarding`: a fresh save has `{ home: false, game: false }`; `resetProgress` keeps it; importing a code keeps the device's `onboarding` (and `activeRun`); a save whose `onboarding` isn't two booleans is `SCHEMA` |
-| SAV-15 | Save v4: defaults Easy with `endless` = `{best, runs, bestMedium, bestHard}`; an unknown difficulty loads as Easy; a save missing `bestHard` is rejected (the v3 → v4 migration adds them, SAV-05) |
+| SAV-15 | Difficulty (save v4 on): defaults Easy; an unknown difficulty loads as Easy; a save missing `bestHard` is rejected (the v3 → v4 migration adds them, SAV-05) |
+| SAV-16 | Save v5: `endless` = `{best, runs, bestMedium, runsMedium, bestHard, runsHard}` in a fresh save; a save missing `runsHard` is rejected (the v4 → v5 migration adds `runsMedium`/`runsHard` = 0 and keeps the old count as Easy's, SAV-05); export-code limits cover both counts (SAV-13) |
 | ECO-01 | 1★ (+5) then 3★ (+15) = 20 total; repeating 3★ gives 0 |
 | ECO-02 | Best stars/turns never decrease |
 | ECO-03 | Clearing n unlocks n+1; failing doesn't |
 | ECO-04 | Shockwave unlocks at first clear of 10, Pierce at 30 |
 | ECO-05 | Purchase errors `INSUFFICIENT_COINS`, `ALREADY_OWNED` (built-in themes and defaults count as owned), `UNKNOWN_ITEM`; success deducts, owns and equips (a theme sets `settings.theme`) |
 | ECO-06 | Equip unowned → `NOT_OWNED`; equipping an owned ball/trail/theme sets it; `itemState` reports `equipped` / `owned` / `buy` with the shortfall |
-| ECO-07 | Endless (`recordEndless`): best only increases (per difficulty: `best` = Easy, `bestMedium`, `bestHard`); runs +1; coins = floor(score/10) + collected (incl. Golden Core coins) |
+| ECO-07 | Endless (`recordEndless`): best only increases and runs +1, both per difficulty (`best`/`runs` = Easy, `bestMedium`/`runsMedium`, `bestHard`/`runsHard`); coins = floor(score/10) + collected (incl. Golden Core coins) |
 | ECO-08 | Prices: `abilityPrice(buys)` = 15 + 10·buys; `continuePrice(revives)` = 50, 100, 200, then null; `AD_REWARD_COINS` = 25; `spend` refuses `INSUFFICIENT_COINS` without changing coins |
 | ECO-09 | A continued run records again with `prior`: no second run, coins = this run's total − what the first recording paid |
 | ECO-11 | A new save (`defaultSave`) starts with `STARTING_COINS` = 100 coins; Reset progress gives the same 100 (RULE-META-11) |
@@ -341,7 +342,8 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | INP-07 | Portal flow: PLACING_ENTRY → PLACING_EXIT → `setPlacement({type:'portal', entry, exit})` |
 | INP-08 | A `pointerdown` whose target is inside a `[data-pointer-ignore]` element (the coach card) starts no gesture and isn't `preventDefault`ed, so its buttons click normally; elsewhere input is unchanged |
 | INP-09 | `onFirstGesture(doc, cb)`: listens for `pointerdown`, `touchend` and `keydown` (passive), calls back once on the first, reads nothing from the event, and removes all three listeners |
-| INP-11 | `attachSegmentedDrag(el)`: a press on a `[data-segmented]` group that moves under 6 px clicks nothing extra; a drag sets `data-dragging` and a clamped `--seg-drag`, clicks the option under the thumb whenever it changes, clears both on release and swallows the browser's click after the drag; presses outside a group are ignored; detach removes the listeners |
+| INP-11 | `attachSegmentedDrag(el)`: a press on a `[data-segmented]` group that moves under 6 px clicks nothing extra; a drag sets `data-dragging` and `--seg-drag` (rubber-banded past the last option, never more than `SEGMENT_RUBBER_PX` over), clicks the option under the thumb whenever it changes, clears both on release and swallows the browser's click after the drag; presses outside a group are ignored; detach removes the listeners |
+| INP-13 | Segmented drag feel: a thumb grabbed off-centre moves by the finger's travel (no jump to the finger); fast travel sets `--seg-stretch` above 1 and at most 1 + `SEGMENT_MAX_STRETCH`, cleared on release; a quick flick released over one option lands on the next; the same drag released after a pause picks nothing new |
 | INP-12 | `AimController.degrees()`: 90 for straight up, below 90 when aimed right, above 90 when aimed left, null with no valid aim |
 | INP-10 | `AimNudge(deg)` turns the current aim (step or pointer) by deg, positive = right; clamps to `AIM_TABLE[0]` / `AIM_TABLE[328]`; the result fires as is |
 
@@ -480,7 +482,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-34 | Home: an Easy / Medium / Hard radio group (Difficulty) checks the current one and reports a pick; the stats strip reads "Best turn · <difficulty>" |
 | UI-37 | Game HUD coins show the coin icon (`.coin-dot`) and the count, never a "$"; VoiceOver still reads "n coins" |
 | UI-38 | Endless "Run over": a hero card with the score and a "New best!" ribbon only on a new best, chips for the best turn and "+n coins"; with a continue offer a "Keep going?" card shows the wallet balance as "You have n"; Play again and Home share one action row, Play again primary only without a continue |
-| UI-39 | Home stats strip: exactly two chips, "Best turn · <difficulty>" and "Runs", each number beside its label; no Coins chip (the Shop tile shows coins) |
+| UI-39 | Home stats strip: exactly two chips, "Best turn · <difficulty>" and "Runs · <difficulty>", each number beside its label; no Coins chip (the Shop tile shows coins) |
 | UI-40 | Home difficulty switch: a `[data-segmented]` group with a thumb, `--seg-i` = the checked index, and 1 / 2 / 3 pips for Easy / Medium / Hard; the fine-aim bar shows the aim angle to 0.1° ("72.4°") and "–" with no aim |
 | UI-41 | Font: `styles.css` declares `@font-face` Fredoka 500/600/700 from bundled `src/ui/fonts/*.woff2` (files exist, OFL license beside them) and the body font starts with Fredoka; the Sans theme display token and the board's `GAME_FONT` start with Fredoka; Credits name Fredoka |
 | UI-42 | Ability callouts (RULE-ABL-01/06): "⇄ <Name> / tap to swap" chip (in place of the buy chip, `data-pointer-ignore`) when `canSwapAbility`; full meter while aiming → "<Name> ready · tap: <effect>"; armed → "<Name> on · <effect>"; none while charging or resolving; ability blurbs match GDD §8 (×3, 2 rows, pierce) |
@@ -582,6 +584,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | Fine aim and screen polish (2026-12-10) | INT-08 (speed-scaled), INT-09, INP-11/12, ECO-11, UI-31/34/37..41, E2E-07 baselines regenerated |
 | Playtest fixes before M8 (2026-12-09) | PHY-07/18, PCE-10/14/15, ABL-01..05/08, TRN-15, END-01..04, SAV-05 (v3 → v4)/13/15, ECO-07..10, FSM-06, ADS-01, INT-08, INP-10, UI-08/31..36, LVL-05/09, BAL-02/03 (levels 101–200), GLD-01..05 regenerated |
 | iPad layout (2026-12-10) | LAY-05..08, E2E-19, REL-02 (universal app) |
+| Per-difficulty runs and drag feel (2026-12-10) | SAV-05 (v4 → v5), SAV-13, SAV-16, ECO-07, END-04, INP-11, INP-13, UI-39 |
 | Levels to 500 (2026-12-10) | LVL-05 (1..500), LVL-10, BAL-02 (500 levels, replay in 20 blocks of 25), BAL-03 (candidates at 201/300/500), BAL-05 |
-| M8 | IAP-01..04, DLY-01..03, SAV-05 (v4 → v5), STO-01..03, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
+| M8 | IAP-01..04, DLY-01..03, SAV-05 (v5 → v6), STO-01..03, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
 | M9 | LAY-04, TV-01..08, NAT-03 |

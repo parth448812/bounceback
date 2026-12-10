@@ -117,7 +117,7 @@ describe('economy (GDD §13, RULE-META-01..03)', () => {
 
   it('ECO-09 a continued run records again: no second run, only the coins and turns earned since', () => {
     const s = fresh(0);
-    s.endless = { best: 50, runs: 4, bestMedium: 0, bestHard: 0 };
+    s.endless = { best: 50, runs: 4, bestMedium: 0, runsMedium: 0, bestHard: 0, runsHard: 0 };
     expect(recordEndless(s, 34, 3)).toEqual({ coins: 6, best: 50, newBest: false });
     s.coins -= 50; // paid to continue (the app spends it)
     // Lost again on turn 61 with 7 coins collected in the whole run.

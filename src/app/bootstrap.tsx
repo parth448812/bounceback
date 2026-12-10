@@ -396,6 +396,8 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
         void app.watchAd();
       },
       setDifficulty: (d) => {
+        // A light tick as the switch changes, also as a drag passes each option (UI-40).
+        if (d !== store.get().settings.difficulty) haptics.play('light', performance.now());
         app.updateSettings({ difficulty: d });
       },
       ability: () => {

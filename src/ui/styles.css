@@ -2698,14 +2698,28 @@ button.danger-outline {
     0 0 0 1px rgba(255, 255, 255, 0.12) inset;
   translate: calc(var(--seg-i, 0) * var(--seg-w)) 0;
   transition:
-    translate 0.32s cubic-bezier(0.3, 1.5, 0.5, 1),
-    background-color 0.25s;
+    translate 0.42s cubic-bezier(0.25, 1.4, 0.45, 1),
+    scale 0.3s cubic-bezier(0.25, 1.6, 0.45, 1),
+    background-color 0.25s,
+    box-shadow 0.25s;
   pointer-events: none;
 }
+/* While dragged the thumb rides the finger (a short ease smooths coarse touch events), stretches
+   with speed (--seg-stretch) and glows; on release the spring above settles it on the pick. */
 .difficulty[data-dragging] .seg-thumb {
   translate: var(--seg-drag, 0px) 0;
-  scale: 1.05;
-  transition: background-color 0.25s;
+  scale: var(--seg-stretch, 1) calc(2 - var(--seg-stretch, 1));
+  box-shadow:
+    0 6px 22px color-mix(in srgb, var(--seg-bg) 75%, transparent),
+    0 0 0 2px rgba(255, 255, 255, 0.22) inset;
+  transition:
+    translate 0.07s cubic-bezier(0.2, 0.8, 0.3, 1),
+    scale 0.12s ease-out,
+    background-color 0.25s,
+    box-shadow 0.2s;
+}
+.difficulty[data-dragging] {
+  cursor: grabbing;
 }
 .difficulty button {
   position: relative;
@@ -2745,7 +2759,9 @@ button.danger-outline {
 .pip.on {
   opacity: 0.9;
 }
-.reduce-motion .seg-thumb {
+.reduce-motion .seg-thumb,
+.reduce-motion .difficulty[data-dragging] .seg-thumb {
+  scale: none;
   transition: none;
 }
 .continue-offer {

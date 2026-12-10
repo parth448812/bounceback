@@ -18,6 +18,7 @@ import {
   spend,
   type EquipError,
   type PurchaseError,
+  ENDLESS_STAT_KEYS,
 } from '../meta/economy';
 import { decodeSave, encodeSave, type ImportError } from '../meta/exportCode';
 import { reconcileUnlocks, recordLevelWin } from '../meta/progression';
@@ -142,13 +143,8 @@ export class AppController {
     return {
       screen: this.fsm.state,
       hasActiveRun: s.activeRun !== null,
-      best:
-        s.settings.difficulty === 'medium'
-          ? s.endless.bestMedium
-          : s.settings.difficulty === 'hard'
-            ? s.endless.bestHard
-            : s.endless.best,
-      runs: s.endless.runs,
+      best: s.endless[ENDLESS_STAT_KEYS[s.settings.difficulty][0]],
+      runs: s.endless[ENDLESS_STAT_KEYS[s.settings.difficulty][1]],
       coins: s.coins,
       settings: s.settings,
       cosmetics: s.cosmetics,

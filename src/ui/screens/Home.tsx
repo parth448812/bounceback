@@ -252,7 +252,7 @@ export function Home(p: HomeProps) {
             </svg>
           </i>
           <b>{p.runs}</b>
-          <span>Runs</span>
+          <span>Runs · {DIFFICULTIES.find(([id]) => id === p.difficulty)?.[1]}</span>
         </div>
       </div>
       {/* Last in the DOM so D-pad focus starts on the Core; CSS shows it first, top right. */}

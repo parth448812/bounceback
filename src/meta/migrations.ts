@@ -2,7 +2,7 @@
 // Each step has a fixture pair in ./fixtures (SAV-05). Steps work on plain JSON; the result is
 // validated by save.ts afterwards.
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 type Obj = Record<string, unknown>;
 const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -34,6 +34,22 @@ export const MIGRATIONS: Readonly<Record<number, (old: Obj) => Obj>> = {
       version: 4,
       endless: { ...endless, bestMedium: 0, bestHard: 0 },
       settings: { ...settings, difficulty: 'easy' },
+    };
+  },
+  /** v4 → v5: Medium and Hard count their own runs; the old count stays Easy's `runs`. */
+  4: (old) => {
+    const endless = isObj(old['endless']) ? old['endless'] : {};
+    return {
+      ...old,
+      version: 5,
+      endless: {
+        best: endless['best'],
+        runs: endless['runs'],
+        bestMedium: endless['bestMedium'],
+        runsMedium: 0,
+        bestHard: endless['bestHard'],
+        runsHard: 0,
+      },
     };
   },
 };

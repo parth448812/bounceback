@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "createdAt": "2026-12-05T18:00:00.000Z",
   "updatedAt": "2026-12-06T04:30:00.000Z",
   "coins": 137,
@@ -18,7 +18,9 @@
     "best": 41,
     "runs": 9,
     "bestMedium": 0,
-    "bestHard": 0
+    "runsMedium": 0,
+    "bestHard": 0,
+    "runsHard": 0
   },
   "abilitiesUnlocked": ["powerShot"],
   "cosmetics": {

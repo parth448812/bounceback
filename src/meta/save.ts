@@ -23,14 +23,21 @@ export interface Settings {
 }
 
 export interface SaveV5 {
-  version: 4;
+  version: 5;
   createdAt: string;
   updatedAt: string;
   coins: number;
   levels: Record<string, { stars: 0 | 1 | 2 | 3; bestTurns: number }>;
   highestUnlocked: number;
-  /** `best` is Easy's; Medium and Hard keep their own (RULE-END-05). */
-  endless: { best: number; runs: number; bestMedium: number; bestHard: number };
+  /** `best` and `runs` are Easy's; Medium and Hard keep their own (RULE-END-05). */
+  endless: {
+    best: number;
+    runs: number;
+    bestMedium: number;
+    runsMedium: number;
+    bestHard: number;
+    runsHard: number;
+  };
   abilitiesUnlocked: AbilityId[];
   /** Owned ball/trail ids and bought shop themes (`theme.<id>`); the theme itself is settings.theme. */
   cosmetics: { owned: string[]; equipped: { ball: string; trail: string } };
@@ -51,7 +58,7 @@ export function defaultSave(nowIso: string): SaveV5 {
     coins: STARTING_COINS,
     levels: {},
     highestUnlocked: 1,
-    endless: { best: 0, runs: 0, bestMedium: 0, bestHard: 0 },
+    endless: { best: 0, runs: 0, bestMedium: 0, runsMedium: 0, bestHard: 0, runsHard: 0 },
     abilitiesUnlocked: ['powerShot'],
     cosmetics: {
       owned: [DEFAULT_BALL, DEFAULT_TRAIL],
@@ -130,7 +137,9 @@ export function validateSave(input: unknown):
     isNum(endless['best']) &&
     isNum(endless['runs']) &&
     isNum(endless['bestMedium']) &&
+    isNum(endless['runsMedium']) &&
     isNum(endless['bestHard']) &&
+    isNum(endless['runsHard']) &&
     Array.isArray(abilities) &&
     abilities.every((a) => ABILITIES.includes(a)) &&
     isObj(cosmetics) &&
