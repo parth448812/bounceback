@@ -19,11 +19,11 @@ Batches 1–9 were approved for fixing before the App Store release (Parth, 2026
 
 | Batch | Finding(s) | Sev | Summary | Status |
 |---|---|---|---|---|
-| 1 Store | QA-T4-01 | S1 | No `PrivacyInfo.xcprivacy` though Preferences uses UserDefaults (ITMS-91053) | open |
-| 1 Store | QA-T4-04 | S2 | No support URL page for App Store Connect | open |
-| 1 Store | QA-T4-08 | S3 | Third-party licence notices incomplete | open |
-| 1 Store | QA-T4-10 | S3 | Info.plist still lists `armv7` | open |
-| 1 Store | QA-T4-05, QA-T6-11 | S3 | In-app Privacy page and PRIVACY.md disagree; neither covers M8 | open |
+| 1 Store | QA-T4-01 | S1 | No `PrivacyInfo.xcprivacy` though Preferences uses UserDefaults (ITMS-91053) | fixed dd11bba |
+| 1 Store | QA-T4-04 | S2 | No support URL page for App Store Connect | fixed dd11bba |
+| 1 Store | QA-T4-08 | S3 | Third-party licence notices incomplete | fixed dd11bba |
+| 1 Store | QA-T4-10 | S3 | Info.plist still lists `armv7` | fixed dd11bba |
+| 1 Store | QA-T4-05, QA-T6-11 | S3 | In-app Privacy page and PRIVACY.md disagree; neither covers M8 | fixed dd11bba |
 | 2 Run state | QA-T3-02 | S1 | Quit mid-shot then Resume undoes the shot (free undo, dodges losses) | open |
 | 2 Run state | QA-T1-04, QA-T2-01, QA-T3-03 | S2 | Continue, quit, Resume pays coins again and counts a second run | open |
 | 2 Run state | QA-T1-05, QA-T2-02, QA-T3-12 | S2 | Bought ability lost (coins kept by the store) after quit and Resume | open |
