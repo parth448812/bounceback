@@ -394,7 +394,7 @@ describe('Booster, Portal, Splitter (RULE-PC-12..14)', () => {
     expect(left?.vy).toBeCloseTo(-10.392304845413264, 9);
     expect(right?.vy).toBeCloseTo(-10.392304845413264, 9);
     for (const b of [left, right]) expect(Math.hypot(b?.vx ?? 0, b?.vy ?? 0)).toBeCloseTo(12, 9);
-    expect(reg?.splitUsed).toHaveLength(1);
+    expect(reg?.splitN).toBe(1);
   });
 
   it('PCE-15 a Splitter adds +1 ball for next turn the first time a regular ball goes through it each turn', () => {

@@ -8,12 +8,17 @@ import { EMPTY } from './grid';
 const TRI_SHAPES = ['triNE', 'triNW', 'triSE', 'triSW'] as const;
 const LASERS = ['laserH', 'laserV', 'laserX'] as const;
 
+// Scratch (END_TURN runs inside tick(), which allocates nothing but the new cells: CLAUDE.md #4).
+const empties: number[] = Array.from({ length: COLS }, () => 0);
+const cols: number[] = Array.from({ length: COLS }, (_, c) => c);
+const blocks: BlockCell[] = [];
+
 /** Random empty column of the row (ascending list), or -1 (RULE-GEN-04..07, Tech Spec §5.7). */
 function emptyCol(rng: RngState, row: Cell[], offset: number): number {
-  const empties: number[] = [];
-  for (let c = 0; c < COLS; c++) if (row[offset + c] === EMPTY) empties.push(c);
-  if (empties.length === 0) return -1;
-  return empties[randInt(rng, 0, empties.length - 1)] as number;
+  let n = 0;
+  for (let c = 0; c < COLS; c++) if (row[offset + c] === EMPTY) empties[n++] = c;
+  if (n === 0) return -1;
+  return empties[randInt(rng, 0, n - 1)] as number;
 }
 
 /**
@@ -32,13 +37,11 @@ export function spawnRow(
   // RULE-GEN-01
   const k = Math.min(Math.max(randInt(rng, 2, 4) + Math.floor(turn / 20), 2), 6);
   // RULE-GEN-02: all 9 columns.
-  const cols: number[] = [];
-  for (let c = 0; c < COLS; c++) cols.push(c);
+  for (let c = 0; c < COLS; c++) cols[c] = c;
   shuffleInPlace(rng, cols);
   // RULE-GEN-03
   const pHeavy = Math.min(0.1 + turn / 400, 0.35);
   let id = nextId;
-  const blocks: BlockCell[] = [];
   for (let i = 0; i < k; i++) {
     const col = cols[i] as number;
     const hp = chance(rng, pHeavy) ? 2 * turn : turn;
@@ -50,7 +53,7 @@ export function spawnRow(
       maxHp: hp,
       shape: 'square',
     };
-    blocks.push(b);
+    blocks[i] = b;
     row[offset + col] = b;
   }
   // RULE-GEN-04: one ring.
@@ -68,7 +71,7 @@ export function spawnRow(
   }
   // RULE-GEN-07: laser from turn 10.
   if (turn >= 10 && chance(rng, 0.15)) {
-    if (row.slice(offset, offset + COLS).some((x) => x === EMPTY)) {
+    if (hasEmpty(row, offset)) {
       const type = LASERS[randInt(rng, 0, 2)] as (typeof LASERS)[number];
       const c = emptyCol(rng, row, offset);
       row[offset + c] = { kind: 'pickup', id: id++, type, firedThisTurn: false };
@@ -76,7 +79,8 @@ export function spawnRow(
   }
   // RULE-GEN-08/09: per-block type roll, first match wins.
   let steel = false;
-  for (const b of blocks) {
+  for (let i = 0; i < k; i++) {
+    const b = blocks[i] as BlockCell;
     if (turn >= 25 && !steel && chance(rng, 0.04)) {
       steel = true;
       b.type = 'steel';
@@ -97,6 +101,11 @@ export function spawnRow(
     }
   }
   return id;
+}
+
+function hasEmpty(row: Cell[], offset: number): boolean {
+  for (let c = 0; c < COLS; c++) if (row[offset + c] === EMPTY) return true;
+  return false;
 }
 
 /** Codes of the row spawned for `turn` from a fresh `seedRng(seed)` (GEN-01 golden format). */

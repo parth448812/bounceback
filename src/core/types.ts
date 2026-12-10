@@ -95,7 +95,9 @@ export interface Ball {
   damageBonus: 0 | 1 | 2;
   insideTriggers: number[];
   insidePierce: number[];
+  /** Splitters this ball used this flight: the first `splitN` entries (RULE-PC-14). */
   splitUsed: number[];
+  splitN: number;
 }
 
 export interface RunState {
@@ -243,7 +245,9 @@ export interface Run {
   snapshot(): RunSnapshot;
 }
 
-export type SnapshotErrorCode = 'HASH_MISMATCH' | 'VERSION' | 'UNKNOWN_LEVEL' | 'WRONG_PHASE';
+/** RANGE: a field is out of range though the hash matches (an edited save, Tech Spec §6.1). */
+export type SnapshotErrorCode =
+  'HASH_MISMATCH' | 'VERSION' | 'UNKNOWN_LEVEL' | 'WRONG_PHASE' | 'RANGE';
 
 export class SnapshotError extends Error {
   readonly code: SnapshotErrorCode;

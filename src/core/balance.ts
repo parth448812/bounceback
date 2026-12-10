@@ -95,6 +95,9 @@ export const GEOM_EPS = 1e-9;
 /** Extra push-out so a resolved contact is strictly separated (Tech Spec §4.2). */
 export const PUSH_OUT_EPS = 1e-6;
 
+/** Most balls a restored snapshot may carry (Tech Spec §6.1 range checks); far past any real run. */
+export const SNAPSHOT_MAX_BALLS = 10_000;
+
 /** Event ring buffer capacity (Tech Spec §2.3). */
 export const EVENT_CAPACITY = 4096;
 /** Ball pool growth chunk (Tech Spec §6.4). */

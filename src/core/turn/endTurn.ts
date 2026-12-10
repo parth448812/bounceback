@@ -170,7 +170,7 @@ function resolveBottom(s: RunState, ev: EventBuffer, at: number): LoseReason | n
  * left-movers left→right; each block moves at most once. Any non-empty cell or the edge blocks.
  */
 function moveBlocks(s: RunState): void {
-  const moved: number[] = [];
+  movedN = 0;
   for (let r = 0; r < ROWS - 1; r++) {
     const base = (r + s.offRows) * COLS;
     for (let pass = 0; pass < 2; pass++) {
@@ -179,14 +179,23 @@ function moveBlocks(s: RunState): void {
         const c = dir === 1 ? COLS - 1 - k : k;
         const cell = s.grid[base + c];
         if (cell?.kind !== 'block' || cell.type !== 'moving' || cell.moveDir !== dir) continue;
-        if (moved.includes(cell.id)) continue;
-        moved.push(cell.id);
+        if (wasMoved(cell.id)) continue;
+        moved[movedN++] = cell.id;
         if (tryMove(s, base, c, cell, cell.moveDir)) continue;
         cell.moveDir = cell.moveDir === 1 ? -1 : 1;
         tryMove(s, base, c, cell, cell.moveDir);
       }
     }
   }
+}
+
+/** Ids of blocks moved this END_TURN (scratch, so END_TURN allocates nothing: CLAUDE.md #4). */
+const moved: number[] = Array.from({ length: ROWS * COLS }, () => 0);
+let movedN = 0;
+
+function wasMoved(id: number): boolean {
+  for (let i = 0; i < movedN; i++) if (moved[i] === id) return true;
+  return false;
 }
 
 function tryMove(s: RunState, base: number, c: number, cell: BlockCell, dir: -1 | 1): boolean {

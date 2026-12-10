@@ -23,7 +23,7 @@ describe('bot v1 (Roadmap M4)', () => {
 
   it('BAL-01 bot v1 uses a charged ability', () => {
     const run = createRun({ mode: { kind: 'endless' }, seed: 2, ability: 'powerShot' });
-    run.state.meter.charge = 20;
+    run.state.meter.charge = 10 * run.state.ballCount;
     run.state.meterFullEmitted = true; // as when the meter filled in play
     expect(botMove(run, { aims: [164] }).ability).toBe(true);
     expect(botMove(run, { aims: [164], useAbility: false }).ability).toBe(false);

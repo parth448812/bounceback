@@ -16,45 +16,73 @@ type Ev<T extends GameEvent['t']> = Extract<GameEvent, { t: T }>;
 type Pool = Partial<Record<Key, GameEvent>>;
 
 export class EventBuffer {
+  /** Ring storage: logical entry i lives at physical slot (head + i) % capacity. */
   private readonly queue: GameEvent[] = [];
   private readonly cosmetic: boolean[] = [];
-  /** One lazily created object per (position, event shape); never freed. */
+  /** One lazily created object per (physical slot, event shape); never freed. */
   private readonly pools: Pool[] = [];
+  private head = 0;
   private count = 0;
+  /** Cosmetic entries currently held. */
+  private nCosmetic = 0;
+  /** Events lost to a full buffer since it was created (nobody drained it in time). */
+  dropped = 0;
 
   constructor(private readonly capacity: number = EVENT_CAPACITY) {}
 
   drain(out: GameEvent[]): number {
     out.length = 0;
     const n = this.count;
-    for (let i = 0; i < n; i++) out.push(this.queue[i] as GameEvent);
+    for (let i = 0; i < n; i++) out.push(this.queue[this.phys(i)] as GameEvent);
+    this.head = 0;
     this.count = 0;
+    this.nCosmetic = 0;
     return n;
   }
 
-  /** Position for a new event, or -1 if it must be dropped. */
-  private slot(isCosmetic: boolean): number {
-    if (this.count >= this.capacity) {
-      if (isCosmetic) return -1;
-      const j = this.cosmetic.indexOf(true);
-      if (j >= 0 && j < this.count) this.evict(j);
-    }
-    const i = this.count++;
-    this.cosmetic[i] = isCosmetic;
-    if (this.pools.length <= i) this.pools.push({});
-    return i;
+  private phys(i: number): number {
+    const p = this.head + i;
+    return p >= this.capacity ? p - this.capacity : p;
   }
 
-  /** Remove entry j, keeping order; its pool rotates to the end so objects stay owned once. */
-  private evict(j: number): void {
-    const pool = this.pools[j] as Pool;
-    for (let k = j; k < this.count - 1; k++) {
-      this.queue[k] = this.queue[k + 1] as GameEvent;
-      this.cosmetic[k] = this.cosmetic[k + 1] === true;
-      this.pools[k] = this.pools[k + 1] as Pool;
+  /**
+   * Physical slot for a new event, or -1 if it must be dropped. Full: a new cosmetic event is
+   * dropped; a gameplay event evicts the oldest cosmetic one, or, with none left (an undrained
+   * buffer), the oldest event (Tech Spec §2.3). The buffer never grows past its capacity.
+   */
+  private slot(isCosmetic: boolean): number {
+    if (this.count >= this.capacity) {
+      this.dropped++;
+      if (isCosmetic) return -1;
+      if (this.nCosmetic > 0) this.evictOldestCosmetic();
+      else {
+        this.head = this.phys(1);
+        this.count--;
+      }
     }
-    this.pools[this.count - 1] = pool;
+    const p = this.phys(this.count++);
+    if (isCosmetic) this.nCosmetic++;
+    this.cosmetic[p] = isCosmetic;
+    while (this.pools.length <= p) this.pools.push({});
+    return p;
+  }
+
+  /** Remove the oldest cosmetic entry, keeping order; its pool moves along so objects stay owned once. */
+  private evictOldestCosmetic(): void {
+    let j = 0;
+    while (this.cosmetic[this.phys(j)] !== true) j++;
+    const pj = this.phys(j);
+    const pool = this.pools[pj] as Pool;
+    for (let k = j; k < this.count - 1; k++) {
+      const a = this.phys(k);
+      const b = this.phys(k + 1);
+      this.queue[a] = this.queue[b] as GameEvent;
+      this.cosmetic[a] = this.cosmetic[b] === true;
+      this.pools[a] = this.pools[b] as Pool;
+    }
+    this.pools[this.phys(this.count - 1)] = pool;
     this.count--;
+    this.nCosmetic--;
   }
 
   private put<E extends GameEvent>(i: number, key: Key, make: () => E): E {

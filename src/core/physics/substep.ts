@@ -265,8 +265,8 @@ function triggers(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo): void
           h.events.boosted(b.id, b.damageBonus);
         }
       } else if (cell.type === 'splitter') {
-        if (!b.bonus && !has(b.splitUsed, cell.id)) {
-          b.splitUsed.push(cell.id);
+        if (!b.bonus && !inList(b.splitUsed, b.splitN, cell.id)) {
+          b.splitUsed[b.splitN++] = cell.id;
           split(h, b, cx, cy, cell.id, -1);
           split(h, b, cx, cy, cell.id, 1);
           if (!has(s.splitGains, cell.id)) {
@@ -368,7 +368,8 @@ export function substep(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo)
     return;
   }
 
-  const piercing = !ghost && s.activeShot.pierce;
+  // The guide pierces while Pierce is armed, so it shows the shot that will be fired (RULE-AIM-04).
+  const piercing = ghost ? s.pendingAbility === 'pierce' : s.activeShot.pierce;
   let hits = 0;
   let damaged = 0;
   for (let iter = 0; iter < 3; iter++) {
@@ -426,7 +427,7 @@ export function substep(h: PhysicsHost, b: Ball, ghost: boolean, info: StepInfo)
     bounced(h, b, surface, found.id, ghost, info);
   }
 
-  if (piercing) pierce(h, b, prevX, prevY);
+  if (piercing && !ghost) pierce(h, b, prevX, prevY);
 
   // A push-out off a bumper or mirror can cross a wall or the ceiling (Tech Spec §4.2).
   if (hits > 0) walls(h, b, ghost, info);

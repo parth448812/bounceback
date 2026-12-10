@@ -131,7 +131,7 @@ function simulate(
   const full = run.state.ballCount;
   if (full > trialBalls) {
     run.state.ballCount = trialBalls;
-    // Keep the meter's notion of "full" (cap = 20 × ballCount) as in the real run.
+    // Keep the meter's notion of "full" (cap = 10 × ballCount) as in the real run.
     if (move.ability) run.state.meter.charge = ABILITY_CHARGE_PER_BALL * trialBalls;
   }
   if (move.ability && !run.activateAbility().ok) return -Infinity;

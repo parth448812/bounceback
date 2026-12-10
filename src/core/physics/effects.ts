@@ -14,8 +14,9 @@ export interface EffectsHost {
 
 /** Bombs waiting to explode, processed breadth-first by wave (RULE-BLK-03). */
 export class ExplosionQueue {
-  private next: number[] = [];
-  private cur: number[] = [];
+  // Pre-sized for every on-board cell (one triple each) so a wave never grows them in tick().
+  private next: number[] = Array.from({ length: 3 * ROWS * COLS }, () => 0);
+  private cur: number[] = Array.from({ length: 3 * ROWS * COLS }, () => 0);
   private nNext = 0;
 
   /** Enqueue a destroyed bomb: id, row, col packed as a triple. */

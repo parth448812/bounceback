@@ -1,5 +1,6 @@
 // The Run: planning, firing, ticking (Tech Spec §2, §4.5, §5).
 import {
+  ABILITY_CHARGE_PER_BALL,
   AIM_GUIDE_STUB,
   BALL_POOL_CHUNK,
   BALL_SPEED_PER_TICK as SPEED,
@@ -16,6 +17,9 @@ import {
   PIERCE_DAMAGE,
   POWER_SHOT_DAMAGE,
   SHOCKWAVE_ROWS,
+  LAUNCH_X_MAX,
+  LAUNCH_X_MIN,
+  SNAPSHOT_MAX_BALLS,
 } from '../balance';
 import { parseCell, snapshotCode } from '../board/codes';
 import { levelLayout, starsFor } from '../board/level';
@@ -73,7 +77,9 @@ function newBall(): Ball {
     damageBonus: 0,
     insideTriggers: [],
     insidePierce: [],
-    splitUsed: [],
+    // Pre-sized so a flight writes into them without growing (CLAUDE.md #4).
+    splitUsed: [0, 0, 0, 0, 0, 0, 0, 0],
+    splitN: 0,
   };
 }
 
@@ -237,7 +243,7 @@ class RunImpl implements Run, PhysicsHost {
     b.damageBonus = 0;
     b.insideTriggers.length = 0;
     b.insidePierce.length = 0;
-    b.splitUsed.length = 0;
+    b.splitN = 0;
     return b;
   }
 
@@ -596,6 +602,66 @@ function withStartQueue(cfg: RunConfig, state: RunState): RunImpl {
   return new RunImpl(cfg, state);
 }
 
+const PIECES: readonly string[] = ['bumper', 'mirror', 'booster', 'portal', 'splitter'];
+const ABILITIES: readonly string[] = ['powerShot', 'shockwave', 'pierce'];
+
+const isCount = (n: unknown, min = 0): boolean =>
+  typeof n === 'number' && Number.isSafeInteger(n) && n >= min;
+const isU32 = (n: unknown): boolean => isCount(n) && (n as number) <= 0xffffffff;
+const isRng = (r: unknown): boolean => Array.isArray(r) && r.length === 4 && r.every(isU32);
+const isPieces = (a: unknown): boolean =>
+  Array.isArray(a) && a.every((p) => typeof p === 'string' && PIECES.includes(p));
+
+/**
+ * Range checks before a snapshot is trusted (Tech Spec §6.1). The hash catches accidents, not
+ * edits, so every field that sizes memory or indexes the board is checked here: RANGE otherwise.
+ */
+function checkRanges(snap: RunSnapshot, grid: readonly Cell[]): void {
+  const p = snap.pieces;
+  let maxId = 0;
+  let maxPair = 0;
+  const ids = new Set<number>();
+  for (const c of grid) {
+    if (c.kind === 'empty') continue;
+    if (!isCount(c.id, 1) || ids.has(c.id)) throw new SnapshotError('RANGE');
+    ids.add(c.id);
+    maxId = Math.max(maxId, c.id);
+    if (c.kind === 'piece' && (c.type === 'portalEntry' || c.type === 'portalExit'))
+      maxPair = Math.max(maxPair, c.pair);
+  }
+  const ok =
+    isCount(snap.offRows) &&
+    isU32(snap.seed) &&
+    ABILITIES.includes(snap.ability) &&
+    isCount(snap.turn, 1) &&
+    isCount(snap.ballCount, 1) &&
+    snap.ballCount <= SNAPSHOT_MAX_BALLS &&
+    typeof snap.launchX === 'number' &&
+    snap.launchX >= LAUNCH_X_MIN &&
+    snap.launchX <= LAUNCH_X_MAX &&
+    typeof snap.meter === 'number' &&
+    snap.meter >= 0 &&
+    snap.meter <= ABILITY_CHARGE_PER_BALL * snap.ballCount &&
+    (snap.pendingAbility === null ||
+      (snap.pendingAbility === snap.ability && snap.ability !== 'shockwave')) &&
+    isPieces(p.queue) &&
+    isPieces(p.bag) &&
+    isPieces(p.levelRemaining) &&
+    isCount(p.bagPos) &&
+    p.bagPos <= p.bag.length &&
+    isCount(p.nextPortalPair, maxPair + 1) &&
+    isCount(snap.nextEntityId, maxId + 1) &&
+    isRng(snap.rngBoard) &&
+    isRng(snap.rngPieces) &&
+    isCount(snap.coinsThisRun) &&
+    isCount(snap.abilityBuys) &&
+    isCount(snap.revives) &&
+    isCount(snap.stats.blocksDestroyed) &&
+    isCount(snap.stats.damageDealt) &&
+    isCount(snap.stats.piecesPlaced);
+  if (!ok) throw new SnapshotError('RANGE');
+}
+
 /** Level content lookup for restoring level snapshots (the core bundles no levels). */
 export type LevelLookup = (id: number) => LevelDef | undefined;
 
@@ -608,6 +674,7 @@ export function restoreRun(snap: RunSnapshot, levels?: LevelLookup): Run {
   }
   if (snap.grid.length !== (ROWS + snap.offRows) * COLS) throw new SnapshotError('VERSION');
   const { grid } = parseGrid(snap.grid, 1);
+  checkRanges(snap, grid);
   const state = initialState({
     grid,
     offRows: snap.offRows,
@@ -688,19 +755,18 @@ export const __testing = {
       codes.push(...row);
     }
     const { grid, nextId } = parseGrid(codes, 1);
-    return withStartQueue(
-      { ...cfg },
-      initialState({
-        grid,
-        offRows: o.offRows,
-        turn: o.turn,
-        ballCount: o.ballCount,
-        launchX: o.launchX,
-        rngBoard: seedRng(cfg.seed),
-        rngPieces: seedRng(piecesSeed(cfg.seed)),
-        nextEntityId: nextId,
-      }),
-    );
+    const state = initialState({
+      grid,
+      offRows: o.offRows,
+      turn: o.turn,
+      ballCount: o.ballCount,
+      launchX: o.launchX,
+      rngBoard: seedRng(cfg.seed),
+      rngPieces: seedRng(piecesSeed(cfg.seed)),
+      nextEntityId: nextId,
+    });
+    state.pieces.nextPortalPair = firstFreePair(grid);
+    return withStartQueue({ ...cfg }, state);
   },
 
   /** Put a ball in flight with exact state; enters RESOLVING (nothing left to launch) if AIMING. */
