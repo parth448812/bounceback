@@ -21,113 +21,138 @@
     <!-- Boot intro "Ricochet Wordmark" (GDD §10.1a): plays before any script; src/ui/bootIntro.ts hands it to Home. -->
     <div id="boot-intro" aria-hidden="true">
       <div class="bi-bg"></div>
-      <div class="bi-title">
-        <span style="--i: 0">B</span><span style="--i: 1">o</span><span style="--i: 2">u</span
-        ><span style="--i: 3">n</span><span style="--i: 4">c</span><span style="--i: 5">e</span
-        ><span style="--i: 6">b</span><span style="--i: 7">a</span><span style="--i: 8">c</span
-        ><span style="--i: 9">k</span>
-      </div>
-      <div class="bi-scene">
-        <div class="core-stage">
-          <div class="core-orbits">
-            <i class="ring r1"></i>
-            <i class="ring r2"></i>
-            <i class="ring r3"></i>
-            <div class="bi-whip">
-              <div class="orbit o1"><b></b><b></b></div>
-            </div>
-            <div class="bi-whip">
-              <div class="orbit o2"><b></b><b></b></div>
-            </div>
-            <div class="bi-whip">
-              <div class="orbit o3"><b></b></div>
-            </div>
-            <span
-              class="floater"
-              style="
-                left: 4%;
-                top: 10%;
-                background: var(--ramp-3);
-                color: var(--ramp-ink-3);
-                --tilt: -6deg;
-                --delay: 0s;
-              "
-              >9</span
-            >
-            <span
-              class="floater"
-              style="
-                left: 78%;
-                top: 4%;
-                background: var(--ramp-1);
-                color: var(--ramp-ink-1);
-                --tilt: 5deg;
-                --delay: -0.7s;
-              "
-              >3</span
-            >
-            <span
-              class="floater"
-              style="
-                left: 86%;
-                top: 22%;
-                background: var(--ramp-4);
-                color: var(--ramp-ink-4);
-                --tilt: -4deg;
-                --delay: -1.4s;
-              "
-              >15</span
-            >
-            <span
-              class="floater"
-              style="
-                left: 2%;
-                top: 74%;
-                background: var(--ramp-2);
-                color: var(--ramp-ink-2);
-                --tilt: 4deg;
-                --delay: -2.1s;
-              "
-              >6</span
-            >
-            <span
-              class="floater"
-              style="
-                left: 84%;
-                top: 78%;
-                background: var(--ramp-3);
-                color: var(--ramp-ink-3);
-                --tilt: -5deg;
-                --delay: -2.8s;
-              "
-              >12</span
-            >
-            <span
-              class="floater"
-              style="
-                left: 16%;
-                top: 90%;
-                background: var(--ramp-1);
-                color: var(--ramp-ink-1);
-                --tilt: 7deg;
-                --delay: -3.5s;
-              "
-              >2</span
-            >
-          </div>
-          <i class="bi-target"></i>
-          <div class="core-button"><i></i></div>
-          <i class="bi-shock"></i>
-          <i class="bi-shock"></i>
-          <b class="bi-spark"></b>
+      <div class="bi-shake">
+        <div class="bi-title">
+          <span style="--i: 0">B</span><span style="--i: 1">o</span><span style="--i: 2">u</span
+          ><span style="--i: 3">n</span><span style="--i: 4">c</span><span style="--i: 5">e</span
+          ><span style="--i: 6">b</span><span style="--i: 7">a</span><span style="--i: 8">c</span
+          ><span style="--i: 9">k</span>
         </div>
-        <div class="bi-ghost" style="--g: 1"><b></b></div>
-        <div class="bi-ghost" style="--g: 2"><b></b></div>
-        <div class="bi-ghost" style="--g: 3"><b></b></div>
-        <div class="bi-ghost" style="--g: 4"><b></b></div>
-        <div class="bi-ghost" style="--g: 5"><b></b></div>
-        <div class="bi-ghost" style="--g: 6"><b></b></div>
-        <div class="bi-ball"><b></b></div>
+        <div class="bi-scene">
+          <div class="core-stage">
+            <div class="core-orbits">
+              <i class="ring r1"></i>
+              <i class="ring r2"></i>
+              <i class="ring r3"></i>
+              <div class="bi-whip">
+                <div class="orbit o1"><b></b><b></b></div>
+              </div>
+              <div class="bi-whip">
+                <div class="orbit o2"><b></b><b></b></div>
+              </div>
+              <div class="bi-whip">
+                <div class="orbit o3"><b></b></div>
+              </div>
+              <span
+                class="floater"
+                style="
+                  left: 4%;
+                  top: 10%;
+                  background: var(--ramp-3);
+                  color: var(--ramp-ink-3);
+                  --tilt: -6deg;
+                  --delay: 0s;
+                "
+                >9</span
+              >
+              <span
+                class="floater"
+                style="
+                  left: 78%;
+                  top: 4%;
+                  background: var(--ramp-1);
+                  color: var(--ramp-ink-1);
+                  --tilt: 5deg;
+                  --delay: -0.7s;
+                "
+                >3</span
+              >
+              <span
+                class="floater"
+                style="
+                  left: 86%;
+                  top: 22%;
+                  background: var(--ramp-4);
+                  color: var(--ramp-ink-4);
+                  --tilt: -4deg;
+                  --delay: -1.4s;
+                "
+                ><b class="bi-was">16</b><b class="bi-now">15</b></span
+              >
+              <span
+                class="floater"
+                style="
+                  left: 2%;
+                  top: 74%;
+                  background: var(--ramp-2);
+                  color: var(--ramp-ink-2);
+                  --tilt: 4deg;
+                  --delay: -2.1s;
+                "
+                ><b class="bi-was">7</b><b class="bi-now">6</b></span
+              >
+              <span
+                class="floater"
+                style="
+                  left: 84%;
+                  top: 78%;
+                  background: var(--ramp-3);
+                  color: var(--ramp-ink-3);
+                  --tilt: -5deg;
+                  --delay: -2.8s;
+                "
+                >12</span
+              >
+              <span
+                class="floater"
+                style="
+                  left: 16%;
+                  top: 90%;
+                  background: var(--ramp-1);
+                  color: var(--ramp-ink-1);
+                  --tilt: 7deg;
+                  --delay: -3.5s;
+                "
+                >2</span
+              >
+            </div>
+            <i class="bi-charge"></i>
+            <i class="bi-target"></i>
+            <div class="core-button"><i></i></div>
+            <i class="bi-shock"></i>
+            <i class="bi-shock"></i>
+            <b class="bi-spark"></b>
+          </div>
+          <div class="bi-hit" style="--x: 0.13; --y: 0.77; --t: 0.31s; --c: #dfe7ff">
+            <i></i><b style="--a: -70deg"></b><b style="--a: -50deg"></b><b style="--a: -30deg"></b
+            ><b style="--a: -10deg"></b><b style="--a: 10deg"></b><b style="--a: 30deg"></b
+            ><b style="--a: 50deg"></b><b style="--a: 70deg"></b>
+          </div>
+          <div class="bi-hit" style="--x: 0.229; --y: -0.1; --t: 0.54s; --c: var(--accent)">
+            <i></i><b style="--a: 20deg"></b><b style="--a: 40deg"></b><b style="--a: 60deg"></b
+            ><b style="--a: 80deg"></b><b style="--a: 100deg"></b><b style="--a: 120deg"></b
+            ><b style="--a: 140deg"></b><b style="--a: 160deg"></b>
+          </div>
+          <div class="bi-hit" style="--x: 0.862; --y: 0.275; --t: 0.74s; --c: #dfe7ff">
+            <i></i><b style="--a: 110deg"></b><b style="--a: 130deg"></b><b style="--a: 150deg"></b
+            ><b style="--a: 170deg"></b><b style="--a: 190deg"></b><b style="--a: 210deg"></b
+            ><b style="--a: 230deg"></b><b style="--a: 250deg"></b>
+          </div>
+          <div class="bi-hit" style="--x: 0.474; --y: -0.1; --t: 0.89s; --c: var(--accent)">
+            <i></i><b style="--a: 20deg"></b><b style="--a: 40deg"></b><b style="--a: 60deg"></b
+            ><b style="--a: 80deg"></b><b style="--a: 100deg"></b><b style="--a: 120deg"></b
+            ><b style="--a: 140deg"></b><b style="--a: 160deg"></b>
+          </div>
+          <div class="bi-ghost" style="--g: 1"><b></b></div>
+          <div class="bi-ghost" style="--g: 2"><b></b></div>
+          <div class="bi-ghost" style="--g: 3"><b></b></div>
+          <div class="bi-ghost" style="--g: 4"><b></b></div>
+          <div class="bi-ghost" style="--g: 5"><b></b></div>
+          <div class="bi-ghost" style="--g: 6"><b></b></div>
+          <div class="bi-ghost" style="--g: 7"><b></b></div>
+          <div class="bi-ghost" style="--g: 8"><b></b></div>
+          <div class="bi-ball"><i></i><b></b></div>
+        </div>
       </div>
     </div>
     <!-- /boot-intro -->

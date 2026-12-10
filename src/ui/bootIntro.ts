@@ -2,7 +2,7 @@
 // index.html (boot-intro.css) so it plays before any script runs; this only hands it over to Home.
 
 /** When the intro's scene has settled (ms since navigation). */
-export const INTRO_LAND_MS = 1400;
+export const INTRO_LAND_MS = 1450;
 /** The glide onto Home's Core and title. Matches `--bi-out` in boot-intro.css. */
 export const INTRO_OUT_MS = 360;
 /** The final fade. Matches `--bi-end` in boot-intro.css. */
