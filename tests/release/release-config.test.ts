@@ -106,19 +106,32 @@ describe('REL-02 iOS project', () => {
     expect(read('ios/App/App/AppDelegate.swift')).toMatch(/configurationForConnecting/);
   });
 
-  it('REL-02 is iPhone-only with minimum iOS 17', () => {
+  it('REL-02 is universal (iPhone and iPad) with minimum iOS 17', () => {
     const families = [...pbx.matchAll(/TARGETED_DEVICE_FAMILY = ([^;]+);/g)].map((m) => m[1]);
     expect(families.length).toBeGreaterThan(0);
-    expect(new Set(families)).toEqual(new Set(['1']));
+    expect(new Set(families)).toEqual(new Set(['"1,2"']));
     const targets = [...pbx.matchAll(/IPHONEOS_DEPLOYMENT_TARGET = ([^;]+);/g)].map((m) => m[1]);
     expect(new Set(targets)).toEqual(new Set(['17.0']));
   });
 
-  it('REL-02 Info.plist: portrait, full screen, no non-exempt encryption, versions from build settings', () => {
+  it('REL-02 Info.plist: iPhone portrait, iPad every orientation, resizable, no non-exempt encryption, versions from build settings', () => {
     expect(key('UISupportedInterfaceOrientations')).toMatch(
       /^<array>\s*<string>UIInterfaceOrientationPortrait<\/string>\s*<\/array>$/,
     );
-    expect(key('UIRequiresFullScreen')).toBe('<true/>');
+    const ipad = [
+      ...key('UISupportedInterfaceOrientations~ipad').matchAll(/<string>(\w+)<\/string>/g),
+    ]
+      .map((m) => m[1])
+      .sort();
+    expect(ipad).toEqual([
+      'UIInterfaceOrientationLandscapeLeft',
+      'UIInterfaceOrientationLandscapeRight',
+      'UIInterfaceOrientationPortrait',
+      'UIInterfaceOrientationPortraitUpsideDown',
+    ]);
+    // Deprecated in iPadOS 26 and ignored with the iOS 27 SDK (Apple TN3192): windows resize.
+    expect(plist).not.toContain('UIRequiresFullScreen');
+    expect(pbx).not.toContain('INFOPLIST_KEY_UIRequiresFullScreen');
     expect(key('ITSAppUsesNonExemptEncryption')).toBe('<false/>');
     expect(key('CFBundleShortVersionString')).toBe('<string>$(MARKETING_VERSION)</string>');
     expect(key('CFBundleVersion')).toBe('<string>$(CURRENT_PROJECT_VERSION)</string>');
