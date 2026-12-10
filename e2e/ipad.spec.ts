@@ -34,13 +34,29 @@ function overlaps(a: Box, b: Box): boolean {
 
 type GameBoxes = { board: Box; hud: Box; tray: Box; bar: Box };
 
-async function gameBoxes(page: Page, timeout?: number): Promise<GameBoxes> {
-  return {
-    board: await box(page, '.board-frame', timeout),
-    hud: await box(page, '[data-testid="hud"]', timeout),
-    tray: await box(page, '[data-testid="tray-area"]', timeout),
-    bar: await box(page, '[data-testid="bottom-bar"]', timeout),
-  };
+/**
+ * All four game boxes from one page call. Four locator probes after a rotate were too slow on
+ * CI's software-rendered Chrome (each `boundingBox` timed out while the canvas re-rendered).
+ */
+async function gameBoxes(page: Page): Promise<GameBoxes> {
+  const got = await page.evaluate(() => {
+    const read = (sel: string) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    };
+    return {
+      board: read('.board-frame'),
+      hud: read('[data-testid="hud"]'),
+      tray: read('[data-testid="tray-area"]'),
+      bar: read('[data-testid="bottom-bar"]'),
+    };
+  });
+  const { board, hud, tray, bar } = got;
+  if (!board || !hud || !tray || !bar)
+    throw new Error(`game boxes missing: ${JSON.stringify(got)}`);
+  return { board, hud, tray, bar };
 }
 
 function expectLaidOut(g: GameBoxes, vp: { width: number; height: number }): void {
@@ -96,10 +112,10 @@ test('E2E-19 iPad: scaled Home, portrait stack, rotate mid-run to the side colum
   await expect
     .poll(
       async () => {
-        // Each probe gives up after 1 s, so a slow CI frame reports what it saw instead of
+        // One page call per probe, so a slow CI frame reports what it saw instead of
         // hanging the predicate (CI Chromium timed out "waiting on the predicate").
         try {
-          const g = await gameBoxes(page, 1000);
+          const g = await gameBoxes(page);
           const arr = await page.evaluate(() => document.documentElement.dataset['arrangement']);
           const ok = g.hud.x >= g.board.x + g.board.width;
           if (!ok)
@@ -130,7 +146,7 @@ test('E2E-19 iPad: scaled Home, portrait stack, rotate mid-run to the side colum
           return miss;
         }
       },
-      { timeout: 15_000 },
+      { timeout: 30_000 },
     )
     .toBe('side');
   const g = await gameBoxes(page);
