@@ -15,7 +15,7 @@ Severity: **S1** crash, lost save, store rejection or real exploit · **S2** wro
 
 ## Findings and status
 
-Batches 1–9 were approved for fixing before the App Store release (Parth, 2026-12-10). Batch 10 was decided by Parth on 2026-12-10 (cap and payout built now; streak and refund rules are built with M8); batch 11 is a later polish pass.
+Batches 1–9 were approved for fixing before the App Store release (Parth, 2026-12-10). Batch 10 was decided by Parth on 2026-12-10 (cap and payout built now; streak and refund rules are built with M8); batch 11 (accessibility, layout and polish) was started on 2026-12-10 at Parth's request and is fixed below.
 
 | Batch | Finding(s) | Sev | Summary | Status |
 |---|---|---|---|---|
@@ -65,9 +65,9 @@ Batches 1–9 were approved for fixing before the App Store release (Parth, 2026
 | 10 Economy | QA-T3-09 | S3 | Daily streak farmable by changing the date | decided: accepted, 3 stored free power-ups max (RULE-META-10, built in M8) |
 | 10 Economy | QA-T3-10 | S3 | Refund handling unspecified | decided: a refund takes back what it gave (RULE-META-18, built in M8) |
 | 10 Economy | QA-T3-16 | S3 | Game pays far less than the Shop costs | fixed (Endless pays floor(score/5) + 2 × pickups, RULE-META-03) |
-| 11 Polish | QA-T6-06..10, QA-T6-12..14, QA-T6-16 | S3 | VoiceOver aim bar and board, slider keys, text size, labels, coin counters, old page layouts, iPad space, iPhone SE Home, copy | deferred |
-| 11 Polish | QA-T5-01 | S3 | Pixi event ticker keeps rAF at 60/s on menus | deferred |
-| 11 Polish | QA-T5-03, QA-T5-06 | S3 | Repeatable PRF-04 board; JSC timing not measured | deferred |
+| 11 Polish | QA-T6-06..10, QA-T6-12..14, QA-T6-16 | S3 | VoiceOver aim bar and board, slider keys, text size, labels, coin counters, old page layouts, iPad space, iPhone SE Home, copy | fixed 5dc9e0c (VoiceOver "Aim" slider; the optional board summary was left out; pinch zoom stays off, Text size replaces it) |
+| 11 Polish | QA-T5-01 | S3 | Pixi event ticker keeps rAF at 60/s on menus | fixed 5dc9e0c (E2E-23) |
+| 11 Polish | QA-T5-03, QA-T5-06 | S3 | Repeatable PRF-04 board; JSC timing not measured | fixed 5dc9e0c (`?board=prf04`, E2E-24 times PRF-01 in WebKit); the iPhone PRF-04 runs are still Parth's |
 | Later | QA-T4-06, QA-T4-07 | S3 | Android backup wording, template leftovers (M10) | deferred |
 | Later | QA-T4-09 | S3 | Personal email in public git history | deferred |
 | Later | QA-T4-11 | S3 | Ads privacy/age-rating checklist for when ads ship | deferred |

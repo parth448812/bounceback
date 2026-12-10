@@ -9,7 +9,9 @@ Numbers from `pnpm perf` (Node, plain `tsx`, `--expose-gc`). PRF-01 uses 300 bal
 | 2026-12-06 | M3 board 9×12 (70 blocks + 9 bumpers/mirrors) | Cloud dev container (Linux x64, Node 22.23) | 0.152 ms (budget 0.6) | 0.021 ms (budget 0.2) | ≈ 0 KB (budget 1 MB) |
 | 2026-12-06 | M7 (finale, SFX, perf mode; core unchanged) | Cloud dev container (Linux x64, Node 22.23) | 0.150 ms (budget 0.6) | 0.039 ms (budget 0.2) | ≈ 0 KB (budget 1 MB) |
 
-Device numbers (PRF-04, NFR-01) start at M3/M7. PRF-04 (iPhone 16 Pro Max ≥ 58 fps in a 300-ball turn) is Parth's manual check on the M7 TestFlight build; log it here.
+**Browser engines (E2E-24, QA-T5-06, 2026-12-10):** the same PRF-01 fixture timed inside the E2E build with `__bb.perfTickMs()`. Chromium (V8, cloud container): 0.132 ms. WebKit (JavaScriptCore, as on iPhone) is timed by CI's `webkit-phone` project; its number is printed in the E2E log (`PRF-01 tick median in webkit-phone`) and goes here once a run is read. QA track 5 saw WebKitGTK run the same core work about 3.7× slower than V8, which would put PRF-01 near 0.55 ms; E2E-24 fails above 2.4 ms. The device PRF-04 run settles it.
+
+Device numbers (PRF-04, NFR-01) start at M3/M7. For a repeatable board use a dev build with `?board=prf04&debug=1` (Test Plan PRF-04). PRF-04 (iPhone 16 Pro Max ≥ 58 fps in a 300-ball turn) is Parth's manual check on the M7 TestFlight build; log it here.
 
 **M7 bundle audit (2026-12-06, `pnpm size`):** JS 253.7 KB gz of 400 KB, total 262.8 KB gz of 1.5 MB. The M7 audio adds about 5.5 KB gz of code and no asset files (sounds are synthesized at load into 22.05 kHz buffers, 142 KB as 16-bit samples, inside the GDD §14 150 KB budget, SFX-01). The largest chunk is Pixi; nothing unused stands out.
 
