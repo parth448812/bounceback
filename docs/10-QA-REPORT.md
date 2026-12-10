@@ -24,10 +24,10 @@ Batches 1–9 were approved for fixing before the App Store release (Parth, 2026
 | 1 Store | QA-T4-08 | S3 | Third-party licence notices incomplete | fixed dd11bba |
 | 1 Store | QA-T4-10 | S3 | Info.plist still lists `armv7` | fixed dd11bba |
 | 1 Store | QA-T4-05, QA-T6-11 | S3 | In-app Privacy page and PRIVACY.md disagree; neither covers M8 | fixed dd11bba |
-| 2 Run state | QA-T3-02 | S1 | Quit mid-shot then Resume undoes the shot (free undo, dodges losses) | open |
-| 2 Run state | QA-T1-04, QA-T2-01, QA-T3-03 | S2 | Continue, quit, Resume pays coins again and counts a second run | open |
-| 2 Run state | QA-T1-05, QA-T2-02, QA-T3-12 | S2 | Bought ability lost (coins kept by the store) after quit and Resume | open |
-| 2 Run state | QA-T2-11 | S3 | Paid Continue can be lost to a crash within 500 ms | open |
+| 2 Run state | QA-T3-02 | S1 | Quit mid-shot then Resume undoes the shot (free undo, dodges losses) | fixed 6349446 |
+| 2 Run state | QA-T1-04, QA-T2-01, QA-T3-03 | S2 | Continue, quit, Resume pays coins again and counts a second run | fixed 6349446 |
+| 2 Run state | QA-T1-05, QA-T2-02, QA-T3-12 | S2 | Bought ability lost (coins kept by the store) after quit and Resume | fixed 6349446 |
+| 2 Run state | QA-T2-11 | S3 | Paid Continue can be lost to a crash within 500 ms | fixed 6349446 |
 | 3 Import | QA-T3-01, QA-T4-03 | S1 | Unsigned save codes import any coins, cosmetics, levels, achievements | fixed 978ae82 |
 | 3 Import | QA-T3-04 | S2 | Import accepts levels 501–999 (stars board) | fixed 978ae82 |
 | 3 Import | QA-T3-06 | S2 | Save v6 (M8) fields have no import rules | fixed 978ae82 |
@@ -40,7 +40,7 @@ Batches 1–9 were approved for fixing before the App Store release (Parth, 2026
 | 4 Save | QA-T2-12 | S2 | One bad field throws away the whole save | fixed 978ae82 |
 | 4 Save | QA-T2-13, QA-T3-05 | S2 | Write failures are silent; `flush()` can't report them | fixed 978ae82 |
 | 4 Save | QA-T2-03 | S3 | Save timestamps are 1970 dates | fixed 978ae82 |
-| 5 Crash | QA-T2-08 | S2 | One thrown error freezes the loop; no global error/rejection handling; boot failure hangs | open |
+| 5 Crash | QA-T2-08 | S2 | One thrown error freezes the loop; no global error/rejection handling; boot failure hangs | fixed 6349446 |
 | 6 Misfires | QA-T6-03 | S2 | Double tap on Play again/Retry/Next fires the first shot | open |
 | 6 Misfires | QA-T6-05 | S2 | One Select press after Run over spends 50 coins on Continue | open |
 | 6 Misfires | QA-T2-09 | S3 | Two quick taps on "Watch an ad" pay twice | open |
