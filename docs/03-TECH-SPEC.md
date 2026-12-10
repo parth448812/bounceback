@@ -486,7 +486,7 @@ interface Platform { storage: Storage; ads: Ads; store: Store; haptics: Haptics;
 
 ## 9. Level pipeline (`tools/levelgen/`)
 ```
-pnpm levelgen [--from 25] [--to 500] [--workers N] [--check]   (worker_threads, one per CPU; ~9 min for 1–200 and ~TIME_CHAPTERS for 201–500 on 4 cores)
+pnpm levelgen [--from 25] [--to 500] [--workers N] [--check]   (worker_threads, one per CPU; ~9 min for 1–200 and ~28 min for 201–500 on 4 cores)
 ```
 Writes levels `from..to` into `src/content/levels/levels.json` and `tools/levelgen/solutions.json` (the bot's moves for every level, tutorial included), keeping the committed levels and solutions outside the range as they are. `--check` regenerates the range (and the tutorial) and fails if either file would change, without writing (nightly BAL-03, sharded by range). Both files are Prettier-ignored so the output stays byte-identical. Files: `generate.ts` (step 1), `solve.ts` (the level bot, step 2), `levelgen.ts` (steps 3–5 and the CLI).
 

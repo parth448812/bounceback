@@ -2,6 +2,7 @@
 // Every level passes the load-time guard (parseLevel) when this module loads.
 import { parseLevel, type LevelDef } from '../../core/index';
 import generated from './levels.json';
+import { chapterOf } from './chapters';
 import { TUTORIAL } from './tutorial';
 
 function build(): LevelDef[] {
@@ -34,7 +35,10 @@ export function levelById(id: number): LevelDef | undefined {
   return Number.isInteger(id) && id >= 1 && id <= LEVEL_COUNT ? LEVELS[id - 1] : undefined;
 }
 
-/** Display title: the tutorial lesson, or "Level n". */
+/** Display title: the tutorial lesson, the chapter and place in it ("Steel Maze 3"), or "Level n". */
 export function levelTitle(id: number): string {
-  return TUTORIAL.find((t) => t.id === id)?.title ?? `Level ${id}`;
+  const tutorial = TUTORIAL.find((t) => t.id === id)?.title;
+  if (tutorial !== undefined) return tutorial;
+  const ch = id <= LEVEL_COUNT ? chapterOf(id) : null;
+  return ch === null ? `Level ${id}` : `${ch.name} ${ch.index}`;
 }

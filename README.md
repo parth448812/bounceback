@@ -126,7 +126,7 @@ On desktop, drag with the mouse, or play with the keyboard: Left/Right to aim, U
 | `pnpm perf` | Tick, aim preview and heap budgets in plain Node |
 | `pnpm sim --seed 1 --turns 50` | A headless run with a summary |
 | `pnpm balance --seeds 20` | Bot survival stats across seeds |
-| `pnpm levelgen [--from a] [--to b] [--check]` | Regenerate levels 25–500 (or a range) and the bot's solutions (about 9 minutes for 25–200 and TIME_CHAPTERS for 201–500 on 4 cores) |
+| `pnpm levelgen [--from a] [--to b] [--check]` | Regenerate levels 25–500 (or a range) and the bot's solutions (about 9 minutes for 25–200 and about 28 minutes for 201–500 on 4 cores) |
 | `pnpm brand:icon` | Re-export the app icon PNGs from `assets/brand/app-icon.svg` |
 | `pnpm build` | Release web bundle in `dist/` (Capacitor copies it into the native apps) |
 

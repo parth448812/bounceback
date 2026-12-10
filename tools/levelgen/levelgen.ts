@@ -1,16 +1,17 @@
 // Level pipeline (Tech Spec §9):
-//   pnpm levelgen [--from 25] [--to 200] [--workers N] [--check]
+//   pnpm levelgen [--from 25] [--to 500] [--workers N] [--check]
 // Builds levels from..to (generate → bot-validate → par), solves the hand-made tutorial levels
-// (1–24, BAL-04), and writes src/content/levels/levels.json plus the bot's solutions
-// (tools/levelgen/solutions.json, replayed by BAL-02/04 and GLD-03). Output is byte-identical
-// across runs and machines (BAL-03); --check regenerates and compares with the committed files
-// instead of writing them (nightly).
+// (1–24, BAL-04), and merges them into src/content/levels/levels.json and the bot's solutions
+// (tools/levelgen/solutions.json, replayed by BAL-02/04 and GLD-03); committed levels outside
+// from..to are kept as they are. Output is byte-identical across runs and machines (BAL-03);
+// --check regenerates and compares with the committed files instead of writing them (nightly,
+// sharded by range).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { parseLevel, type LevelDef } from '../../src/core/index.ts';
 import { TUTORIAL } from '../../src/content/levels/tutorial.ts';
-import { generateCandidate, target } from './generate.ts';
+import { LAST_LEVEL, generateCandidate, target } from './generate.ts';
 import { solveLevel, type BotMove } from './solve.ts';
 
 export const MAX_ATTEMPTS = 200;
@@ -81,6 +82,17 @@ export function levelsText(levels: readonly LevelDef[]): string {
   return `{\n"levels": [\n${levels.map(levelJson).join(',\n')}\n]\n}\n`;
 }
 
+/** Committed generated levels with ids outside from..to, replaced by `built` inside it. */
+export function mergeLevels(
+  committed: readonly LevelDef[],
+  built: readonly LevelDef[],
+  from: number,
+  to: number,
+): LevelDef[] {
+  const keep = committed.filter((l) => l.id < from || l.id > to);
+  return [...keep, ...built].sort((a, b) => a.id - b.id);
+}
+
 export function solutionsText(sol: ReadonlyMap<number, readonly BotMove[]>): string {
   const ids = [...sol.keys()].sort((a, b) => a - b);
   const body = ids
@@ -108,7 +120,7 @@ if (!isMainThread) {
   parentPort?.postMessage(job.kind === 'gen' ? buildLevel(job.id) : solveTutorial(job.id));
 } else if (process.argv[1]?.endsWith('levelgen.ts')) {
   const from = arg('from', 25);
-  const to = arg('to', 200);
+  const to = arg('to', LAST_LEVEL);
   const check = process.argv.includes('--check');
   const jobs: Job[] = [
     ...TUTORIAL.map((t) => ({ kind: 'tut' as const, id: t.id })),
@@ -142,10 +154,15 @@ if (!isMainThread) {
   const generated = jobs
     .filter((j) => j.kind === 'gen')
     .map((j) => (done.get(j.id) as Built).level);
+  const committed = JSON.parse(readFileSync(LEVELS_FILE, 'utf8')) as { levels: LevelDef[] };
+  const oldSol = JSON.parse(readFileSync(SOLUTIONS_FILE, 'utf8')) as Record<string, BotMove[]>;
   const sol = new Map<number, BotMove[]>();
+  for (const [id, moves] of Object.entries(oldSol))
+    if (Number(id) > TUTORIAL.length && (Number(id) < from || Number(id) > to))
+      sol.set(Number(id), moves);
   for (const [id, b] of done) sol.set(id, b.moves);
   const outs: [URL, string][] = [
-    [LEVELS_FILE, levelsText(generated)],
+    [LEVELS_FILE, levelsText(mergeLevels(committed.levels, generated, from, to))],
     [SOLUTIONS_FILE, solutionsText(sol)],
   ];
   for (const [url, text] of outs) {
