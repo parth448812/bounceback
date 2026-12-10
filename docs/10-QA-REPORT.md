@@ -49,7 +49,7 @@ Batches 1–9 were approved for fixing before the App Store release (Parth, 2026
 | 7 Themes | QA-T6-01 | S2 | Origami Dusk text unreadable on its cream cards | fixed 1a4bccb |
 | 7 Themes | QA-T6-02 | S2 | Light themes miss text contrast | fixed 1a4bccb |
 | 7 Themes | QA-T6-15 | S3 | Volume sliders look active while their sound is off | fixed 1a4bccb |
-| 8 Portals | QA-T1-01, QA-T1-02, QA-T5-04 | S2 | Portal loop traps balls to the hard cap; lasers fire every lap; Long guide follows the loop | open: the once-per-flight rule changes 175 level solutions; level handling waits on Parth |
+| 8 Portals | QA-T1-01, QA-T1-02, QA-T5-04 | S2 | Portal loop traps balls to the hard cap; lasers fire every lap; Long guide follows the loop | fixed bfc0acc (levels re-solved 25191c6) |
 | 9 Rules | QA-T1-03 | S2 | Aim guide ignores an armed Pierce | fixed df60501 |
 | 9 Rules | QA-T1-11 | S3 | Ability can be bought with a full meter | fixed fa5afd2 |
 | 9 Rules | QA-T2-06 | S3 | Reset/Import from Pause leaves the run live | fixed fa5afd2 |
