@@ -61,6 +61,12 @@ function expectLaidOut(g: GameBoxes, vp: { width: number; height: number }): voi
 test('E2E-19 iPad: scaled Home, portrait stack, rotate mid-run to the side column', async ({
   page,
 }) => {
+  // Page errors and console errors, reported if the rotate probe fails (CI-only miss).
+  const errs: string[] = [];
+  page.on('pageerror', (e) => errs.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errs.push(`console: ${m.text()}`);
+  });
   const portrait = { width: 820, height: 1180 };
   await page.setViewportSize(portrait);
   await open(page);
@@ -100,7 +106,21 @@ test('E2E-19 iPad: scaled Home, portrait stack, rotate mid-run to the side colum
             ? 'side'
             : `${String(arr)} hud.x=${g.hud.x} board=${g.board.x}+${g.board.width}`;
         } catch (e) {
-          return `not laid out yet: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`;
+          const seen = await Promise.race([
+            page.evaluate(() => ({
+              screens: [...document.querySelectorAll<HTMLElement>('[data-screen]')].map(
+                (el) => el.dataset['screen'],
+              ),
+              text: document.body.innerText.slice(0, 200),
+              vw: innerWidth,
+            })),
+            new Promise((r) =>
+              setTimeout(() => {
+                r('page did not answer in 1 s');
+              }, 1000),
+            ),
+          ]);
+          return `not laid out yet: ${e instanceof Error ? e.message.split('\n')[0] : String(e)} | ${JSON.stringify(seen)} | ${errs.slice(-5).join(' ; ')}`;
         }
       },
       { timeout: 15_000 },
