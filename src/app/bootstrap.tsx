@@ -482,7 +482,11 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   window.addEventListener('orientationchange', relayout);
   // The native WKWebView reports env(safe-area-inset-*) after first layout and fires no resize
   // event (TestFlight build 1 drew the HUD under the status bar), so watch the probe itself.
-  new ResizeObserver(relayout).observe(probe, { box: 'border-box' });
+  const sizes = new ResizeObserver(relayout);
+  sizes.observe(probe, { box: 'border-box' });
+  // The app root too: rotations and iPad window resizes can land without a usable `resize` event
+  // (E2E-19 on CI Chrome kept the portrait layout after a viewport change).
+  sizes.observe(root);
   relayout();
   app.boot();
   if (loaded.corrupt)

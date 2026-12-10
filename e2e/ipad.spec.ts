@@ -83,12 +83,15 @@ test('E2E-19 iPad: scaled Home, portrait stack, rotate mid-run to the side colum
 
   const landscape = { width: 1180, height: 820 };
   await page.setViewportSize(landscape);
+  // Report the arrangement and boxes on failure, so a CI-only miss says what it saw.
   await expect
     .poll(async () => {
       const g = await gameBoxes(page);
-      return g.hud.x >= g.board.x + g.board.width;
+      const arr = await page.evaluate(() => document.documentElement.dataset['arrangement']);
+      const ok = g.hud.x >= g.board.x + g.board.width;
+      return ok ? 'side' : `${String(arr)} hud.x=${g.hud.x} board=${g.board.x}+${g.board.width}`;
     })
-    .toBe(true);
+    .toBe('side');
   const g = await gameBoxes(page);
   expectLaidOut(g, landscape);
   expect(g.bar.x).toBeGreaterThanOrEqual(g.board.x + g.board.width);
