@@ -406,6 +406,11 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | DLY-01 | `meta/daily.ts` `dailyState(save, today)`: first ever → day 1 claimable; claimed today → not claimable; claimed yesterday → next day (7 → 1); last claim 2+ days ago → one day back, never below 1; today before the last claim (clock moved back) → not claimable |
 | DLY-02 | `claimDaily`: grants 10/15/20/25/30/40 coins for days 1–6 and 100 coins + one free power-up on day 7, records the date, flushes; a second claim the same day is refused |
 | DLY-03 | App: a stored free power-up makes the Buy ability chip read "Use free power-up", costs 0 and decrements the count; Home shows the Daily reward card once per new day and not again after Claim |
+| GC-01 | `meta/gameCenter.ts` `gcSync(save)`: the three Endless boards take `save.gameCenter` (played bests), never `endless.best*`; `bb.levels.stars` is the sum of all level stars; a fresh save gives zeros and 0% everywhere (GDD §13) |
+| GC-02 | Played bests (save v6): `recordEndless` raises `gameCenter[difficulty]` only above its value (a continued run counts once with its final turn); the export code leaves `gameCenter` out; import keeps the device's `gameCenter` even when the code's `endless.best*` are higher; Reset progress clears it |
+| GC-03 | Achievements: each of the ten ids in GDD §13 reports `floor(100 × value / target)` capped at 100 (levels cleared, total stars, best played turn on any difficulty, Hard played best); 23 levels cleared → `bb.ach.levels.24` at 95; the list of ids and points matches the GDD table (total 510) |
+| GC-04 | App wiring with `FakeGameCenter`: `signIn()` runs once after Home first renders, never before or during BOOT; a signed-in player triggers one `submit` + `report` with `gcSync(save)`, and again after an Endless run is recorded and after a level win; nothing is sent while signed out or when `available()` is false; a rejected call never reaches the UI |
+| GC-05 | UI: Home shows the trophy button and Settings the "Signed in as *nickname*" row only while a player is signed in (tapping either calls `show('leaderboards')`); signed out, Settings reads "Not signed in, use the Settings app"; without Game Center (`available()` false) neither appears; the Reset progress second confirmation says "Game Center scores and achievements stay" |
 | ADS-01 | `watchAd()`: no provider → false, no offer; closed early → no coins; watched → +25 coins (opt-in only, ADR 0009) |
 | SFX-01 | Sound packs (`renderPack`): each of the 4 packs renders all 10 voices, each 30–2000 ms with a peak in (0.05, 1], first and last samples near 0 (no click), finite, the same samples every time; one pack ≤ 256 KB as 16-bit samples (`packBytes`) |
 | SFX-02 | `SfxGate`: a sound replays only after its minimum gap; at most 8 voices at once; nothing with Sound off; `play` returns whether it played and passes the semitones on |
@@ -515,6 +520,7 @@ Static checks on the native project, fastlane, and workflows (`tests/release/rel
 | REL-04 | Workflows: every job that reads a secret other than `GITHUB_TOKEN` declares `environment: release`; `ios-release.yml` runs on tag `v*`, manual dispatch, and `workflow_call`; every iOS job runs on the `xcode-27` image (iOS 27 SDK, required for uploads from April 2027); `release-please.yml` calls it with `secrets: inherit` when a release is created (tags pushed with `GITHUB_TOKEN` trigger no workflows, and without `inherit` the called job sees the `release` environment's secrets as empty); `ios-bootstrap.yml` is manual only |
 | REL-05 | App icon: `AppIcon.appiconset/Contents.json` lists exactly one universal iOS 1024×1024 image; that PNG is 1024×1024, 8-bit RGB with no alpha (IHDR colour type 2), and byte-identical to `assets/brand/app-icon-1024.png` (exported from `assets/brand/app-icon.svg`) |
 | REL-06 | Launch screen: `LaunchScreen.storyboard` has no image view and no system background, only a view in sRGB Midnight navy `#0b0f1c`; `Splash.imageset` is gone; Info.plist names `LaunchScreen`; `capacitor.config.ts` `backgroundColor` and `index.html`'s `<html style>` use the same navy |
+| REL-07 | Game Center: `ios/App/App/App.entitlements` has `com.apple.developer.game-center` = true, every App target configuration's `CODE_SIGN_ENTITLEMENTS` points at it, and `GameCenterPlugin.swift` is compiled into the App target and registered by `MainViewController` (ADR 0012) |
 
 ### 4.23c Store listing (M8)
 | ID | Spec |
@@ -574,6 +580,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 - [ ] 300-ball turn smooth (debug overlay)
 - [ ] Every control reachable one-handed (and mirrored in left-handed mode)
 - [ ] Battery: % drop over 15 minutes logged
+- [ ] (M8) Game Center: the sign-in banner shows once after Home; an Endless run posts to its difficulty board and an achievement banner appears; signed out in iOS Settings, the trophy button and Settings row go away and play is unchanged; Airplane mode with Game Center signed in: still no errors
 
 ## 6. Milestone ↔ test mapping
 | Milestone | Tests written first |
@@ -595,6 +602,6 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | iPad layout (2026-12-10) | LAY-05..08, E2E-19, REL-02 (universal app) |
 | Per-difficulty runs and drag feel (2026-12-10) | SAV-05 (v4 → v5), SAV-13, SAV-16, ECO-07, END-04, INP-11, INP-13, UI-39 |
 | Levels to 500 (2026-12-10) | LVL-05 (1..500), LVL-10, BAL-02 (500 levels, replay in 20 blocks of 25), BAL-03 (candidates at 201/300/500), BAL-05 |
-| M8 | COS-03, IAP-01..04, DLY-01..03, SAV-05 (v5 → v6), STO-01..03, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
+| M8 | COS-03, IAP-01..04, DLY-01..03, GC-01..05, REL-07, SAV-05 (v5 → v6, with `gameCenter` played bests), STO-01..03, UI and E2E entries for the Coins tab and a `?testgc` Game Center E2E (IDs picked from main when built), then StoreKit and Game Center sandbox runs on TestFlight |
 | Sound and music (2026-12-10) | SFX-01..05, MUS-01..04, SAV-17, UI-44 (Parth picked chain B, Core C Bounce-back and Orbit from the auditions) |
 | M10 | LAY-04, TV-01..08, NAT-03 |

@@ -174,8 +174,8 @@ Version **0.3.0** ([changelog](CHANGELOG.md)). Endless mode is playable on iPhon
 | M5 Target Core levels | Hidden Core levels, tutorial, level generator, 100 levels (200 since 2026-12-09, 500 in 12 chapters since 2026-12-10), map | ✅ Built (tutorial playtest on device pending) |
 | M6 Meta & shop | Coins, cosmetics, save export/import | ✅ Built |
 | M7 Polish | Audio, accessibility, on-device performance | ✅ Built (device perf check and daily use pending) |
-| M8 Store release | App Store 1.0 with coin packs, Supporter pack and daily streak | Planned |
-| M9 Leaderboards and cloud | Game Center or a small AWS backend | Planned (after v1) |
+| M8 Store release | App Store 1.0 with coin packs, Supporter pack, daily streak and Game Center leaderboards and achievements | Planned |
+| M9 Cloud backend | A small AWS backend (verified boards, cloud save) | Planned (after v1) |
 | M10 Google TV | Landscape layout, D-pad and gamepad, sideload | Planned (after v1) |
 
 Between releases there were also playtest-driven additions: the four themes, the animated Core home screen, the danger warning, smoother ball motion, and (before M8) seam hits, a 3-way Splitter, stronger buyable abilities, Continue, Endless difficulty, the fine-aim bar and levels 101–200; then levels 201–500 in themed chapters. Full plan: [Roadmap](docs/08-ROADMAP.md).

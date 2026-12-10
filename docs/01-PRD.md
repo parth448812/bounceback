@@ -30,8 +30,8 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 
 ## 3. Non-goals (v1)
 - Any hosted web version (no website, no PWA). The web build exists only for local development and automated tests.
-- Multiplayer, leaderboards, accounts, cloud save (leaderboards and cloud are planned post-v1 as M9, Roadmap).
-- Forced ads (banners, interstitials), subscriptions, random paid rewards, and analytics/telemetry. The app makes **no network calls** of its own. In-app purchases go through Apple's StoreKit on the device (ADR 0010, accepted 2026-12-10), so the app still collects no data. Opt-in rewarded ads for coins are proposed (ADR 0009) and would be the only exception, behind the `Ads` platform port; until an ad network is wired, the shipping app shows no ad button.
+- Multiplayer, accounts of our own, our own leaderboard server, cloud save (an AWS backend and cloud save are a later milestone, M9 in the Roadmap). Game Center leaderboards and achievements **do** ship in v1 (FR-04C, ADR 0012): Apple's account, no account of ours.
+- Forced ads (banners, interstitials), subscriptions, random paid rewards, and analytics/telemetry. The app makes **no network calls** of its own. Game Center scores and achievements go through Apple's GameKit (ADR 0012). In-app purchases go through Apple's StoreKit on the device (ADR 0010, accepted 2026-12-10), so the app still collects no data. Opt-in rewarded ads for coins are proposed (ADR 0009) and would be the only exception, behind the `Ads` platform port; until an ad network is wired, the shipping app shows no ad button.
 - Landscape on phones (iPhone stays portrait; iPad turns to every orientation, §5).
 - Licensed or recorded music: all sound and music is synthesized in code (GDD §14), muted by default.
 - An in-game level editor.
@@ -109,6 +109,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | FR-041 | Cosmetics-only shop (balls, trails, themes); coins are also spent in play on abilities and continues | P1 |
 | FR-04A | In-app purchases (ADR 0010): four coin packs and a one-time Supporter pack in a Shop **Coins** tab, bought through StoreKit, coins granted exactly once per transaction, Restore Purchases in the Shop and Settings | P0 (M8) |
 | FR-04B | Daily streak reward: a 7-day coin calendar claimed on the first open of each day, day 7 adds a free power-up, a missed day steps back one day (GDD RULE-META-10) | P1 (M8) |
+| FR-04C | Game Center on iPhone and iPad (ADR 0012): optional Apple sign-in at launch, four all-time leaderboards (Endless best per difficulty from runs played on the device, total stars) and ten achievements, synced on sign-in and after each run or level win; a Home trophy button and a Settings row when signed in; never blocks play (GDD §13 RULE-META-12..14) | P0 (M8) |
 | FR-049 | Opt-in rewarded ads for coins (never forced), behind a platform port; shipping only once an ad network and privacy changes are approved (ADR 0009) | P2 |
 | FR-042 | Settings: sound, haptics, aim guide length, reduced motion, theme, left-handed HUD | P0 (sound, theme), P1 |
 | FR-043 | Export/import save code; reset progress with double confirm | P1 |
@@ -168,7 +169,8 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | First playable | M3 | M3a: Endless over LAN on iPhone ($0) → decision → M3b: TestFlight | **$99/yr if approved** |
 | Content | M4–M6 | Specials, Target Core levels, meta | — |
 | Polish | M7 | Audio, accessibility, perf, remaining juice (the core juice pass landed early; the rest, synthesized SFX and the VoiceOver pass landed 2026-12-06) | — |
-| Store | M8 | App Store submission; optional Google Play | +$25 optional |
+| Store | M8 | App Store submission with in-app purchases and Game Center; optional Google Play | +$25 optional |
+| Cloud | M9 (later) | Our own AWS backend: verified boards, cloud save (needs our own sign-in then) | ~$0–5/month |
 | TV | M10 (post-v1) | Google TV flavor | — |
 
 You can delay the $99 by playtesting through the LAN dev server in iPhone Safari (see Release §1) until you want the real app.
@@ -186,6 +188,7 @@ You can delay the $99 by playtesting through the LAN dev server in iPhone Safari
 | R8 | Google Play TV quality review rejects the TV build | Medium | Low | Follow TV checklist (landscape without bars, D-pad, banner, no touch requirement); sideload works regardless |
 | R9 | Scope creep from new mechanics | Medium | Medium | P0/P1/P2 tags; doc change before any new rule |
 | R10 | "Bounceback" name taken on stores | High | Low | Display name variant; final name decided at M8 |
+| R11 | Fake Game Center scores (jailbreak or edited saves) | Medium | Low | Endless boards only take runs played on the device (export codes can't carry them); delete fakes in App Store Connect; server-verified boards later (M9) |
 
 ## 11. Open questions
 | # | Question | Default |

@@ -1,6 +1,6 @@
 # ADR 0007 — Native apps only; no hosted web version
 
-- **Status:** Accepted (2026-12-05) · Supersedes ADR 0004
+- **Status:** Accepted (2026-12-05) · Supersedes ADR 0004 · Amended by ADR 0010 (StoreKit) and ADR 0012 (Game Center): Apple's frameworks talk to Apple's servers; our own code still makes no network calls
 
 ## Context
 The game was originally going to be played as a home-screen PWA before paying for the Apple Developer Program. The product owner prefers a native-only product.

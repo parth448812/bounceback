@@ -24,4 +24,4 @@ Constraints:
 - ✅ Ads (ADR 0009) stay optional; the Supporter perk works with or without an ad network.
 - ⚠️ First App Store review also reviews every product; the Paid Apps agreement, banking and tax in App Store Connect become M8 blockers that only Parth can clear.
 - ⚠️ Bought coins are lost if the app is deleted without an exported save. The purchase sheet says so. Cloud save stays a non-goal for now.
-- ⚠️ Endless bests can be helped by bought coins (more continues). Accepted because continues are capped; revisit if Game Center leaderboards ever ship.
+- ⚠️ Endless bests can be helped by bought coins (more continues). Accepted because continues are capped; revisited when Game Center leaderboards were added to 1.0: continued runs still count (ADR 0012).
