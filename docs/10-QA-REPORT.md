@@ -49,18 +49,18 @@ Batches 1–9 were approved for fixing before the App Store release (Parth, 2026
 | 7 Themes | QA-T6-01 | S2 | Origami Dusk text unreadable on its cream cards | open |
 | 7 Themes | QA-T6-02 | S2 | Light themes miss text contrast | open |
 | 7 Themes | QA-T6-15 | S3 | Volume sliders look active while their sound is off | open |
-| 8 Portals | QA-T1-01, QA-T1-02, QA-T5-04 | S2 | Portal loop traps balls to the hard cap; lasers fire every lap; Long guide follows the loop | open |
-| 9 Rules | QA-T1-03 | S2 | Aim guide ignores an armed Pierce | open |
-| 9 Rules | QA-T1-11 | S3 | Ability can be bought with a full meter | open |
-| 9 Rules | QA-T2-06 | S3 | Reset/Import from Pause leaves the run live | open |
-| 9 Rules | QA-T2-07 | S3 | Restart uses the Home difficulty, not the run's | open |
-| 9 Rules | QA-T1-06 | S3 | `restoreRun` trusts every field of a hash-valid snapshot | open |
-| 9 Rules | QA-T1-10, QA-T3-15 | S3 | Rules the GDD doesn't state | open |
-| 9 Rules | QA-T1-12 | S3 | Three core rules with no test (Stryker survivors) | open |
-| 9 Rules | QA-T1-08 | S3 | Nightly Stryker job documented but missing | open |
-| 9 Rules | QA-T1-09 | S3 | Allocations in `tick()` at END_TURN | open |
-| 9 Rules | QA-T5-02 | S3 | NFR-03 (Home in 2 s) conflicts with the boot intro | open |
-| 9 Rules | QA-T5-05 | S3 | Event buffer grows without limit when undrained | open |
+| 8 Portals | QA-T1-01, QA-T1-02, QA-T5-04 | S2 | Portal loop traps balls to the hard cap; lasers fire every lap; Long guide follows the loop | open: the once-per-flight rule changes 175 level solutions; level handling waits on Parth |
+| 9 Rules | QA-T1-03 | S2 | Aim guide ignores an armed Pierce | fixed df60501 |
+| 9 Rules | QA-T1-11 | S3 | Ability can be bought with a full meter | fixed fa5afd2 |
+| 9 Rules | QA-T2-06 | S3 | Reset/Import from Pause leaves the run live | fixed fa5afd2 |
+| 9 Rules | QA-T2-07 | S3 | Restart uses the Home difficulty, not the run's | fixed fa5afd2 |
+| 9 Rules | QA-T1-06 | S3 | `restoreRun` trusts every field of a hash-valid snapshot | fixed df60501 |
+| 9 Rules | QA-T1-10, QA-T3-15 | S3 | Rules the GDD doesn't state | fixed 28ce781 |
+| 9 Rules | QA-T1-12 | S3 | Three core rules with no test (Stryker survivors) | fixed 488deea |
+| 9 Rules | QA-T1-08 | S3 | Nightly Stryker job documented but missing | fixed 28ce781 |
+| 9 Rules | QA-T1-09 | S3 | Allocations in `tick()` at END_TURN | fixed df60501 |
+| 9 Rules | QA-T5-02 | S3 | NFR-03 (Home in 2 s) conflicts with the boot intro | fixed 28ce781 (restated) |
+| 9 Rules | QA-T5-05 | S3 | Event buffer grows without limit when undrained | fixed df60501 |
 | 10 Economy | QA-T3-08 | S2 | No per-run cap on bought ability uses | M8 |
 | 10 Economy | QA-T3-09 | S3 | Daily streak farmable by changing the date | M8 |
 | 10 Economy | QA-T3-10 | S3 | Refund handling unspecified | M8 |
