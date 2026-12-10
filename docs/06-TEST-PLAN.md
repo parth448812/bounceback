@@ -483,7 +483,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-39 | Home stats strip: exactly two chips, "Best turn · <difficulty>" and "Runs", each number beside its label; no Coins chip (the Shop tile shows coins) |
 | UI-40 | Home difficulty switch: a `[data-segmented]` group with a thumb, `--seg-i` = the checked index, and 1 / 2 / 3 pips for Easy / Medium / Hard; the fine-aim bar shows the aim angle to 0.1° ("72.4°") and "–" with no aim |
 | UI-41 | Font: `styles.css` declares `@font-face` Fredoka 500/600/700 from bundled `src/ui/fonts/*.woff2` (files exist, OFL license beside them) and the body font starts with Fredoka; the Sans theme display token and the board's `GAME_FONT` start with Fredoka; Credits name Fredoka |
-| UI-42 | Ability callouts (RULE-ABL-01/06): "⇄ <Name> · tap to swap" button when `canSwapAbility`; full meter while aiming → "<Name> ready · tap: <effect>"; armed → "<Name> on · <effect>"; none while charging or resolving; ability blurbs match GDD §8 (×3, 2 rows, pierce) |
+| UI-42 | Ability callouts (RULE-ABL-01/06): "⇄ <Name> / tap to swap" chip (in place of the buy chip, `data-pointer-ignore`) when `canSwapAbility`; full meter while aiming → "<Name> ready · tap: <effect>"; armed → "<Name> on · <effect>"; none while charging or resolving; ability blurbs match GDD §8 (×3, 2 rows, pierce) |
 | E2E-13 | Safe-area insets that change after load with no `resize` event (the native WKWebView reports them late; seen on TestFlight build 1) re-lay out the game: the HUD, Pause, and tray move clear of the new insets |
 
 ### 4.23 Native smoke (nightly from M0)

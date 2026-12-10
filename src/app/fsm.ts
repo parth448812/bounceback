@@ -4,7 +4,6 @@ export const SCREENS = [
   'BOOT',
   'HOME',
   'LEVEL_MAP',
-  'PRE_RUN',
   'GAME',
   'PAUSED',
   'RESULTS',
@@ -15,9 +14,8 @@ export type Screen = (typeof SCREENS)[number];
 
 export const TRANSITIONS: Readonly<Record<Screen, readonly Screen[]>> = {
   BOOT: ['HOME'],
-  HOME: ['LEVEL_MAP', 'PRE_RUN', 'GAME', 'SHOP', 'SETTINGS'],
-  LEVEL_MAP: ['HOME', 'PRE_RUN', 'GAME'],
-  PRE_RUN: ['GAME', 'HOME', 'LEVEL_MAP'],
+  HOME: ['LEVEL_MAP', 'GAME', 'SHOP', 'SETTINGS'],
+  LEVEL_MAP: ['HOME', 'GAME'],
   GAME: ['PAUSED', 'RESULTS'],
   PAUSED: ['GAME', 'HOME', 'SETTINGS'],
   RESULTS: ['GAME', 'HOME', 'LEVEL_MAP'],

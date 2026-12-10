@@ -5,7 +5,7 @@ import type { ImportError } from '../meta/exportCode';
 import type { Settings } from '../meta/save';
 
 export type ScreenId =
-  'BOOT' | 'HOME' | 'LEVEL_MAP' | 'PRE_RUN' | 'GAME' | 'PAUSED' | 'RESULTS' | 'SHOP' | 'SETTINGS';
+  'BOOT' | 'HOME' | 'LEVEL_MAP' | 'GAME' | 'PAUSED' | 'RESULTS' | 'SHOP' | 'SETTINGS';
 
 export interface UiView {
   screen: ScreenId;
@@ -63,6 +63,8 @@ export interface HudView {
   abilityPrice?: number | null;
   /** The player's coin balance (for the buy button). */
   wallet?: number;
+  /** Turn 1 before the first shot with several abilities unlocked: the swap tag shows. */
+  canSwapAbility?: boolean;
   /** The current aim in degrees (90 = straight up), or null with no aim (fine-aim readout). */
   aimDeg?: number | null;
 }
@@ -82,8 +84,8 @@ export interface UiActions {
   turbo: () => void;
   recall: () => void;
   ability: () => void;
-  preRunStart: (id: AbilityId) => void;
-  preRunBack: () => void;
+  /** Turn 1 swap tag: restart the run with the next unlocked ability (RULE-ABL-01). */
+  swapAbility: () => void;
   openLevels: () => void;
   levelsBack: () => void;
   playLevel: (id: number) => void;

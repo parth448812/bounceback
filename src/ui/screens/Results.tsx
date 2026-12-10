@@ -47,6 +47,7 @@ export function Results(p: ResultsProps) {
           <header class="ro-continue-head">
             <h3>Keep going?</h3>
             <span class="ro-wallet" data-testid="wallet">
+              <small>You have</small>
               <i class="coin-dot" aria-hidden="true" />
               {wallet}
               <span class="sr-only"> coins</span>

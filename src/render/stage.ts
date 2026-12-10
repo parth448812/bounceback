@@ -35,7 +35,7 @@ import {
   Shake,
   Sparks,
   breathe,
-  desaturation,
+  lossGrey,
   hitPulse,
   implode,
   sparkCount,
@@ -622,10 +622,15 @@ export class Renderer {
     this.drawGuide(s, o.guide);
     this.drawBalls(s, o);
     this.drawFx(s);
-    if (this.lostAt >= 0) {
+    const grey = lossGrey(now, this.lostAt, s.phase, this.motion.reduced);
+    if (grey > 0) {
       this.desat.reset();
-      this.desat.saturate(-desaturation(now, this.lostAt, this.motion.reduced) * 0.85, false);
+      this.desat.saturate(-grey * 0.85, false);
       if (this.board.filters.length === 0) this.board.filters = [this.desat];
+    } else if (this.board.filters.length > 0) {
+      // A Continue revived the run: drop the grey (FX-17).
+      this.lostAt = -1;
+      this.board.filters = [];
     }
     this.render();
   }

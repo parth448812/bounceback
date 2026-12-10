@@ -9,7 +9,6 @@ import { Home } from './screens/Home';
 import { LevelMap } from './screens/LevelMap';
 import { LevelResults } from './screens/LevelResults';
 import { Pause } from './screens/Pause';
-import { PreRun } from './screens/PreRun';
 import { Results } from './screens/Results';
 import { Settings } from './screens/Settings';
 import { Shop } from './screens/Shop';
@@ -86,6 +85,7 @@ export function App({ model }: { model: UiModel }) {
             onAbility={a.ability}
             onBuyAbility={a.buyAbility}
             onFire={a.fire}
+            onSwapAbility={a.swapAbility}
           />
         )}
         {v.screen === 'HOME' && (
@@ -125,14 +125,6 @@ export function App({ model }: { model: UiModel }) {
             reducedMotion={v.settings.reducedMotion}
             onPlay={a.playLevel}
             onBack={a.levelsBack}
-          />
-        )}
-        {v.screen === 'PRE_RUN' && (
-          <PreRun
-            abilities={v.abilities}
-            selected={v.lastAbility}
-            onStart={a.preRunStart}
-            onBack={a.preRunBack}
           />
         )}
         {v.screen === 'PAUSED' && (

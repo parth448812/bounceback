@@ -52,6 +52,8 @@ export function recordLevelWin(save: SaveV4, w: LevelWinInput): LevelWinResult {
   const ability = ABILITY_UNLOCKS[w.id];
   if (firstClear && ability !== undefined && !save.abilitiesUnlocked.includes(ability)) {
     save.abilitiesUnlocked.push(ability);
+    // A new ability becomes the one runs start with, so the player sees it (RULE-ABL-01).
+    save.settings.lastAbility = ability;
     unlockedAbility = ability;
   }
   return { coins, unlockedLevel, unlockedAbility };

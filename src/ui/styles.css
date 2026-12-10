@@ -630,36 +630,86 @@ button:focus-visible {
 .ability-btn.armed {
   border-color: var(--accent);
 }
-.ability-option {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
-  padding: 8px 18px;
+/* Ability callout (RULE-ABL-01/06, UI-42): over the ability button, says what it does now. */
+.bar-side {
+  position: relative;
+}
+.ability-callout {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 3;
+  min-height: 0;
+  max-width: 240px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--panel) 94%, #000);
+  color: var(--on-panel);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
   text-align: left;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  animation: pop-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
 }
-.ability-option.on {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, var(--panel));
-}
-/* Focus on an unchosen ability is a dashed outline, never the chosen look (UI-35). */
-.ability-option:focus-visible:not(.on) {
-  border-color: transparent;
-  box-shadow: none;
-  outline: 2px dashed var(--focus);
-  outline-offset: 2px;
-}
-.ability-check {
-  margin-left: 8px;
+.ability-callout b {
   color: var(--accent);
-}
-.ability-name {
   font-weight: 700;
 }
-.ability-blurb {
-  font-size: 0.85em;
-  color: var(--muted);
+.ability-callout::after {
+  content: '';
+  position: absolute;
+  left: 24px;
+  top: 100%;
+  border: 7px solid transparent;
+  border-top-color: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.ability-swap {
+  min-height: 48px;
+  padding: 4px 12px;
+  border-radius: 16px;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.ability-swap b {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ability-swap small {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.ability-callout.ready,
+.ability-callout.armed {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ability-callout.ready b,
+.ability-callout.armed b {
+  color: inherit;
+}
+.left-handed .ability-callout {
+  left: auto;
+  right: 0;
+}
+.left-handed .ability-callout::after {
+  left: auto;
+  right: 24px;
+}
+html.reduce-motion .ability-callout {
+  animation: none;
 }
 .pill.on {
   background: var(--accent);
@@ -2878,6 +2928,14 @@ button.danger-outline {
   background: color-mix(in srgb, var(--fg) 7%, transparent);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+.ro-wallet small {
+  margin-right: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
 }
 .ro-continue .sub {
   font-size: 0.9rem;

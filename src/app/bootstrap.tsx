@@ -268,6 +268,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       abilityPrice: app.abilityPrice(),
       wallet: store.get().coins,
       aimDeg: aimDegrees(s.aim.degrees()),
+      canSwapAbility: app.canSwapAbility(),
     };
   };
   let loopAlpha = (): number => 0;
@@ -299,7 +300,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     );
     const h = hud();
     const sig = h
-      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.placed}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}|${h.abilityPrice}|${h.wallet}|${h.aimDeg}`
+      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.placed}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}|${h.abilityPrice}|${h.wallet}|${h.aimDeg}|${h.canSwapAbility}`
       : '';
     if (hudDirty || sig !== hudSig) {
       hudSig = sig;
@@ -358,9 +359,6 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       endless: () => {
         app.endless();
       },
-      preRunStart: (id) => {
-        app.preRunStart(id);
-      },
       openLevels: () => {
         app.openLevels();
       },
@@ -379,8 +377,9 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       toMap: () => {
         app.toMap();
       },
-      preRunBack: () => {
-        app.preRunBack();
+      swapAbility: () => {
+        app.swapAbility();
+        hudDirty = true;
       },
       fire: () => {
         onIntent({ t: 'Fire' });

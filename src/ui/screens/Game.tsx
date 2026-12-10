@@ -1,4 +1,4 @@
-import { ABILITY_NAME } from '../abilities';
+import { ABILITY_BLURB, ABILITY_NAME } from '../abilities';
 import type { HudView } from '../model';
 import { Tray } from '../components/Tray';
 
@@ -15,6 +15,46 @@ export interface GameProps {
   onBuyAbility?: () => void;
   /** Fire the current aim (after fine-tuning it on the aim bar). */
   onFire?: () => void;
+  /** Turn 1 swap tag: restart the run with the next unlocked ability (RULE-ABL-01). */
+  onSwapAbility?: () => void;
+}
+
+/**
+ * One callout over the ability button saying what it does now (RULE-ABL-01/06, UI-42): armed,
+ * then ready, then (turn 1) the swap tag. Nothing while it charges or balls fly.
+ */
+function AbilityCallout({ hud, onSwap }: { hud: HudView; onSwap?: (() => void) | undefined }) {
+  const a = hud.ability;
+  if (hud.resolving) return null;
+  const name = ABILITY_NAME[a.id];
+  const blurb = ABILITY_BLURB[a.id];
+  if (a.armed)
+    return (
+      <div class="ability-callout armed" data-testid="ability-callout" role="status">
+        <b>{name} on</b> · {blurb}
+      </div>
+    );
+  if (a.charge >= a.cap)
+    return (
+      <div class="ability-callout ready" data-testid="ability-callout" role="status">
+        <b>{name} ready</b> · tap: {blurb}
+      </div>
+    );
+  if (hud.canSwapAbility === true)
+    return (
+      <button
+        type="button"
+        class="ability-swap"
+        data-testid="ability-callout"
+        data-pointer-ignore=""
+        aria-label={`Swap ability, now ${name}`}
+        onClick={onSwap}
+      >
+        <b>⇄ {name}</b>
+        <small>tap to swap</small>
+      </button>
+    );
+  return null;
 }
 
 const RING_R = 21;
@@ -69,10 +109,13 @@ export function Game({
   onAbility,
   onBuyAbility,
   onFire,
+  onSwapAbility,
 }: GameProps) {
   const a = hud.ability;
   const price = hud.abilityPrice ?? null;
-  const canBuy = price !== null && !hud.resolving && !a.armed && a.charge < a.cap;
+  // On turn 1 the swap tag takes the buy chip's place (RULE-ABL-01).
+  const canBuy =
+    price !== null && !hud.resolving && !a.armed && a.charge < a.cap && hud.canSwapAbility !== true;
   const cls = `game${leftHanded ? ' left-handed' : ''}${hud.danger ? ' danger' : ''}${reducedMotion ? ' still' : ''}`;
   return (
     <div class={cls} data-screen="GAME" data-testid="game">
@@ -120,6 +163,7 @@ export function Game({
       <footer class="bottom-bar" data-testid="bottom-bar">
         <div class="bar-side">
           <AbilityButton hud={hud} onAbility={onAbility} />
+          <AbilityCallout hud={hud} onSwap={onSwapAbility} />
           {canBuy && (
             <button
               type="button"

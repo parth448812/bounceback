@@ -77,9 +77,11 @@ export interface AppView {
   /** The level being played (null in Endless or outside a run). */
   level: number | null;
   toast: string | null;
-  /** Unlocked abilities (pre-run sheet) and the last one used. */
+  /** Unlocked abilities and the one runs start with (the last used, RULE-ABL-01). */
   abilities: AbilityId[];
   lastAbility: AbilityId;
+  /** Turn 1, before the first shot: the run's ability can still be swapped (RULE-ABL-01). */
+  canSwapAbility: boolean;
   /** The first-time tour to show now (GDD §10.1), if any. */
   tour: 'home' | 'game' | null;
   /** The run just ended and its finale (GDD §11) plays before the results. */
@@ -99,7 +101,6 @@ export class AppController {
   private results: EndlessResult | null = null;
   private levelResults: LevelResultView | null = null;
   /** Level chosen on the map while the pre-run sheet is open. */
-  private pendingLevel: number | null = null;
   /** The level of the current (or last finished) level run. */
   private currentLevel: number | null = null;
   private toast: string | null = null;
@@ -157,6 +158,7 @@ export class AppController {
       toast: this.toast,
       abilities: s.abilitiesUnlocked.slice(),
       lastAbility: this.lastAbility(),
+      canSwapAbility: this.canSwapAbility(),
       tour:
         this.fsm.state === 'HOME' && !s.onboarding.home
           ? 'home'
@@ -278,28 +280,44 @@ export class AppController {
       : (s.abilitiesUnlocked[0] ?? 'powerShot');
   }
 
-  /** Home › the Core: the pre-run sheet when there is a choice of ability, else straight in (UI-14). */
+  /** Home › the Core: straight into Endless with the last ability used (RULE-ABL-01, UI-14). */
   endless(): void {
-    if (this.d.store.get().abilitiesUnlocked.length > 1) {
-      if (this.fsm.state === 'HOME') this.fsm.go('PRE_RUN');
-      return;
-    }
     this.startEndless();
   }
 
-  preRunBack(): void {
-    if (this.fsm.state !== 'PRE_RUN') return;
-    const toMap = this.pendingLevel !== null;
-    this.pendingLevel = null;
-    this.fsm.go(toMap ? 'LEVEL_MAP' : 'HOME');
+  /** Turn 1 before the first shot, nothing armed or bought, and more than one ability unlocked. */
+  canSwapAbility(): boolean {
+    const s = this.session;
+    if (this.fsm.state !== 'GAME' || !s) return false;
+    const st = s.run.state;
+    return (
+      st.turn === 1 &&
+      st.phase === 'AIMING' &&
+      st.pendingAbility === null &&
+      st.abilityBuys === 0 &&
+      this.d.store.get().abilitiesUnlocked.length > 1
+    );
   }
 
-  /** Pre-run sheet › Start: the chosen level, or Endless. */
-  preRunStart(ability: AbilityId): void {
-    const level = this.pendingLevel;
-    this.pendingLevel = null;
-    if (level !== null) this.startLevel(level, ability);
-    else this.startEndless(ability);
+  /**
+   * Game › swap tag: restart this run (same seed and mode, so the same board) with the next
+   * unlocked ability, keep the placed piece, and remember the choice (RULE-ABL-01).
+   */
+  swapAbility(): boolean {
+    const s = this.session;
+    if (!s || !this.canSwapAbility()) return false;
+    const unlocked = this.d.store.get().abilitiesUnlocked;
+    const cur = s.run.config.ability;
+    const next = unlocked[(unlocked.indexOf(cur) + 1) % unlocked.length] ?? cur;
+    if (next === cur) return false;
+    const placed = s.run.state.pieces.tentative;
+    const run = createRun({ ...s.run.config, ability: next });
+    if (placed) run.setPlacement(placed);
+    this.d.store.update((save) => {
+      save.settings.lastAbility = next;
+    });
+    this.begin(new GameSession(run, this.hooks(this.currentLevel)), this.currentLevel === null);
+    return true;
   }
 
   // ---- levels (GDD §9.2) ---------------------------------------------------------------------
@@ -330,16 +348,11 @@ export class AppController {
     if (this.fsm.state === 'LEVEL_MAP') this.fsm.go('HOME');
   }
 
-  /** Map › level node (or Results › Next): the pre-run sheet when there's a choice, else play. */
+  /** Map › level node (or Results › Next): play it at once (RULE-ABL-01). */
   playLevel(id: number): boolean {
     const from = this.fsm.state;
     if (from !== 'LEVEL_MAP' && from !== 'RESULTS') return false;
     if (levelById(id) === undefined || id > this.d.store.get().highestUnlocked) return false;
-    if (from === 'LEVEL_MAP' && this.d.store.get().abilitiesUnlocked.length > 1) {
-      this.pendingLevel = id;
-      this.fsm.go('PRE_RUN');
-      return true;
-    }
     this.startLevel(id);
     return true;
   }
@@ -531,9 +544,6 @@ export class AppController {
       case 'RESULTS':
         this.home();
         return;
-      case 'PRE_RUN':
-        this.preRunBack();
-        return;
       case 'LEVEL_MAP':
         this.levelsBack();
         return;
@@ -621,8 +631,7 @@ export class AppController {
       });
     }
     const from = this.fsm.state;
-    if (from === 'RESULTS' || from === 'HOME' || from === 'PRE_RUN' || from === 'LEVEL_MAP')
-      this.fsm.go('GAME');
+    if (from === 'RESULTS' || from === 'HOME' || from === 'LEVEL_MAP') this.fsm.go('GAME');
     else this.notify();
   }
 

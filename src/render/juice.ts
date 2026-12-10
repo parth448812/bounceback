@@ -219,6 +219,14 @@ export function desaturation(now: number, start: number, reduced: boolean): numb
   return 1 - (1 - t) * (1 - t);
 }
 
+/**
+ * The board's grey-out (FX-17): the loss desaturation only while the run is still LOST. A Continue
+ * (RULE-END-06) moves the run on to another phase, which brings the colour straight back.
+ */
+export function lossGrey(now: number, lostAt: number, phase: string, reduced: boolean): number {
+  return lostAt < 0 || phase !== 'LOST' ? 0 : desaturation(now, lostAt, reduced);
+}
+
 export const PERF_WINDOW_MS = 3000;
 export const PERF_FRAME_MS = 20;
 /** Frames longer than this are pauses (backgrounded tab, debugger), not slowness. */
