@@ -358,7 +358,7 @@ interface SaveV5 {
   abilitiesUnlocked: AbilityId[];
   cosmetics: { owned: CosmeticId[]; equipped: { ball: BallId; trail: TrailId } }; // the theme lives in settings.theme
   settings: { sound: boolean; music: boolean; sfxVolume: number; musicVolume: number; // volumes 0..10
-              menuTrack: MenuTrackId; // 'orbit' | 'glowup' | 'lavalamp' | 'bayou' | 'corner'
+              menuTrack: MenuTrackId; // 'orbit' | 'glowup' | 'lavalamp' | 'bayou' | 'corner' | 'summer' | 'neon' | 'sunset' | 'island' | 'rooftop'
               haptics: boolean; aimGuide: 'short' | 'long'; reducedMotion: boolean;
               theme: ThemeId; leftHanded: boolean; lastAbility: AbilityId; difficulty: Difficulty };
   onboarding: { home: boolean; game: boolean }; // true once that first-time tour was finished or skipped
@@ -454,7 +454,7 @@ interface Haptics { impact(style: 'light' | 'medium'): void; warning(): void }
 type SfxId = 'hit' | 'pop' | 'boing' | 'ring' | 'coin' | 'laser' | 'boom' | 'boost' | 'split' | 'portal' | 'core' | 'ability'
 type CueId = SfxId | 'startup'
 type SoundPackId = 'glass' | 'wood' | 'paper' | 'retro'
-type TrackId = 'orbit' | 'pulse' | 'glowup' | 'lavalamp' | 'bayou' | 'corner'
+type TrackId = 'orbit' | 'pulse' | 'glowup' | 'lavalamp' | 'bayou' | 'corner' | 'summer' | 'neon' | 'sunset' | 'island' | 'rooftop'
 interface MusicState { track: TrackId | null; intensity: 0 | 1; duck: boolean }
 interface Audio {
   unlock(): Promise<void>                      // first gesture

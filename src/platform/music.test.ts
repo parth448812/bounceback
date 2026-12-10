@@ -80,9 +80,20 @@ describe('music tracks (GDD §14)', () => {
     expect(bankBytes(AUDIO_RATE, base)).toBeLessThanOrEqual(640 * 1024);
   });
 
-  it('MUS-05 the four menu beats follow the track rules, use only their instruments and fit the budget', () => {
-    expect(MENU_TRACKS).toEqual(['orbit', 'glowup', 'lavalamp', 'bayou', 'corner']);
-    for (const id of ['glowup', 'lavalamp', 'bayou', 'corner'] as const) {
+  it('MUS-05 the nine menu beats follow the track rules, use only their instruments and fit the budget', () => {
+    expect(MENU_TRACKS).toEqual([
+      'orbit',
+      'glowup',
+      'lavalamp',
+      'bayou',
+      'corner',
+      'summer',
+      'neon',
+      'sunset',
+      'island',
+      'rooftop',
+    ]);
+    for (const id of MENU_TRACKS.filter((t) => t !== 'orbit')) {
       const t = TRACKS[id];
       expect(t.beats % 4).toBe(0);
       const a = all(id, 0);

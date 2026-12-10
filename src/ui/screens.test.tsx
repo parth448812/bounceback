@@ -206,7 +206,7 @@ describe('UI screens (GDD §10.1)', () => {
     expect(changes.at(-1)).toEqual({ musicVolume: 10 });
   });
 
-  it('UI-46 Settings › Menu music opens the Music page: Now playing, five sleeves, pick turns music on', () => {
+  it('UI-46 Settings › Menu music opens the Music page: Now playing, ten sleeves, pick turns music on', () => {
     const changes: Record<string, unknown>[] = [];
     const base = defaultSave('2026-12-10T00:00:00.000Z').settings;
     const view = (over: Partial<typeof base>) => (
@@ -228,7 +228,18 @@ describe('UI screens (GDD §10.1)', () => {
     fireEvent.click(within(hero).getByRole('button', { name: 'Turn music on' }));
     expect(changes.at(-1)).toEqual({ music: true });
     const group = screen.getByRole('group', { name: 'Menu music' });
-    const names = ['Orbit', 'Glow Up', 'Lava Lamp', 'Bayou Bounce', 'Corner Store Club'];
+    const names = [
+      'Orbit',
+      'Glow Up',
+      'Lava Lamp',
+      'Bayou Bounce',
+      'Corner Store Club',
+      'Summer Static',
+      'Neon Diary',
+      'Sunset Funk',
+      'Island Hours',
+      'Rooftop Bounce',
+    ];
     for (const n of names)
       expect(within(group).getByRole('button', { name: new RegExp(`^${n}`) })).toBeTruthy();
     expect(
