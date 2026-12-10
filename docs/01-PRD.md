@@ -99,7 +99,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | FR-031 | Golden Core in Endless every 10th row | P1 |
 | FR-032 | Levels — **Target Core**: win by sinking a ball into the level's Core; lose if crushed or the Core falls off | P1 |
 | FR-033 | Level map, sequential unlocks, 1–3 stars by turns used | P1 |
-| FR-034 | 24 hand-made tutorial levels + generated levels (200 at v1, 500 post-v1) | P1/P2 |
+| FR-034 | 24 hand-made tutorial levels + generated levels (500 at v1: 25–200 on the base curves, 201–500 in 12 themed chapters) | P1/P2 |
 | FR-035 | Abilities unlock by level progress | P1 |
 
 ### 6.4 Meta and settings

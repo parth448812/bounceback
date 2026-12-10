@@ -86,6 +86,9 @@ Parth asked for iPad support before M8 (a good part of the audience plays on tab
 ### Fine aim and screen polish (2026-12-10)
 Parth's notes after more 0.8 testing (GDD changelog 2026-12-10): the fine-aim bar was too slow, so it became a scrubber with speed-scaled gain, 0.1° taps and an angle readout; the Endless Run over screen, the Home difficulty switch (now draggable) and the Home stats strip were redesigned; the HUD shows coins with the coin icon; new saves start with 100 coins. Tests: INT-08/09, INP-11/12, ECO-11, UI-37..40. Left for Parth: feel the new aim bar on device.
 
+### Levels to 500 (2026-12-10)
+Parth asked to take the levels up to 500 before M8. Levels 201–500 come in 12 themed chapters of 25 (GDD §9.2 RULE-LVL-10, Tech Spec §9 "Chapters"): each twists the mix (Steel, Bombs, Triangles, lasers, a single lane into the Core, Clusters) and always deals one piece, with slower size curves so late levels stay quick to validate. Levels 1–200 are byte-identical (BAL-05 pins them), so saves and stars carry over. `levelgen` now merges a `--from..--to` range into the committed files, and the nightly re-solve runs in three shards. Tests: LVL-05/10, BAL-02/03/05. Left for Parth: play a few levels from each chapter on device and say which twists are fun.
+
 ## M8 — Store release + in-app purchases
 Planned 2026-12-10 (thread "Plan M8 release and monetization"); Parth chose to sell coin packs and a Supporter pack at launch (ADR 0010).
 

@@ -69,7 +69,7 @@ The same placement and angle from the same state always give the same result. No
 
 **Blocks and pickups.** Squares, 45° triangles, Bombs that chain, Steel that can't be broken, Clusters that burst into bonus balls, and Moving blocks that slide each turn. Pickups include +1 rings, coins, H/V/X lasers, and a Golden Core every 10 turns.
 
-**Levels.** 200 Target Core levels on a winding map: 24 hand-made tutorial levels (each teaching one idea) and 176 generated ones, every one checked winnable by a bot. Sink the hidden Core in as few turns as you can for up to three stars; each clear unlocks the next level and pays coins for new stars.
+**Levels.** 500 Target Core levels on a winding map: 24 hand-made tutorial levels (each teaching one idea) and 476 generated ones, every one checked winnable by a bot. From level 201 they come in 12 themed chapters (Steel Maze, Bomb Field, Prism, Laser Grid, Lockdown, Swarm and harder repeats), each with its own twist and signature piece. Sink the hidden Core in as few turns as you can for up to three stars; each clear unlocks the next level and pays coins for new stars.
 
 **Abilities.** Deal damage to fill the meter ring, then spend it, or buy a use with coins when you can't wait. Power Shot (triple damage on the next shot) is available from the start. Shockwave (clears the two lowest rows) unlocks when you clear level 10, Pierce (balls punch through blocks for 2 damage) at level 30.
 
@@ -126,7 +126,7 @@ On desktop, drag with the mouse, or play with the keyboard: Left/Right to aim, U
 | `pnpm perf` | Tick, aim preview and heap budgets in plain Node |
 | `pnpm sim --seed 1 --turns 50` | A headless run with a summary |
 | `pnpm balance --seeds 20` | Bot survival stats across seeds |
-| `pnpm levelgen [--check]` | Regenerate levels 25–200 and the bot's solutions (about 9 minutes on 4 cores) |
+| `pnpm levelgen [--from a] [--to b] [--check]` | Regenerate levels 25–500 (or a range) and the bot's solutions (about 9 minutes for 25–200 and TIME_CHAPTERS for 201–500 on 4 cores) |
 | `pnpm brand:icon` | Re-export the app icon PNGs from `assets/brand/app-icon.svg` |
 | `pnpm build` | Release web bundle in `dist/` (Capacitor copies it into the native apps) |
 
@@ -171,13 +171,13 @@ Version **0.3.0** ([changelog](CHANGELOG.md)). Endless mode is playable on iPhon
 | M2 Build & Break core | Piece queue, placement, Bumper and Mirror | ✅ Done |
 | M3 First playable | Playable over LAN, then TestFlight | ✅ Playable (on TestFlight) |
 | M4 Specials | All blocks and pickups, abilities, Booster / Portal / Splitter | ✅ Built (balance tuning after playtests) |
-| M5 Target Core levels | Hidden Core levels, tutorial, level generator, 100 levels (200 since 2026-12-09), map | ✅ Built (tutorial playtest on device pending) |
+| M5 Target Core levels | Hidden Core levels, tutorial, level generator, 100 levels (200 since 2026-12-09, 500 in 12 chapters since 2026-12-10), map | ✅ Built (tutorial playtest on device pending) |
 | M6 Meta & shop | Coins, cosmetics, save export/import | ✅ Built |
 | M7 Polish | Audio, accessibility, on-device performance | ✅ Built (device perf check and daily use pending) |
 | M8 Store release | App Store submission | Planned |
 | M9 Google TV | Landscape layout, D-pad and gamepad, sideload | Planned (after v1) |
 
-Between releases there were also playtest-driven additions: the four themes, the animated Core home screen, the danger warning, smoother ball motion, and (before M8) seam hits, a 3-way Splitter, stronger buyable abilities, Continue, Endless difficulty, the fine-aim bar and levels 101–200. Full plan: [Roadmap](docs/08-ROADMAP.md).
+Between releases there were also playtest-driven additions: the four themes, the animated Core home screen, the danger warning, smoother ball motion, and (before M8) seam hits, a 3-way Splitter, stronger buyable abilities, Continue, Endless difficulty, the fine-aim bar and levels 101–200; then levels 201–500 in themed chapters. Full plan: [Roadmap](docs/08-ROADMAP.md).
 
 ## Documentation
 

@@ -265,8 +265,9 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | LVL-03 | Stars: turns = par3 → 3; par3+1 … par2 → 2; > par2 → 1 |
 | LVL-04 | Cell parser round-trips every code (incl. `K`, `PM\`, `PA3`/`PZ3`); rejects `S0`, `Q3`, `TXX5`, unpaired `PA4`, `S5#3`, with row/col in the error |
 | LVL-07 | Piece queue codes: `["PB","PM","PD","PA","PS"]` → bumper, mirror, booster, portal, splitter; rejects `PM/`, `PA1`, `PZ`, `PX` |
-| LVL-05 | Every shipped level passes the guard; ids 1..200 contiguous; rows of 9; par3 ≤ par2; pre-placed portals paired |
+| LVL-05 | Every shipped level passes the guard; ids 1..500 contiguous; rows of 9; par3 ≤ par2; pre-placed portals paired |
 | LVL-06 | Pre-placed pieces work like committed pieces from turn 1 |
+| LVL-10 | Titles: 25–200 "Level n"; 201 "Steel Maze 1", 225 "Steel Maze 25", 226 "Bomb Field 1", 330 "Swarm 5", 351 "Iron Vault 1", 500 "Hive 25"; 12 distinct chapter names; `chapterOf(476)` = {chapter 11, Hive, 1} (RULE-LVL-10) |
 
 ### 4.15 Snapshots & hashing (M1; pieces M2)
 | ID | Spec |
@@ -546,6 +547,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | BAL-02 | Every shipped level is bot-winnable within par2 (CI replays `tools/levelgen/solutions.json`; generated levels win exactly at par3); rolling 10-level mean of par3 never drops by more than 1; `target(i)` and pars per Tech Spec §9 |
 | BAL-03 | levelgen twice → byte-identical output: CI builds level 25 twice in-process and compares with the committed files; nightly `pnpm levelgen --check` re-solves all levels |
 | BAL-04 | Every tutorial level (1–24) is solvable by the bot within par2 using only its listed pieces (the bot runs on all 24 in CI) |
+| BAL-05 | Chapters (Tech Spec §9): 12 named chapters of 25 from L201, themes null at 200 and 501; rows 14/14/15/16/16 at 201/299/300/400/500, balls 28/29/40 at 201/225/500, HP 123/124/183 at 201/205/500; chapter pieces M B M D A S twice; over 40 candidates each, Bomb Field, Prism, Laser Grid and Swarm have > 2× the L200 bombs / triangles / lasers / clusters and Steel Maze > 1.4× its Steel; Lockdown candidates with a full ring have exactly 7 walls; every shipped level 201–500 holds its chapter piece with the curve's rows and balls; sha256 of `levelsText(25–200)` equals the 2026-12-09 value (levels 1–200 frozen); `levelgen` keeps committed levels outside `--from..--to` |
 
 ## 5. Manual device QA (each milestone from M3)
 - [ ] TestFlight install launches straight to Home; portrait; no white flash
@@ -576,5 +578,6 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | Fine aim and screen polish (2026-12-10) | INT-08 (speed-scaled), INT-09, INP-11/12, ECO-11, UI-31/34/37..41, E2E-07 baselines regenerated |
 | Playtest fixes before M8 (2026-12-09) | PHY-07/18, PCE-10/14/15, ABL-01..05/08, TRN-15, END-01..04, SAV-05 (v3 → v4)/13/15, ECO-07..10, FSM-06, ADS-01, INT-08, INP-10, UI-08/31..36, LVL-05/09, BAL-02/03 (levels 101–200), GLD-01..05 regenerated |
 | iPad layout (2026-12-10) | LAY-05..08, E2E-19, REL-02 (universal app) |
+| Levels to 500 (2026-12-10) | LVL-05 (1..500), LVL-10, BAL-02 (500 levels, replay in 20 blocks of 25), BAL-03 (candidates at 201/300/500), BAL-05 |
 | M8 | IAP-01..04, DLY-01..03, SAV-05 (v4 → v5), STO-01..03, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
 | M9 | LAY-04, TV-01..08, NAT-03 |

@@ -486,15 +486,28 @@ interface Platform { storage: Storage; ads: Ads; store: Store; haptics: Haptics;
 
 ## 9. Level pipeline (`tools/levelgen/`)
 ```
-pnpm levelgen [--from 25] [--to 200] [--workers N] [--check]   (worker_threads, one per CPU; ~9 min for 1–200 on 4 cores)
+pnpm levelgen [--from 25] [--to 500] [--workers N] [--check]   (worker_threads, one per CPU; ~9 min for 1–200 and ~TIME_CHAPTERS for 201–500 on 4 cores)
 ```
-Writes `src/content/levels/levels.json` (levels `from..to`) and `tools/levelgen/solutions.json` (the bot's moves for every level, tutorial included). `--check` regenerates both and fails if either would change, without writing (nightly BAL-03). Both files are Prettier-ignored so the output stays byte-identical. Files: `generate.ts` (step 1), `solve.ts` (the level bot, step 2), `levelgen.ts` (steps 3–5 and the CLI).
+Writes levels `from..to` into `src/content/levels/levels.json` and `tools/levelgen/solutions.json` (the bot's moves for every level, tutorial included), keeping the committed levels and solutions outside the range as they are. `--check` regenerates the range (and the tutorial) and fails if either file would change, without writing (nightly BAL-03, sharded by range). Both files are Prettier-ignored so the output stays byte-identical. Files: `generate.ts` (step 1), `solve.ts` (the level bot, step 2), `levelgen.ts` (steps 3–5 and the CLI).
 
 1. **Generate** a candidate for level i from seed `levelSeed(i, attempt)` (FNV-1a over both numbers): rows `6 + floor(i/25)` (max 24); `startRow` 3 (one more turn of room than the default 4); the Core in the top third (`randInt(0, floor(rows/3) − 1)`, columns 1–7); its 8 neighbours are walls (Steel 30%, else a square at base HP) except 1–3 open "lanes" (the first lane is never above the Core when a side or lower cell exists); every other cell gets a block with probability `density` (0.35 → 0.65 from L25 to L100; the bottom row half that), else a pickup with probability 0.08 (ring 60%, coin 20%, laser 20%); blocks are Steel (`min(0.3, 0.1 + (i−25)/500) / 2`), else Bomb 6% (HP ×1.5), Cluster 5%, Triangle 15%, else Square, with base HP `round(3 + 0.6i)` and 20% heavy (×1.5, rounded up); balls `3 + floor(i/8)`; a queue of `randInt(2, min(6, 3 + floor((i − 25)/15)))` pieces drawn from the bag multiset `[PB, PM, PM, PD, PA, PS]` (everything is unlocked by L24). Moving blocks don't appear in levels (no tutorial teaches them).
 2. **Validate** with the **level bot**. Each turn, the plans are {no placement} ∪ {active piece × 6 candidate cells × orientations}: half the cells are the empty cells nearest the Core (or the board's middle while it is hidden), half are low cells (rows 9 → 5) in the Core's column and columns 1, 7, 4. Portals put the entry low and the exit near the Core. Each plan is crossed with every 7th `AIM_TABLE` entry plus the entries nearest the Core and its 8 neighbours, and each is simulated on a restored clone (`restoreRun(snapshot, () => level)`) with at most 4 balls until the turn ends (recall after 2400 ticks). The first winning trial (plans without a piece come first) is taken at once. Otherwise score = −(closest any ball came to the Core) + 3·(wall HP removed within 2 cells of the Core) + 2·(danger removed: lethal HP in rows ≥ 7 weighted 2^(row−7)) + 0.2·damage − 5 if a piece is used, or −1e5 if lost. The best plan is then played for real with every ball. Repeat until WON/LOST or the turn cap. No trig and no randomness: candidates are enumerated in a fixed order and ties keep the first.
 3. **Accept** if the bot wins within `[target(i) − 2, target(i) + 2]` turns, where `target(i) = min(10, 4 + floor((i − 25) / 20))` (L25 → 4, L100 → 7, L145+ → 10; tune here first); otherwise try the next attempt seed (max 200; total failure aborts the build).
 4. **Par:** `par3 = botTurns`, `par2 = botTurns + ceil(0.3 × botTurns)`. Tutorial pars are set by hand (never below the bot's turns); `pnpm levelgen` fails if the bot can't win a tutorial level within its `par2` using only its listed pieces (BAL-04).
 5. Deterministic output (byte-identical across runs; checked nightly by `pnpm levelgen --check`). In CI, BAL-02 replays the recorded solutions instead of re-running the bot.
+
+**Chapters (201–500, GDD §9.2 RULE-LVL-10).** Everything above applies; past `CURVE_END = 200` only these change. Level i > 200 is in chapter `floor((i − 201) / 25)` (0–11, `src/content/levels/chapters.ts` holds the names, `tools/levelgen/generate.ts` the themes). Size: rows `min(16, 14 + floor((i − 200)/100))`, balls `28 + floor((i − 200)/25)`, base HP `123 + floor((i − 200)/5)` (L500: 16 rows, 40 balls, HP 183; the old curves took 8+ minutes to validate one L500 candidate). Each chapter applies one twist to the base mix and always deals one piece (it replaces the last drawn queue piece when the draw lacks it, so no extra RNG draws):
+
+| Chapters | Twist (base value) | Piece |
+|---|---|---|
+| Steel Maze, Iron Vault | block Steel chance ×2 (½ · steelP); Core walls Steel 60% (30%) | `PM` |
+| Bomb Field, Powder Keg | Bomb 20% (6%) | `PB` |
+| Prism, Glass Angles | Triangle 45% (15%) | `PM` |
+| Laser Grid, Crossfire | pickup 0.16 (0.08), split ring 40% / coin 10% / laser 50% (60/20/20) | `PD` |
+| Lockdown, Deep Lock | one open lane into the Core (1–3) | `PA` |
+| Swarm, Hive | Cluster 20% (5%) | `PS` |
+
+The chance draws are the same calls in the same order with the base values, so levels 25–200 are byte-identical to the 2026-12-09 output (BAL-05 pins their sha256).
 
 **Content** (`src/content/levels/`): `tutorial.ts` holds levels 1–24 (rows as space-separated strings, a title per level, hand-set pars; seed = id); `levels.json` holds 25+; `index.ts` merges them, runs every level through the guard at load, and exports `LEVELS`, `LEVEL_COUNT`, `levelById` (also the `restoreRun` lookup) and `levelTitle` (the tutorial title or "Level n").
 
