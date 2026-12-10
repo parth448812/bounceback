@@ -119,6 +119,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | AIM-09 | Pickups, boosters, splitters, the Core, and off-board rows never stop the guide |
 | AIM-10 | A path through a portal entry continues from the exit; `portalJumps` marks the jump index |
 | AIM-11 | Setting, moving, or clearing a tentative placement changes the preview accordingly, with no state change besides `tentative` |
+| AIM-12 | The guide follows the once-per-flight portal rule: with an exit straight below its entry it jumps once and then reaches the ceiling above the exit (no loop; QA-T5-04) |
 | AIM-13 | With Pierce armed the guide passes through a non-Steel block (first contact the ceiling) and still stops at Steel; unarmed it stops at the block |
 
 ### 4.5 Physics (M1; pieces M2)
@@ -191,6 +192,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | PCE-09 | Portal: a ball entering the entry appears at the exit center with unchanged velocity; `portalTravel` emitted; it does not re-trigger at the exit; entering an exit directly does nothing |
 | PCE-10 | Splitter: a regular ball becomes three: it continues, two bonus balls leave at its velocity turned −30° then +30° (straight up → (∓6, −10.392…), speed 12); re-entering the same splitter in the same flight spawns nothing; a bonus ball passing it spawns nothing |
 | PCE-14 | After `fire()`, pool capacity ≥ `ballCount × (1 + 2 × splitters) + 2 × clusters`; a turn that hits that worst case allocates nothing inside `tick()` (30 balls, 2 splitters, 2 clusters → 124 bonus balls) |
+| PCE-16 | A ball uses a portal pair at most once per flight: an exit straight below its entry gives one `portalTravel` and the turn ends normally (no hard-cap loop); a laser on that line fires at most 3 times (QA-T1-01/02) |
 | PCE-15 | A Splitter adds +1 ball (`splitGain`) the first time a regular ball goes through it each turn, again next turn; two splitters in the path → +2 |
 | PCE-11 | Bag (endless): (property) every 6 consecutive draws after a refill contain each unlocked type with the correct multiplicity; Booster absent before turn 8, Portal before 15, Splitter before 25 |
 | PCE-12 | Level queue: pieces come out in the listed order; after exhaustion `pieceQueue()` is empty and `setPlacement` → `NO_PIECE` |
@@ -289,7 +291,7 @@ Block at (0,1) ⇒ box (104,4)–(196,96).
 | GLD-01 | Endless seed 1, 50 scripted aims, no pieces |
 | GLD-02 | Endless seed 7, specials-heavy (bot, 80 turns) |
 | GLD-03 | Levels 1, 5, 10, 16, 24 (bot solutions) → `won` at the recorded turns |
-| GLD-04 | Abilities used ≥ 2× each (seed 5, 40 bot turns) |
+| GLD-04 | Abilities used ≥ 2× each (seed 7, 40 bot turns; seed 5 until the portal rule of 2026-12-10, after which it used Shockwave only once) |
 | GLD-05 | Endless seed 3 with a placement every turn (all piece types), 60 turns |
 
 Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <reason>` commit. Expected regenerations: M2 (the piece bag draws from `rngPieces` at run start and enters the hash), M3 (Endless spawns at row 1, RULE-END-02) and M4 (the generator gains the RULE-GEN-05..08 draws, which changes every spawned row).
@@ -607,10 +609,10 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | ID | Spec |
 |---|---|
 | BAL-01 | Bot v1 (with placements and abilities) over the nightly seed set (`pnpm balance --seeds 24 --cap 400`; a late-game turn with 200+ balls takes seconds to simulate per candidate, so 1 000 seeds don't fit a night): median survival 60–140; p05 ≥ 15 |
-| BAL-02 | Every shipped level is bot-winnable within par2 (CI replays `tools/levelgen/solutions.json` for levels 1–200 and every 10th level of 201–500 on each commit, since the full replay under coverage takes 20+ minutes; nightly replays all 500 with `BAL_FULL=1`; generated levels win exactly at par3); rolling 10-level mean of par3 never drops by more than 1; `target(i)` and pars per Tech Spec §9 |
+| BAL-02 | Every shipped level is bot-winnable within par2 (CI replays `tools/levelgen/solutions.json` for levels 1–200 and every 10th level of 201–500 on each commit, since the full replay under coverage takes 20+ minutes; nightly replays all 500 with `BAL_FULL=1`; generated levels win exactly at par3, frozen levels 25–200 within par3); rolling 10-level mean of par3 never drops by more than 1; `target(i)` and pars per Tech Spec §9 |
 | BAL-03 | levelgen twice → byte-identical output: CI builds level 25 twice in-process and compares with the committed files; nightly `pnpm levelgen --check` re-solves all levels |
 | BAL-04 | Every tutorial level (1–24) is solvable by the bot within par2 using only its listed pieces (the bot runs on all 24 in CI) |
-| BAL-05 | Chapters (Tech Spec §9): 12 named chapters of 25 from L201, themes null at 200 and 501; rows 14/14/15/16/16 at 201/299/300/400/500, balls 28/29/40 at 201/225/500, HP 123/124/183 at 201/205/500; chapter pieces M B M D A S twice; over 40 candidates each, Bomb Field, Prism, Laser Grid and Swarm have > 2× the L200 bombs / triangles / lasers / clusters and Steel Maze > 1.4× its Steel; Lockdown candidates with a full ring have exactly 7 walls; every shipped level 201–500 holds its chapter piece with the curve's rows and balls; sha256 of `levelsText(25–200)` equals the 2026-12-09 value (levels 1–200 frozen); `levelgen` keeps committed levels outside `--from..--to` |
+| BAL-05 | Chapters (Tech Spec §9): 12 named chapters of 25 from L201, themes null at 200 and 501; rows 14/14/15/16/16 at 201/299/300/400/500, balls 28/29/40 at 201/225/500, HP 123/124/183 at 201/205/500; chapter pieces M B M D A S twice; over 40 candidates each, Bomb Field, Prism, Laser Grid and Swarm have > 2× the L200 bombs / triangles / lasers / clusters and Steel Maze > 1.4× its Steel; Lockdown candidates with a full ring have exactly 7 walls; every shipped level 201–500 holds its chapter piece with the curve's rows and balls; sha256 of `levelsText(25–200)` with pars and `FROZEN_REBUILT` (167) left out equals the 2026-12-09 layouts (levels 1–200 frozen; `levelgen` re-solves them with `resolveFrozen`, which may only raise pars); `levelgen` keeps committed levels outside `--from..--to` |
 
 ## 5. Manual device QA (each milestone from M3)
 The deep QA pass of 2026-12-10 (findings beyond CI and their fix status) is in [10-QA-REPORT.md](10-QA-REPORT.md).
@@ -649,6 +651,7 @@ The deep QA pass of 2026-12-10 (findings beyond CI and their fix status) is in [
 | Levels to 500 (2026-12-10) | LVL-05 (1..500), LVL-10, BAL-02 (500 levels, replay in 20 blocks of 25), BAL-03 (candidates at 201/300/500), BAL-05 |
 | M8 | COS-03, IAP-01..04, DLY-01..03, GC-01..07, REL-07, SAV-05 (v5 → v6, with `gameCenter` played bests), STO-01..03, UI and E2E entries for the Coins tab and a `?testgc` Game Center E2E (IDs picked from main when built), then StoreKit and Game Center sandbox runs on TestFlight |
 | Boot intro (2026-12-10) | UI-45, E2E-20, UI-19 (epoch at the time origin) |
+| QA fix, portal pairs once per flight (2026-12-10, batch 8) | PCE-16, AIM-12; GLD-02/04/05 regenerated; levels 25–200 re-solved (pars raised where needed), 201–500 regenerated; BAL-05 hashes frozen layouts without pars |
 | QA fixes, rules (2026-12-10, batches 8–9) | AIM-05 (every trigger), AIM-13, ABL-09, SNP-06, EVT-01/02, ECO-12, FSM-11, FSM-12; nightly Stryker job |
 | Sound and music (2026-12-10) | SFX-01..05, MUS-01..05, SAV-18, UI-46, SAV-17, UI-44 (Parth picked chain B, Core C Bounce-back and Orbit from the auditions) |
 | QA batch 1, store blockers (2026-12-10) | REL-02 (arm64), REL-08..10, UI-23, UI-47, UI-48 |

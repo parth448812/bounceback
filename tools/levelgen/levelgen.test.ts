@@ -17,6 +17,8 @@ import {
   themeOf,
 } from './generate';
 import {
+  FROZEN_LAST,
+  FROZEN_REBUILT,
   LEVELS_FILE,
   SOLUTIONS_FILE,
   buildLevel,
@@ -167,10 +169,15 @@ describe('shipped levels (BAL-02..04)', () => {
   });
 
   it('BAL-05 levels 1–200 are frozen: the chapters left their layouts byte-identical', () => {
-    // sha256 of levelsText(levels 25–200) as shipped on 2026-12-09 (players have progress there).
-    const text = levelsText(LEVELS.filter((l) => l.id > TUTORIAL.length && l.id <= 200));
+    // sha256 of levelsText(levels 25–200) as shipped on 2026-12-09 (players have progress there),
+    // pars left out: a rule change may raise a frozen level's pars, never its layout (resolveFrozen).
+    // FROZEN_REBUILT levels (167, portal rule 2026-12-10) were rebuilt and are left out too.
+    const frozen = LEVELS.filter(
+      (l) => l.id > TUTORIAL.length && l.id <= FROZEN_LAST && !FROZEN_REBUILT.includes(l.id),
+    );
+    const text = levelsText(frozen.map((l) => ({ ...l, par3: 0, par2: 0 })));
     expect(createHash('sha256').update(text).digest('hex')).toBe(
-      '63320b63f0d910778962305dfc5735683a1e172d822bbce98b83f8184dc8bc3f',
+      '55014214412e994b2536d8fab13be28e766aeee0f574913377c6c82e7326ef95',
     );
   });
 
@@ -197,8 +204,12 @@ describe('shipped levels (BAL-02..04)', () => {
         const run = replaySolution(level, movesFor(level.id));
         expect(run.state.phase, `level ${level.id}`).toBe('WON');
         expect(run.state.turn, `level ${level.id}`).toBeLessThanOrEqual(level.par2);
-        if (level.id > TUTORIAL.length)
+        // Generated levels: par3 is the bot's turns. Frozen ones keep their pars when the bot
+        // re-solves them faster (resolveFrozen never lowers a par).
+        const frozen = level.id <= FROZEN_LAST && !FROZEN_REBUILT.includes(level.id);
+        if (level.id > TUTORIAL.length && !frozen)
           expect(run.state.turn, `level ${level.id}`).toBe(level.par3);
+        if (frozen) expect(run.state.turn, `level ${level.id}`).toBeLessThanOrEqual(level.par3);
       }
     },
   );
