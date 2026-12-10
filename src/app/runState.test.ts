@@ -325,4 +325,18 @@ describe('run state survives leaving and resuming (QA batch 2)', () => {
     expect(noRun.value.activeMove).toBeNull();
     expect(noRun.value.activeRecorded).toBeNull();
   });
+
+  it('UI-57 a saved run that cannot be restored says so and what to do next', () => {
+    const { app, store } = setup();
+    app.startEndless();
+    app.pause();
+    app.quit();
+    store.update((s) => {
+      const r = s.activeRun ?? fail();
+      s.activeRun = { ...r, hash: 'not-the-hash' };
+    });
+    expect(app.resumeRun()).toBe(false);
+    expect(app.view().toast).toBe("Your saved run couldn't be loaded. Tap the Core for a new run.");
+    expect(store.get().activeRun).toBeNull();
+  });
 });

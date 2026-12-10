@@ -259,6 +259,19 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     expect(s?.version).toBe(5);
   });
 
+  it('SAV-27 text size: fresh Standard; missing or unknown loads as Standard, no version bump', () => {
+    expect(valid().settings.textSize).toBe('standard');
+    const old = JSON.parse(JSON.stringify(valid())) as { settings: Record<string, unknown> };
+    delete old.settings['textSize'];
+    expect(parseSave(JSON.stringify(old))?.settings.textSize).toBe('standard');
+    old.settings['textSize'] = 'huge';
+    expect(parseSave(JSON.stringify(old))?.settings.textSize).toBe('standard');
+    old.settings['textSize'] = 'larger';
+    const s = parseSave(JSON.stringify(old));
+    expect(s?.settings.textSize).toBe('larger');
+    expect(s?.version).toBe(5);
+  });
+
   it('SAV-11 unknown or unowned equipped items load as the defaults; unknown owned ids drop', () => {
     const s = valid();
     s.cosmetics = {

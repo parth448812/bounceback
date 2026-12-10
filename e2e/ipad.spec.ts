@@ -78,8 +78,8 @@ test('E2E-19 iPad: scaled Home, portrait stack, rotate mid-run to the side colum
   for (const sel of [
     '[data-screen="HOME"] button[aria-label="Endless"]',
     '[data-screen="HOME"] [aria-label="Difficulty"]',
-    '[data-screen="HOME"] [aria-label="Levels"]',
-    '[data-screen="HOME"] [aria-label="Shop"]',
+    '[data-screen="HOME"] .levels-tile',
+    '[data-screen="HOME"] .shop-tile',
   ])
     expectInside(await box(page, sel), portrait, sel);
 

@@ -483,6 +483,7 @@ describe('UI screens (GDD §10.1)', () => {
           'Aim guide: Short',
           'Reduced motion',
           'Left-handed HUD',
+          'Text size: Standard',
           'Midnight',
           'Sage',
           'Sand',
@@ -963,7 +964,7 @@ describe('M6 shop and settings (GDD §10.1, §13)', () => {
       CRC: "That code is damaged. Check it's complete.",
       PREFIX: "That isn't a Bounceback save code.",
       VERSION: 'That code is from a newer version of the game.',
-      SCHEMA: 'That save is invalid.',
+      SCHEMA: "That code didn't work. Check you copied all of it.",
       good: 'Save imported',
     };
     for (const [code, msg] of Object.entries(messages)) {
@@ -1227,7 +1228,7 @@ describe('M7 accessibility pass (NFR-08)', () => {
       for (const h of Array.from(c.querySelectorAll('[aria-hidden="true"]'))) h.remove();
       return c.textContent.replace(/\s+/g, ' ').trim();
     };
-    expect(visibleText(screen.getByTestId('hud-coins'))).toBe('2 coins');
+    expect(visibleText(screen.getByTestId('hud-coins'))).toBe('+2 coins this run');
     expect(visibleText(screen.getByTestId('hud-balls'))).toBe('5 balls');
     expect(screen.getByTestId('turn').getAttribute('aria-live')).toBe('polite');
   });
