@@ -102,6 +102,10 @@ test('E2E-19 iPad: scaled Home, portrait stack, rotate mid-run to the side colum
           const g = await gameBoxes(page, 1000);
           const arr = await page.evaluate(() => document.documentElement.dataset['arrangement']);
           const ok = g.hud.x >= g.board.x + g.board.width;
+          if (!ok)
+            console.log(
+              `E2E-19 probe: ${String(arr)} hud.x=${g.hud.x} board=${g.board.x}+${g.board.width}`,
+            );
           return ok
             ? 'side'
             : `${String(arr)} hud.x=${g.hud.x} board=${g.board.x}+${g.board.width}`;
@@ -120,7 +124,10 @@ test('E2E-19 iPad: scaled Home, portrait stack, rotate mid-run to the side colum
               }, 1000),
             ),
           ]);
-          return `not laid out yet: ${e instanceof Error ? e.message.split('\n')[0] : String(e)} | ${JSON.stringify(seen)} | ${errs.slice(-5).join(' ; ')}`;
+          const miss = `not laid out yet: ${e instanceof Error ? e.message.split('\n')[0] : String(e)} | ${JSON.stringify(seen)} | ${errs.slice(-5).join(' ; ')}`;
+          // Printed at once: a cancelled CI run never reaches the end-of-run error summary.
+          console.log(`E2E-19 probe: ${miss}`);
+          return miss;
         }
       },
       { timeout: 15_000 },
