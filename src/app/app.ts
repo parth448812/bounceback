@@ -1,9 +1,11 @@
 // App controller: screens (FSM), save, lifecycle, and the current game session.
 import {
+  ABILITY_CHARGE_PER_BALL,
   ENDLESS_DIFFICULTY,
   createRun,
   restoreRun,
   type AbilityId,
+  type Difficulty,
   type LoseReason,
   type RunSnapshot,
 } from '../core/index';
@@ -204,6 +206,8 @@ export class AppController {
   abilityPrice(): number | null {
     const run = this.session?.run;
     if (!run || run.state.phase !== 'AIMING' || run.state.pendingAbility !== null) return null;
+    // Only while the meter isn't full: a free use is waiting (RULE-ABL-05).
+    if (run.state.meter.charge >= ABILITY_CHARGE_PER_BALL * run.state.ballCount) return null;
     return abilityPrice(run.state.abilityBuys);
   }
 
@@ -402,14 +406,17 @@ export class AppController {
     this.fsm.go('LEVEL_MAP');
   }
 
-  startEndless(ability: AbilityId = this.lastAbility()): void {
+  /** `difficulty` defaults to the Home switch; Restart passes the run's own (RULE-END-05). */
+  startEndless(
+    ability: AbilityId = this.lastAbility(),
+    difficulty: Difficulty = this.d.store.get().settings.difficulty,
+  ): void {
     const seed = this.nextSeed ?? this.d.platform.randomSeed();
     this.nextSeed = null;
     if (ability !== this.d.store.get().settings.lastAbility)
       this.d.store.update((s) => {
         s.settings.lastAbility = ability;
       });
-    const difficulty = this.d.store.get().settings.difficulty;
     const run = createRun({ mode: { kind: 'endless', difficulty }, seed, ability });
     this.currentLevel = null;
     this.begin(new GameSession(run, this.hooks(null)));
@@ -469,9 +476,12 @@ export class AppController {
   restart(): void {
     if (this.fsm.state !== 'PAUSED') return;
     const level = this.currentLevel;
-    const ability = this.session?.run.config.ability;
+    const cfg = this.session?.run.config;
+    const ability = cfg?.ability;
     this.fsm.go('GAME');
     if (level !== null) this.startLevel(level, ability);
+    else if (cfg?.mode.kind === 'endless')
+      this.startEndless(cfg.ability, cfg.mode.difficulty ?? 'easy');
     else this.startEndless();
   }
 
@@ -536,6 +546,7 @@ export class AppController {
     if (!r.ok) return r.error;
     // Coins, the run and which tours this device has seen stay with the device (SAV-19).
     void this.d.store.replace(importMerge(this.d.store.get(), r.value));
+    this.endPausedRun();
     this.notify();
     return null;
   }
@@ -546,7 +557,20 @@ export class AppController {
     void this.d.store.replace(
       resetProgress(s, new Date(this.d.platform.clock.wallNow()).toISOString()),
     );
+    this.endPausedRun();
     this.showToast('Progress reset');
+  }
+
+  /**
+   * Reset or Import from Settings opened in Pause: the run in progress belongs to the old save, so
+   * it ends there and Settings closes to Home (an Endless run stays resumable if the save kept it).
+   */
+  private endPausedRun(): void {
+    if (this.fsm.state !== 'SETTINGS' || this.settingsReturn !== 'PAUSED') return;
+    this.session = null;
+    this.currentLevel = null;
+    this.settingsReturn = 'HOME';
+    this.fsm.go('HOME');
   }
 
   openSettings(): void {
