@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { THEME_IDS } from '../content/themes';
 import { defaultSave, type Settings } from '../meta/save';
 import type { Audio, CueId, MusicState, SoundPackId } from '../platform/types';
+import { FakeAudioFocus } from '../platform/fake';
 import { AudioDirector, HitChain, musicFor, packForTheme } from './audioDirector';
 import { SFX_MIN_GAP_MS, SfxGate } from './sfxGate';
 
@@ -124,5 +125,23 @@ describe('audio director (GDD §14)', () => {
     q.d.apply('HOME', false, settings({ sound: false }));
     q.d.unlocked('HOME');
     expect([...g.audio.played, ...q.audio.played].some(([id]) => id === 'startup')).toBe(false);
+  });
+
+  it('MUS-04 while another app plays audio our music is off and effects still play; it comes back after', async () => {
+    const { audio, d } = setup();
+    d.apply('HOME', false, settings());
+    expect(audio.music.at(-1)?.track).toBe('orbit');
+    d.setOtherAudio(true);
+    d.apply('HOME', false, settings());
+    expect(audio.music.at(-1)?.track).toBeNull();
+    d.apply('GAME', true, settings());
+    expect(audio.music.at(-1)?.track).toBeNull();
+    d.cue('coin', 0);
+    expect(audio.played.at(-1)).toEqual(['coin', 0]);
+    d.setOtherAudio(false);
+    d.apply('GAME', true, settings());
+    expect(audio.music.at(-1)).toEqual({ track: 'pulse', intensity: 1, duck: false });
+    const focus = new FakeAudioFocus();
+    expect(await focus.otherAudioPlaying()).toBe(false);
   });
 });
