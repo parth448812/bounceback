@@ -340,13 +340,17 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | INP-09 | `onFirstGesture(doc, cb)`: listens for `pointerdown`, `touchend` and `keydown` (passive), calls back once on the first, reads nothing from the event, and removes all three listeners |
 | INP-10 | `AimNudge(deg)` turns the current aim (step or pointer) by deg, positive = right; clamps to `AIM_TABLE[0]` / `AIM_TABLE[328]`; the result fires as is |
 
-### 4.19 Layout (M3 phone; M9 tv)
+### 4.19 Layout (M3 phone; iPad 2026-12-10; M9 tv)
 | ID | Spec |
 |---|---|
 | LAY-01 | Phone 440×956, insets 62/34 → board, tray, and HUD don't overlap; board aspect 0.75; centered |
 | LAY-02 | Phone 375×667 → fits; scale > 0.33 (the board is 900 × 1200 units) |
 | LAY-03 | (property) `screenToWorld(worldToScreen(p))` ≈ p |
 | LAY-04 | TV 1920×1080 → board inside the 5% overscan margin, full height of the safe area; panels fill the remaining width (no uncovered region) |
+| LAY-05 | `uiScale`: 440×956 and 375×667 → 1; 320×1133 (narrow split view) → 1; 820×1180 → 1.3 (capped); 1180×776 → 1.14; 744×1089 → 1.24; always in [1, 1.3] |
+| LAY-06 | iPad portrait 820×1180, insets 24/20 → `stack`; HUD/tray/bar heights 64/84/96 × uiScale; no overlaps; all inside the safe area; HUD, tray and bar share one column centered on the board, at least as wide as the board and 440 × uiScale; scale > 0.6 |
+| LAY-07 | iPad landscape 1180×820, insets 24/20 → `side`; board height = safe height − 32; one column right of the board (left with `handed = 'left'`), 360–440 × uiScale wide, HUD top level with the board top, bar bottom level with the board bottom, tray right above the bar; board + column centered; scale ≥ 1.05 × the stack scale |
+| LAY-08 | (property) any viewport 320–1400 × 560–1400, insets 0–60 / 0–40, either hand: board, HUD, tray and bar inside the safe area with no overlaps, board aspect 0.75, `side` only when the window is wider than tall; 440×956 phone rects are unchanged from LAY-01 |
 
 ### 4.19a Motion helpers (`src/render/motion.ts`, GDD §11)
 | ID | Spec |
@@ -459,6 +463,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | E2E-16 | First-time tours: a fresh load (no `?tour=off`) shows the Home tour over the Core; Next × 3 then "Let's play" closes it; after a reload it doesn't show; starting Endless shows the game coach on the piece card; dragging the piece onto the board moves it to the aim step; Skip tour closes it and it stays closed after a reload |
 | E2E-17 | Button press: holding the mouse down on Home's Settings button gives a computed `scale` below 1; after release it returns to 1 |
 | E2E-18 | Home's Settings button never overlaps the title: on 375×667, 390×844 and 440×956 its box ends above the title's box (0.6.0 iPhone feedback) |
+| E2E-19 | iPad: at 820×1180 Home's Core, difficulty switch and Levels/Shop tiles are inside the viewport and scaled up (`--ui-scale` 1.3); in Endless the board, HUD, tray and bottom bar are inside the viewport without overlaps; rotating to 1180×820 mid-run re-lays out to the side column (HUD and bar right of the board) with the same turn, and dragging the piece from the tray onto a cell still places it |
 | UI-29 | VoiceOver (NFR-08): no unnamed control on the Game HUD (danger, resolving, ability ready), level win/loss, both tour cards, Home, Shop, Settings, Results, Pause or the map; no `aria-label` on a role-less `div`/`span`/`p` (VoiceOver ignores it); the HUD coins and balls read "2 coins", "5 balls" (symbols `aria-hidden`); the turn line is `aria-live="polite"` |
 | UI-30 | D-pad focus order on the menus UI-08 doesn't cover: Shop starts on Back then the Balls / Trails / Themes tabs; the pre-run sheet ends on Back after Start; the level loss screen is Retry, Map |
 | UI-31 | Game: while aiming the bottom bar shows the "Fine aim" strip and a **Fire** button (calls `fire`); both hidden while resolving |
@@ -481,7 +486,7 @@ Static checks on the native project, fastlane, and workflows (`tests/release/rel
 | ID | Spec |
 |---|---|
 | REL-01 | The bundle ID `com.parthpatel.bounceback` is identical in `capacitor.config.ts`, every `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode project, `fastlane/Appfile`, and `fastlane/Matchfile` |
-| REL-02 | The iOS app is iPhone-only (`TARGETED_DEVICE_FAMILY = 1`), minimum iOS 17, portrait only, `UIRequiresFullScreen = YES`, `ITSAppUsesNonExemptEncryption = NO`, version/build come from `$(MARKETING_VERSION)` / `$(CURRENT_PROJECT_VERSION)`, and the app uses the UIScene life cycle (`UIApplicationSceneManifest` → `SceneDelegate`, compiled into the App target; apps built with the iOS 27 SDK without it crash on launch, seen on TestFlight 0.1.1 build 2) |
+| REL-02 | The iOS app is universal (`TARGETED_DEVICE_FAMILY = "1,2"`), minimum iOS 17, portrait only on iPhone, all four orientations on iPad (`UISupportedInterfaceOrientations~ipad`), no `UIRequiresFullScreen` key (deprecated in iPadOS 26 and ignored with the iOS 27 SDK, TN3192; iPad windows resize), `ITSAppUsesNonExemptEncryption = NO`, version/build come from `$(MARKETING_VERSION)` / `$(CURRENT_PROJECT_VERSION)`, and the app uses the UIScene life cycle (`UIApplicationSceneManifest` → `SceneDelegate`, compiled into the App target; apps built with the iOS 27 SDK without it crash on launch, seen on TestFlight 0.1.1 build 2) |
 | REL-03 | Fastlane: the `beta` lane runs `match` readonly (`appstore`), authenticates only with the `ASC_*` API key, and uploads to TestFlight; only the `bootstrap` lane runs `match` in write mode. The Gemfile pins fastlane exactly and `Gemfile.lock` covers macOS platforms |
 | REL-04 | Workflows: every job that reads a secret other than `GITHUB_TOKEN` declares `environment: release`; `ios-release.yml` runs on tag `v*`, manual dispatch, and `workflow_call`; every iOS job runs on the `xcode-27` image (iOS 27 SDK, required for uploads from April 2027); `release-please.yml` calls it with `secrets: inherit` when a release is created (tags pushed with `GITHUB_TOKEN` trigger no workflows, and without `inherit` the called job sees the `release` environment's secrets as empty); `ios-bootstrap.yml` is manual only |
 | REL-05 | App icon: `AppIcon.appiconset/Contents.json` lists exactly one universal iOS 1024×1024 image; that PNG is 1024×1024, 8-bit RGB with no alpha (IHDR colour type 2), and byte-identical to `assets/brand/app-icon-1024.png` (exported from `assets/brand/app-icon.svg`) |
@@ -559,5 +564,6 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | 0.5.0 feedback | SAV-05 (v2 → v3)/14, INP-08, UI-25..28, TOUR-01..04, E2E-16..18 (onboarding and button feel) |
 | M7 | FX-14..16, FSM-05, SFX-01..03, HAP-02 (bumper boing), INP-09, UI-29/30, REL-06, E2E-07, PRF-04 (manual), device checklist (§5) |
 | Playtest fixes before M8 (2026-12-09) | PHY-07/18, PCE-10/14/15, ABL-01..05/08, TRN-15, END-01..04, SAV-05 (v3 → v4)/13/15, ECO-07..10, FSM-06, ADS-01, INT-08, INP-10, UI-08/31..36, LVL-05/09, BAL-02/03 (levels 101–200), GLD-01..05 regenerated |
+| iPad layout (2026-12-10) | LAY-05..08, E2E-19, REL-02 (universal app) |
 | M8 | IAP-01..04, DLY-01..03, SAV-05 (v4 → v5), STO-01/02, UI and E2E entries for the Coins tab (IDs picked from main when built), then a StoreKit sandbox run on TestFlight |
 | M9 | LAY-04, TV-01..08, NAT-03 |

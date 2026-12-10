@@ -32,7 +32,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 - Any hosted web version (no website, no PWA). The web build exists only for local development and automated tests.
 - Multiplayer, leaderboards, accounts, cloud save.
 - Forced ads (banners, interstitials), subscriptions, random paid rewards, and analytics/telemetry. The app makes **no network calls** of its own. In-app purchases go through Apple's StoreKit on the device (ADR 0010, accepted 2026-12-10), so the app still collects no data. Opt-in rewarded ads for coins are proposed (ADR 0009) and would be the only exception, behind the `Ads` platform port; until an ad network is wired, the shipping app shows no ad button.
-- Landscape on phones; tablets as a first-class target (they work, letterboxed).
+- Landscape on phones (iPhone stays portrait; iPad turns to every orientation, §5).
 - Music (SFX only, muted by default).
 - An in-game level editor.
 
@@ -51,6 +51,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | Platform | Priority | Delivery |
 |---|---|---|
 | iPhone (iOS 17+), best on Pro models | P0 | Capacitor app → TestFlight (M3b, if enrolled) → App Store (M8) |
+| iPad (iPadOS 17+) | P0 (since 2026-12-10) | Same universal app: portrait stack or landscape side column, Split View / Stage Manager windows (GDD §10.4). Apple silicon Macs and Apple Vision Pro can run the iPad app unchanged if left enabled in App Store Connect |
 | Android phones | P1 | Same app, Android `phone` flavor. Free APK sideload for testing; Google Play optional (M8) |
 | Google TV / Android TV | P2 (post-v1, M9) | Android `tv` flavor: landscape, D-pad and gamepad |
 | Desktop browser | Dev/test only | `pnpm dev` and Playwright; never deployed |

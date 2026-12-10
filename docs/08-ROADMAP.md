@@ -80,16 +80,19 @@ Juice (GDD §11) with reduced-motion variants → SFX + ambient session → acce
 ### Playtest fixes before M8 (2026-12-09)
 Parth's notes after daily use of 0.7 (GDD changelog 2026-12-09): seam hits damage both blocks, a 3-way Splitter that adds a ball, stronger abilities that can be bought with coins, Continue for coins after an Endless loss, Endless Easy / Medium / Hard, a fine-aim bar with a Fire button, levels 101–200, and opt-in rewarded-ad hooks (ADR 0009, proposed; no ad network wired). Tests: PHY-07/18, PCE-10/15, ABL-01..08, TRN-15, END-01..04, SAV-15, ECO-08..10, FSM-06, ADS-01, INP-10, INT-08, UI-31..34, BAL-02/03, LVL-05. Left for Parth: play it on device (difficulty starts, prices, aim bar feel) and decide on ads.
 
+### iPad layout (2026-12-10)
+Parth asked for iPad support before M8 (a good part of the audience plays on tablets). The iOS app is universal: iPhone stays portrait, iPad turns to all four orientations and Split View / Stage Manager windows (GDD §10.4, Tech Spec §7.2). Bigger windows scale the UI (up to 1.3×); landscape uses a side control column beside a full-height board. Tests: LAY-05..08, E2E-19, REL-02. Left for Parth: try it on an iPad (or the iPad simulator in a CI build) in both orientations and in Split View. M8 now also needs 13-inch iPad screenshots.
+
 ## M8 — Store release + in-app purchases
 Planned 2026-12-10 (thread "Plan M8 release and monetization"); Parth chose to sell coin packs and a Supporter pack at launch (ADR 0010).
 
-**Entry criteria:** the 2026-12-10 playtest polish round is on main and played on device; the iPad layout is on main if 1.0 ships universal (Release guide §2.4); M7's PRF-04 and daily use show no blockers.
+**Entry criteria:** the 2026-12-10 playtest polish round is on main and played on device; the iPad layout is on main (landed 2026-12-10, Release guide §2.4); M7's PRF-04 and daily use show no blockers.
 
 **Parth, in App Store Connect (start now; banking and tax can take days):** accept the Paid Apps agreement, add bank and tax details, enroll in the App Store Small Business Program (15% instead of 30%), then create the five products (GDD §13) with prices, review screenshots and descriptions.
 
 **Build (tests first):**
 1. `Store` port + `FakeStore` → `meta/purchases.ts` (IAP-01..04) → save v5 (`purchases.granted`, `purchases.supporterBonusClaimed`, `daily`, `freeAbilities`; SAV-05 fixture) → native StoreKit 2 plugin (pinned in Tech Spec §11) → daily streak (`meta/daily.ts`, DLY-01..03, Home Daily reward card) → Shop Coins tab, Supporter card and bonus, Restore in Shop and Settings (UI) → E2E with `?teststore` → StoreKit sandbox test on TestFlight (buy, cancel, kill-mid-purchase, restore on a second device).
-2. Store listing: `pnpm store:shots` (Playwright, seeded scenes, CI fonts like E2E-07): iPhone 6.9" 1320×2868 and 6.3" 1206×2622, iPad 13" 2064×2752 if universal; 5–6 captioned shots each. `fastlane/metadata/en-US`: name "Bounceback Core", a subtitle of ≤ 30 characters (the old "Build the bounce. Break the core." is 33), description, keywords, promo text, support URL (`SUPPORT.md`), privacy URL, copyright. STO-01/02 check lengths and image sizes.
+2. Store listing: `pnpm store:shots` (Playwright, seeded scenes, CI fonts like E2E-07): iPhone 6.9" 1320×2868 and 6.3" 1206×2622, iPad 13" 2064×2752 (the app is universal); 5–6 captioned shots each. `fastlane/metadata/en-US`: name "Bounceback Core", a subtitle of ≤ 30 characters (the old "Build the bounce. Break the core." is 33), description, keywords, promo text, support URL (`SUPPORT.md`), privacy URL, copyright. STO-01/02 check lengths and image sizes.
 3. App Store Connect: the age-rating questionnaire (Apple's 2025 system; expect 4+, "In-App Purchases" shown), App Privacy "Data Not Collected", review notes, products attached to the version.
 4. `fastlane ios store` lane + `ios-store.yml` (environment `release`): `deliver` uploads metadata and screenshots and picks the build; Parth presses Submit for Review. Version 1.0.0 via release-please `release-as`.
 5. After approval: manual release with phased release on.
@@ -106,4 +109,4 @@ Spike first: run the phone APK on a Google TV emulator and a real device if avai
 ---
 
 ## Backlog (P2; update the PRD before starting)
-Levels 101–500 · Daily challenge seed · Hold slot for pieces · Game Center achievements · Shareable replay codes (seed + placements + aims) · iPad layout
+Levels 101–500 · Daily challenge seed · Hold slot for pieces · Game Center achievements · Shareable replay codes (seed + placements + aims) · Android tablets and foldables (the iPad layouts already cover their shapes)

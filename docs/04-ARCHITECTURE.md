@@ -7,7 +7,7 @@ flowchart TB
     UI["ui/: Preact screens (DOM, focus-navigable)"]
     APPL["app/: bootstrap, FSM, game loop"]
     INPUT["input/: devices → intents → aim & placement controllers"]
-    RENDER["render/: PixiJS scene, FX, layout (phone | tv)"]
+    RENDER["render/: PixiJS scene, FX, layout (phone stack/side | tv)"]
     CORE["core/: deterministic simulation (pure TS)"]
     META["meta/: save, economy, progression"]
     CONTENT["content/: levels.json, cosmetics, themes"]

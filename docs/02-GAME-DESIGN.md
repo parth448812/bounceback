@@ -227,7 +227,7 @@ Difficulty targets (checked by the bot nightly): median bot survival 60–140 tu
 
 ## 10. Screens, UX, and TV
 ### 10.1 Phone (portrait)
-Designed at **440 × 956 pt** (iPhone 16 Pro Max), scaling down to 375 × 667 (iPhone SE).
+Designed at **440 × 956 pt** (iPhone 16 Pro Max), scaling down to 375 × 667 (iPhone SE). iPad and other window sizes follow §10.4.
 
 | Screen | Contents |
 |---|---|
@@ -265,6 +265,13 @@ Placement feedback: valid cells highlight while dragging; invalid drops snap bac
 | Ability | ▲ ▲ (double press) on the ability button, or focus it from the left panel | Y |
 | Pause / back | Back | Start / B |
 | Menus | Standard focus navigation; every control is reachable by D-pad | Same |
+
+### 10.4 iPad and other window sizes (all four orientations)
+The iOS app is universal: iPad is a first-class target next to iPhone. iPhone stays portrait. iPad turns to all four orientations and also runs in Split View, Slide Over and Stage Manager windows of any size, so the layout is a pure function of the window (and its safe area) and re-lays out live on every rotation or resize, mid-run included; the run itself never changes.
+- **UI scale.** Bigger windows get bigger controls: `uiScale = clamp(min(w / 600, h / 680), 1, 1.3)` (w × h = the safe area, rounded to 0.01). Phones and narrow iPad windows stay at 1. Menus (Home, Level Map, Shop, Settings, Results, Pause, pre-run sheet) are drawn at that scale, and the game's HUD, piece tray and bottom bar grow with it (64 / 84 / 96 pt × scale).
+- **Tall windows (portrait iPad, narrow split views, every phone): the stack.** The phone layout (§10.1): HUD on top, board, piece tray, bottom bar. On a scaled window the HUD, tray and bar form one centered column the width of the board (at least 440 pt × scale), so the controls stay under the board instead of stretching to the screen edges.
+- **Wide windows (landscape iPad, desktop browser): the side column.** The board fills the height (16 pt margins) and one control column stands beside it with the same pieces as the phone: the HUD at its top, the piece tray and bottom bar (ability, fine aim, Fire) at its bottom, level with the board's bottom edge. The column sits on the right, or on the left with Left-handed HUD, and is 360–440 pt × scale wide; board and column are centered as a group. It is used whenever it gives a board at least 5% bigger than the stack.
+- Board, pieces and balls keep their exact world size (9 × 12 cells); only the drawing scale changes, so a run plays the same on every screen.
 
 ## 11. Feel ("juice") — reduced or disabled by Reduced motion
 With Reduced motion on: recall, landing and row slides are instant, the guide dots stand still, pickups don't breathe, bumpers don't squash, and there is no screen shake or particles (flashes and beams still show briefly); the Core vanishes at once, a lost board turns grey at once, and the results show without the finale hold. Satisfying feedback is a core goal: every trigger gets a visible burst, and the strong ones a shake and a haptic.
@@ -450,6 +457,7 @@ SFX only, at most 14 sounds and 150 KB total. They are synthesized when the game
 ## 15. Design changelog
 | Date | Change |
 |---|---|
+| 2026-12-10 | **iPad layout** (§10.4): the app is universal; iPad turns to all four orientations and resizes with multitasking; bigger windows scale the UI up to 1.3×; portrait keeps the phone stack in a centered column, landscape puts one control column beside a full-height board (Parth: a good part of the audience plays on iPad) |
 | 2026-12-09 | **Playtest fixes before M8:** a ball in the seam between two blocks hits both (RULE-FLIGHT-05); the Splitter splits into three and adds +1 ball per turn (RULE-PC-14); abilities are stronger (meter 10 × balls, Power Shot ×3, Shockwave 2 rows, Pierce 2 damage) and can be bought with coins (RULE-ABL-05); Endless Easy / Medium / Hard (RULE-END-05); Continue for coins after an Endless loss (RULE-END-06); opt-in rewarded-ad hooks (RULE-META-06, ADR 0009 proposed); a fine-aim bar with a Fire button (RULE-AIM-07); levels 101–200 |
 | 2026-12-10 | **In-app purchases at launch (ADR 0010):** four coin packs and a Supporter pack in a new Shop Coins tab (RULE-META-07..09); bought coins are ordinary coins, in-run help stays capped; Parth picked a 7-day daily streak reward (RULE-META-10) |
 | 2026-12-05 | v1: ricochet breaker, levels won by clearing blocks |
