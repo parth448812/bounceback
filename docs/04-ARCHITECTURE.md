@@ -46,6 +46,7 @@ No backend and no hosting. The app makes zero network requests.
 
 ## 3. Runtime flows
 ### 3.1 Boot
+The page paints the Ricochet Wordmark intro (GDD §10.1a) from static HTML and CSS before any script runs; boot then proceeds underneath it.
 ```mermaid
 sequenceDiagram
   participant M as main.ts
@@ -57,6 +58,7 @@ sequenceDiagram
   M->>S: load (primary → backup → defaults, migrate)
   M->>R: init Pixi (WebGL), BitmapFont, textures, layout(formFactor)
   M->>U: mount Preact root; FSM → HOME
+  M->>U: finishIntro: the CSS boot intro (index.html, playing since first paint) glides onto Home and is removed
   Note over M: lifecycle hooks: background ⇒ pause + save
 ```
 

@@ -135,6 +135,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | FR-063 | Input via intents: touch, keyboard/D-pad, and gamepad all drive the same actions | P0 (touch + keyboard), P2 (gamepad) |
 | FR-064 | Google TV flavor: landscape layout without bars, fully D-pad navigable, leanback launcher + banner | P2 |
 | FR-065 | Privacy policy published as `PRIVACY.md` in the public repo (store requirement) | P1 |
+| FR-066 | A branded boot intro (Ricochet Wordmark) plays from the first frame while the game loads and glides into Home with no visible seam and at most ~1.4 s of intro before Home; reduced to a fade with Reduced motion (GDD §10.1a) | P1 |
 
 ## 7. Non-functional requirements
 | ID | Category | Requirement |
