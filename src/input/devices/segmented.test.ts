@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { attachSegmentedDrag } from './segmented';
+import { SEGMENT_MAX_STRETCH, SEGMENT_RUBBER_PX, attachSegmentedDrag } from './segmented';
 
 function rect(left: number, width: number): DOMRect {
   return {
@@ -34,10 +34,17 @@ function setup() {
   for (const o of [...opts, root.querySelector('#other') as HTMLElement])
     o.addEventListener('click', () => clicks.push(o.id));
   const detach = attachSegmentedDrag(root);
-  const fire = (el: Element, type: string, x: number) =>
-    el.dispatchEvent(
-      new PointerEvent(type, { pointerId: 3, clientX: x, clientY: 20, bubbles: true, button: 0 }),
-    );
+  const fire = (el: Element, type: string, x: number, t = 0) => {
+    const e = new PointerEvent(type, {
+      pointerId: 3,
+      clientX: x,
+      clientY: 20,
+      bubbles: true,
+      button: 0,
+    });
+    Object.defineProperty(e, 'timeStamp', { value: t });
+    el.dispatchEvent(e);
+  };
   return { root, group, opts, clicks, detach, fire };
 }
 
@@ -57,8 +64,10 @@ describe('segmented switch drag (Tech Spec §7.3)', () => {
     expect(group.style.getPropertyValue('--seg-drag')).toBe('90px');
     expect(clicks).toEqual(['b']);
     fire(a, 'pointermove', 160); // still over b: no second click
-    fire(a, 'pointermove', 400); // clamped to the last option
-    expect(group.style.getPropertyValue('--seg-drag')).toBe('200px');
+    fire(a, 'pointermove', 400); // past the last option: rubber-banded, not clamped flat
+    const past = parseFloat(group.style.getPropertyValue('--seg-drag'));
+    expect(past).toBeGreaterThan(200);
+    expect(past).toBeLessThanOrEqual(200 + SEGMENT_RUBBER_PX);
     expect(clicks).toEqual(['b', 'c']);
     fire(a, 'pointerup', 400);
     expect(group.hasAttribute('data-dragging')).toBe(false);
@@ -85,5 +94,40 @@ describe('segmented switch drag (Tech Spec §7.3)', () => {
     fire(opts[0] as HTMLElement, 'pointerdown', 50);
     fire(opts[0] as HTMLElement, 'pointermove', 250);
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('INP-13 the thumb keeps its grab point, stretches with speed, and a flick lands on the next option', () => {
+    const { group, opts, clicks, fire } = setup();
+    const [a, b] = opts as [HTMLElement, HTMLElement];
+    b.setAttribute('aria-checked', 'true');
+    // Grabbed 20 px right of b's centre: the thumb moves by the finger's travel, no jump.
+    fire(b, 'pointerdown', 170, 0);
+    fire(b, 'pointermove', 180, 16);
+    expect(group.style.getPropertyValue('--seg-drag')).toBe('110px');
+    expect(clicks).toEqual([]);
+    // Fast travel stretches the thumb; the stretch is capped.
+    fire(b, 'pointermove', 230, 32);
+    const stretch = parseFloat(group.style.getPropertyValue('--seg-stretch'));
+    expect(stretch).toBeGreaterThan(1);
+    expect(stretch).toBeLessThanOrEqual(1 + SEGMENT_MAX_STRETCH);
+    fire(b, 'pointerup', 230, 40);
+    expect(group.style.getPropertyValue('--seg-stretch')).toBe('');
+    // A flick from a towards b: released over a, it carries on to b.
+    clicks.length = 0;
+    b.removeAttribute('aria-checked');
+    a.setAttribute('aria-checked', 'true');
+    fire(a, 'pointerdown', 50, 100);
+    fire(a, 'pointermove', 60, 116);
+    fire(a, 'pointermove', 90, 132);
+    expect(clicks).toEqual([]);
+    fire(a, 'pointerup', 90, 140);
+    expect(clicks).toEqual(['b']);
+    // The same drag released after a pause stays where the finger left it.
+    clicks.length = 0;
+    fire(a, 'pointerdown', 50, 1000);
+    fire(a, 'pointermove', 60, 1016);
+    fire(a, 'pointermove', 90, 1032);
+    fire(a, 'pointerup', 90, 1300);
+    expect(clicks).toEqual([]);
   });
 });

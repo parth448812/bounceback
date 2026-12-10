@@ -174,17 +174,31 @@ describe('save basics (Tech Spec §6.3)', () => {
 describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
   const load = (x: unknown) => parseSave(JSON.stringify(x));
 
-  it('SAV-15 v4: Endless defaults to Easy with separate Medium/Hard bests; an unknown difficulty loads as Easy', () => {
+  it('SAV-15 Endless defaults to Easy; an unknown difficulty loads as Easy; a save missing bestHard is rejected', () => {
     const d = valid();
-    expect(d.version).toBe(4);
     expect(d.settings.difficulty).toBe('easy');
-    expect(d.endless).toEqual({ best: 0, runs: 0, bestMedium: 0, bestHard: 0 });
     const odd = JSON.parse(JSON.stringify(valid())) as Record<string, Record<string, unknown>>;
     (odd['settings'] as Record<string, unknown>)['difficulty'] = 'nightmare';
     expect(parseSave(JSON.stringify(odd))?.settings.difficulty).toBe('easy');
     const noBest = JSON.parse(JSON.stringify(valid())) as Record<string, Record<string, unknown>>;
     delete (noBest['endless'] as Record<string, unknown>)['bestHard'];
     expect(parseSave(JSON.stringify(noBest))).toBeNull();
+  });
+
+  it('SAV-16 v5: each difficulty keeps its own best and run count; a save missing runsHard is rejected', () => {
+    const d = valid();
+    expect(d.version).toBe(5);
+    expect(d.endless).toEqual({
+      best: 0,
+      runs: 0,
+      bestMedium: 0,
+      runsMedium: 0,
+      bestHard: 0,
+      runsHard: 0,
+    });
+    const noRuns = JSON.parse(JSON.stringify(valid())) as Record<string, Record<string, unknown>>;
+    delete (noRuns['endless'] as Record<string, unknown>)['runsHard'];
+    expect(parseSave(JSON.stringify(noRuns))).toBeNull();
   });
 
   it('SAV-11 unknown or unowned equipped items load as the defaults; unknown owned ids drop', () => {

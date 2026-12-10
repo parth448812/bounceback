@@ -103,7 +103,7 @@ describe('app shell (Tech Spec §7.4)', () => {
 
   it('losing an endless run records score/best, clears activeRun and shows results', () => {
     const { app, store, clock } = setup({
-      endless: { best: 3, runs: 4, bestMedium: 0, bestHard: 0 },
+      endless: { best: 3, runs: 4, bestMedium: 0, runsMedium: 0, bestHard: 0, runsHard: 0 },
     });
     app.startEndless();
     const s = app.session ?? fail();
@@ -125,7 +125,14 @@ describe('app shell (Tech Spec §7.4)', () => {
     clock.advance(FINALE_MS.lost);
     expect(app.fsm.state).toBe('RESULTS');
     expect(app.view().results).toEqual({ score: 1, best: 3, newBest: false, coins: 0 });
-    expect(store.get().endless).toEqual({ best: 3, runs: 5, bestMedium: 0, bestHard: 0 });
+    expect(store.get().endless).toEqual({
+      best: 3,
+      runs: 5,
+      bestMedium: 0,
+      runsMedium: 0,
+      bestHard: 0,
+      runsHard: 0,
+    });
     expect(store.get().activeRun).toBeNull();
   });
 
@@ -524,13 +531,20 @@ describe('M6 economy, shop, import and reset in the app', () => {
   it('SAV-12 app reset clears progress, keeps settings and shows a toast', () => {
     const { app, store } = setup({
       coins: 50,
-      endless: { best: 9, runs: 3, bestMedium: 0, bestHard: 0 },
+      endless: { best: 9, runs: 3, bestMedium: 0, runsMedium: 0, bestHard: 0, runsHard: 0 },
     });
     app.updateSettings({ sound: true });
     app.openSettings();
     app.resetProgress();
     expect(store.get().coins).toBe(STARTING_COINS);
-    expect(store.get().endless).toEqual({ best: 0, runs: 0, bestMedium: 0, bestHard: 0 });
+    expect(store.get().endless).toEqual({
+      best: 0,
+      runs: 0,
+      bestMedium: 0,
+      runsMedium: 0,
+      bestHard: 0,
+      runsHard: 0,
+    });
     expect(store.get().settings.sound).toBe(true);
     expect(app.view().toast).toBe('Progress reset');
     expect(app.fsm.state).toBe('SETTINGS');
@@ -619,19 +633,29 @@ describe('playtest fixes before M8 (GDD §8, §9.1, §13)', () => {
     expect(store.get().coins).toBe(25);
   });
 
-  it('END-04 Endless starts at the chosen difficulty; each difficulty keeps its own best', () => {
+  it('END-04 Endless starts at the chosen difficulty; each difficulty keeps its own best and runs', () => {
     const { app, store, clock } = setup({
-      endless: { best: 40, runs: 3, bestMedium: 0, bestHard: 0 },
+      endless: { best: 40, runs: 3, bestMedium: 0, runsMedium: 0, bestHard: 0, runsHard: 0 },
     });
     expect(app.view().best).toBe(40);
+    expect(app.view().runs).toBe(3);
     app.updateSettings({ difficulty: 'hard' });
     expect(app.view().best).toBe(0);
+    expect(app.view().runs).toBe(0);
     app.startEndless();
     const run = app.session?.run ?? fail();
     expect(run.config.mode).toEqual({ kind: 'endless', difficulty: 'hard' });
     expect(run.state.turn).toBe(25);
     loseEndless(app, clock);
-    expect(store.get().endless).toEqual({ best: 40, runs: 4, bestMedium: 0, bestHard: 25 });
+    expect(store.get().endless).toEqual({
+      best: 40,
+      runs: 3,
+      bestMedium: 0,
+      runsMedium: 0,
+      bestHard: 25,
+      runsHard: 1,
+    });
     expect(app.view().results?.best).toBe(25);
+    expect(app.view().runs).toBe(1);
   });
 });

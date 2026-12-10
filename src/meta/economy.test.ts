@@ -69,11 +69,18 @@ describe('economy (GDD §13, RULE-META-01..03)', () => {
     expect(itemState(w, 'trail.none')).toEqual({ kind: 'equipped' });
   });
 
-  it('ECO-07 Endless: best only increases (per difficulty), runs +1, coins = floor(score/10) + collected', () => {
+  it('ECO-07 Endless: best only increases and runs +1 (both per difficulty), coins = floor(score/10) + collected', () => {
     const s = fresh(5);
-    s.endless = { best: 30, runs: 2, bestMedium: 0, bestHard: 0 };
+    s.endless = { best: 30, runs: 2, bestMedium: 0, runsMedium: 0, bestHard: 0, runsHard: 0 };
     expect(recordEndless(s, 27, 4)).toEqual({ coins: 6, best: 30, newBest: false });
-    expect(s.endless).toEqual({ best: 30, runs: 3, bestMedium: 0, bestHard: 0 });
+    expect(s.endless).toEqual({
+      best: 30,
+      runs: 3,
+      bestMedium: 0,
+      runsMedium: 0,
+      bestHard: 0,
+      runsHard: 0,
+    });
     expect(s.coins).toBe(11);
     // Golden Core coins arrive inside `collected` (coinsThisRun).
     expect(recordEndless(s, 59, 3 + 1)).toEqual({ coins: 9, best: 59, newBest: true });
@@ -87,7 +94,14 @@ describe('economy (GDD §13, RULE-META-01..03)', () => {
       newBest: true,
     });
     expect(recordEndless(s, 31, 0, { difficulty: 'hard' }).best).toBe(31);
-    expect(s.endless).toEqual({ best: 59, runs: 7, bestMedium: 40, bestHard: 31 });
+    expect(s.endless).toEqual({
+      best: 59,
+      runs: 5,
+      bestMedium: 40,
+      runsMedium: 1,
+      bestHard: 31,
+      runsHard: 1,
+    });
   });
 
   it('ECO-08 prices: abilities 15 + 10 per earlier buy; continues 50, 100, 200, then none; spend', () => {
