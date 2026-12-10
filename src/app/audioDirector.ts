@@ -72,6 +72,7 @@ export class AudioDirector {
   private enabled: boolean | null = null;
   private sound = false;
   private startupPlayed = false;
+  private otherAudio = false;
 
   constructor(
     private readonly audio: Audio,
@@ -80,7 +81,7 @@ export class AudioDirector {
 
   /** Apply what should be heard now; only changes reach the platform audio. */
   apply(screen: Screen, danger: boolean, s: Settings): void {
-    const sig = `${screen}|${danger}|${s.theme}|${s.sound}|${s.music}|${s.sfxVolume}|${s.musicVolume}`;
+    const sig = `${this.otherAudio}|${screen}|${danger}|${s.theme}|${s.sound}|${s.music}|${s.sfxVolume}|${s.musicVolume}`;
     if (sig === this.sig) return;
     this.sig = sig;
     this.sound = s.sound;
@@ -98,14 +99,20 @@ export class AudioDirector {
       this.volumes = vol;
       this.audio.setVolumes(s.sfxVolume / 10, s.musicVolume / 10);
     }
-    const m: MusicState = s.music
-      ? musicFor(screen, danger)
-      : { track: null, intensity: 0, duck: false };
+    const m: MusicState =
+      s.music && !this.otherAudio
+        ? musicFor(screen, danger)
+        : { track: null, intensity: 0, duck: false };
     const p = this.music;
     if (!p || p.track !== m.track || p.intensity !== m.intensity || p.duck !== m.duck) {
       this.music = m;
       this.audio.setMusic(m);
     }
+  }
+
+  /** Another app is playing audio (iOS hint): our music steps aside, sound effects stay (MUS-04). */
+  setOtherAudio(playing: boolean): void {
+    this.otherAudio = playing;
   }
 
   /** Audio just started (first gesture): the startup chime, once, on Home with sound on. */

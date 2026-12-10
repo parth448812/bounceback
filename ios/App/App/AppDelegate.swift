@@ -58,3 +58,40 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return config
     }
 }
+
+/// Tells the web app when another app is playing audio (Spotify, Apple Music, a video mini player),
+/// so our music can step aside while sound effects keep playing (GDD §14, Tech Spec §7.6).
+@objc(AudioSessionPlugin)
+public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AudioSessionPlugin"
+    public let jsName = "AudioSession"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "otherAudioPlaying", returnType: CAPPluginReturnPromise)
+    ]
+
+    override public func load() {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(silenceHint(_:)),
+            name: AVAudioSession.silenceSecondaryAudioHintNotification,
+            object: AVAudioSession.sharedInstance()
+        )
+    }
+
+    @objc func otherAudioPlaying(_ call: CAPPluginCall) {
+        call.resolve(["playing": AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint])
+    }
+
+    @objc private func silenceHint(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionSilenceSecondaryAudioHintTypeKey] as? UInt,
+              let type = AVAudioSession.SilenceSecondaryAudioHintType(rawValue: raw) else { return }
+        notifyListeners("otherAudio", data: ["playing": type == .begin])
+    }
+}
+
+/// The storyboard's bridge view controller: registers the app's local plugins.
+class MainViewController: CAPBridgeViewController {
+    override open func capacitorDidLoad() {
+        bridge?.registerPluginInstance(AudioSessionPlugin())
+    }
+}

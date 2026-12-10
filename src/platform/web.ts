@@ -96,6 +96,8 @@ export function createWebPlatform(formFactor: FormFactor): Platform {
     ads: testAds,
     haptics: { impact: () => undefined, warning: () => undefined },
     audio,
+    // The dev/test web build never sees other apps' audio.
+    audioFocus: { otherAudioPlaying: () => Promise.resolve(false), onChange: () => undefined },
     lifecycle,
     clock: browserClock,
     isNative: false,

@@ -129,6 +129,17 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   const syncAudio = () => {
     audioDirector.apply(app.fsm.state, audioDanger, store.get().settings);
   };
+  // Another app playing audio (Spotify, a mini player): our music steps aside (MUS-04).
+  const otherAudio = (playing: boolean) => {
+    audioDirector.setOtherAudio(playing);
+    syncAudio();
+  };
+  const checkOtherAudio = () => {
+    void platform.audioFocus.otherAudioPlaying().then(otherAudio);
+  };
+  platform.audioFocus.onChange(otherAudio);
+  platform.lifecycle.onForeground(checkOtherAudio);
+  checkOtherAudio();
   syncAudio();
   app.subscribe(syncAudio);
   onFirstGesture(document, () => {

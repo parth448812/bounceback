@@ -2,6 +2,7 @@
 import type {
   Ads,
   Audio,
+  AudioFocus,
   Clock,
   Haptics,
   Lifecycle,
@@ -88,6 +89,22 @@ export class FakeAudio implements Audio {
   }
 }
 
+/** No other app's audio unless a test says so. */
+export class FakeAudioFocus implements AudioFocus {
+  playing = false;
+  private readonly listeners: ((p: boolean) => void)[] = [];
+  otherAudioPlaying(): Promise<boolean> {
+    return Promise.resolve(this.playing);
+  }
+  onChange(cb: (playing: boolean) => void): void {
+    this.listeners.push(cb);
+  }
+  set(p: boolean): void {
+    this.playing = p;
+    for (const cb of this.listeners) cb(p);
+  }
+}
+
 /** No ad network in the shipping app yet (ADR 0009); also the default in tests. */
 export const NO_ADS: Ads = {
   available: () => false,
@@ -115,6 +132,7 @@ export interface FakePlatform extends Platform {
   lifecycle: FakeLifecycle;
   haptics: FakeHaptics;
   audio: FakeAudio;
+  audioFocus: FakeAudioFocus;
 }
 
 export function createFakePlatform(o: { clock: Clock; seed?: number }): FakePlatform {
@@ -124,6 +142,7 @@ export function createFakePlatform(o: { clock: Clock; seed?: number }): FakePlat
     lifecycle: new FakeLifecycle(),
     haptics: new FakeHaptics(),
     audio: new FakeAudio(),
+    audioFocus: new FakeAudioFocus(),
     clock: o.clock,
     isNative: false,
     formFactor: 'phone',

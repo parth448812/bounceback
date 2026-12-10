@@ -1,10 +1,37 @@
 // Native adapters (shipping app, Capacitor 8): Preferences, Haptics, App lifecycle.
 import { App } from '@capacitor/app';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Preferences } from '@capacitor/preferences';
-import type { FormFactor, Platform } from './types';
+import type { AudioFocus, FormFactor, Platform } from './types';
 import { browserClock, randomSeed } from './web';
 import { WebAudioEngine, browserAudioContext } from './webAudio';
+
+/** Local iOS plugin in AppDelegate.swift (Tech Spec §7.6): another app's audio, from AVAudioSession. */
+interface AudioSessionPlugin {
+  otherAudioPlaying(): Promise<{ playing: boolean }>;
+  addListener(event: 'otherAudio', cb: (e: { playing: boolean }) => void): Promise<unknown>;
+}
+
+function nativeAudioFocus(): AudioFocus {
+  if (Capacitor.getPlatform() !== 'ios')
+    return { otherAudioPlaying: () => Promise.resolve(false), onChange: () => undefined };
+  const plugin = registerPlugin<AudioSessionPlugin>('AudioSession');
+  return {
+    otherAudioPlaying: () =>
+      plugin.otherAudioPlaying().then(
+        (r) => r.playing,
+        () => false,
+      ),
+    onChange: (cb) => {
+      void plugin
+        .addListener('otherAudio', (e) => {
+          cb(e.playing);
+        })
+        .catch(() => undefined);
+    },
+  };
+}
 
 export function createNativePlatform(formFactor: FormFactor): Platform {
   // Web Audio inside WKWebView, under the `.ambient` session AppDelegate sets (GDD §14).
@@ -28,6 +55,7 @@ export function createNativePlatform(formFactor: FormFactor): Platform {
       },
     },
     audio,
+    audioFocus: nativeAudioFocus(),
     lifecycle: {
       onBackground: (cb) => {
         void App.addListener('pause', cb);

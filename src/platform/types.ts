@@ -50,6 +50,11 @@ export interface Audio {
   /** 0..1 each. */
   setVolumes(sfx: number, music: number): void;
 }
+/** Whether another app is playing audio (GDD §14): our music skips itself meanwhile. */
+export interface AudioFocus {
+  otherAudioPlaying(): Promise<boolean>;
+  onChange(cb: (playing: boolean) => void): void;
+}
 export interface Lifecycle {
   onBackground(cb: () => void): void;
   onForeground(cb: () => void): void;
@@ -72,6 +77,7 @@ export interface Platform {
   ads: Ads;
   haptics: Haptics;
   audio: Audio;
+  audioFocus: AudioFocus;
   lifecycle: Lifecycle;
   clock: Clock;
   isNative: boolean;
