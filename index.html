@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" style="background: #0b0f1c">
+<html lang="en" style="background: #0b0f1c" data-intro="play">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -13,10 +13,124 @@
     <meta name="theme-color" content="#0b0e1a" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Bounceback</title>
+    <link rel="stylesheet" href="/src/ui/boot-intro.css" />
     <link rel="stylesheet" href="/src/ui/styles.css" />
   </head>
   <body>
     <div id="app"></div>
+    <!-- Boot intro "Ricochet Wordmark" (GDD §10.1a): plays before any script; src/ui/bootIntro.ts hands it to Home. -->
+    <div id="boot-intro" aria-hidden="true">
+      <div class="bi-bg"></div>
+      <div class="bi-title">
+        <span style="--i: 0">B</span><span style="--i: 1">o</span><span style="--i: 2">u</span
+        ><span style="--i: 3">n</span><span style="--i: 4">c</span><span style="--i: 5">e</span
+        ><span style="--i: 6">b</span><span style="--i: 7">a</span><span style="--i: 8">c</span
+        ><span style="--i: 9">k</span>
+      </div>
+      <div class="bi-scene">
+        <div class="core-stage">
+          <div class="core-orbits">
+            <i class="ring r1"></i>
+            <i class="ring r2"></i>
+            <i class="ring r3"></i>
+            <div class="bi-whip">
+              <div class="orbit o1"><b></b><b></b></div>
+            </div>
+            <div class="bi-whip">
+              <div class="orbit o2"><b></b><b></b></div>
+            </div>
+            <div class="bi-whip">
+              <div class="orbit o3"><b></b></div>
+            </div>
+            <span
+              class="floater"
+              style="
+                left: 4%;
+                top: 10%;
+                background: var(--ramp-3);
+                color: var(--ramp-ink-3);
+                --tilt: -6deg;
+                --delay: 0s;
+              "
+              >9</span
+            >
+            <span
+              class="floater"
+              style="
+                left: 78%;
+                top: 4%;
+                background: var(--ramp-1);
+                color: var(--ramp-ink-1);
+                --tilt: 5deg;
+                --delay: -0.7s;
+              "
+              >3</span
+            >
+            <span
+              class="floater"
+              style="
+                left: 86%;
+                top: 22%;
+                background: var(--ramp-4);
+                color: var(--ramp-ink-4);
+                --tilt: -4deg;
+                --delay: -1.4s;
+              "
+              >15</span
+            >
+            <span
+              class="floater"
+              style="
+                left: 2%;
+                top: 74%;
+                background: var(--ramp-2);
+                color: var(--ramp-ink-2);
+                --tilt: 4deg;
+                --delay: -2.1s;
+              "
+              >6</span
+            >
+            <span
+              class="floater"
+              style="
+                left: 84%;
+                top: 78%;
+                background: var(--ramp-3);
+                color: var(--ramp-ink-3);
+                --tilt: -5deg;
+                --delay: -2.8s;
+              "
+              >12</span
+            >
+            <span
+              class="floater"
+              style="
+                left: 16%;
+                top: 90%;
+                background: var(--ramp-1);
+                color: var(--ramp-ink-1);
+                --tilt: 7deg;
+                --delay: -3.5s;
+              "
+              >2</span
+            >
+          </div>
+          <i class="bi-target"></i>
+          <div class="core-button"><i></i></div>
+          <i class="bi-shock"></i>
+          <i class="bi-shock"></i>
+          <b class="bi-spark"></b>
+        </div>
+        <div class="bi-ghost" style="--g: 1"><b></b></div>
+        <div class="bi-ghost" style="--g: 2"><b></b></div>
+        <div class="bi-ghost" style="--g: 3"><b></b></div>
+        <div class="bi-ghost" style="--g: 4"><b></b></div>
+        <div class="bi-ghost" style="--g: 5"><b></b></div>
+        <div class="bi-ghost" style="--g: 6"><b></b></div>
+        <div class="bi-ball"><b></b></div>
+      </div>
+    </div>
+    <!-- /boot-intro -->
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

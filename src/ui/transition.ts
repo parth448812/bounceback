@@ -62,8 +62,8 @@ export function crossfade(uiRoot: HTMLElement, layer: HTMLElement, o: CrossfadeO
   cancelCurrent = done;
 }
 
-/** When the UI module loaded: the shared clock for menu loop animations. */
-export const EPOCH = typeof performance === 'undefined' ? 0 : performance.now();
+/** The time origin (navigation start): the shared clock for menu loops and the boot intro (GDD §10.1a). */
+export const EPOCH = 0;
 
 /** `--phase` value: negative seconds since the epoch, so a remounted loop continues in phase. */
 export function phaseVar(now: number, epoch: number = EPOCH): string {

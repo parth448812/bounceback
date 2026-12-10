@@ -28,6 +28,7 @@ import { App } from '../ui/App';
 import { navigate, selectFocused } from '../ui/focus';
 import type { HudView, UiModel } from '../ui/model';
 import { applyTheme } from '../ui/theme';
+import { finishIntro } from '../ui/bootIntro';
 import { AppController } from './app';
 import { LogBuffer } from './errors';
 import { feedbackFor } from './feedback';
@@ -79,6 +80,35 @@ function loadFont(spec: string): Promise<unknown> {
     document.fonts.load(spec).catch(() => undefined),
     new Promise((r) => setTimeout(r, 1500)),
   ]);
+}
+
+/**
+ * Boot intro (GDD §10.1a): index.html has been playing it since first paint; once Home has had a
+ * frame to lay out, glide it onto Home and remove it. Dev/E2E `?intro=off` drops it at once.
+ */
+function handOverIntro(skip: boolean, reducedMotion: boolean): void {
+  const html = document.documentElement;
+  if (skip) {
+    document.getElementById('boot-intro')?.remove();
+    delete html.dataset['intro'];
+    return;
+  }
+  const reduce = reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Home mounts on Preact's next render: give it a few frames before measuring it.
+  const start = (framesLeft: number) => {
+    requestAnimationFrame(() => {
+      if (!document.querySelector('.home .core-stage') && framesLeft > 0) {
+        start(framesLeft - 1);
+        return;
+      }
+      void finishIntro(document, {
+        elapsedMs: performance.now(),
+        reducedMotion: reduce,
+        wait: (ms) => new Promise((r) => setTimeout(r, ms)),
+      });
+    });
+  };
+  start(30);
 }
 
 export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Promise<Booted> {
@@ -522,6 +552,10 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   sizes.observe(root);
   relayout();
   app.boot();
+  handOverIntro(
+    allowOverrides && params.get('intro') === 'off',
+    store.get().settings.reducedMotion,
+  );
   if (loaded.corrupt)
     app.showToast(
       loaded.recoveredFrom === 'backup' ? 'Save restored from backup' : 'Save data was reset',

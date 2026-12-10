@@ -1,0 +1,435 @@
+/* Boot intro "Ricochet Wordmark" (GDD §10.1a, Tech Spec §8, UI-45). Static markup in index.html reuses
+   Home's classes (styles.css) so the scene has Home's geometry. Only transform, scale, rotate and
+   opacity animate: WebKit runs those on the compositor, so the intro stays smooth while the main
+   thread parses the bundle and boots Pixi. <html data-intro>: play → out → done (bootIntro.ts). */
+#boot-intro {
+  /* Midnight, whatever the saved theme: the save isn't read before the script runs. */
+  --fg: #e9eeff;
+  --accent: #ffb454;
+  --ball: #ffffff;
+  --ramp-1: #2e3d66;
+  --ramp-2: #3b4e82;
+  --ramp-3: #5068a6;
+  --ramp-4: #6f88c7;
+  --ramp-ink-1: #f2f5ff;
+  --ramp-ink-2: #f2f5ff;
+  --ramp-ink-3: #f2f5ff;
+  --ramp-ink-4: #0f1420;
+  --font-display: 'Fredoka', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* The scene's size: Home's .core-stage. Everything in the intro is laid out in it. */
+  --S: min(84vw, 44vh, 380px);
+  --bi-out: 360ms; /* INTRO_OUT_MS */
+  --bi-end: 160ms; /* INTRO_END_MS */
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  overflow: hidden;
+  color: var(--fg);
+  font-family: var(--font-display);
+  /* Taps are absorbed while it plays; Home takes them from the handoff on. */
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  /* If the script never hands over, never leave the player stuck behind it. */
+  animation: bi-failsafe 0.3s ease-in 8s forwards;
+}
+#boot-intro * {
+  pointer-events: none !important;
+}
+#boot-intro .bi-bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 80% at 50% 0%, #1b2440, #0b0f1c);
+}
+#boot-intro .bi-scene {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  translate: -50% -50%;
+}
+#boot-intro .bi-title {
+  position: absolute;
+  left: 50%;
+  /* 6% of the scene above the scene's top edge. */
+  bottom: calc(48% + var(--S) * 0.56);
+  translate: -50% 0;
+  width: max-content;
+  margin: 0;
+  font-size: calc(var(--S) * 0.15);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+/* Timeline (s from first paint, GDD §10.1a): letters and blocks pop in (0–0.3), the ball ricochets
+   off block 6 (0.32), the "o" (0.53), block 15 (0.71) and the "c" (0.84), sinks into the Core
+   (0.99) and the Core ignites: disc, ring, plate, shockwaves, dashed rings, orbit balls (to ~1.4). */
+#boot-intro .bi-title span {
+  position: relative;
+  display: inline-block;
+  animation: bi-drop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) calc(0.04s + var(--i) * 20ms) both;
+}
+/* A hit letter jumps and flashes in the accent (an overlay copy, so only opacity animates). */
+#boot-intro .bi-title span::after {
+  position: absolute;
+  inset: 0;
+  color: var(--accent);
+  opacity: 0;
+}
+#boot-intro .bi-title span:nth-child(2)::after {
+  content: 'o';
+}
+#boot-intro .bi-title span:nth-child(5)::after {
+  content: 'c';
+}
+#boot-intro .bi-title span:nth-child(2),
+#boot-intro .bi-title span:nth-child(5) {
+  --bi-hit: 0.53s;
+  animation:
+    bi-drop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) calc(0.04s + var(--i) * 20ms) both,
+    bi-letter 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) var(--bi-hit);
+}
+#boot-intro .bi-title span:nth-child(5) {
+  --bi-hit: 0.84s;
+}
+#boot-intro .bi-title span:nth-child(2)::after,
+#boot-intro .bi-title span:nth-child(5)::after {
+  animation: bi-flash 0.7s ease-out var(--bi-hit) forwards;
+}
+/* Neighbours wobble a little. */
+#boot-intro .bi-title span:nth-child(1),
+#boot-intro .bi-title span:nth-child(3) {
+  --bi-hit: 0.56s;
+}
+#boot-intro .bi-title span:nth-child(4),
+#boot-intro .bi-title span:nth-child(6) {
+  --bi-hit: 0.87s;
+}
+#boot-intro .bi-title span:is(:nth-child(1), :nth-child(3), :nth-child(4), :nth-child(6)) {
+  animation:
+    bi-drop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) calc(0.04s + var(--i) * 20ms) both,
+    bi-nudge 0.4s ease-out var(--bi-hit);
+}
+
+/* The ball: launched from below, it banks off two blocks and two letters into the Core.
+   Positions are fractions of the scene (--S); the letters sit 0.06 S above its top. */
+#boot-intro .bi-ball,
+#boot-intro .bi-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  animation: bi-path 0.93s linear 0.06s both;
+}
+#boot-intro .bi-ghost {
+  animation-delay: calc(0.06s + var(--g) * 14ms);
+}
+#boot-intro .bi-ball b,
+#boot-intro .bi-ghost b {
+  display: block;
+  width: calc(var(--S) * 0.054);
+  height: calc(var(--S) * 0.054);
+  margin: calc(var(--S) * -0.027);
+  border-radius: 50%;
+  background: var(--ball);
+}
+#boot-intro .bi-ball b {
+  box-shadow:
+    0 0 10px var(--ball),
+    0 0 24px color-mix(in srgb, var(--ball) 60%, transparent);
+}
+#boot-intro .bi-ghost b {
+  scale: calc(1 - var(--g) * 0.09);
+  opacity: calc(0.5 - var(--g) * 0.07);
+}
+/* Dashed halo marking where the Core will light up. */
+#boot-intro .bi-target {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px dashed color-mix(in srgb, var(--accent) 65%, transparent);
+  animation:
+    bi-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) 0.1s both,
+    spin 4s linear infinite,
+    bi-fade 0.12s ease-in 0.97s forwards;
+}
+
+/* Ignition when the ball lands: spark, then disc, ring and plate, with two shockwaves. */
+#boot-intro .bi-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 16px #fff,
+    0 0 40px var(--accent);
+  animation:
+    bi-spark 0.3s cubic-bezier(0.2, 1.8, 0.4, 1) 0.96s both,
+    bi-fade 0.18s ease-in 1.2s forwards;
+}
+#boot-intro .core-button {
+  animation: bi-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 1.06s both;
+}
+#boot-intro .core-button i {
+  animation:
+    bi-pop 0.45s cubic-bezier(0.2, 1.7, 0.4, 1) 0.98s both,
+    pulse 2.4s ease-in-out infinite;
+}
+#boot-intro .core-button::before {
+  animation:
+    bi-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 1.02s both,
+    pulse 2.4s ease-in-out infinite;
+}
+#boot-intro .bi-shock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  opacity: 0;
+  animation: bi-shock 0.6s cubic-bezier(0.1, 0.7, 0.3, 1) 1s forwards;
+}
+#boot-intro .bi-shock + .bi-shock {
+  border-width: 2px;
+  --bi-ss: 4.2;
+  animation-delay: 1.1s;
+}
+
+/* The dashed rings spring out (inner first), keeping Home's slow spin. */
+#boot-intro .core-orbits .r1 {
+  animation:
+    bi-pop 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) 1.06s both,
+    spin 40s linear infinite;
+}
+#boot-intro .core-orbits .r2 {
+  animation:
+    bi-pop 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) 1.11s both,
+    spin 55s linear infinite reverse;
+}
+#boot-intro .core-orbits .r3 {
+  animation:
+    bi-pop 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) 1.16s both,
+    spin 40s linear infinite;
+}
+/* Orbit balls whip in from a fast spin; the orbit inside keeps Home's own spin (same clock). */
+#boot-intro .bi-whip {
+  position: absolute;
+  inset: 0;
+  animation: bi-whip 0.7s cubic-bezier(0.15, 0.6, 0.25, 1) 1.06s both;
+}
+#boot-intro .bi-whip:nth-of-type(2) {
+  animation-delay: 1.12s;
+}
+#boot-intro .bi-whip:nth-of-type(3) {
+  animation-delay: 1.18s;
+}
+#boot-intro .orbit {
+  animation-delay: 0s;
+}
+/* The blocks pop in first (the ball needs them), float like Home's, and get knocked when hit. */
+#boot-intro .floater {
+  --bi-n: 0;
+  animation:
+    bi-floater 0.4s cubic-bezier(0.2, 1.7, 0.4, 1) calc(var(--bi-n) * 30ms) both,
+    float-pulse 3.2s ease-in-out var(--delay) infinite;
+}
+#boot-intro .floater:nth-of-type(2) {
+  --bi-n: 1;
+}
+#boot-intro .floater:nth-of-type(3) {
+  --bi-n: 2;
+  --bi-kx: 1;
+  --bi-hit: 0.71s;
+}
+#boot-intro .floater:nth-of-type(4) {
+  --bi-n: 3;
+  --bi-kx: -1;
+  --bi-hit: 0.32s;
+}
+#boot-intro .floater:nth-of-type(5) {
+  --bi-n: 4;
+}
+#boot-intro .floater:nth-of-type(6) {
+  --bi-n: 5;
+}
+#boot-intro .floater:is(:nth-of-type(3), :nth-of-type(4)) {
+  animation:
+    bi-floater 0.4s cubic-bezier(0.2, 1.7, 0.4, 1) calc(var(--bi-n) * 30ms) both,
+    float-pulse 3.2s ease-in-out var(--delay) infinite,
+    bi-knock 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) var(--bi-hit);
+}
+
+/* Handoff: the scene and title glide onto Home's Core and title while the backdrop fades. */
+html[data-intro='out'] #boot-intro,
+html[data-intro='done'] #boot-intro {
+  pointer-events: none;
+}
+html[data-intro='out'] #boot-intro .bi-bg,
+html[data-intro='done'] #boot-intro .bi-bg {
+  opacity: 0;
+  transition: opacity var(--bi-out) ease-out;
+}
+#boot-intro .bi-scene,
+#boot-intro .bi-title {
+  transition: transform var(--bi-out) cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+html[data-intro='done'] #boot-intro {
+  opacity: 0;
+  transition: opacity var(--bi-end) ease-in;
+}
+/* Home under the intro: its own Core and title wait under the moving copy; its entrance waits. */
+html[data-intro='out'] .home .core-stage,
+html[data-intro='out'] .home .home-title {
+  visibility: hidden;
+}
+html[data-intro] .home.intro .home-title {
+  animation: none;
+}
+html[data-intro='play'] .home.intro .home-stats,
+html[data-intro='play'] .home.intro .home-stats .stat-chip,
+html[data-intro='play'] .home.intro .home-nav {
+  animation-play-state: paused;
+}
+
+/* iOS Reduce Motion: the finished scene, no motion; bootIntro.ts fades it into Home. */
+@media (prefers-reduced-motion: reduce) {
+  #boot-intro *,
+  #boot-intro *::before,
+  #boot-intro *::after {
+    animation: none !important;
+  }
+  #boot-intro .bi-spark,
+  #boot-intro .bi-shock,
+  #boot-intro .bi-target,
+  #boot-intro .bi-ball,
+  #boot-intro .bi-ghost {
+    display: none;
+  }
+}
+
+@keyframes bi-pop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes bi-spark {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes bi-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes bi-shock {
+  from {
+    opacity: 0.9;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(var(--bi-ss, 2.6));
+  }
+}
+@keyframes bi-whip {
+  from {
+    transform: rotate(-400deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+}
+@keyframes bi-floater {
+  from {
+    transform: scale(0) rotate(-30deg);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes bi-drop {
+  from {
+    transform: translateY(0.8em) scale(0.4);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+/* Ball path in scene fractions; constant speed, easing into the Core. */
+@keyframes bi-path {
+  0% {
+    transform: translate(calc(var(--S) * 1.1), calc(var(--S) * 1.12));
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  27.6% {
+    transform: translate(calc(var(--S) * 0.157), calc(var(--S) * 0.77));
+  }
+  50.9% {
+    transform: translate(calc(var(--S) * 0.229), calc(var(--S) * -0.075));
+  }
+  70.2% {
+    transform: translate(calc(var(--S) * 0.833), calc(var(--S) * 0.275));
+  }
+  84.2% {
+    transform: translate(calc(var(--S) * 0.474), calc(var(--S) * -0.075));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.6);
+  }
+  96% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--S) * 0.5), calc(var(--S) * 0.5)) scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes bi-letter {
+  30% {
+    transform: translateY(-0.28em) scale(1.12, 0.9);
+  }
+}
+@keyframes bi-nudge {
+  35% {
+    transform: translateY(-0.1em);
+  }
+}
+@keyframes bi-flash {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes bi-knock {
+  30% {
+    transform: translateX(calc(var(--bi-kx) * 18%)) scale(1.18, 0.86);
+  }
+}
+@keyframes bi-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

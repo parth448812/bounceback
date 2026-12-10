@@ -18,7 +18,15 @@ const html = readFileSync(join(__dirname, '../../index.html'), 'utf8');
 
 function rect(el: Element, b: Box) {
   (el as HTMLElement).getBoundingClientRect = () =>
-    ({ ...b, left: b.x, top: b.y, right: b.x + b.w, bottom: b.y + b.h, width: b.w, height: b.h }) as unknown as DOMRect;
+    ({
+      ...b,
+      left: b.x,
+      top: b.y,
+      right: b.x + b.w,
+      bottom: b.y + b.h,
+      width: b.w,
+      height: b.h,
+    }) as unknown as DOMRect;
 }
 
 function setup(opts: { home?: boolean; intro?: boolean } = {}) {
@@ -59,18 +67,18 @@ describe('boot intro (GDD §10.1a)', () => {
     expect(intro).not.toBeNull();
     expect(html).toMatch(/<div id="boot-intro"[^>]*aria-hidden="true"/);
     const body = intro?.[1] ?? '';
-    const floaters = [...body.matchAll(/class="floater"[^>]*style="([^"]*)"[^>]*>(\d+)</g)];
+    const floaters = [...body.matchAll(/class="floater"\s*style="([^"]*)"\s*>(\d+)</g)];
     expect(floaters).toHaveLength(FLOATERS.length);
     floaters.forEach((m, i) => {
       const [x, y, step, hp, tilt] = FLOATERS[i] ?? [];
-      const style = m[1] ?? '';
+      const style = (m[1] ?? '').replace(/\s+/g, ' ');
       expect(style).toContain(`left: ${x}%`);
       expect(style).toContain(`top: ${y}%`);
       expect(style).toContain(`var(--ramp-${step})`);
       expect(style).toContain(`--tilt: ${tilt}deg`);
       expect(Number(m[2])).toBe(hp);
     });
-    const letters = [...body.matchAll(/<span style="--i: \d+">(\w)<\/span>/g)].map((m) => m[1]);
+    const letters = [...body.matchAll(/<span style="--i: \d+">(\w)<\/span\s*>/g)].map((m) => m[1]);
     expect(letters.join('')).toBe('Bounceback');
     expect(html.indexOf('boot-intro.css')).toBeLessThan(html.indexOf('styles.css'));
   });

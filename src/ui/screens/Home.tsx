@@ -29,7 +29,7 @@ const DIFFICULTIES: readonly [Difficulty, string][] = [
 ];
 
 /** Decorative blocks floating around the Core: [left %, top %, ramp step 1–4, HP, tilt°]. */
-const FLOATERS: readonly (readonly [number, number, 1 | 2 | 3 | 4, number, number])[] = [
+export const FLOATERS: readonly (readonly [number, number, 1 | 2 | 3 | 4, number, number])[] = [
   [4, 10, 3, 9, -6],
   [78, 4, 1, 3, 5],
   [86, 22, 4, 15, -4],
