@@ -3,74 +3,31 @@
   "runs": [
     {
       "id": "GLD-04",
-      "seed": 5,
+      "seed": 7,
       "ability": "powerShot",
       "moves": [
         {
-          "aim": 56,
-          "placement": null,
+          "aim": 8,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 4
+            },
+            "dir": "\\"
+          },
           "ability": false
         },
         {
-          "aim": 56,
+          "aim": 104,
           "placement": {
-            "type": "bumper",
+            "type": "mirror",
             "at": {
               "row": 3,
-              "col": 6
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 8,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 184,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 6
-            },
-            "dir": "\\"
-          },
-          "ability": false
-        },
-        {
-          "aim": 168,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 3
-            },
-            "dir": "\\"
-          },
-          "ability": false
-        },
-        {
-          "aim": 168,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
               "col": 7
             },
             "dir": "\\"
           },
-          "ability": false
-        },
-        {
-          "aim": 168,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 168,
-          "placement": null,
           "ability": false
         },
         {
@@ -78,10 +35,31 @@
           "placement": {
             "type": "bumper",
             "at": {
-              "row": 3,
-              "col": 4
+              "row": 4,
+              "col": 2
             }
           },
+          "ability": false
+        },
+        {
+          "aim": 24,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 1
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 40,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 312,
+          "placement": null,
           "ability": false
         },
         {
@@ -89,63 +67,28 @@
           "placement": {
             "type": "mirror",
             "at": {
-              "row": 3,
-              "col": 7
+              "row": 2,
+              "col": 2
             },
-            "dir": "\\"
+            "dir": "/"
           },
           "ability": false
         },
         {
-          "aim": 24,
+          "aim": 120,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 4
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 104,
           "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 152,
-          "placement": {
-            "type": "bumper",
-            "at": {
-              "row": 3,
-              "col": 2
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 152,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 3,
-              "col": 3
-            },
-            "dir": "/"
-          },
-          "ability": false
-        },
-        {
-          "aim": 200,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 2
-            },
-            "dir": "/"
-          },
-          "ability": false
-        },
-        {
-          "aim": 88,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 3
-            },
-            "dir": "\\"
-          },
           "ability": false
         },
         {
@@ -154,166 +97,92 @@
             "type": "mirror",
             "at": {
               "row": 2,
-              "col": 4
+              "col": 6
             },
-            "dir": "/"
+            "dir": "\\"
           },
           "ability": false
         },
         {
-          "aim": 40,
-          "placement": {
-            "type": "booster",
-            "at": {
-              "row": 3,
-              "col": 3
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 120,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 88,
+          "aim": 184,
           "placement": {
             "type": "bumper",
             "at": {
               "row": 2,
-              "col": 6
+              "col": 0
             }
           },
           "ability": false
         },
         {
-          "aim": 40,
+          "aim": 104,
           "placement": null,
           "ability": true
         },
         {
-          "aim": 24,
+          "aim": 312,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 104,
           "placement": {
-            "type": "booster",
+            "type": "mirror",
             "at": {
               "row": 2,
-              "col": 3
-            }
+              "col": 7
+            },
+            "dir": "\\"
           },
           "ability": false
         },
         {
           "aim": 40,
           "placement": {
-            "type": "portal",
-            "entry": {
-              "row": 2,
-              "col": 4
-            },
-            "exit": {
-              "row": 2,
-              "col": 3
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 88,
-          "placement": {
             "type": "bumper",
             "at": {
               "row": 2,
-              "col": 8
+              "col": 4
             }
           },
           "ability": false
         },
         {
           "aim": 72,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 4
-            },
-            "dir": "/"
-          },
-          "ability": false
-        },
-        {
-          "aim": 8,
           "placement": null,
           "ability": false
         },
         {
           "aim": 248,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 24,
           "placement": {
             "type": "mirror",
             "at": {
-              "row": 4,
-              "col": 5
-            },
-            "dir": "/"
-          },
-          "ability": false
-        },
-        {
-          "aim": 152,
-          "placement": {
-            "type": "bumper",
-            "at": {
-              "row": 5,
-              "col": 7
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 40,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 6,
-              "col": 4
+              "row": 3,
+              "col": 2
             },
             "dir": "\\"
           },
           "ability": false
         },
         {
-          "aim": 168,
+          "aim": 40,
           "placement": {
             "type": "mirror",
             "at": {
-              "row": 2,
-              "col": 6
+              "row": 4,
+              "col": 4
             },
             "dir": "/"
           },
           "ability": false
         },
         {
-          "aim": 40,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 264,
+          "aim": 280,
           "placement": {
-            "type": "portal",
-            "entry": {
-              "row": 9,
-              "col": 2
-            },
-            "exit": {
-              "row": 2,
-              "col": 4
+            "type": "booster",
+            "at": {
+              "row": 5,
+              "col": 8
             }
           },
           "ability": true
@@ -321,70 +190,10 @@
         {
           "aim": 264,
           "placement": {
-            "type": "booster",
-            "at": {
-              "row": 2,
-              "col": 5
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 8,
-          "placement": {
-            "type": "booster",
-            "at": {
-              "row": 2,
-              "col": 2
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 56,
-          "placement": {
-            "type": "splitter",
-            "at": {
-              "row": 2,
-              "col": 4
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 40,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 4
-            },
-            "dir": "\\"
-          },
-          "ability": false
-        },
-        {
-          "aim": 280,
-          "placement": {
-            "type": "portal",
-            "entry": {
-              "row": 2,
-              "col": 7
-            },
-            "exit": {
-              "row": 2,
-              "col": 6
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 24,
-          "placement": {
             "type": "bumper",
             "at": {
-              "row": 2,
-              "col": 6
+              "row": 3,
+              "col": 8
             }
           },
           "ability": false
@@ -395,307 +204,9 @@
             "type": "mirror",
             "at": {
               "row": 3,
-              "col": 7
-            },
-            "dir": "/"
-          },
-          "ability": false
-        },
-        {
-          "aim": 312,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 4,
-              "col": 5
-            },
-            "dir": "/"
-          },
-          "ability": false
-        }
-      ],
-      "hashes": [
-        "0f22a0ae1fd09e96",
-        "7707c298ff03e15b",
-        "6e1c161af7881b39",
-        "0eb1d7a5153d058a",
-        "ae27f2f8dc0ae4f0",
-        "c2624c0a85e3fd02",
-        "80e4e5844f131716",
-        "36b1fb3eab4e51e1",
-        "778bd655511fa122",
-        "424220258a4e72d7",
-        "6d5aeab8b4b27908",
-        "05c18c3d06452109",
-        "de9c843cc19cff6f",
-        "517be572bd381a21",
-        "749fd8ad4a6b8752",
-        "37e59b5f635aea67",
-        "1dc1461c3aa09d51",
-        "6a03b222f917c4b8",
-        "f69956da2a0c1a1b",
-        "8bcb1d33f02b2e18",
-        "9501c85fed23e8a3",
-        "ddc4b811207530ba",
-        "92eca9c731e38031",
-        "8df75399cd0d2295",
-        "6432a5bc1c81b7b9",
-        "3b666ff7bdf68253",
-        "cbb7cc1f464b32d5",
-        "9436a6cfb740e75b",
-        "761a6e24f8b4d9d8",
-        "63441dbade7fba5e",
-        "b9f65b8fb9791190",
-        "69fe2fa8b1b2f98b",
-        "efda2dae35d9edca",
-        "284c86ae0ca7f721",
-        "a5c27af394d84815",
-        "3eccd7310f1167f9",
-        "cc2646679cf57567",
-        "2a799c49e5e971a2",
-        "1c0a39ba220ea854",
-        "d8e5591f0b0364b5"
-      ],
-      "final": {
-        "phase": "AIMING",
-        "turn": 41
-      }
-    },
-    {
-      "id": "GLD-04",
-      "seed": 5,
-      "ability": "shockwave",
-      "moves": [
-        {
-          "aim": 56,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 56,
-          "placement": {
-            "type": "bumper",
-            "at": {
-              "row": 3,
-              "col": 6
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 8,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 184,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 6
-            },
-            "dir": "\\"
-          },
-          "ability": false
-        },
-        {
-          "aim": 168,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 3
-            },
-            "dir": "\\"
-          },
-          "ability": false
-        },
-        {
-          "aim": 168,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 7
-            },
-            "dir": "\\"
-          },
-          "ability": false
-        },
-        {
-          "aim": 168,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 168,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 264,
-          "placement": {
-            "type": "bumper",
-            "at": {
-              "row": 3,
-              "col": 4
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 248,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 3,
-              "col": 7
-            },
-            "dir": "\\"
-          },
-          "ability": false
-        },
-        {
-          "aim": 24,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 152,
-          "placement": {
-            "type": "bumper",
-            "at": {
-              "row": 3,
-              "col": 2
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 152,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 3,
-              "col": 3
-            },
-            "dir": "/"
-          },
-          "ability": false
-        },
-        {
-          "aim": 200,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
               "col": 2
             },
-            "dir": "/"
-          },
-          "ability": false
-        },
-        {
-          "aim": 88,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 3
-            },
             "dir": "\\"
-          },
-          "ability": false
-        },
-        {
-          "aim": 184,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 4
-            },
-            "dir": "/"
-          },
-          "ability": false
-        },
-        {
-          "aim": 40,
-          "placement": {
-            "type": "booster",
-            "at": {
-              "row": 3,
-              "col": 3
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 120,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 88,
-          "placement": {
-            "type": "bumper",
-            "at": {
-              "row": 2,
-              "col": 6
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 280,
-          "placement": null,
-          "ability": true
-        },
-        {
-          "aim": 312,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 40,
-          "placement": {
-            "type": "booster",
-            "at": {
-              "row": 2,
-              "col": 4
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 72,
-          "placement": {
-            "type": "portal",
-            "entry": {
-              "row": 9,
-              "col": 8
-            },
-            "exit": {
-              "row": 2,
-              "col": 7
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 40,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 120,
-          "placement": {
-            "type": "bumper",
-            "at": {
-              "row": 4,
-              "col": 6
-            }
           },
           "ability": false
         },
@@ -705,31 +216,44 @@
             "type": "mirror",
             "at": {
               "row": 2,
-              "col": 4
+              "col": 3
             },
             "dir": "\\"
           },
           "ability": false
         },
         {
-          "aim": 296,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 3,
-              "col": 6
-            },
-            "dir": "\\"
-          },
+          "aim": 104,
+          "placement": null,
           "ability": false
         },
         {
-          "aim": 8,
+          "aim": 280,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 280,
           "placement": {
             "type": "booster",
             "at": {
-              "row": 2,
-              "col": 6
+              "row": 4,
+              "col": 4
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 104,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 9,
+              "col": 5
+            },
+            "exit": {
+              "row": 4,
+              "col": 4
             }
           },
           "ability": false
@@ -740,15 +264,37 @@
           "ability": false
         },
         {
-          "aim": 312,
-          "placement": null,
+          "aim": 200,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 3,
+              "col": 1
+            }
+          },
           "ability": false
         },
         {
-          "aim": 264,
+          "aim": 8,
           "placement": {
-            "type": "bumper",
+            "type": "mirror",
             "at": {
+              "row": 3,
+              "col": 7
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 280,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 9,
+              "col": 5
+            },
+            "exit": {
               "row": 2,
               "col": 4
             }
@@ -756,24 +302,18 @@
           "ability": false
         },
         {
-          "aim": 56,
+          "aim": 24,
           "placement": {
-            "type": "mirror",
+            "type": "bumper",
             "at": {
               "row": 2,
-              "col": 6
-            },
-            "dir": "/"
+              "col": 7
+            }
           },
           "ability": false
         },
         {
-          "aim": 264,
-          "placement": null,
-          "ability": true
-        },
-        {
-          "aim": 120,
+          "aim": 216,
           "placement": {
             "type": "mirror",
             "at": {
@@ -785,116 +325,129 @@
           "ability": false
         },
         {
-          "aim": 296,
-          "placement": {
-            "type": "splitter",
-            "at": {
-              "row": 2,
-              "col": 2
-            }
-          },
+          "aim": 40,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 200,
+          "placement": null,
           "ability": false
         },
         {
           "aim": 8,
           "placement": {
-            "type": "portal",
-            "entry": {
-              "row": 9,
+            "type": "bumper",
+            "at": {
+              "row": 5,
               "col": 2
-            },
-            "exit": {
-              "row": 2,
-              "col": 3
             }
           },
-          "ability": false
+          "ability": true
         },
         {
-          "aim": 184,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 216,
+          "aim": 136,
           "placement": {
-            "type": "portal",
-            "entry": {
-              "row": 9,
+            "type": "mirror",
+            "at": {
+              "row": 2,
               "col": 2
             },
-            "exit": {
-              "row": 3,
-              "col": 1
-            }
+            "dir": "\\"
           },
           "ability": false
         },
         {
-          "aim": 280,
+          "aim": 104,
           "placement": {
             "type": "booster",
             "at": {
-              "row": 3,
+              "row": 2,
               "col": 7
             }
           },
           "ability": false
         },
         {
-          "aim": 88,
+          "aim": 40,
           "placement": {
             "type": "mirror",
             "at": {
-              "row": 4,
+              "row": 2,
               "col": 2
             },
-            "dir": "\\"
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 104,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 2,
+              "col": 6
+            },
+            "exit": {
+              "row": 2,
+              "col": 7
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": {
+            "type": "splitter",
+            "at": {
+              "row": 2,
+              "col": 5
+            }
           },
           "ability": false
         }
       ],
       "hashes": [
-        "79b1bc51565c6924",
-        "8a93a37e88afc38d",
-        "6464b313cd450a47",
-        "2f492f35396f7800",
-        "4abb492197529bca",
-        "5601804b0368cf4c",
-        "76e61550ec5c9ed4",
-        "14090b6ebc17bef7",
-        "11a3b0d3a5b1c7b0",
-        "8987cd2143fda36d",
-        "85cc38f636d2050a",
-        "e6e63055df1b031f",
-        "f80732f1ed04c1b5",
-        "d6e39b20d58769ff",
-        "b2e0c86b9aa8ce14",
-        "6a8837b9833f0cd5",
-        "ea72242779191ae3",
-        "2d5ea1ad2943f48a",
-        "0d0c09e9204fb231",
-        "ae98f3dcfa3cad85",
-        "7db3989ccfed3236",
-        "f54443eccd779bfb",
-        "3df12f5b2b18ec3a",
-        "ce793f69826c79e5",
-        "a4edaa7f3fa659e1",
-        "6e7c5e3672282bbb",
-        "16346020d4195402",
-        "a87eeeeaa234d561",
-        "27c1258162150e8c",
-        "2abd1fef53a23b37",
-        "0950618ed4101150",
-        "dee87fd15f92d4c2",
-        "75837cd2c9aacc83",
-        "ea468b23709a7caa",
-        "b22287b039f117ce",
-        "353aba22b16f24ad",
-        "9f768a79c9d11074",
-        "e592cd26f5d6fc94",
-        "4e39311bc1917019",
-        "00063a4fb288d777"
+        "911924f33a3fd4df",
+        "6afe49b638c97702",
+        "754fb16dd206b356",
+        "bc4c83a8a7a552cb",
+        "d171917be998af81",
+        "ac6d99e77b22d283",
+        "c2958a4adae23581",
+        "d4e6d0ddd66782f9",
+        "81e8388504768d8f",
+        "6d1aea9c7e38ac13",
+        "bcfd387bbe1fc802",
+        "7462a6969285b563",
+        "2a3aa6d405711482",
+        "c4ecab4ba617cdb7",
+        "856d671f9015e3bc",
+        "c8baa07f07258741",
+        "1d10b88743590317",
+        "77a11cceade50b14",
+        "f8c7a4e940a623ed",
+        "03393292d9a8dcfc",
+        "b060695e46106d31",
+        "b107cfc4692b86f9",
+        "3d4863bd4b10dc08",
+        "3061f0367fb8bcc7",
+        "70ca6f7ef7f72bb6",
+        "27f9ccea83259d77",
+        "c409675c97bf31e6",
+        "8034c73a4bea5119",
+        "31ad496998dbbc89",
+        "0b21d0fb38c391a4",
+        "1aabeb8a06602cc7",
+        "ac1233d5911d5c51",
+        "dc09fab87ec4f183",
+        "c7f723cc530eb81d",
+        "0257d20baea1b967",
+        "51c838b05e0753f7",
+        "e0046e91e3179905",
+        "2679b6517bd8dfb1",
+        "caef2db583c01fbf",
+        "ac1686a4fc42043e"
       ],
       "final": {
         "phase": "AIMING",
@@ -903,74 +456,31 @@
     },
     {
       "id": "GLD-04",
-      "seed": 5,
-      "ability": "pierce",
+      "seed": 7,
+      "ability": "shockwave",
       "moves": [
         {
-          "aim": 56,
-          "placement": null,
+          "aim": 8,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 4
+            },
+            "dir": "\\"
+          },
           "ability": false
         },
         {
-          "aim": 56,
+          "aim": 104,
           "placement": {
-            "type": "bumper",
+            "type": "mirror",
             "at": {
               "row": 3,
-              "col": 6
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 8,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 184,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 6
-            },
-            "dir": "\\"
-          },
-          "ability": false
-        },
-        {
-          "aim": 168,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 3
-            },
-            "dir": "\\"
-          },
-          "ability": false
-        },
-        {
-          "aim": 168,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
               "col": 7
             },
             "dir": "\\"
           },
-          "ability": false
-        },
-        {
-          "aim": 168,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 168,
-          "placement": null,
           "ability": false
         },
         {
@@ -978,10 +488,31 @@
           "placement": {
             "type": "bumper",
             "at": {
-              "row": 3,
-              "col": 4
+              "row": 4,
+              "col": 2
             }
           },
+          "ability": false
+        },
+        {
+          "aim": 24,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 1
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 40,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 312,
+          "placement": null,
           "ability": false
         },
         {
@@ -989,63 +520,28 @@
           "placement": {
             "type": "mirror",
             "at": {
-              "row": 3,
-              "col": 7
+              "row": 2,
+              "col": 2
             },
-            "dir": "\\"
+            "dir": "/"
           },
           "ability": false
         },
         {
-          "aim": 24,
+          "aim": 120,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 4
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 104,
           "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 152,
-          "placement": {
-            "type": "bumper",
-            "at": {
-              "row": 3,
-              "col": 2
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 152,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 3,
-              "col": 3
-            },
-            "dir": "/"
-          },
-          "ability": false
-        },
-        {
-          "aim": 200,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 2
-            },
-            "dir": "/"
-          },
-          "ability": false
-        },
-        {
-          "aim": 88,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 3
-            },
-            "dir": "\\"
-          },
           "ability": false
         },
         {
@@ -1054,6 +550,72 @@
             "type": "mirror",
             "at": {
               "row": 2,
+              "col": 6
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 184,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 0
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 280,
+          "placement": null,
+          "ability": true
+        },
+        {
+          "aim": 296,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 4
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 72,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 104,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 56,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 232,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 3,
+              "col": 8
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 184,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
               "col": 4
             },
             "dir": "/"
@@ -1061,53 +623,28 @@
           "ability": false
         },
         {
-          "aim": 40,
-          "placement": {
-            "type": "booster",
-            "at": {
-              "row": 3,
-              "col": 3
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 120,
+          "aim": 152,
           "placement": null,
           "ability": false
         },
         {
-          "aim": 88,
+          "aim": 24,
           "placement": {
-            "type": "bumper",
+            "type": "mirror",
             "at": {
               "row": 2,
-              "col": 6
-            }
+              "col": 0
+            },
+            "dir": "\\"
           },
           "ability": false
         },
         {
-          "aim": 280,
+          "aim": 152,
           "placement": {
             "type": "booster",
             "at": {
-              "row": 3,
-              "col": 7
-            }
-          },
-          "ability": true
-        },
-        {
-          "aim": 232,
-          "placement": {
-            "type": "portal",
-            "entry": {
-              "row": 9,
-              "col": 8
-            },
-            "exit": {
-              "row": 4,
+              "row": 2,
               "col": 2
             }
           },
@@ -1118,8 +655,145 @@
           "placement": {
             "type": "bumper",
             "at": {
-              "row": 5,
+              "row": 2,
+              "col": 2
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 264,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 4
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 280,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 5
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 104,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 72,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 4,
+              "col": 5
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 296,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 104,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 24,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 9,
+              "col": 5
+            },
+            "exit": {
+              "row": 2,
+              "col": 4
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 232,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 3,
+              "col": 5
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 8,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 3
+            },
+            "dir": "/"
+          },
+          "ability": true
+        },
+        {
+          "aim": 312,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 2,
+              "col": 2
+            },
+            "exit": {
+              "row": 2,
+              "col": 1
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 56,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 3,
               "col": 0
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 296,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 4,
+              "col": 6
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 312,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 4,
+              "col": 6
             }
           },
           "ability": false
@@ -1130,14 +804,100 @@
             "type": "mirror",
             "at": {
               "row": 4,
-              "col": 6
+              "col": 7
             },
             "dir": "\\"
           },
           "ability": false
         },
         {
+          "aim": 184,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 3,
+              "col": 8
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 120,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": null,
+          "ability": false
+        },
+        {
           "aim": 56,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 8
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        }
+      ],
+      "hashes": [
+        "26f709f8bc74cd01",
+        "d77986e16041dfac",
+        "2ac5ea06ea4565b0",
+        "d75006ecbd9dfcf9",
+        "4dcc59fc74bbb36f",
+        "c055dc73c32fac51",
+        "d7a8d1b29da7ccdb",
+        "09349a1d69607377",
+        "f870bb23b8939911",
+        "6f806789ff36dc15",
+        "0d32d457f0566dac",
+        "116baa90b09a58e8",
+        "b42eea2b5ccdfda5",
+        "34b2fee574f54145",
+        "edd1afcac793ff35",
+        "b143f2f73e800cfe",
+        "9d2f6cf86f343713",
+        "a4049d550a8295ed",
+        "a593f3e97319aa54",
+        "2c8bedfa0a32f68a",
+        "b67f968485de3dcf",
+        "7795f8a6c11bd1f0",
+        "d99512783bc2985f",
+        "158b1a3eaea7b002",
+        "5a8ce96dc7758d5d",
+        "3c0c0b82d5c5e127",
+        "910a64e42030fcba",
+        "d2960834cc410435",
+        "d79f798412f90403",
+        "31b504dd2d05a2e5",
+        "cbb172af111edfe1",
+        "6e3809ae3bf86210",
+        "35f2363913824a5e",
+        "27e473af12bdfa4f",
+        "e90cb037cd256f36",
+        "ed246ded5c5d9a96",
+        "08d5f309ef6b68d2",
+        "d25b635cb56814d5",
+        "2d8bb7ecc4c92aad",
+        "3540c7ef6ec21bd0"
+      ],
+      "final": {
+        "phase": "AIMING",
+        "turn": 41
+      }
+    },
+    {
+      "id": "GLD-04",
+      "seed": 7,
+      "ability": "pierce",
+      "moves": [
+        {
+          "aim": 8,
           "placement": {
             "type": "mirror",
             "at": {
@@ -1149,8 +909,15 @@
           "ability": false
         },
         {
-          "aim": 136,
-          "placement": null,
+          "aim": 104,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 7
+            },
+            "dir": "\\"
+          },
           "ability": false
         },
         {
@@ -1158,196 +925,403 @@
           "placement": {
             "type": "bumper",
             "at": {
-              "row": 2,
+              "row": 4,
               "col": 2
             }
           },
           "ability": false
         },
         {
-          "aim": 168,
+          "aim": 24,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 1
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 40,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 312,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 248,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 2
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 120,
           "placement": {
             "type": "mirror",
             "at": {
               "row": 3,
-              "col": 5
+              "col": 4
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 104,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 184,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 6
             },
             "dir": "\\"
           },
+          "ability": false
+        },
+        {
+          "aim": 184,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 0
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 280,
+          "placement": null,
           "ability": true
         },
         {
-          "aim": 8,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 8,
+          "aim": 296,
           "placement": {
             "type": "mirror",
             "at": {
-              "row": 3,
-              "col": 2
-            },
-            "dir": "\\"
-          },
-          "ability": false
-        },
-        {
-          "aim": 264,
-          "placement": {
-            "type": "portal",
-            "entry": {
-              "row": 3,
-              "col": 5
-            },
-            "exit": {
-              "row": 3,
-              "col": 6
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 264,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 8,
-          "placement": null,
-          "ability": false
-        },
-        {
-          "aim": 216,
-          "placement": {
-            "type": "booster",
-            "at": {
-              "row": 5,
+              "row": 2,
               "col": 4
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 56,
-          "placement": {
-            "type": "booster",
-            "at": {
-              "row": 5,
-              "col": 6
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 56,
-          "placement": {
-            "type": "splitter",
-            "at": {
-              "row": 2,
-              "col": 2
-            }
-          },
-          "ability": false
-        },
-        {
-          "aim": 56,
-          "placement": {
-            "type": "mirror",
-            "at": {
-              "row": 2,
-              "col": 6
             },
             "dir": "\\"
           },
           "ability": false
         },
         {
-          "aim": 40,
-          "placement": {
-            "type": "portal",
-            "entry": {
-              "row": 9,
-              "col": 8
-            },
-            "exit": {
-              "row": 3,
-              "col": 7
-            }
-          },
+          "aim": 72,
+          "placement": null,
           "ability": false
         },
         {
-          "aim": 40,
+          "aim": 104,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 56,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 232,
           "placement": {
             "type": "bumper",
             "at": {
               "row": 3,
-              "col": 4
+              "col": 8
             }
           },
           "ability": false
         },
         {
           "aim": 184,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 4
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 152,
           "placement": null,
           "ability": false
         },
         {
-          "aim": 40,
+          "aim": 24,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 0
+            },
+            "dir": "\\"
+          },
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 2,
+              "col": 2
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 2,
+              "col": 2
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 264,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 4
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 280,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 5
+            },
+            "dir": "/"
+          },
+          "ability": false
+        },
+        {
+          "aim": 104,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 72,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 4,
+              "col": 5
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 296,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 104,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 24,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 9,
+              "col": 5
+            },
+            "exit": {
+              "row": 2,
+              "col": 4
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 232,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 3,
+              "col": 5
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 8,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 4
+            },
+            "dir": "/"
+          },
+          "ability": true
+        },
+        {
+          "aim": 232,
+          "placement": {
+            "type": "portal",
+            "entry": {
+              "row": 2,
+              "col": 3
+            },
+            "exit": {
+              "row": 2,
+              "col": 2
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 88,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 3,
+              "col": 6
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 56,
           "placement": {
             "type": "mirror",
             "at": {
               "row": 4,
-              "col": 3
+              "col": 4
             },
             "dir": "/"
+          },
+          "ability": true
+        },
+        {
+          "aim": 56,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 264,
+          "placement": null,
+          "ability": false
+        },
+        {
+          "aim": 152,
+          "placement": {
+            "type": "bumper",
+            "at": {
+              "row": 3,
+              "col": 3
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 296,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 3,
+              "col": 7
+            },
+            "dir": "/"
+          },
+          "ability": true
+        },
+        {
+          "aim": 312,
+          "placement": {
+            "type": "booster",
+            "at": {
+              "row": 2,
+              "col": 7
+            }
+          },
+          "ability": false
+        },
+        {
+          "aim": 312,
+          "placement": {
+            "type": "mirror",
+            "at": {
+              "row": 2,
+              "col": 6
+            },
+            "dir": "\\"
           },
           "ability": false
         }
       ],
       "hashes": [
-        "e5eda4fdee02981b",
-        "2b93458bea9e5f6a",
-        "42508e5af191fbd0",
-        "348a39dc6b86af9f",
-        "50dd63daf44db9af",
-        "9751143305968d85",
-        "976dee4863110745",
-        "30780f8a35708be8",
-        "59dbc115d0cff88d",
-        "5a7218c0fa79eaf0",
-        "f88598d647f1b62d",
-        "eac61aa5f6aa8774",
-        "561cc14fe58e6fcc",
-        "3b45220b1492e06c",
-        "a595bde7cfe41117",
-        "8f67875e352ee6aa",
-        "99cb529b648dfaae",
-        "be5fca3ce5fb29e3",
-        "2957c2accf98720a",
-        "3c818c71b251c32e",
-        "7a425218da0b2793",
-        "72ff0d8fa310f9a1",
-        "5653c65ed2d001d1",
-        "8338d5a4cebd0b22",
-        "42a6c53b0df8a532",
-        "16cfb6490d3c4a9a",
-        "16c9b0376b9da5f2",
-        "a61b2b2b6960442b",
-        "19435d9d8817a3ad",
-        "6cb498848c054f4b",
-        "f9afe2751e515e5c",
-        "bbbf8704b1bb185a",
-        "dbc2a5088d29d020",
-        "bc96cab95316d564",
-        "d0cf6427339a1034",
-        "dc3d5a432f440d9e",
-        "1ef659835fd5699f",
-        "7b9465aebcd3b37a",
-        "b86a162c33d231e7",
-        "3cee496b6417f5d5"
+        "bc846c9652acf78e",
+        "a40c0c75cbffb9c5",
+        "fb8f90f130a05e9b",
+        "79cb33894ca60ce6",
+        "52224e5dc6fc40ac",
+        "74b8ee99b74b003a",
+        "e2beffe9c2ba0f70",
+        "821a18d840bc7ea0",
+        "8199c400652f6b82",
+        "27d27c1f15b81706",
+        "ab68135c1290e645",
+        "719b9308e964ba96",
+        "8567d5a5cf83aeeb",
+        "ecd314dc1bb9f07e",
+        "3bed6bd953832751",
+        "fc6b1989069e2c2f",
+        "d5cacc7d9308001e",
+        "a3ee391911d2e818",
+        "ce0c04709c72d786",
+        "9f7cdc887a4ea75f",
+        "bbcfe9eae53f101c",
+        "cba940d335f4674d",
+        "1cd1b16f41161286",
+        "3da979444dacf421",
+        "efd7a53e9e462a33",
+        "700829f517fd1873",
+        "ebab5618747abc68",
+        "464d92f0dd6c8899",
+        "e0e13c55c9d8ea4c",
+        "527d7cb7590ed651",
+        "263ab70c02189fbd",
+        "007d7ddaa36260a2",
+        "7193c4641bc2c33e",
+        "8bdaf02397d833ae",
+        "69fbf78e1a5dfc80",
+        "13dcba073877ca9f",
+        "f1c7fb86c72d8949",
+        "f3f501d7ac484002",
+        "ec1719e81e6bfd2d",
+        "d00d6428d17e1c62"
       ],
       "final": {
         "phase": "AIMING",
