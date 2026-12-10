@@ -1,20 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FakeClock } from '../../tests/support/fakes';
 import { resolve } from '../../tests/support/index';
 import { stateHash, type Placement } from '../core/index';
 import { decodeSave, encodeSave } from '../meta/exportCode';
 import { SAVE_KEY, SaveStore, STARTING_COINS, defaultSave, type SaveV5 } from '../meta/save';
 import { createFakePlatform } from '../platform/fake';
-import { AppController, FINALE_MS } from './app';
+import { AD_DAILY_CAP, AD_KEY, AppController, FINALE_MS } from './app';
 
-function setup(save?: Partial<SaveV5>) {
+function setup(save?: Partial<SaveV5>, today = () => '2026-12-06') {
   const clock = new FakeClock(Date.UTC(2026, 11, 6));
   const platform = createFakePlatform({ clock, seed: 42 });
   const store = new SaveStore(platform.storage, clock, {
     ...defaultSave(new Date(clock.now()).toISOString()),
     ...save,
   });
-  const app = new AppController({ platform, store, dev: true, log: () => undefined });
+  const app = new AppController({ platform, store, dev: true, log: () => undefined, today });
   app.boot();
   return { app, platform, store, clock };
 }
@@ -641,7 +641,9 @@ describe('playtest fixes before M8 (GDD §8, §9.1, §13)', () => {
   });
 
   it('ADS-01 a rewarded ad grants 25 coins only when watched to the end; no ad provider → no offer', async () => {
-    const { app, store, platform } = setup({ coins: 0 });
+    const { app, store, platform, clock } = setup({ coins: 0 });
+    app.startEndless();
+    loseEndless(app, clock);
     expect(app.view().adAvailable).toBe(false);
     expect(await app.watchAd()).toBe(false);
     platform.ads.ready = true;
@@ -649,9 +651,96 @@ describe('playtest fixes before M8 (GDD §8, §9.1, §13)', () => {
     platform.ads.nextResult = false; // closed early
     expect(await app.watchAd()).toBe(false);
     expect(store.get().coins).toBe(0);
+    expect(app.view().adAvailable).toBe(true); // closed early: still on offer
     platform.ads.nextResult = true;
     expect(await app.watchAd()).toBe(true);
     expect(store.get().coins).toBe(25);
+  });
+
+  it('ADS-02 a second tap while an ad is showing does nothing; one reward per Run over, Endless only', async () => {
+    const { app, store, platform, clock } = setup({ coins: 500 });
+    platform.ads.ready = true;
+    // Not on Home, nor on level results.
+    expect(app.view().adAvailable).toBe(false);
+    expect(await app.watchAd()).toBe(false);
+    expect(platform.ads.shown).toBe(0);
+    app.startEndless();
+    loseEndless(app, clock);
+    expect(app.view().adAvailable).toBe(true);
+    let finish: (watched: boolean) => void = () => undefined;
+    platform.ads.showRewarded = () => {
+      platform.ads.shown++;
+      return new Promise<boolean>((r) => {
+        finish = r;
+      });
+    };
+    const first = app.watchAd();
+    const second = app.watchAd(); // double tap
+    expect(app.view().adAvailable).toBe(false); // hidden while it plays
+    await vi.waitFor(() => {
+      expect(platform.ads.shown).toBe(1);
+    });
+    finish(true);
+    expect([await first, await second]).toEqual([true, false]);
+    expect(platform.ads.shown).toBe(1);
+    expect(store.get().coins).toBe(525);
+    // Paid once on this Run over: the offer is gone until the next one.
+    expect(app.view().adAvailable).toBe(false);
+    expect(await app.watchAd()).toBe(false);
+    expect(platform.ads.shown).toBe(1);
+    platform.ads.showRewarded = () => {
+      platform.ads.shown++;
+      return Promise.resolve(true);
+    };
+    expect(app.continueRun()).toBe(true);
+    expect(app.view().adAvailable).toBe(false); // in the game
+    loseEndless(app, clock); // a new Run over
+    expect(app.view().adAvailable).toBe(true);
+    expect(await app.watchAd()).toBe(true);
+  });
+
+  it('ADS-02 at most AD_DAILY_CAP (5) rewarded ads a day, kept across launches, new day resets', async () => {
+    expect(AD_DAILY_CAP).toBe(5);
+    const { app, store, platform, clock } = setup({ coins: 0 }, () => '2026-12-06');
+    await platform.storage.set(AD_KEY, JSON.stringify({ day: '2026-12-06', count: 4 }));
+    platform.ads.ready = true;
+    app.startEndless();
+    loseEndless(app, clock);
+    expect(await app.watchAd()).toBe(true);
+    expect(JSON.parse((await platform.storage.get(AD_KEY)) ?? 'null')).toEqual({
+      day: '2026-12-06',
+      count: 5,
+    });
+    // A relaunch the same day: no more ads today.
+    const again = new AppController({
+      platform,
+      store,
+      dev: true,
+      log: () => undefined,
+      today: () => '2026-12-06',
+    });
+    again.boot();
+    again.startEndless();
+    loseEndless(again, clock);
+    expect(await again.watchAd()).toBe(false);
+    expect(again.view().adAvailable).toBe(false);
+    expect(store.get().coins).toBe(25);
+    // The next day the count starts over.
+    const tomorrow = new AppController({
+      platform,
+      store,
+      dev: true,
+      log: () => undefined,
+      today: () => '2026-12-07',
+    });
+    tomorrow.boot();
+    tomorrow.startEndless();
+    loseEndless(tomorrow, clock);
+    expect(await tomorrow.watchAd()).toBe(true);
+    expect(JSON.parse((await platform.storage.get(AD_KEY)) ?? 'null')).toEqual({
+      day: '2026-12-07',
+      count: 1,
+    });
   });
 
   it('END-04 Endless starts at the chosen difficulty; each difficulty keeps its own best and runs', () => {

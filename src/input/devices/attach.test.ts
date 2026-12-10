@@ -115,6 +115,40 @@ describe('DOM wiring of the devices', () => {
     expect(out).toHaveLength(2);
   });
 
+  it('INP-15 keys typed into a text field stay in the field; Escape still goes Back', () => {
+    const out: Intent[] = [];
+    const dev = new KeysDevice(
+      { mode: (): InputMode => 'menu' },
+      (i) => out.push(i),
+      new FakeClock(0),
+    );
+    const detach = dev.attach(window);
+    const area = document.createElement('textarea');
+    const input = document.createElement('input');
+    const editable = document.createElement('div');
+    editable.setAttribute('contenteditable', 'true');
+    document.body.append(area, input, editable);
+    for (const el of [area, input, editable]) {
+      for (const key of ['Backspace', ' ', 'Enter', 'ArrowLeft', 'ArrowDown']) {
+        const e = new KeyboardEvent('keydown', { key, cancelable: true, bubbles: true });
+        el.dispatchEvent(e);
+        expect(e.defaultPrevented, key).toBe(false);
+      }
+    }
+    expect(out).toEqual([]);
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
+    area.dispatchEvent(esc);
+    expect(out).toEqual([{ t: 'Back' }]);
+    // Outside a field the same keys are ours again.
+    const bs = new KeyboardEvent('keydown', { key: 'Backspace', cancelable: true, bubbles: true });
+    document.body.dispatchEvent(bs);
+    expect(bs.defaultPrevented).toBe(true);
+    detach();
+    area.remove();
+    input.remove();
+    editable.remove();
+  });
+
   it('INT-07 GamepadDevice.read returns the first connected pad', () => {
     const nav = {
       getGamepads: () => [

@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FakeClock, FakeStorage } from '../../tests/support/fakes';
 import { SaveStore, defaultSave } from '../meta/save';
@@ -207,6 +209,38 @@ describe('UI screens (GDD §10.1)', () => {
     expect(mv.disabled).toBe(false);
     fireEvent.input(mv, { target: { value: '10' } });
     expect(changes.at(-1)).toEqual({ musicVolume: 10 });
+  });
+
+  it('UI-50 a volume slider whose sound is off looks off: grey track fill and knob, no accent', () => {
+    const base = defaultSave('2026-12-10T00:00:00.000Z').settings;
+    const { container } = render(
+      <Settings
+        settings={{ ...base, sound: false, music: true }}
+        version="0.0.0"
+        {...settingsExtra}
+        onChange={noop}
+        onBack={noop}
+      />,
+    );
+    const rows = [...container.querySelectorAll('.set-volume')];
+    expect(rows.map((r) => r.classList.contains('off'))).toEqual([true, false]);
+    const css = readFileSync(join(import.meta.dirname, 'styles.css'), 'utf8');
+    // Track fill and knob read one colour, the accent while on and a grey while off.
+    expect(css).toMatch(/\.set-volume\s*\{[^}]*--vol-fill:\s*var\(--accent\)/);
+    expect(css).toMatch(
+      /\.set-volume\.off\s*\{[^}]*--vol-fill:\s*color-mix\([^;]*var\(--on-panel\)/,
+    );
+    for (const part of [
+      '-webkit-slider-runnable-track',
+      '-webkit-slider-thumb',
+      '-moz-range-progress',
+      '-moz-range-thumb',
+    ]) {
+      const rule =
+        new RegExp(`input\\[type='range'\\]::${part}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+      expect(rule, part).toContain('var(--vol-fill)');
+      expect(rule, part).not.toContain('var(--accent)');
+    }
   });
 
   it('UI-46 Settings › Menu music opens the Music page: Now playing, ten sleeves, pick turns music on', () => {
@@ -1360,6 +1394,39 @@ describe('playtest fixes before M8 (GDD §8, §9.1, §10.1)', () => {
     expect(screen.getByRole('button', { name: 'Play again' }).classList.contains('primary')).toBe(
       true,
     );
+  });
+
+  it('UI-49 Run over puts focus on Play again, not the paid Continue; Continue is one step up', () => {
+    const onContinue = vi.fn();
+    const { container } = render(
+      <Results
+        score={12}
+        best={30}
+        newBest={false}
+        coins={4}
+        wallet={200}
+        continuePrice={50}
+        adAvailable
+        onContinue={onContinue}
+        onWatchAd={noop}
+        onPlayAgain={noop}
+        onHome={noop}
+      />,
+    );
+    focusFirst(container);
+    expect(document.activeElement?.textContent).toBe('Play again');
+    selectFocused(container);
+    expect(onContinue).not.toHaveBeenCalled();
+    navigate(container, 'up'); // past the ad button
+    navigate(container, 'up');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Continue for 50 coins');
+    // Screens without a preferred control still focus their first one.
+    cleanup();
+    const pause = render(
+      <Pause onResume={noop} onRestart={noop} onSettings={noop} onQuit={noop} />,
+    );
+    focusFirst(pause.container);
+    expect(document.activeElement?.textContent).toBe('Resume');
   });
 
   it('UI-39 Home stats: two chips, best turn and runs for the difficulty, number beside label, no coins', () => {

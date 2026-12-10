@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CSS_TOKENS,
+  type CssToken,
   DEFAULT_THEME,
   PIXI_COLOR_KEYS,
   BUILTIN_THEMES,
@@ -113,5 +114,64 @@ describe('theme catalog (GDD §11.1)', () => {
         expect(ratio, `${id} ramp[${i}] ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(3);
       });
     }
+  });
+
+  it('THM-04 every text/background pair the UI uses reaches 4.5:1 in every theme', () => {
+    const hexes = (v: string) =>
+      (v.match(/#[0-9a-f]{6}/gi) ?? []).map((h) => parseInt(h.slice(1), 16));
+    const one = (v: string) => {
+      const [c] = hexes(v);
+      if (c === undefined || hexes(v).length !== 1) throw new Error(`not one colour: ${v}`);
+      return c;
+    };
+    const fails: string[] = [];
+    for (const id of THEME_IDS) {
+      const c = THEMES[id].css;
+      const stops = hexes(c['--bg']);
+      expect(stops.length, `${id} --bg stops`).toBeGreaterThanOrEqual(2);
+      const panel = one(c['--panel']);
+      // [text token, surfaces it is drawn on]
+      const pairs: [CssToken, number[]][] = [
+        ['--fg', stops],
+        ['--muted', stops],
+        ['--accent-ink', stops],
+        ['--danger-ink', stops],
+        ['--on-panel', [panel]],
+        ['--muted-on-panel', [panel]],
+        ['--accent-ink-on-panel', [panel]],
+        ['--danger-ink-on-panel', [panel]],
+        ['--on-accent', [one(c['--accent'])]],
+        ['--danger-fill', [0xffffff]], // white labels on it
+        // Small text on fills: the Levels tile (the Shop tile is an accent fill) and the Easy thumb of the difficulty switch.
+        ['--ramp-ink-3', [one(c['--tile'])]],
+        ['--ramp-ink-4', [one(c['--seg-easy'])]],
+      ];
+      for (const [tok, bgs] of pairs)
+        for (const bg of bgs) {
+          const r = contrast(one(c[tok]), bg);
+          if (r < 4.5) fails.push(`${id} ${tok} on #${bg.toString(16)}: ${r.toFixed(2)}`);
+        }
+    }
+    expect(fails).toEqual([]);
+  });
+
+  it('THM-04 colours that already read are kept: Midnight looks the same; Origami Dusk cards take dark ink', () => {
+    const m = THEMES.midnight.css;
+    expect([m['--accent'], m['--accent-ink'], m['--accent-ink-on-panel']]).toEqual([
+      '#ffb454',
+      '#ffb454',
+      '#ffb454',
+    ]);
+    expect([m['--muted'], m['--fg'], m['--on-panel'], m['--danger']]).toEqual([
+      '#8a95b8',
+      '#e9eeff',
+      '#e9eeff',
+      '#ff6b6b',
+    ]);
+    // Origami Dusk's cream cards take dark plum ink, its dusk sky keeps light text.
+    const o = THEMES.origami.css;
+    expect(luminance(parseInt(o['--on-panel'].slice(1), 16))).toBeLessThan(0.1);
+    expect(luminance(parseInt(o['--muted-on-panel'].slice(1), 16))).toBeLessThan(0.2);
+    expect(luminance(parseInt(o['--fg'].slice(1), 16))).toBeGreaterThan(0.7);
   });
 });

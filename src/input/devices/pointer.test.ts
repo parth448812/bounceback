@@ -2,15 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { layout, worldToScreen } from '../../render/layout';
 import type { Cellref } from '../../core/index';
 import type { InputMode, Intent } from '../intents';
-import { PointerDevice, type PointerContext } from './pointer';
+import { FIRE_GUARD_MS, PointerDevice, type PointerContext } from './pointer';
 
 const L = layout({ w: 440, h: 956 }, { top: 62, right: 0, bottom: 34, left: 0 }, 'phone');
 const ACTIVE_CARD = { x: L.trayRect.x + 8, y: L.trayRect.y + 8, w: 68, h: 68 };
 
-function setup(o: { mode?: InputMode; pieces?: Record<string, 'mirror' | 'other'> } = {}) {
+function setup(
+  o: { mode?: InputMode; pieces?: Record<string, 'mirror' | 'other'>; now?: () => number } = {},
+) {
   const out: Intent[] = [];
   const ctx: PointerContext = {
     layout: () => L,
+    now: o.now ?? (() => 0),
     mode: () => o.mode ?? 'aim',
     launchPoint: () => ({ x: 350, y: 988 }),
     trayHit: (p) =>
@@ -93,6 +96,41 @@ describe('pointer device (Tech Spec §7.3)', () => {
     expect(last.dir.x).toBeCloseTo(150, 6);
     expect(last.dir.y).toBeCloseTo(-588, 6);
     dev.up(1, b.x, b.y);
+    expect(out.at(-1)).toEqual({ t: 'Fire' });
+  });
+
+  it('INP-14 board presses that start within the fire guard after entering the game do nothing', () => {
+    let now = 1000;
+    const { dev, out } = setup({ now: () => now });
+    dev.guardBoard(FIRE_GUARD_MS); // the screen just became GAME (bootstrap)
+    expect(FIRE_GUARD_MS).toBe(300);
+    const a = at(350, 500);
+    now = 1120; // the second tap of a double tap on Play again
+    dev.down(1, a.x, a.y);
+    now = 1400; // released after the guard: still the same ignored press
+    dev.move(1, a.x + 5, a.y);
+    dev.up(1, a.x, a.y);
+    expect(out).toEqual([]);
+    // The tray and the aim bar stay live during the guard.
+    now = 1100;
+    dev.guardBoard(FIRE_GUARD_MS);
+    dev.down(2, card.x, card.y);
+    expect(out[0]).toEqual({ t: 'PlaceMode', on: true });
+    dev.cancel(2);
+    out.length = 0;
+    // A tap made during the guard but handled late (a busy first frame) is still ignored: the
+    // event's own time counts.
+    now = 2000;
+    dev.guardBoard(FIRE_GUARD_MS);
+    now = 2600;
+    dev.down(4, a.x, a.y, 2100);
+    dev.up(4, a.x, a.y, 2600);
+    expect(out).toEqual([]);
+    // Once the guard is over, a press aims and fires as usual (reset doesn't restart it).
+    now = 2700;
+    dev.reset();
+    dev.down(3, a.x, a.y);
+    dev.up(3, a.x, a.y);
     expect(out.at(-1)).toEqual({ t: 'Fire' });
   });
 
