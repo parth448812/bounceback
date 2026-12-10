@@ -484,6 +484,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | UI-40 | Home difficulty switch: a `[data-segmented]` group with a thumb, `--seg-i` = the checked index, and 1 / 2 / 3 pips for Easy / Medium / Hard; the fine-aim bar shows the aim angle to 0.1° ("72.4°") and "–" with no aim |
 | UI-41 | Font: `styles.css` declares `@font-face` Fredoka 500/600/700 from bundled `src/ui/fonts/*.woff2` (files exist, OFL license beside them) and the body font starts with Fredoka; the Sans theme display token and the board's `GAME_FONT` start with Fredoka; Credits name Fredoka |
 | UI-42 | Ability callouts (RULE-ABL-01/06): "⇄ <Name> / tap to swap" chip (in place of the buy chip, `data-pointer-ignore`) when `canSwapAbility`; full meter while aiming → "<Name> ready · tap: <effect>"; armed → "<Name> on · <effect>"; none while charging or resolving; ability blurbs match GDD §8 (×3, 2 rows, pierce) |
+| UI-43 | Pause card: kicker "Paused", the run line from `subtitle` ("Endless · Turn 34"), Resume (primary) first, Restart and Settings in one `.pause-tiles` row, Back to menu last; the restart confirm shows "This run's progress is lost." with Restart and Cancel in one row |
 | E2E-13 | Safe-area insets that change after load with no `resize` event (the native WKWebView reports them late; seen on TestFlight build 1) re-lay out the game: the HUD, Pause, and tray move clear of the new insets |
 
 ### 4.23 Native smoke (nightly from M0)
@@ -577,7 +578,7 @@ PRF-01..03 are measured by `tools/perf.ts` in a plain Node child process with `-
 | Security hardening (2026-12-06, before main protection) | SAV-13, SEC-01..04 |
 | 0.5.0 feedback | SAV-05 (v2 → v3)/14, INP-08, UI-25..28, TOUR-01..04, E2E-16..18 (onboarding and button feel) |
 | M7 | FX-14..16, FSM-05, SFX-01..03, HAP-02 (bumper boing), INP-09, UI-29/30, REL-06, E2E-07, PRF-04 (manual), device checklist (§5) |
-| Playtest fixes 2026-12-10 | FX-17, UI-14 (no pre-run sheet), UI-30, UI-35 retired, UI-38, UI-42, FSM-01/04 |
+| Playtest fixes 2026-12-10 | UI-43 (Pause restyle), FX-17, UI-14 (no pre-run sheet), UI-30, UI-35 retired, UI-38, UI-42, FSM-01/04 |
 | Fine aim and screen polish (2026-12-10) | INT-08 (speed-scaled), INT-09, INP-11/12, ECO-11, UI-31/34/37..41, E2E-07 baselines regenerated |
 | Playtest fixes before M8 (2026-12-09) | PHY-07/18, PCE-10/14/15, ABL-01..05/08, TRN-15, END-01..04, SAV-05 (v3 → v4)/13/15, ECO-07..10, FSM-06, ADS-01, INT-08, INP-10, UI-08/31..36, LVL-05/09, BAL-02/03 (levels 101–200), GLD-01..05 regenerated |
 | iPad layout (2026-12-10) | LAY-05..08, E2E-19, REL-02 (universal app) |

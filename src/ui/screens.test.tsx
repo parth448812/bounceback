@@ -1251,4 +1251,27 @@ describe('playtest fixes before M8 (GDD §8, §9.1, §10.1)', () => {
     render(<Game {...props} hud={{ ...ready, resolving: true }} />);
     expect(callout()).toBeNull();
   });
+
+  it('UI-43 Pause is a card: run line, Resume first, Restart and Settings as tiles, Back to menu last', () => {
+    const { container } = render(
+      <Pause
+        subtitle="Endless · Turn 34"
+        onResume={noop}
+        onRestart={noop}
+        onSettings={noop}
+        onQuit={noop}
+      />,
+    );
+    expect(container.querySelector('.pause-card .ro-kicker')?.textContent).toBe('Paused');
+    expect(container.querySelector('.pause-sub')?.textContent).toBe('Endless · Turn 34');
+    const names = [...container.querySelectorAll('button')].map((b) => b.textContent);
+    expect(names).toEqual(['Resume', 'Restart', 'Settings', 'Back to menu']);
+    expect(screen.getByRole('button', { name: 'Resume' }).classList.contains('primary')).toBe(true);
+    const tiles = container.querySelectorAll('.pause-tiles button');
+    expect([...tiles].map((b) => b.textContent)).toEqual(['Restart', 'Settings']);
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+    expect(screen.getByText("This run's progress is lost.")).toBeTruthy();
+    const row = container.querySelectorAll('.pause-confirm-row button');
+    expect([...row].map((b) => b.textContent)).toEqual(['Restart', 'Cancel']);
+  });
 });
