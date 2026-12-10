@@ -1,6 +1,7 @@
 // Browser bootstrap (Architecture §3.1): platform → save → renderer → UI → FSM HOME.
 // Runs only in a real browser/WebView; E2E covers it.
 import { Capacitor } from '@capacitor/core';
+import { loadBundledFonts } from './fonts';
 import { render } from 'preact';
 import { version } from '../../package.json';
 import {
@@ -72,15 +73,6 @@ function setRectVars(
   el.style.setProperty(`--${name}-y`, `${r.y}px`);
   el.style.setProperty(`--${name}-w`, `${r.w}px`);
   el.style.setProperty(`--${name}-h`, `${r.h}px`);
-}
-
-/** Resolve once `spec` is loaded, or after 1.5 s (a missing font must never block boot). */
-function loadFont(spec: string): Promise<unknown> {
-  if (typeof document === 'undefined' || !('fonts' in document)) return Promise.resolve();
-  return Promise.race([
-    document.fonts.load(spec).catch(() => undefined),
-    new Promise((r) => setTimeout(r, 1500)),
-  ]);
 }
 
 /**
@@ -190,7 +182,8 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   });
 
   // The board's bitmap numbers are drawn from GAME_FONT once: wait (briefly) for Fredoka first.
-  await loadFont('700 40px Fredoka');
+  // Every weight loads now, so no screen fetches a font file later (UI-41, E2E-06).
+  await loadBundledFonts(typeof document === 'undefined' ? undefined : document);
   const renderer = await Renderer.create(stage);
   renderer.setTheme(store.get().settings.theme);
   renderer.setReducedMotion(store.get().settings.reducedMotion);
