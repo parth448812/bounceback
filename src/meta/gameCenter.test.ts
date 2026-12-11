@@ -21,7 +21,6 @@ function cleared(n: number, stars: 1 | 2 | 3 = 3): SaveV6 {
 }
 
 const percent = (s: SaveV6, id: string) => gcSync(s).progress.find((p) => p.id === id)?.percent;
-const score = (s: SaveV6, board: string) => gcSync(s).scores.find((x) => x.board === board)?.value;
 
 describe('Game Center mapping (GDD §13, RULE-META-13..16)', () => {
   it('GC-01 boards take the played bests and the total stars; a fresh save sends zeros', () => {

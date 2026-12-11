@@ -59,8 +59,28 @@ export interface RecordedLoss {
   collected: number;
 }
 
-export interface SaveV5 {
-  version: 5;
+/** In-app purchases on this device (GDD RULE-META-07..09, RULE-META-18). */
+export interface PurchaseState {
+  /** Last MAX_TX_IDS transaction ids granted. */
+  granted: string[];
+  /** Last MAX_TX_IDS transaction ids taken back (refunds). */
+  revoked: string[];
+  /** Supporter owned (from a purchase or the store's entitlements). */
+  supporter: boolean;
+  /** Supporter's 1,000 coins were paid on this device (once; cleared by a refund). */
+  supporterGranted: boolean;
+}
+
+/** Played bests per difficulty for Game Center and the one-time sign-in bonus (RULE-META-13/16). */
+export interface GameCenterState {
+  easy: number;
+  medium: number;
+  hard: number;
+  signInBonus: boolean;
+}
+
+export interface SaveV6 {
+  version: 6;
   createdAt: string;
   updatedAt: string;
   coins: number;
@@ -85,7 +105,35 @@ export interface SaveV5 {
   /** Added without a version bump (SAV-26); both stay on the device and need an `activeRun`. */
   activeMove: FiredMove | null;
   activeRecorded: RecordedLoss | null;
+  // ---- save v6 (M8): device fields, never exported (Tech Spec §6.3) ----
+  purchases: PurchaseState;
+  /** Daily streak (RULE-META-10): last claimed day 1..7 (0 = never) and its local date. */
+  daily: { day: number; last: string | null };
+  /** Stored free power-ups, 0..MAX_FREE_ABILITIES. */
+  freeAbilities: number;
+  gameCenter: GameCenterState;
+  /** Achievement ids already paid in coins (RULE-META-15). */
+  achievementsPaid: string[];
 }
+
+/** Stored free power-ups cap (RULE-META-10). */
+export const MAX_FREE_ABILITIES = 3;
+/** Transaction ids a save remembers per list (RULE-META-07). */
+export const MAX_TX_IDS = 50;
+
+/** The achievement ids of GDD §13 (save salvage keeps only these). */
+export const ACHIEVEMENT_IDS: readonly string[] = [
+  'bb.ach.levels.1',
+  'bb.ach.levels.24',
+  'bb.ach.levels.100',
+  'bb.ach.levels.250',
+  'bb.ach.levels.500',
+  'bb.ach.stars.300',
+  'bb.ach.stars.1500',
+  'bb.ach.endless.50',
+  'bb.ach.endless.100',
+  'bb.ach.hard.150',
+];
 
 export const DEFAULT_SFX_VOLUME = 8;
 export const DEFAULT_MUSIC_VOLUME = 6;
@@ -93,7 +141,7 @@ export const DEFAULT_MUSIC_VOLUME = 6;
 /** Coins a new save starts with, so new players can try the Shop (RULE-META-07). */
 export const STARTING_COINS = 100;
 
-export function defaultSave(nowIso: string): SaveV5 {
+export function defaultSave(nowIso: string): SaveV6 {
   return {
     version: SAVE_VERSION,
     createdAt: nowIso,
@@ -126,6 +174,11 @@ export function defaultSave(nowIso: string): SaveV5 {
     activeRun: null,
     activeMove: null,
     activeRecorded: null,
+    purchases: { granted: [], revoked: [], supporter: false, supporterGranted: false },
+    daily: { day: 0, last: null },
+    freeAbilities: 0,
+    gameCenter: { easy: 0, medium: 0, hard: 0, signInBonus: false },
+    achievementsPaid: [],
   };
 }
 
@@ -158,7 +211,7 @@ function isSettings(x: unknown): x is Settings {
   );
 }
 
-function isLevels(x: unknown): x is SaveV5['levels'] {
+function isLevels(x: unknown): x is SaveV6['levels'] {
   if (!isObj(x)) return false;
   for (const k of Object.keys(x)) {
     const v = x[k];
@@ -207,7 +260,7 @@ export function isCompleteSave(x: Obj): boolean {
  * and every number clamped to what the game writes (SAV-20, SAV-21).
  */
 export function validateSave(input: unknown):
-  | { ok: true; value: SaveV5 }
+  | { ok: true; value: SaveV6 }
   | {
       ok: false;
       error: 'VERSION' | 'SCHEMA';
@@ -227,7 +280,7 @@ export function validateSave(input: unknown):
   const updated = x['updatedAt'];
   const epoch = new Date(0).toISOString();
   const endless = isObj(x['endless']) ? x['endless'] : {};
-  const save: SaveV5 = {
+  const save: SaveV6 = {
     version: SAVE_VERSION,
     createdAt: isStr(created) ? created : isStr(updated) ? updated : epoch,
     updatedAt: isStr(updated) ? updated : isStr(created) ? created : epoch,
@@ -249,6 +302,13 @@ export function validateSave(input: unknown):
     activeRun: null,
     activeMove: null,
     activeRecorded: null,
+    purchases: salvagePurchases(x['purchases']),
+    daily: salvageDaily(x['daily']),
+    freeAbilities: clampInt(x['freeAbilities'], 0, MAX_FREE_ABILITIES, 0),
+    gameCenter: salvageGameCenter(x['gameCenter']),
+    achievementsPaid: ACHIEVEMENT_IDS.filter(
+      (id) => Array.isArray(x['achievementsPaid']) && x['achievementsPaid'].includes(id),
+    ),
   };
   normalizeCosmetics(save);
   // SAV-10/11: an unknown theme (including the pre-themes system/light/dark), or a shop theme
@@ -290,7 +350,7 @@ function isRecordedLoss(r: unknown): r is RecordedLoss {
 }
 
 /** SAV-26: the fired move and recorded loss load only when well formed and a run is active. */
-function normalizeRunExtras(save: SaveV5, x: Record<string, unknown>): void {
+function normalizeRunExtras(save: SaveV6, x: Record<string, unknown>): void {
   const live = save.activeRun !== null;
   const move = x['activeMove'];
   const rec = x['activeRecorded'];
@@ -299,9 +359,51 @@ function normalizeRunExtras(save: SaveV5, x: Record<string, unknown>): void {
     live && isRecordedLoss(rec) ? { score: rec.score, collected: rec.collected } : null;
 }
 
+const txIds = (x: unknown): string[] =>
+  Array.isArray(x)
+    ? x.filter((id): id is string => isStr(id) && id.length <= 64).slice(-MAX_TX_IDS)
+    : [];
+
+/** SAV-21 (v6): each purchase field on its own. */
+function salvagePurchases(x: unknown): PurchaseState {
+  const p = isObj(x) ? x : {};
+  const supporter = p['supporter'] === true;
+  return {
+    granted: txIds(p['granted']),
+    revoked: txIds(p['revoked']),
+    supporter,
+    supporterGranted: supporter && p['supporterGranted'] === true,
+  };
+}
+
+/** SAV-21 (v6): a damaged streak starts again at day 1. */
+function salvageDaily(x: unknown): SaveV6['daily'] {
+  const d = isObj(x) ? x : {};
+  const day = d['day'];
+  const last = d['last'];
+  const ok =
+    isNum(day) &&
+    Number.isInteger(day) &&
+    day >= 1 &&
+    day <= 7 &&
+    isStr(last) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(last);
+  return ok ? { day, last } : { day: 0, last: null };
+}
+
+function salvageGameCenter(x: unknown): GameCenterState {
+  const g = isObj(x) ? x : {};
+  return {
+    easy: clampInt(g['easy'], 0, MAX_SAVE_COUNT, 0),
+    medium: clampInt(g['medium'], 0, MAX_SAVE_COUNT, 0),
+    hard: clampInt(g['hard'], 0, MAX_SAVE_COUNT, 0),
+    signInBonus: g['signInBonus'] === true,
+  };
+}
+
 /** Canonical ids 1..LEVEL_COUNT with numeric stars and turns; the rest is dropped (SAV-20). */
-function salvageLevels(x: Obj): SaveV5['levels'] {
-  const out: SaveV5['levels'] = {};
+function salvageLevels(x: Obj): SaveV6['levels'] {
+  const out: SaveV6['levels'] = {};
   for (const k of Object.keys(x)) {
     const v = x[k];
     if (!/^[1-9]\d{0,5}$/.test(k) || Number(k) > LEVEL_COUNT) continue;
@@ -321,7 +423,7 @@ function salvageAbilities(x: unknown): AbilityId[] {
   return out.length > 0 ? out : ['powerShot'];
 }
 
-function salvageCosmetics(x: unknown): SaveV5['cosmetics'] {
+function salvageCosmetics(x: unknown): SaveV6['cosmetics'] {
   const c = isObj(x) ? x : {};
   const eq = isObj(c['equipped']) ? c['equipped'] : {};
   const owned = Array.isArray(c['owned']) ? c['owned'].filter(isStr) : [];
@@ -370,7 +472,7 @@ function salvageSettings(x: unknown): Settings {
 }
 
 /** A flag that isn't a boolean loads as seen; Help › Replay tour shows it again (SAV-14). */
-function salvageOnboarding(x: unknown): SaveV5['onboarding'] {
+function salvageOnboarding(x: unknown): SaveV6['onboarding'] {
   const o = isObj(x) ? x : {};
   const home = o['home'];
   const game = o['game'];
@@ -389,7 +491,7 @@ function normalizeAudio(st: Settings, raw: Obj): void {
 }
 
 /** SAV-11: defaults always owned, unknown ids dropped, equipped items owned (else defaults). */
-function normalizeCosmetics(save: SaveV5): void {
+function normalizeCosmetics(save: SaveV6): void {
   const owned = [DEFAULT_BALL, DEFAULT_TRAIL];
   for (const id of save.cosmetics.owned) {
     const kind = cosmeticKind(id);
@@ -410,7 +512,7 @@ function normalizeCosmetics(save: SaveV5): void {
 }
 
 /** Parse and validate a stored save. Returns null when it isn't a valid (or migratable) save. */
-export function parseSave(raw: string): SaveV5 | null {
+export function parseSave(raw: string): SaveV6 | null {
   let x: unknown;
   try {
     x = JSON.parse(raw);
@@ -421,11 +523,21 @@ export function parseSave(raw: string): SaveV5 | null {
   return r.ok ? r.value : null;
 }
 
-/** RULE-META-04: a fresh save that keeps the settings (a shop theme falls back to the default). */
-export function resetProgress(save: SaveV5, nowIso: string): SaveV5 {
+/**
+ * RULE-META-04: a fresh save that keeps the settings (a shop theme falls back to the default),
+ * the tours, purchases (RULE-META-08), the daily streak and the once-per-device sign-in bonus.
+ */
+export function resetProgress(save: SaveV6, nowIso: string): SaveV6 {
   const fresh = defaultSave(nowIso);
   fresh.settings = { ...save.settings };
   fresh.onboarding = { ...save.onboarding };
+  fresh.purchases = {
+    ...save.purchases,
+    granted: [...save.purchases.granted],
+    revoked: [...save.purchases.revoked],
+  };
+  fresh.daily = { ...save.daily };
+  fresh.gameCenter.signInBonus = save.gameCenter.signInBonus;
   if (isShopTheme(fresh.settings.theme)) fresh.settings.theme = DEFAULT_THEME;
   return fresh;
 }
@@ -433,7 +545,7 @@ export function resetProgress(save: SaveV5, nowIso: string): SaveV5 {
 // ---- load -------------------------------------------------------------------------------------
 
 export interface LoadResult {
-  save: SaveV5;
+  save: SaveV6;
   recoveredFrom: 'primary' | 'backup' | 'quarantine' | 'defaults';
   /** True when a stored save existed but couldn't be read (show a toast once). */
   corrupt: boolean;
@@ -533,7 +645,7 @@ const FAILURES_TO_REPORT = 2;
 
 /** In-memory save with debounced persistence (SAV-06, SAV-08, SAV-22..24). */
 export class SaveStore {
-  private save: SaveV5;
+  private save: SaveV6;
   private dirty = false;
   private timer: unknown = null;
   /** The last write; resolves true once the save reached storage. */
@@ -545,7 +657,7 @@ export class SaveStore {
   constructor(
     private readonly storage: Storage,
     private readonly clock: Clock,
-    initial: SaveV5,
+    initial: SaveV6,
     /** `persist: false` never writes (storage failed at launch, SAV-23). */
     opts: { persist?: boolean } = {},
   ) {
@@ -553,7 +665,7 @@ export class SaveStore {
     this.persist = opts.persist ?? true;
   }
 
-  get(): SaveV5 {
+  get(): SaveV6 {
     return this.save;
   }
 
@@ -563,7 +675,7 @@ export class SaveStore {
   }
 
   /** Mutate the save; persisted 500 ms after the last change (or on flush). */
-  update(fn: (s: SaveV5) => void): void {
+  update(fn: (s: SaveV6) => void): void {
     fn(this.save);
     this.dirty = true;
     if (this.timer !== null) this.clock.clearTimeout(this.timer);
@@ -574,7 +686,7 @@ export class SaveStore {
   }
 
   /** Swap in a whole new save (import, reset) and write it now; the old primary becomes `.bak`. */
-  replace(next: SaveV5): Promise<boolean> {
+  replace(next: SaveV6): Promise<boolean> {
     this.save = next;
     this.dirty = true;
     return this.flush();

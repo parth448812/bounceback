@@ -198,7 +198,7 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
 
   it('SAV-16 v5: each difficulty keeps its own best and run count; a missing runsHard loads as 0', () => {
     const d = valid();
-    expect(d.version).toBe(5);
+    expect(d.version).toBe(SAVE_VERSION);
     expect(d.endless).toEqual({
       best: 0,
       runs: 0,
@@ -221,7 +221,7 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     delete old.settings['sfxVolume'];
     delete old.settings['musicVolume'];
     const loaded = parseSave(JSON.stringify(old));
-    expect(loaded?.version).toBe(5);
+    expect(loaded?.version).toBe(SAVE_VERSION);
     expect(loaded?.settings).toMatchObject({
       sound: true,
       music: true,
@@ -256,7 +256,7 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     old.settings['menuTrack'] = 'bayou';
     const s = parseSave(JSON.stringify(old));
     expect(s?.settings.menuTrack).toBe('bayou');
-    expect(s?.version).toBe(5);
+    expect(s?.version).toBe(SAVE_VERSION);
   });
 
   it('SAV-27 text size: fresh Standard; missing or unknown loads as Standard, no version bump', () => {
@@ -269,7 +269,7 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     old.settings['textSize'] = 'larger';
     const s = parseSave(JSON.stringify(old));
     expect(s?.settings.textSize).toBe('larger');
-    expect(s?.version).toBe(5);
+    expect(s?.version).toBe(SAVE_VERSION);
   });
 
   it('SAV-11 unknown or unowned equipped items load as the defaults; unknown owned ids drop', () => {
@@ -627,11 +627,15 @@ describe('save robustness (QA batch 4, Tech Spec §6.3)', () => {
   });
   it('SAV-21 save v6 purchase, daily and Game Center fields are salvaged one by one', () => {
     const s = valid({ coins: 70 });
-    const load = (patch: Record<string, unknown>) =>
-      parseSave(JSON.stringify({ ...s, ...patch }));
+    const load = (patch: Record<string, unknown>) => parseSave(JSON.stringify({ ...s, ...patch }));
     // Well-formed values load as they are.
     const ok = load({
-      purchases: { granted: ['t1', 't2'], revoked: ['t1'], supporter: true, supporterGranted: true },
+      purchases: {
+        granted: ['t1', 't2'],
+        revoked: ['t1'],
+        supporter: true,
+        supporterGranted: true,
+      },
       daily: { day: 4, last: '2026-12-10' },
       freeAbilities: 2,
       gameCenter: { easy: 30, medium: 12, hard: 0, signInBonus: true },
@@ -667,9 +671,8 @@ describe('save robustness (QA batch 4, Tech Spec §6.3)', () => {
     expect(bad?.gameCenter).toEqual({ easy: 0, medium: 0, hard: 999_999_999, signInBonus: false });
     expect(bad?.achievementsPaid).toEqual(['bb.ach.levels.1']);
     // Missing entirely: the defaults.
-    const bare = JSON.parse(JSON.stringify(s)) as Record<string, unknown>;
-    for (const k of ['purchases', 'daily', 'freeAbilities', 'gameCenter', 'achievementsPaid'])
-      delete bare[k];
+    const { purchases, daily, freeAbilities, gameCenter, achievementsPaid, ...bare } = s;
+    expect([purchases, daily, freeAbilities, gameCenter, achievementsPaid]).toHaveLength(5);
     const none = parseSave(JSON.stringify(bare));
     expect(none?.purchases).toEqual(defaultSave('').purchases);
     expect(none?.gameCenter).toEqual({ easy: 0, medium: 0, hard: 0, signInBonus: false });

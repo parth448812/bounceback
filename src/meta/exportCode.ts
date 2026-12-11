@@ -2,10 +2,10 @@
 // The CRC covers the payload text, so a damaged code is caught before decoding.
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import { migrate } from './migrations';
-import { MAX_SAVE_COUNT, isCompleteSave, validateSave, type SaveV5 } from './save';
+import { MAX_SAVE_COUNT, isCompleteSave, validateSave, type SaveV6 } from './save';
 
 export type ImportError = 'PREFIX' | 'CRC' | 'VERSION' | 'SCHEMA';
-export type DecodeResult = { ok: true; value: SaveV5 } | { ok: false; error: ImportError };
+export type DecodeResult = { ok: true; value: SaveV6 } | { ok: false; error: ImportError };
 
 const PREFIX = 'BB1';
 
@@ -29,7 +29,15 @@ export const DEVICE_FIELDS = [
   'activeMove',
   'activeRecorded',
   'onboarding',
+  // Save v6 (M8): bought, rewarded and Game Center fields never travel in a code (Tech Spec §6.3).
+  'purchases',
+  'daily',
+  'freeAbilities',
+  'gameCenter',
+  'achievementsPaid',
 ] as const;
+/** Save v6 device fields a code never carries (the run fields are written as null). */
+const NOT_EXPORTED: readonly string[] = DEVICE_FIELDS.slice(5);
 const MAX_LEVEL_ID = 999;
 const MAX_TURNS = 9_999;
 const MAX_TEXT = 64;
@@ -71,12 +79,12 @@ function fromBase64Url(s: string): Uint8Array {
 const hex8 = (n: number) => n.toString(16).padStart(8, '0');
 
 /** The save as a code. The in-progress run stays on the device. */
-export function encodeSave(save: SaveV5): string {
-  const payload = toBase64Url(
-    deflateSync(
-      strToU8(JSON.stringify({ ...save, activeRun: null, activeMove: null, activeRecorded: null })),
-    ),
-  );
+export function encodeSave(save: SaveV6): string {
+  // Bought, rewarded and Game Center fields stay on the device (GC-02, IAP-03, DLY-04).
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(save)) if (!NOT_EXPORTED.includes(k)) out[k] = v;
+  Object.assign(out, { activeRun: null, activeMove: null, activeRecorded: null });
+  const payload = toBase64Url(deflateSync(strToU8(JSON.stringify(out))));
   return `${PREFIX}.${payload}.${hex8(crc32(payload))}`;
 }
 
@@ -97,7 +105,7 @@ const isCount = (n: number, max: number) => Number.isSafeInteger(n) && n >= 0 &&
 const isLevelId = (k: string) => /^[1-9]\d{0,2}$/.test(k);
 
 /** Ranges the game itself never leaves (checked before validateSave clamps anything). */
-function withinImportLimits(s: SaveV5): boolean {
+function withinImportLimits(s: SaveV6): boolean {
   return (
     isCount(s.coins, MAX_IMPORT_COUNT) &&
     isCount(s.highestUnlocked, MAX_LEVEL_ID) &&
@@ -137,7 +145,7 @@ export function decodeSave(code: string): DecodeResult {
   // Import is strict: every field typed and in range, nothing salvaged (Tech Spec §6.3).
   const m = migrate(json);
   if (!m.ok) return m;
-  if (!isCompleteSave(m.value) || !withinImportLimits(m.value as unknown as SaveV5))
+  if (!isCompleteSave(m.value) || !withinImportLimits(m.value as unknown as SaveV6))
     return { ok: false, error: 'SCHEMA' };
   // Then the device rules: levels past LEVEL_COUNT dropped, abilities deduped (SAV-19, SAV-20).
   const r = validateSave(json);
@@ -149,7 +157,7 @@ export function decodeSave(code: string): DecodeResult {
 }
 
 /** The save after importing `imported` on this device: its DEVICE_FIELDS stay (SAV-19). */
-export function importMerge(device: SaveV5, imported: SaveV5): SaveV5 {
+export function importMerge(device: SaveV6, imported: SaveV6): SaveV6 {
   return {
     ...imported,
     coins: device.coins,
@@ -157,5 +165,14 @@ export function importMerge(device: SaveV5, imported: SaveV5): SaveV5 {
     activeMove: device.activeMove,
     activeRecorded: device.activeRecorded,
     onboarding: { ...device.onboarding },
+    purchases: {
+      ...device.purchases,
+      granted: [...device.purchases.granted],
+      revoked: [...device.purchases.revoked],
+    },
+    daily: { ...device.daily },
+    freeAbilities: device.freeAbilities,
+    gameCenter: { ...device.gameCenter },
+    achievementsPaid: [...device.achievementsPaid],
   };
 }

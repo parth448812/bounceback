@@ -333,7 +333,14 @@ describe('save code import policy (QA batch 3, Tech Spec §6.3)', () => {
   });
   it('GC-02 IAP-03 DLY-04 codes carry no purchase, reward or Game Center field; import keeps the device ones', () => {
     const code = sample();
-    code.endless = { best: 500, runs: 9, bestMedium: 400, runsMedium: 1, bestHard: 300, runsHard: 1 };
+    code.endless = {
+      best: 500,
+      runs: 9,
+      bestMedium: 400,
+      runsMedium: 1,
+      bestHard: 300,
+      runsHard: 1,
+    };
     code.purchases = { granted: ['a'], revoked: [], supporter: true, supporterGranted: true };
     code.daily = { day: 6, last: '2026-12-10' };
     code.freeAbilities = 3;

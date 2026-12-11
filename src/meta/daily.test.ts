@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DAILY_COINS,
-  MAX_FREE_ABILITIES,
-  claimDaily,
-  dailyState,
-  localDate,
-} from './daily';
+import { DAILY_COINS, MAX_FREE_ABILITIES, claimDaily, dailyState, localDate } from './daily';
 import { defaultSave, type SaveV6 } from './save';
 
 const fresh = (): SaveV6 => ({ ...defaultSave('2026-12-11T00:00:00.000Z'), coins: 0 });

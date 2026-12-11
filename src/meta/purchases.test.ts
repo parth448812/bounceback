@@ -69,7 +69,8 @@ describe('in-app purchases (GDD §13, RULE-META-07..09, RULE-META-18)', () => {
 
   it('IAP-01 grantPurchase keeps only the last 50 transaction ids', () => {
     const s = fresh();
-    for (let i = 0; i < MAX_TX_IDS + 5; i++) expect(grantPurchase(s, 'coins.500', `t${i}`)).toBe(500);
+    for (let i = 0; i < MAX_TX_IDS + 5; i++)
+      expect(grantPurchase(s, 'coins.500', `t${i}`)).toBe(500);
     expect(s.purchases.granted).toHaveLength(MAX_TX_IDS);
     expect(s.purchases.granted[0]).toBe('t5');
     expect(grantPurchase(s, 'coins.500', `t${MAX_TX_IDS + 4}`)).toBe(0);
