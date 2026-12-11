@@ -3,6 +3,9 @@ name: android
 on:
   push:
     branches: [main]
+  # Required check on main's ruleset (CI/CD §4), so pull requests into main run it too.
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
