@@ -44,8 +44,7 @@ export interface HomeProps {
   /** Game Center (GC-05): the trophy button shows only while a player is signed in. */
   gameCenter?: { available: boolean; alias: string | null } | undefined;
   onGameCenter?: ((view: 'leaderboards' | 'achievements') => void) | undefined;
-  /** Settings › Home orbits (GDD §10.1, SAV-28): plain balls, or the equipped ball and trail. */
-  orbitLook?: 'classic' | 'ball' | undefined;
+  /** The equipped ball and trail: any ball but Classic dresses the orbit balls (GDD §10.1). */
   equipped?: { ball: string; trail: string } | undefined;
   /** The playing music's beat grid (MUS-09); the rings and Core follow it. */
   beat?: (() => { bpm: number; origin: number } | null) | undefined;
@@ -153,8 +152,8 @@ export function Home(p: HomeProps) {
     if (ref.current) pinLoops(ref.current, motion.at);
   }, [motion]);
   // Orbits play along (GDD §10.1, UI-64, UI-65).
-  const look = p.orbitLook ?? 'classic';
   const skin = BALLS.find((b) => b.id === p.equipped?.ball) ?? CLASSIC_BALL;
+  const look = skin === CLASSIC_BALL ? 'classic' : 'ball';
   const trail = TRAILS.find((t) => t.id === p.equipped?.trail) ?? NO_TRAIL;
   const stage = useRef<HTMLDivElement>(null);
   const [beat, setBeat] = useState<Beat | null>(() =>

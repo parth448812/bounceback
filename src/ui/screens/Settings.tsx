@@ -64,8 +64,6 @@ const ICONS = {
   privacy: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
   credits: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
   text: 'M3 19l5-14 5 14M5 14h6M15 19l3-8 3 8M16 16.5h4',
-  orbit:
-    'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM20.5 9A9 9 0 1 1 15 3.5M19 3.5a1.5 1.5 0 1 0 0 .01',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5',
   doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',
   copy: 'M9 9h10v12H9zM5 15V3h10',
@@ -515,22 +513,6 @@ export function Settings(p: SettingsProps) {
                 <span class="segmented" aria-hidden="true">
                   <span class={s.aimGuide === 'short' ? 'on' : ''}>Short</span>
                   <span class={s.aimGuide === 'long' ? 'on' : ''}>Long</span>
-                </span>
-              </button>
-              {/* GDD §10.1, SAV-28: Home's orbiting balls as classic dots or the equipped ball. */}
-              <button
-                type="button"
-                class="set-row"
-                aria-label={`Home orbits: ${s.homeOrbit === 'ball' ? 'My ball' : 'Classic'}`}
-                onClick={() => {
-                  onChange({ homeOrbit: s.homeOrbit === 'ball' ? 'classic' : 'ball' });
-                }}
-              >
-                <RowIcon icon="orbit" tone={1} />
-                <span class="set-label">Home orbits</span>
-                <span class="segmented" aria-hidden="true">
-                  <span class={s.homeOrbit === 'ball' ? '' : 'on'}>Classic</span>
-                  <span class={s.homeOrbit === 'ball' ? 'on' : ''}>My ball</span>
                 </span>
               </button>
               <Switch

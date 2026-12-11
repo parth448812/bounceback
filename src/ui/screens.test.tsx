@@ -512,7 +512,7 @@ describe('UI screens (GDD §10.1)', () => {
           'Music track: Orbit',
           'Haptics',
           'Aim guide: Short',
-              'Reduced motion',
+          'Reduced motion',
           'Left-handed HUD',
           'Text size: Standard',
           'Midnight',
