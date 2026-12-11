@@ -29,6 +29,7 @@ pnpm levelgen [--from a --to b] [--check]  # level pipeline: levels 25–500 + b
 pnpm brand:icon                  # re-export the app icon from assets/brand/app-icon.svg (REL-05)
 pnpm brand:achievements          # Game Center achievement + in-app purchase art (assets/brand/achievements, products)
 pnpm notices [--check]           # rewrite the bundled licence notices after a dependency change (REL-10)
+pnpm store:shots [scene…]        # App Store screenshots into fastlane/screenshots (STO-02; Release §4.3)
 pnpm golden:update  # only with a documented reason
 ```
 

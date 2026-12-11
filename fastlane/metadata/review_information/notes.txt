@@ -1,0 +1,1 @@
+Offline puzzle-arcade game. All content is bundled; no login; no network use except Apple's in-app purchase and Game Center (optional; play never needs sign-in). Coin packs and the Supporter pack are in Shop › Coins; Restore purchases is there and in Settings.
