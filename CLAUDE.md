@@ -30,6 +30,8 @@ pnpm brand:icon                  # re-export the app icon from assets/brand/app-
 pnpm brand:achievements          # Game Center achievement + in-app purchase art (assets/brand/achievements, products)
 pnpm notices [--check]           # rewrite the bundled licence notices after a dependency change (REL-10)
 pnpm store:shots [scene…]        # App Store screenshots into fastlane/screenshots (STO-02; Release §4.3)
+pnpm store:banner                # App Store product page Header + Search Results art into assets/brand/store (STO-04)
+pnpm store:video [iphone|ipad]   # App Store App Preview videos + posters into assets/brand/previews (STO-05; ~10 min)
 pnpm golden:update  # only with a documented reason
 ```
 
