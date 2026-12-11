@@ -146,6 +146,22 @@ describe('STO-02 store screenshots', () => {
   });
 });
 
+describe('STO-04 product page banner', () => {
+  // App Store Connect › Product Page › Creative assets: a Header and a Search Results asset, from
+  // `pnpm store:banner` (Release §4.3). Apple accepts these two sizes for both.
+  const BANNERS = [
+    ['header-5244x2950.png', 5244, 2950],
+    ['search-3840x1646.png', 3840, 1646],
+  ] as const;
+  it('STO-04 the header and search banners exist as 8-bit RGB PNGs with no alpha at their exact sizes', () => {
+    for (const [f, w, h] of BANNERS) {
+      const path = join(ROOT, 'assets', 'brand', 'store', f);
+      expect(existsSync(path), f).toBe(true);
+      expect(ihdr(readFileSync(path)), f).toEqual({ w, h, depth: 8, colorType: 2 });
+    }
+  });
+});
+
 describe('STO-03 README', () => {
   const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
   it('STO-03 every docs/media file is referenced and every referenced one exists', () => {

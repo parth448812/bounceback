@@ -606,6 +606,8 @@ Static checks on the native project, fastlane, and workflows (`tests/release/rel
 | STO-01 | `fastlane/metadata/en-US`: name ≤ 30, subtitle ≤ 30, keywords ≤ 100 (comma-separated, no spaces after commas, no word from the name), promo text ≤ 170, description ≤ 4,000 characters; support and privacy URLs point into the public repo and those files exist, and there is no marketing URL; category Games › Puzzle and Casual, copyright, and review notes with no contact details committed; the `ios store` lane uploads text and screenshots only (`skip_binary_upload`, no submission) (`tests/release/store.test.ts`) |
 | STO-03 | README: every `docs/media/*` it references exists, no file in `docs/media/` is unreferenced, and the version in its Status section equals `package.json` |
 | STO-02 | Every store screenshot in `fastlane/screenshots/en-US` (from `pnpm store:shots`) is an 8-bit RGB PNG with no alpha at an accepted App Store size (iPhone 1320×2868 or 1206×2622; iPad 2064×2752), 1–10 per device, file names numbered in listing order |
+| STO-04 | The App Store product page art from `pnpm store:banner` exists as 8-bit RGB PNGs with no alpha at its exact sizes: `assets/brand/store/header-5244x2950.png` (Header asset) and `assets/brand/store/search-3840x1646.png` (Search Results asset) (`tests/release/store.test.ts`) |
+| STO-05 | The App Store App Preview videos from `pnpm store:video` (MP4 boxes read in Node): `assets/brand/previews/iphone-886x1920.mp4` and `ipad-1200x1600.mp4` each last 15–30 s (`mvhd` duration / timescale), have exactly one video track at that exact size (`tkhd` width × height) and one audio track, are under 25 MB, and each has a poster PNG of the same size next to it (`tests/release/preview.test.ts`) |
 
 ### 4.23b Supply chain and workflow security
 Static checks on `.github/` (`tests/release/release-config.test.ts`), with the live gates in CI/CD §3–4.
@@ -683,7 +685,7 @@ The deep QA pass of 2026-12-10 (findings beyond CI and their fix status) is in [
 | iPad layout (2026-12-10) | LAY-05..08, E2E-19, REL-02 (universal app) |
 | Per-difficulty runs and drag feel (2026-12-10) | SAV-05 (v4 → v5), SAV-13, SAV-16, ECO-07, END-04, INP-11, INP-13, UI-39 |
 | Levels to 500 (2026-12-10) | LVL-05 (1..500), LVL-10, BAL-02 (500 levels, replay in 20 blocks of 25), BAL-03 (candidates at 201/300/500), BAL-05 |
-| M8 | COS-03, COS-04, UI-62 (Supporter ball and theme), IAP-01..06, DLY-01..04, GC-01..09, REL-07, REL-11, SAV-05 (v5 → v6, with `gameCenter` played bests), STO-01..03, UI and E2E entries for the Coins tab and a `?testgc` Game Center E2E (E2E-27; other IDs picked from main when built), then StoreKit and Game Center sandbox runs on TestFlight |
+| M8 | COS-03, COS-04, UI-62 (Supporter ball and theme), IAP-01..06, DLY-01..04, GC-01..09, REL-07, REL-11, SAV-05 (v5 → v6, with `gameCenter` played bests), STO-01..05, UI and E2E entries for the Coins tab and a `?testgc` Game Center E2E (E2E-27; other IDs picked from main when built), then StoreKit and Game Center sandbox runs on TestFlight |
 | Boot intro (2026-12-10) | UI-45, E2E-20, UI-19 (epoch at the time origin) |
 | QA fix, portal pairs once per flight (2026-12-10, batch 8) | PCE-16, AIM-12; GLD-02/04/05 regenerated; levels 25–200 re-solved (pars raised where needed), 201–500 regenerated; BAL-05 hashes frozen layouts without pars |
 | QA fixes, rules (2026-12-10, batches 8–9) | AIM-05 (every trigger), AIM-13, ABL-09, SNP-06, EVT-01/02, ECO-12, FSM-11, FSM-12; nightly Stryker job |
