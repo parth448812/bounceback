@@ -272,19 +272,6 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     expect(s?.version).toBe(SAVE_VERSION);
   });
 
-  it('SAV-28 Home orbits look: fresh Classic; missing or unknown loads as Classic; My ball round-trips', () => {
-    expect(valid().settings.homeOrbit).toBe('classic');
-    const old = JSON.parse(JSON.stringify(valid())) as { settings: Record<string, unknown> };
-    delete old.settings['homeOrbit'];
-    expect(parseSave(JSON.stringify(old))?.settings.homeOrbit).toBe('classic');
-    old.settings['homeOrbit'] = 'sparkly';
-    expect(parseSave(JSON.stringify(old))?.settings.homeOrbit).toBe('classic');
-    old.settings['homeOrbit'] = 'ball';
-    const s = parseSave(JSON.stringify(old));
-    expect(s?.settings.homeOrbit).toBe('ball');
-    expect(s?.version).toBe(SAVE_VERSION);
-  });
-
   it('SAV-11 unknown or unowned equipped items load as the defaults; unknown owned ids drop', () => {
     const s = valid();
     s.cosmetics = {

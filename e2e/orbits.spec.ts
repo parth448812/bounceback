@@ -44,18 +44,11 @@ test('E2E-28 Home orbits: flick an orbit, tap a ball, and wear the equipped ball
   await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
   await expect(page.locator('.home .orbit-spark')).toHaveCount(1);
 
-  // Equip Cherry, then Settings › Home orbits › My ball.
+  // Buying Cherry equips it: the orbit balls wear it.
   await page.evaluate(() => window.__bb?.grantCoins(100));
   await page.getByRole('button', { name: /^Shop/ }).click();
   await settled(page);
   await page.getByRole('button', { name: 'Buy Cherry for 50 coins' }).click();
-  await page.getByRole('button', { name: 'Back' }).click();
-  await settled(page);
-  await expect(page.locator('.core-orbits')).not.toHaveAttribute('data-look', 'ball');
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await settled(page);
-  await page.getByRole('button', { name: 'Home orbits: Classic' }).click();
-  await expect(page.getByRole('button', { name: 'Home orbits: My ball' })).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
   await settled(page);
   await expect(page.locator('.core-orbits')).toHaveAttribute('data-look', 'ball');
@@ -63,10 +56,10 @@ test('E2E-28 Home orbits: flick an orbit, tap a ball, and wear the equipped ball
     'background-color',
     'rgb(255, 77, 94)',
   );
-  // And back to Classic.
-  await page.getByRole('button', { name: 'Settings' }).click();
+  // Equipping Classic again brings the plain balls back.
+  await page.getByRole('button', { name: /^Shop/ }).click();
   await settled(page);
-  await page.getByRole('button', { name: 'Home orbits: My ball' }).click();
+  await page.getByRole('button', { name: /^Equip Classic/ }).click();
   await page.getByRole('button', { name: 'Back' }).click();
   await settled(page);
   await expect(page.locator('.core-orbits')).not.toHaveAttribute('data-look', 'ball');

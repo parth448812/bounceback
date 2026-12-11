@@ -46,8 +46,10 @@ const tap = (root: Element, orbit: number, ball: number) => {
 };
 
 describe('Home orbits (GDD §10.1)', () => {
-  it('UI-65 Classic look: every orbit has a kick layer of plain balls; no beat without music', () => {
-    const { container } = render(<Home {...base} />);
+  it('UI-65 Classic ball: every orbit has a kick layer of plain balls; no beat without music', () => {
+    const { container } = render(
+      <Home {...base} equipped={{ ball: 'ball.classic', trail: 'trail.comet' }} />,
+    );
     const orbits = container.querySelectorAll('.core-orbits .orbit');
     expect(orbits).toHaveLength(3);
     for (const o of orbits) expect(o.querySelector(':scope > .orbit-kick')).not.toBeNull();
@@ -64,13 +66,9 @@ describe('Home orbits (GDD §10.1)', () => {
     expect(container.querySelector('.home.beat')).toBeNull();
   });
 
-  it('UI-65 My ball: the equipped skin in every ball and the trail dots behind it', () => {
+  it('UI-65 any other ball: the equipped skin in every ball and the trail dots behind it', () => {
     const { container } = render(
-      <Home
-        {...base}
-        orbitLook="ball"
-        equipped={{ ball: 'ball.basketball', trail: 'trail.ember' }}
-      />,
+      <Home {...base} equipped={{ ball: 'ball.basketball', trail: 'trail.ember' }} />,
     );
     expect(container.querySelector('.core-orbits')?.getAttribute('data-look')).toBe('ball');
     const balls = container.querySelectorAll('[data-orbit-ball]');
@@ -80,7 +78,7 @@ describe('Home orbits (GDD §10.1)', () => {
     // A colour skin is drawn with its CSS, and no trail means no dots.
     cleanup();
     const plain = render(
-      <Home {...base} orbitLook="ball" equipped={{ ball: 'ball.cherry', trail: 'trail.none' }} />,
+      <Home {...base} equipped={{ ball: 'ball.cherry', trail: 'trail.none' }} />,
     );
     const b0 = plain.container.querySelector<HTMLElement>('[data-orbit-ball="0-0"] .orbit-skin');
     expect(b0?.style.background).toBe('#ff4d5e');
@@ -118,18 +116,14 @@ describe('Home orbits (GDD §10.1)', () => {
   });
 
   it('UI-65 a newly equipped ball pops into the orbits the next time Home shows', () => {
-    const one = render(
-      <Home {...base} orbitLook="ball" equipped={{ ball: 'ball.cherry', trail: 'trail.none' }} />,
-    );
+    const one = render(<Home {...base} equipped={{ ball: 'ball.cherry', trail: 'trail.none' }} />);
     expect(animated).toEqual([]); // first look this session: no pop
     one.unmount();
-    const same = render(
-      <Home {...base} orbitLook="ball" equipped={{ ball: 'ball.cherry', trail: 'trail.none' }} />,
-    );
+    const same = render(<Home {...base} equipped={{ ball: 'ball.cherry', trail: 'trail.none' }} />);
     expect(animated).toEqual([]);
     same.unmount();
     const changed = render(
-      <Home {...base} orbitLook="ball" equipped={{ ball: 'ball.lime', trail: 'trail.none' }} />,
+      <Home {...base} equipped={{ ball: 'ball.lime', trail: 'trail.none' }} />,
     );
     const balls = [...changed.container.querySelectorAll('[data-orbit-ball]')];
     for (const b of balls) expect(animated).toContain(b);
