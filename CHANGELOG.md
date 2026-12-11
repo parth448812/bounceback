@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.0](https://github.com/parth448812/bounceback/compare/v0.10.0...v0.11.0) (2026-12-11)
+
+
+### Features
+
+* **audio:** MUS-06..08 one track everywhere, music back after pauses, Resume run gap ([4760c3d](https://github.com/parth448812/bounceback/commit/4760c3d6fc0d648aa80bfb0285d8d9e2d2bd0ba8))
+* **ui:** INP-17 UI-58 UI-59 Credits creator card with tilt, flip, foil and count-up stats ([efed1a7](https://github.com/parth448812/bounceback/commit/efed1a79a22afb53a3ce3ddc848f03d629390e7d))
+
 ## [0.10.0](https://github.com/parth448812/bounceback/compare/v0.9.0...v0.10.0) (2026-12-11)
 
 
