@@ -4496,3 +4496,445 @@ html[data-arrangement='side'] .game.left-handed .tray-area {
 .home {
   --menu-scale: calc(var(--ui-scale, 1) * min(var(--text-scale, 1), 1.15));
 }
+
+/* ---- Settings › Credits creator card (GDD §10.1, UI-58/59) --------------------------------- */
+/* A holographic "1 of 1" card. The button never moves (hit-testing stays still); its children
+   carry the drop-in, idle sway, tilt (--tilt-x/--tilt-y from input/devices/tilt.ts) and flip. */
+.cc-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding-top: 6px;
+}
+.cc-scene *,
+.creator-card {
+  box-sizing: border-box;
+}
+.creator-card {
+  position: relative;
+  width: min(300px, 100%);
+  aspect-ratio: 300 / 446;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: var(--on-panel);
+  perspective: 1000px;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  scale: none;
+}
+.creator-card:active {
+  scale: none;
+  filter: none;
+}
+.creator-card:focus-visible {
+  outline: none;
+}
+.creator-card:focus-visible .cc-face {
+  box-shadow:
+    0 0 0 3px var(--focus),
+    0 22px 44px rgba(0, 0, 0, 0.32);
+}
+.cc-sway,
+.cc-turn {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-style: preserve-3d;
+}
+.cc-sway {
+  animation:
+    cc-enter 1.15s cubic-bezier(0.2, 0.9, 0.25, 1) backwards,
+    cc-sway 7s 1.15s ease-in-out infinite;
+}
+.creator-card[data-tilting] .cc-sway {
+  animation-play-state: paused;
+}
+.cc-turn {
+  --flip: 0deg;
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(calc(var(--tilt-y, 0deg) + var(--flip)));
+  transition: transform 0.6s cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+.creator-card[data-flipped] .cc-turn {
+  --flip: 180deg;
+}
+.creator-card[data-tilting] .cc-turn {
+  transition: transform 70ms linear;
+}
+@keyframes cc-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(-60vh) rotateZ(-14deg) rotateY(0deg);
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotateZ(0deg) rotateY(360deg);
+  }
+}
+@keyframes cc-sway {
+  0%,
+  100% {
+    transform: rotateX(0deg) rotateY(0deg);
+  }
+  25% {
+    transform: rotateX(5deg) rotateY(-9deg);
+  }
+  50% {
+    transform: rotateX(-3deg) rotateY(4deg);
+  }
+  75% {
+    transform: rotateX(4deg) rotateY(10deg);
+  }
+}
+/* Each face: a holographic rim around a panel card. */
+.cc-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 6px;
+  border-radius: 22px;
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    var(--ramp-4),
+    var(--accent) 52%,
+    var(--ramp-3),
+    var(--accent)
+  );
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.32);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  text-align: left;
+}
+.cc-back {
+  transform: rotateY(180deg);
+}
+.cc-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 12px 14px;
+  overflow: hidden;
+  border-radius: 17px;
+  background: var(--panel);
+  color: var(--on-panel);
+}
+.cc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cc-rarity {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cc-rarity svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+.cc-serial {
+  color: var(--accent-ink-on-panel, var(--on-panel));
+  font-size: 14px;
+  font-weight: 700;
+}
+.cc-art {
+  position: relative;
+  display: block;
+  flex: none;
+  height: 33%;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--bg);
+}
+.cc-block {
+  position: absolute;
+  width: 10%;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  transform: rotate(var(--r));
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.18);
+}
+.cc-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+.cc-core {
+  position: absolute;
+  left: -38px;
+  top: -38px;
+  width: 76px;
+  height: 76px;
+  overflow: visible;
+}
+.cc-core .cm-glow,
+.cc-back-core .cm-glow {
+  fill: var(--accent);
+  opacity: 0.16;
+  transform-origin: 50px 50px;
+  animation: cc-pulse 1.6s ease-in-out infinite;
+}
+.cm-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  opacity: 0.6;
+}
+.cm-core {
+  fill: var(--accent);
+}
+.cm-hi {
+  fill: #fff;
+  opacity: 0.85;
+}
+@keyframes cc-pulse {
+  50% {
+    transform: scale(1.18);
+    opacity: 0.28;
+  }
+}
+.cc-ball {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ball);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent);
+  animation: cc-orbit 3.6s linear infinite;
+}
+.cc-ball.b2 {
+  animation-delay: -1.2s;
+}
+.cc-ball.b3 {
+  animation-delay: -2.4s;
+}
+/* An ellipse: x radius 56 px, y radius 30 px. */
+@keyframes cc-orbit {
+  0% {
+    translate: 56px 0;
+  }
+  12.5% {
+    translate: 39.6px 21.2px;
+  }
+  25% {
+    translate: 0 30px;
+  }
+  37.5% {
+    translate: -39.6px 21.2px;
+  }
+  50% {
+    translate: -56px 0;
+  }
+  62.5% {
+    translate: -39.6px -21.2px;
+  }
+  75% {
+    translate: 0 -30px;
+  }
+  87.5% {
+    translate: 39.6px -21.2px;
+  }
+  100% {
+    translate: 56px 0;
+  }
+}
+.cc-name {
+  margin-top: 10px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+.cc-class {
+  margin-top: 3px;
+  color: var(--muted-on-panel, var(--muted));
+  font-size: 13px;
+  font-weight: 500;
+}
+.cc-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.cc-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 7px 4px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--on-panel) 6%, var(--panel));
+}
+.cc-num {
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.cc-bar {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--on-panel) 10%, transparent);
+}
+.cc-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.cc-label {
+  color: var(--muted-on-panel, var(--muted));
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.cc-ability {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--on-panel) 12%, transparent);
+  color: var(--muted-on-panel, var(--muted));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.cc-ability b {
+  color: var(--on-panel);
+  font-weight: 700;
+}
+/* Foil: an oversized rainbow band that swings across as the card tilts, and drifts on its own. */
+.cc-foil {
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 36%,
+    rgba(255, 120, 220, 0.3) 43%,
+    rgba(120, 220, 255, 0.34) 49%,
+    rgba(255, 240, 140, 0.34) 55%,
+    transparent 62%
+  );
+  opacity: 0.7;
+  transform: rotate(calc(var(--tilt-y, 0deg) * -3 + var(--tilt-x, 0deg) * 2));
+  transition: transform 0.6s ease;
+  animation: cc-sheen 5.5s ease-in-out infinite;
+}
+.creator-card[data-tilting] .cc-foil {
+  transition: transform 70ms linear;
+}
+@keyframes cc-sheen {
+  0%,
+  100% {
+    translate: -22% 0;
+  }
+  50% {
+    translate: 22% 0;
+  }
+}
+/* Back: the credits. */
+.cc-back .cc-inner {
+  align-items: center;
+  padding: 16px 18px;
+  text-align: center;
+}
+.cc-back-core {
+  width: 78px;
+  height: 78px;
+  overflow: visible;
+}
+.cc-title {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.cc-cardno {
+  margin: 2px 0 10px;
+  color: var(--muted-on-panel, var(--muted));
+  font-size: 12px;
+}
+.cc-roles {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.cc-role {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 2px;
+  border-bottom: 1px dashed color-mix(in srgb, var(--on-panel) 16%, transparent);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.cc-role > span {
+  color: var(--muted-on-panel, var(--muted));
+}
+.cc-role b {
+  color: var(--accent-ink-on-panel, var(--on-panel));
+  font-weight: 700;
+}
+.cc-tools {
+  margin-top: auto;
+  color: var(--muted-on-panel, var(--muted));
+  font-size: 11px;
+  line-height: 1.4;
+}
+.cc-hint {
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  color: var(--on-panel);
+  font-size: 13px;
+  font-weight: 600;
+}
+/* Reduced motion: no drop, spin, sway, orbit, pulse or tilt; the flip is a quick crossfade. */
+.cc-scene.still *,
+.reduce-motion .cc-scene * {
+  animation: none !important;
+}
+.creator-card.still .cc-turn {
+  transform: none;
+  transition: none;
+}
+.creator-card.still .cc-face {
+  transition: opacity 0.15s ease;
+}
+.creator-card.still .cc-back {
+  transform: none;
+  opacity: 0;
+}
+.creator-card.still[data-flipped] .cc-back {
+  opacity: 1;
+}
+.creator-card.still[data-flipped] .cc-front {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-scene * {
+    animation: none !important;
+  }
+}

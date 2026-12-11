@@ -8,6 +8,7 @@ import NOTICES from '../legal/notices.json';
 import { PRIVACY_POINTS, PRIVACY_SUMMARY, PRIVACY_URL } from '../legal/privacy';
 import { TEXT_SIZE_NAME, nextTextSize } from '../textSize';
 import { MusicPage } from './MusicPage';
+import { CreatorCard } from '../components/CreatorCard';
 
 export interface SettingsProps {
   settings: S;
@@ -307,19 +308,13 @@ export function Settings(p: SettingsProps) {
         </a>
       </SubPage>
     );
-  if (page === 'credits')
+  if (page === 'credits') {
+    const reduced =
+      s.reducedMotion ||
+      (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     return (
-      <SubPage title="Credits" onBack={back}>
-        <section class="group-card sub-card">
-          <p class="sub-lead">
-            <RowIcon icon="credits" tone={3} />
-            Design and development by Parth Patel.
-          </p>
-          <p class="sub">
-            Built with PixiJS, Preact, Capacitor and fflate (all MIT). Set in Fredoka by the Fredoka
-            Project Authors (SIL Open Font License). Thanks to everyone who playtested.
-          </p>
-        </section>
+      <SubPage title="Credits" long onBack={back}>
+        <CreatorCard reducedMotion={reduced} />
         <div class="group-card">
           <LinkRow
             label="Open-source licences"
@@ -333,6 +328,7 @@ export function Settings(p: SettingsProps) {
         <p class="sub center">© 2026 Parth Patel. All rights reserved.</p>
       </SubPage>
     );
+  }
   if (page === 'licences')
     return (
       <SubPage

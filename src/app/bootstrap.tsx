@@ -19,6 +19,7 @@ import { enableActiveStates, onFirstGesture } from '../input/devices/press';
 import { FIRE_GUARD_MS, PointerDevice } from '../input/devices/pointer';
 import { attachAimSlider } from '../input/devices/aimSlider';
 import { attachSegmentedDrag } from '../input/devices/segmented';
+import { attachTiltDrag } from '../input/devices/tilt';
 import type { InputMode, Intent } from '../input/intents';
 import { SaveStore, loadSave } from '../meta/save';
 import { ENDLESS_PICKUP_MULTIPLIER } from '../meta/economy';
@@ -320,6 +321,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   );
   pointer.attach(root);
   attachSegmentedDrag(uiEl);
+  attachTiltDrag(uiEl);
   attachAimSlider(uiEl, onIntent);
   const keys = new KeysDevice({ mode }, onIntent, platform.clock);
   keys.attach(window);

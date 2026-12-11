@@ -22,7 +22,8 @@ describe('app font (GDD §11)', () => {
     expect(css).toMatch(/body\s*{[^}]*font-family:\s*'Fredoka'/);
     expect(THEMES.midnight.css['--font-display']).toMatch(/^'Fredoka'/);
     expect(GAME_FONT).toMatch(/^Fredoka,/);
-    const settings = readFileSync(join(root, 'ui/screens/Settings.tsx'), 'utf8');
-    expect(settings).toContain('Fredoka');
+    // Credits (the creator card's back) names the font.
+    const credits = readFileSync(join(root, 'ui/components/CreatorCard.tsx'), 'utf8');
+    expect(credits).toContain('Fredoka');
   });
 });

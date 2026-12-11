@@ -13,7 +13,8 @@ function setup() {
   const card = root.querySelector('#card') as HTMLElement;
   const inner = root.querySelector('#inner') as HTMLElement;
   const clicks: string[] = [];
-  for (const b of root.querySelectorAll('button')) b.addEventListener('click', () => clicks.push(b.id));
+  for (const b of root.querySelectorAll('button'))
+    b.addEventListener('click', () => clicks.push(b.id));
   const detach = attachTiltDrag(root);
   const fire = (el: Element, type: string, x: number, y: number) => {
     el.dispatchEvent(

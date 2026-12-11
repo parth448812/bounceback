@@ -58,7 +58,9 @@ describe('Credits creator card (GDD §10.1)', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Credits' }));
     const page = container.querySelector('[data-screen="SETTINGS"]') as Element;
-    const order = focusables(page).map((el) => el.getAttribute('aria-label') ?? el.textContent.trim());
+    const order = focusables(page).map(
+      (el) => el.getAttribute('aria-label') ?? el.textContent.trim(),
+    );
     expect(order[0]).toBe(CARD);
     expect(order[1]).toBe('Open-source licences');
     fireEvent.click(screen.getByRole('button', { name: 'Open-source licences' }));
