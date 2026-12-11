@@ -20,6 +20,7 @@ import { FIRE_GUARD_MS, PointerDevice } from '../input/devices/pointer';
 import { attachAimSlider } from '../input/devices/aimSlider';
 import { attachSegmentedDrag } from '../input/devices/segmented';
 import { attachTiltDrag } from '../input/devices/tilt';
+import { attachOrbitTouch } from '../input/devices/orbitTouch';
 import type { InputMode, Intent } from '../input/intents';
 import { SaveStore, loadSave } from '../meta/save';
 import { ENDLESS_PICKUP_MULTIPLIER } from '../meta/economy';
@@ -343,6 +344,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   pointer.attach(root);
   attachSegmentedDrag(uiEl);
   attachTiltDrag(uiEl);
+  attachOrbitTouch(uiEl);
   attachAimSlider(uiEl, onIntent);
   const keys = new KeysDevice({ mode }, onIntent, platform.clock);
   keys.attach(window);
@@ -500,7 +502,11 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     view: () => ({ ...app.view(), version }),
     hud,
     subscribe: (fn) => app.subscribe(fn),
+    beat: () => platform.audio.beatClock(),
     actions: {
+      orbitTouch: () => {
+        haptics.play('light', performance.now());
+      },
       endless: () => {
         app.endless();
       },

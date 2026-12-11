@@ -108,6 +108,10 @@ export function App({ model }: { model: UiModel }) {
             maxStars={3 * v.levelMap.levels.length}
             gameCenter={v.gameCenter}
             onGameCenter={a.showGameCenter}
+            orbitLook={v.settings.homeOrbit}
+            equipped={v.cosmetics.equipped}
+            beat={model.beat}
+            onOrbitTouch={a.orbitTouch}
           />
         )}
         {v.screen === 'SHOP' && (

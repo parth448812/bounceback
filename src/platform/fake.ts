@@ -1,5 +1,6 @@
 // Fake platform for unit tests (Test Plan §3: FakePlatform).
 import type {
+  BeatClock,
   Ads,
   Audio,
   AudioFocus,
@@ -96,6 +97,11 @@ export class FakeAudio implements Audio {
   }
   setVolumes(sfx: number, music: number): void {
     this.volumes = [sfx, music];
+  }
+  /** What `beatClock` returns (MUS-09); tests set it. */
+  beat: BeatClock | null = null;
+  beatClock(): BeatClock | null {
+    return this.beat;
   }
 }
 

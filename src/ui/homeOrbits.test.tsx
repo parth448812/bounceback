@@ -30,7 +30,7 @@ beforeEach(() => {
   Element.prototype.animate = function (this: Element) {
     animated.push(this);
     return { finished: Promise.resolve(), cancel: noop } as unknown as Animation;
-  } as typeof Element.prototype.animate;
+  };
 });
 afterEach(cleanup);
 

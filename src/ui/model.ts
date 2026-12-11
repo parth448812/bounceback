@@ -84,6 +84,8 @@ export interface HudView {
 }
 
 export interface UiActions {
+  /** A flick or tap on Home's orbits (GDD §10.1): a light haptic. */
+  orbitTouch?: () => void;
   endless: () => void;
   resume: () => void;
   openSettings: () => void;
@@ -135,4 +137,6 @@ export interface UiModel {
   hud: () => HudView | null;
   subscribe: (fn: () => void) => () => void;
   actions: UiActions;
+  /** The playing music's beat grid in performance.now() ms (MUS-09), for Home's beat. */
+  beat?: () => { bpm: number; origin: number } | null;
 }

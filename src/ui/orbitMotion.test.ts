@@ -36,10 +36,10 @@ describe('Home orbit motion (Tech Spec §7.5)', () => {
     document.body.innerHTML = '<div class="orbit-kick" style="rotate: 90deg"></div>';
     const el = document.querySelector('.orbit-kick') as HTMLElement;
     const calls: { frames: Keyframe[]; opts: KeyframeAnimationOptions }[] = [];
-    el.animate = ((frames: Keyframe[], opts: KeyframeAnimationOptions) => {
+    el.animate = (frames: Keyframe[], opts: KeyframeAnimationOptions) => {
       calls.push({ frames, opts });
       return {} as Animation;
-    }) as typeof el.animate;
+    };
     kickOrbit(el, 0.5, 2200);
     expect(calls).toHaveLength(1);
     expect(calls[0]?.frames).toEqual([{ rotate: '90deg' }, { rotate: '270deg' }]);

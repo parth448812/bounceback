@@ -43,9 +43,12 @@ export interface Settings {
   difficulty: Difficulty;
   /** Menu text size (GDD §10.1, SAV-27): the iPhone's Text Size wins when it is bigger. */
   textSize: TextSize;
+  /** How Home's orbiting balls look (GDD §10.1, SAV-28): the classic dots or the equipped ball. */
+  homeOrbit: HomeOrbit;
 }
 
 export type TextSize = 'standard' | 'large' | 'larger';
+export type HomeOrbit = 'classic' | 'ball';
 const TEXT_SIZES: readonly TextSize[] = ['standard', 'large', 'larger'];
 
 /**
@@ -175,6 +178,7 @@ export function defaultSave(nowIso: string): SaveV6 {
       lastAbility: 'powerShot',
       difficulty: 'easy',
       textSize: 'standard',
+      homeOrbit: 'classic',
     },
     onboarding: { home: false, game: false },
     activeRun: null,
@@ -476,6 +480,8 @@ function salvageSettings(x: unknown): Settings {
     textSize: TEXT_SIZES.includes(raw['textSize'] as TextSize)
       ? (raw['textSize'] as TextSize)
       : 'standard',
+    // SAV-28: added without a version bump; missing or unknown loads as Classic.
+    homeOrbit: raw['homeOrbit'] === 'ball' ? 'ball' : 'classic',
   };
   normalizeAudio(st, raw);
   return st;
