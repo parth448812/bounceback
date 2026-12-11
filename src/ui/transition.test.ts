@@ -1,6 +1,16 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { crossfade, firstVisit, phaseVar, resetVisits } from './transition';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  crossfade,
+  firstVisit,
+  getEpoch,
+  introEpoch,
+  phaseVar,
+  resetVisits,
+  setEpoch,
+} from './transition';
 
 function setup() {
   document.documentElement.removeAttribute('data-transitioning');
@@ -61,5 +71,58 @@ describe('screen transitions (GDD §10.1)', () => {
     expect(firstVisit('HOME')).toBe(true);
     expect(firstVisit('HOME')).toBe(false);
     expect(firstVisit('LEVEL_MAP')).toBe(true);
+  });
+
+  it("UI-63 the menu clock starts when the boot intro's loops started, not at the time origin", () => {
+    document.body.innerHTML =
+      '<div id="boot-intro"><div class="core-orbits"><i class="ring r1"></i></div></div>';
+    const ring = document.querySelector('#boot-intro .ring');
+    if (!ring) throw new Error('setup');
+    // The intro's CSS loops begin at first paint (here 412 ms after navigation), not at 0.
+    (ring as unknown as { getAnimations: () => unknown[] }).getAnimations = () => [
+      { animationName: 'bi-pop', startTime: 1500 },
+      { animationName: 'spin', startTime: 412 },
+    ];
+    expect(introEpoch(document)).toBe(412);
+    // Not started yet, no Web Animations API, or no intro: the time origin.
+    (ring as unknown as { getAnimations: () => unknown[] }).getAnimations = () => [
+      { animationName: 'spin', startTime: null },
+    ];
+    expect(introEpoch(document)).toBe(0);
+    (ring as unknown as { getAnimations?: unknown }).getAnimations = undefined;
+    expect(introEpoch(document)).toBe(0);
+    document.body.innerHTML = '';
+    expect(introEpoch(document)).toBe(0);
+    // phaseVar measures from the epoch the boot set, so Home picks up the intro's loops in phase.
+    setEpoch(412);
+    try {
+      expect(getEpoch()).toBe(412);
+      expect(phaseVar(1912)).toBe('-1.500s');
+      expect(phaseVar(100)).toBe('-0.000s');
+    } finally {
+      setEpoch(0);
+    }
+  });
+
+  it('UI-63 Home orbits and rings spin on the compositor-safe transform channel', () => {
+    const css = readFileSync(join(__dirname, 'styles.css'), 'utf8');
+    const rule = (sel: string) => {
+      const i = css.indexOf(`\n${sel} {`);
+      if (i < 0) throw new Error(`no rule ${sel}`);
+      return css.slice(i, css.indexOf('}', i));
+    };
+    // Both ends spelled out, on `transform` (WebKit bug 245147: a lone `to { rotate }` stutters).
+    const kf = css.slice(
+      css.indexOf('@keyframes orbit-spin'),
+      css.indexOf('@keyframes orbit-spin') + 200,
+    );
+    expect(kf).toMatch(/from\s*{\s*transform:\s*rotate\(0deg\);?\s*}/);
+    expect(kf).toMatch(/to\s*{\s*transform:\s*rotate\(360deg\);?\s*}/);
+    for (const sel of ['.core-orbits .ring', '.orbit']) {
+      expect(rule(sel)).toMatch(
+        /animation: orbit-spin [\d.]+s linear var\(--phase, 0s\) infinite;/,
+      );
+      expect(rule(sel)).toContain('will-change: transform;');
+    }
   });
 });
