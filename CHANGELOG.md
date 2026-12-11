@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.10.0](https://github.com/parth448812/bounceback/compare/v0.9.0...v0.10.0) (2026-12-11)
+
+
+### Features
+
+* **app:** FSM-07..10 SAV-26 LOOP-06 ERR-02..04 E2E-21 commit fired moves, save buys and continues with the run, survive errors ([6349446](https://github.com/parth448812/bounceback/commit/63494463f7a514c7072a4d6fd069f7e40c040310))
+* **audio:** MUS-04 skip our music while another app plays audio ([8476d52](https://github.com/parth448812/bounceback/commit/8476d52d11314064356df1e84beda320b326b5c5))
+* **audio:** MUS-05 SAV-18 UI-46 menu music picker with the Music page ([474fba5](https://github.com/parth448812/bounceback/commit/474fba5231ec12e6d5ca2b1a04f72e38feb7164f))
+* **audio:** MUS-05 UI-46 five more menu beats with their sleeves ([52ce04b](https://github.com/parth448812/bounceback/commit/52ce04bb9945ac5d4a80544822e2ecd0c14e615c))
+* **audio:** SFX-01..05 MUS-01..03 SAV-17 UI-44 musical hits, sound packs, Orbit and Pulse music ([137e31c](https://github.com/parth448812/bounceback/commit/137e31c56ecb3a31647a35e209dd9ddc1e9515d8))
+* **core:** AIM-13 ABL-09 SNP-06 EVT-02 Pierce guide, range checks, event cap, no tick allocs ([df60501](https://github.com/parth448812/bounceback/commit/df60501d2a6b355986a937485345b27b8662c464))
+* **core:** PCE-16 AIM-12 a ball uses a portal pair at most once per flight ([bfc0acc](https://github.com/parth448812/bounceback/commit/bfc0acced0062a8d392674d717d489afa2f943d6))
+* **cosmetics:** COS-01 COS-02 THM-01 16 art balls, 12 trails and 6 shop themes ([36dff40](https://github.com/parth448812/bounceback/commit/36dff407a677d78e160ef6823d66c324f7868941))
+* **economy:** ABL-10 ECO-13 ECO-07 cap bought uses at 5 per run and double Endless pay ([668318a](https://github.com/parth448812/bounceback/commit/668318a7df2f6f0015c23c6f3321a30253415d26))
+* **levels:** BAL-02 BAL-05 re-solve frozen levels for the portal rule, regenerate 201-500 ([25191c6](https://github.com/parth448812/bounceback/commit/25191c62004434e25d83dab26c80b78a464d69b5))
+* **meta,input:** SAV-16 INP-13 per-difficulty Endless runs and a fluid difficulty drag ([c88f07e](https://github.com/parth448812/bounceback/commit/c88f07ecc94c8ba39f54b3a027267bdec5ac5e04))
+* **qa:** INP-14 INP-15 UI-49 UI-50 ADS-02 THM-04 misfire guards and theme text inks ([1a4bccb](https://github.com/parth448812/bounceback/commit/1a4bccba6c90a5c0743d9459375544ef93b039a3))
+* **qa:** UI-51..57 INP-16 SAV-27 PRF-05 batch 11 a11y, layout and idle polish ([5dc9e0c](https://github.com/parth448812/bounceback/commit/5dc9e0c1b6a4a0b959bb53a9a26a8d96459ea19f))
+* **release:** REL-02 REL-08..10 UI-47 UI-48 store blockers from QA batch 1 ([dd11bba](https://github.com/parth448812/bounceback/commit/dd11bba27e9766dc755cc27b6df5469aa719a3bc))
+* **save:** SAV-19..25 import keeps coins, clamps and salvages on load, quarantines unreadable saves ([978ae82](https://github.com/parth448812/bounceback/commit/978ae82bfce15c054ed9bd2fba87ec3731dd71c7))
+* **ui:** UI-45 E2E-20 Ricochet Wordmark boot intro that glides onto Home ([83ec492](https://github.com/parth448812/bounceback/commit/83ec492cb397d9b8fbae3026de080d31da9cd5e2))
+* **ui:** UI-45 impactful ricochet hits in the boot intro ([45e3dda](https://github.com/parth448812/bounceback/commit/45e3ddae451c4bf38a1d5fbcd0ca9a936290a72d))
+* **ui:** UI-46 pick burst, haptic tick and lighter glows on the Music page ([ec18ff4](https://github.com/parth448812/bounceback/commit/ec18ff4daf75c45f8e64a78d00125403fea53863))
+
+
+### Bug Fixes
+
+* **app,e2e:** E2E-19 re-lay out when the app root resizes ([0c39247](https://github.com/parth448812/bounceback/commit/0c39247271aa579fb988a3a377a7225536de6a6c))
+* **app:** ECO-12 FSM-11 FSM-12 buy needs a non-full meter, Pause reset ends run, Restart keeps mode ([fa5afd2](https://github.com/parth448812/bounceback/commit/fa5afd2b9ae86de2821a24e2d3f37bba644170df))
+* **app:** UI-41 load every bundled font weight at boot so E2E-06 sees no late font fetch ([8f761b9](https://github.com/parth448812/bounceback/commit/8f761b9a4d08092c3ccf535e95cd62b7499bf6a8))
+* **audio:** SFX-03 reverb impulse at the context rate, music bank renders on the first tick ([ecf1944](https://github.com/parth448812/bounceback/commit/ecf194456058aec19db2535ff217e751816e546b))
+* **content:** rename the Smiley ball to Sunny Face ([0bca614](https://github.com/parth448812/bounceback/commit/0bca61426e1a53e5aa84f763c5e3f2429b6bb018))
+* **input:** INP-14 fire guard waits for two drawn game frames so a cold double tap never fires ([49cb049](https://github.com/parth448812/bounceback/commit/49cb049ca6aef4bde965146fdb69f3aa044c3946))
+* **ios:** REL-02 MUS-04 make MainViewController the scene window root ([6285d09](https://github.com/parth448812/bounceback/commit/6285d0992911e0de8abb0ff693b099d4c4148282))
+
 ## [0.9.0](https://github.com/parth448812/bounceback/compare/v0.8.0...v0.9.0) (2026-12-10)
 
 
