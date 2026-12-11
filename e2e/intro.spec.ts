@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { claimDaily } from './support';
 
 test('E2E-20 the boot intro hands over to a usable Home', async ({ page }) => {
   await page.goto('/?tour=off', { waitUntil: 'commit' });
@@ -9,6 +10,7 @@ test('E2E-20 the boot intro hands over to a usable Home', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.dataset['intro'])).toBe('done');
   await expect(page.locator('.home .core-stage')).toBeVisible();
   await expect(page.locator('.home .home-title')).toBeVisible();
+  await claimDaily(page);
   await page.getByRole('button', { name: 'Endless' }).click();
   await expect(page.getByTestId('game')).toBeVisible();
 });

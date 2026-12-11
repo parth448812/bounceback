@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cellCenter, center, open, settled, state, touchDrag } from './support';
+import { cellCenter, center, claimDaily, open, settled, state, touchDrag } from './support';
 
 test('E2E-16 first-time tours: Home tour once, then the game coach follows a real drag', async ({
   page,
@@ -14,7 +14,10 @@ test('E2E-16 first-time tours: Home tour once, then the game coach follows a rea
     await expect(page.getByLabel(`Step ${i} of 4`)).toBeVisible();
   }
   await page.getByRole('button', { name: "Let's play" }).click();
-  await expect(tour).toBeHidden();
+  // The Daily reward card waits for the tour, then shows once (RULE-META-10).
+  await expect(page.getByRole('dialog', { name: /^Daily reward, day 1 of 7/ })).toBeVisible();
+  await claimDaily(page);
+  await expect(page.getByRole('dialog')).toBeHidden();
 
   await page.reload();
   await page.waitForFunction(() => window.__bb?.ready === true);

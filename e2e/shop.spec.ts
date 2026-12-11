@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, settled } from './support';
+import { DAILY_DAY1, open, settled } from './support';
 
 async function grant(page: import('@playwright/test').Page, coins: number): Promise<void> {
   await page.evaluate((n) => {
@@ -13,7 +13,8 @@ test('E2E-14 buy a ball skin and a shop theme; both stay equipped after a reload
   page,
 }) => {
   await open(page);
-  await grant(page, 400); // on top of the 100 a new save starts with (RULE-META-07)
+  // On top of the 100 a new save starts with (RULE-META-07) and the day-1 Daily reward.
+  await grant(page, 400 - DAILY_DAY1);
   await page.getByRole('button', { name: 'Shop' }).click();
   await settled(page);
   await expect(coinsChip(page)).toContainText('500');
@@ -59,8 +60,10 @@ test('E2E-15 export, reset (two confirmations), then import restores items but k
   await page.getByRole('button', { name: 'Erase everything' }).click();
   await page.getByRole('button', { name: 'Back' }).click();
   await settled(page);
-  // A fresh save holds the starting 100 coins (RULE-META-07), shown on the Shop tile.
+  // A fresh save holds the starting 100 coins (RULE-META-07), shown on the Shop tile. The daily
+  // streak survives a reset, so today's reward isn't offered again.
   await expect(page.locator('.shop-tile .tile-badge')).toHaveText('100');
+  await expect(page.getByTestId('daily-reward')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Settings' }).click();
   await settled(page);
