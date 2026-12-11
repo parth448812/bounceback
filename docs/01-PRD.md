@@ -113,7 +113,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | FR-049 | Opt-in rewarded ads for coins (never forced), behind a platform port; shipping only once an ad network and privacy changes are approved (ADR 0009); scheduled for M9 with the cloud backend | P2 |
 | FR-042 | Settings: sound, haptics, aim guide length, reduced motion, theme, left-handed HUD | P0 (sound, theme), P1 |
 | FR-043 | Export/import save code; reset progress with double confirm | P1 |
-| FR-044 | Privacy and credits screens: the in-app privacy text is the same as `PRIVACY.md` and links to it; Credits lists every bundled open-source licence | P1 |
+| FR-044 | Privacy and credits screens: the in-app privacy text is the same as `PRIVACY.md` and links to it; Credits is an interactive "1 of 1" creator card of the developer and lists every bundled open-source licence | P1 |
 | FR-045 | Polished, lively menus: animated Core home screen and smooth animated transitions between every screen (off with Reduced motion) | P1 |
 | FR-046 | Lively level map in the Core home's style: themed block nodes, glowing progress trail, mini-Core current level with its title, star total and progress bar (motion off with Reduced motion) | P1 |
 | FR-047 | First-time tours: a spotlight tour of Home (Core/Endless, Levels, Shop, Settings) on the first app open and an in-game coach for dragging pieces, aiming and the ability on the first run; shown once, replayable from Settings, skippable | P1 |

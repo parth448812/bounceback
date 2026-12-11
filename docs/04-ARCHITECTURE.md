@@ -103,7 +103,7 @@ bounceback/
 │   ├── content/levels/levels.json  content/levels/tutorial.ts  content/levels/chapters.ts  content/levels/index.ts  content/cosmetics.ts  content/themes.ts  content/menuMusic.ts (menu tracks: names, vibes, sleeve art)
 │   ├── meta/save.ts  meta/migrations.ts  meta/exportCode.ts  meta/economy.ts  meta/progression.ts  meta/fixtures/save.vN(.expected).json
 │   ├── platform/types.ts  platform/native.ts  platform/web.ts  platform/webAudio.ts (audio engine)  platform/instruments.ts (synth voices)  platform/soundPacks.ts (packs + cues)  platform/music.ts (tracks)  platform/fake.ts
-│   ├── input/devices/pointer.ts  input/devices/keys.ts  input/devices/gamepad.ts  input/devices/press.ts (iOS :active, audio-unlock gesture)  input/devices/segmented.ts (difficulty drag)  input/devices/aimSlider.ts (VoiceOver aim → AimNudge)
+│   ├── input/devices/pointer.ts  input/devices/keys.ts  input/devices/gamepad.ts  input/devices/press.ts (iOS :active, audio-unlock gesture)  input/devices/segmented.ts (difficulty drag)  input/devices/tilt.ts (Credits card tilt)  input/devices/aimSlider.ts (VoiceOver aim → AimNudge)
 │   ├── input/intents.ts  input/aim.ts  input/placement.ts  input/hud.ts
 │   ├── render/stage.ts  render/layout.ts  render/motion.ts  render/juice.ts (juice helpers, PerfMonitor)
 │   ├── ui/screens/*.tsx  ui/components/*.tsx (Tray, PieceIcon, Coach)  ui/tour.ts  ui/focus.ts  ui/textSize.ts (Text size × Dynamic Type)  ui/styles.css  ui/legal/privacy.ts (policy points, = PRIVACY.md)  ui/legal/notices.json (licence notices, pnpm notices)
