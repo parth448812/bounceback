@@ -67,7 +67,7 @@ export function Home(p: HomeProps) {
   };
   return (
     <main
-      class={`screen home${p.reducedMotion ? ' still' : ''}${motion.intro ? ' intro' : ''}`}
+      class={`screen home${p.hasActiveRun ? ' has-run' : ''}${p.reducedMotion ? ' still' : ''}${motion.intro ? ' intro' : ''}`}
       style={{ '--phase': motion.phase }}
       data-testid="home"
       data-screen="HOME"

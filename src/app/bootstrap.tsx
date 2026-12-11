@@ -15,7 +15,7 @@ import {
 } from '../core/index';
 import { GamepadDevice } from '../input/devices/gamepad';
 import { KeysDevice } from '../input/devices/keys';
-import { enableActiveStates, onFirstGesture } from '../input/devices/press';
+import { enableActiveStates, onGesture } from '../input/devices/press';
 import { FIRE_GUARD_MS, PointerDevice } from '../input/devices/pointer';
 import { attachAimSlider } from '../input/devices/aimSlider';
 import { attachSegmentedDrag } from '../input/devices/segmented';
@@ -38,7 +38,7 @@ import { AppController } from './app';
 import { installErrorHandlers, showErrorBanner } from './crash';
 import { LogBuffer } from './errors';
 import { feedbackFor } from './feedback';
-import { AudioDirector } from './audioDirector';
+import { AudioDirector, autoStartAudio } from './audioDirector';
 import { SfxGate } from './sfxGate';
 import { PerfMonitor } from '../render/juice';
 import { HapticGate } from './haptics';
@@ -164,23 +164,35 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     });
   }
   enableActiveStates(document);
-  // Web Audio starts only inside a user gesture (GDD §14); Sound stays off until the player
-  // turns it on, but the context is ready by then.
+  // Audio (GDD §14): in the app it starts at launch when Sound or Music is on (MUS-08); otherwise,
+  // and on the web, on the first tap. Every later tap re-unlocks it, which resumes a context iOS
+  // interrupted (MUS-07).
   const audioDirector = new AudioDirector(
     platform.audio,
     new SfxGate(platform.audio, () => store.get().settings.sound),
   );
   let audioDanger = false;
+  let audioStarted = false;
   // Screens, danger, theme and audio settings → music, pack and volumes (GDD §14).
   const syncAudio = () => {
     audioDirector.apply(app.fsm.state, audioDanger, store.get().settings);
   };
-  // Another app playing audio (Spotify, a mini player): our music steps aside (MUS-04).
+  const startAudio = () => {
+    audioStarted = true;
+    void platform.audio.unlock().then(() => {
+      audioDirector.unlocked(app.fsm.state);
+    });
+  };
+  // Another app playing audio (Spotify, a mini player): our music steps aside, and comes back
+  // (restarting the context if iOS interrupted it) once that audio stops or is paused (MUS-04/07).
   const otherAudio = (playing: boolean) => {
     audioDirector.setOtherAudio(playing);
     syncAudio();
+    if (!playing && audioStarted) startAudio();
   };
+  let focusCheckedAt = -Infinity;
   const checkOtherAudio = () => {
+    focusCheckedAt = performance.now();
     void platform.audioFocus.otherAudioPlaying().then(otherAudio);
   };
   platform.audioFocus.onChange(otherAudio);
@@ -188,10 +200,10 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   checkOtherAudio();
   syncAudio();
   app.subscribe(syncAudio);
-  onFirstGesture(document, () => {
-    void platform.audio.unlock().then(() => {
-      audioDirector.unlocked(app.fsm.state);
-    });
+  if (autoStartAudio(platform.isNative, store.get().settings)) startAudio();
+  onGesture(document, () => {
+    startAudio();
+    if (performance.now() - focusCheckedAt > 1000) checkOtherAudio();
   });
 
   // The board's bitmap numbers are drawn from GAME_FONT once: wait (briefly) for Fredoka first.

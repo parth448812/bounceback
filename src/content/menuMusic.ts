@@ -1,6 +1,10 @@
-/** Menu music choices (GDD §14.6): Orbit first, the default. Vibe names only, never artist names. */
+/**
+ * Music picks (GDD §14): Orbit first, the default. The pick plays everywhere, runs included; Pulse
+ * is the one that builds in danger. Vibe names only, never artist names.
+ */
 export type MenuTrackId =
   | 'orbit'
+  | 'pulse'
   | 'glowup'
   | 'lavalamp'
   | 'bayou'
@@ -13,6 +17,7 @@ export type MenuTrackId =
 
 export type SleeveArt =
   | 'rings'
+  | 'heartbeat'
   | 'strings'
   | 'blobs'
   | 'waves'
@@ -33,6 +38,7 @@ export interface MenuMusic {
 
 export const MENU_MUSIC: readonly MenuMusic[] = [
   { id: 'orbit', name: 'Orbit', vibe: 'Chill lofi keys', bpm: 78, art: 'rings' },
+  { id: 'pulse', name: 'Pulse', vibe: 'Builds with danger', bpm: 92, art: 'heartbeat' },
   { id: 'glowup', name: 'Glow Up', vibe: 'Guitar loop, half-time trap', bpm: 140, art: 'strings' },
   { id: 'lavalamp', name: 'Lava Lamp', vibe: 'Spacey synths, deep 808', bpm: 150, art: 'blobs' },
   { id: 'bayou', name: 'Bayou Bounce', vibe: 'Brass stabs, hat rolls', bpm: 76, art: 'waves' },

@@ -42,3 +42,14 @@ export function onActivate(el: ActivateTarget, cb: () => void): void {
     cb();
   });
 }
+
+/**
+ * Every press or key (INP-18): bootstrap re-unlocks audio on each one, so a context that iOS
+ * interrupted (another app took the audio) comes back on the next tap. Reads nothing (ADR 0008).
+ */
+export function onGesture(doc: ListenerTarget, cb: () => void): void {
+  const fire = (): void => {
+    cb();
+  };
+  for (const t of GESTURES) doc.addEventListener(t, fire, { passive: true });
+}

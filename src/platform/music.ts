@@ -1,5 +1,5 @@
-// Music (GDD §14): two looping tracks written as pure note generators, played live by the Web Audio
-// scheduler from a small instrument bank. Orbit (menus) and Pulse (in game, builds with danger).
+// Music (GDD §14): looping tracks written as pure note generators, played live by the Web Audio
+// scheduler from a small instrument bank. Orbit is the default pick; Pulse builds with danger.
 // All in D major, like the musical hits. Pure and deterministic (MUS-01).
 import {
   bass808,
@@ -96,7 +96,7 @@ export const PITCHED_INSTRUMENTS: readonly InstrumentId[] = [
   'brass',
 ];
 
-/** Menu music choices (GDD §14.6), derived from content. */
+/** Music picks (GDD §14), derived from content. */
 export type { MenuTrackId };
 export const MENU_TRACKS: readonly MenuTrackId[] = MENU_MUSIC.map((m) => m.id);
 

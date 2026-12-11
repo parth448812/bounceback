@@ -41,6 +41,19 @@ function SleeveArtSvg({ art }: { art: SleeveArt }) {
           </g>
         </svg>
       );
+    case 'heartbeat':
+      return (
+        <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" class="art art-heartbeat">
+          <path d="M0 56 H100" class="hb-grid" />
+          <path
+            d="M0 56 H30 L38 40 L46 72 L54 22 L62 64 L68 56 H100"
+            pathLength={100}
+            class="hb-line"
+          />
+          <circle cx="54" cy="22" r="9" class="halo hb-halo" />
+          <circle cx="54" cy="22" r="4.5" class="ball hb-dot" />
+        </svg>
+      );
     case 'strings':
       return (
         <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" class="art art-strings">
@@ -261,7 +274,7 @@ function SleeveArtSvg({ art }: { art: SleeveArt }) {
   }
 }
 
-/** The Music page: Now playing on top, the five sleeves below (GDD §14.6). */
+/** The Music page: Now playing on top, the track sleeves below (GDD §14). */
 export function MusicPage(p: MusicPageProps) {
   const { settings: s, onChange } = p;
   const cur = menuMusic(s.menuTrack);
@@ -320,8 +333,8 @@ export function MusicPage(p: MusicPageProps) {
           </div>
         </section>
         <section class="settings-group">
-          <h3 class="group-label">Menu music</h3>
-          <div class="sleeves" role="group" aria-label="Menu music">
+          <h3 class="group-label">Tracks</h3>
+          <div class="sleeves" role="group" aria-label="Tracks">
             {MENU_MUSIC.map((m, i) => {
               const picked = s.menuTrack === m.id;
               return (
@@ -354,8 +367,7 @@ export function MusicPage(p: MusicPageProps) {
           </div>
         </section>
         <p class="music-note">
-          Plays on Home, Levels, Shop and Settings. In a run, the game's own music takes over and
-          builds when you're in danger.
+          Your pick plays everywhere, in menus and in runs. Pulse builds when you're in danger.
         </p>
       </div>
       <header class="map-header settings-head">

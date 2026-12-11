@@ -963,6 +963,14 @@ html.reduce-motion .ability-callout {
 .resume-pill {
   min-width: 200px;
 }
+/* Resume run (GDD §10.1, UI-60): its own row with clear air above the Levels/Shop tiles. On a
+   phone the orbit gives up a little height to pay for the row, so nothing ends up touching. */
+.home.has-run .resume-pill {
+  margin: 6px 0 18px;
+}
+html[data-arrangement='stack'] .home.has-run .core-stage {
+  width: min(calc(84vw / var(--menu-scale)), calc(38vh / var(--menu-scale)), 360px);
+}
 /* Stats strip (GDD §10.1, UI-39): two slim chips, icon + number + label on one line. */
 .home-stats {
   display: flex;
@@ -2988,6 +2996,44 @@ button.danger-outline {
   transform-origin: 50% 50%;
   animation: spin 14s linear infinite;
 }
+.art .hb-grid {
+  fill: none;
+  stroke: var(--ramp-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+}
+.art .hb-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  animation: hb-trace 1.3s linear infinite;
+}
+.art .hb-halo,
+.art .hb-dot {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: hb-beat 0.652s ease-out infinite;
+}
+@keyframes hb-trace {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes hb-beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.45);
+  }
+}
 .art .hole {
   fill: var(--ramp-1);
   stroke: var(--ramp-3);
@@ -4196,6 +4242,7 @@ html[data-arrangement='side'] .home .difficulty {
 }
 html[data-arrangement='side'] .home .resume-pill {
   grid-area: resume;
+  margin: 0;
 }
 html[data-arrangement='side'] .home .home-nav {
   grid-area: nav;
@@ -4479,6 +4526,9 @@ html[data-arrangement='side'] .game.left-handed .tray-area {
 @media (max-height: 700px) {
   html[data-arrangement='stack'] .core-stage {
     width: min(calc(76vw / var(--menu-scale)), calc(33vh / var(--menu-scale)), 340px);
+  }
+  html[data-arrangement='stack'] .home.has-run .core-stage {
+    width: min(calc(76vw / var(--menu-scale)), calc(30vh / var(--menu-scale)), 320px);
   }
   html[data-arrangement='stack'] .home .home-title {
     font-size: 2.3rem;

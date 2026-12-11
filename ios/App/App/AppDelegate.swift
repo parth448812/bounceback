@@ -61,6 +61,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 /// Tells the web app when another app is playing audio (Spotify, Apple Music, a video mini player),
 /// so our music can step aside while sound effects keep playing (GDD §14, Tech Spec §7.6).
+/// "Playing" = the silence hint AND isOtherAudioPlaying: an app that is paused but keeps its audio
+/// session active leaves the hint on, so the hint alone kept our music off after a pause. The state
+/// is re-checked on the hint notification, on becoming active, and every second while active
+/// (a pause from Control Center sends nothing while our app is only inactive).
 @objc(AudioSessionPlugin)
 public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "AudioSessionPlugin"
@@ -68,24 +72,57 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "otherAudioPlaying", returnType: CAPPluginReturnPromise)
     ]
+    private var last: Bool?
+    private var timer: Timer?
 
     override public func load() {
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(silenceHint(_:)),
-            name: AVAudioSession.silenceSecondaryAudioHintNotification,
-            object: AVAudioSession.sharedInstance()
-        )
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(check),
+                           name: AVAudioSession.silenceSecondaryAudioHintNotification,
+                           object: AVAudioSession.sharedInstance())
+        center.addObserver(self, selector: #selector(becameActive),
+                           name: UIApplication.didBecomeActiveNotification, object: nil)
+        center.addObserver(self, selector: #selector(enteredBackground),
+                           name: UIApplication.didEnterBackgroundNotification, object: nil)
+        startPolling()
+    }
+
+    private static func otherAudio() -> Bool {
+        let session = AVAudioSession.sharedInstance()
+        return session.secondaryAudioShouldBeSilencedHint && session.isOtherAudioPlaying
     }
 
     @objc func otherAudioPlaying(_ call: CAPPluginCall) {
-        call.resolve(["playing": AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint])
+        let playing = AudioSessionPlugin.otherAudio()
+        last = playing
+        call.resolve(["playing": playing])
     }
 
-    @objc private func silenceHint(_ note: Notification) {
-        guard let raw = note.userInfo?[AVAudioSessionSilenceSecondaryAudioHintTypeKey] as? UInt,
-              let type = AVAudioSession.SilenceSecondaryAudioHintType(rawValue: raw) else { return }
-        notifyListeners("otherAudio", data: ["playing": type == .begin])
+    @objc private func check() {
+        let playing = AudioSessionPlugin.otherAudio()
+        if playing == last { return }
+        last = playing
+        notifyListeners("otherAudio", data: ["playing": playing])
+    }
+
+    @objc private func becameActive() {
+        check()
+        startPolling()
+    }
+
+    @objc private func enteredBackground() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    private func startPolling() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.timer == nil else { return }
+            let t = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in self?.check() }
+            t.tolerance = 0.3
+            RunLoop.main.add(t, forMode: .common)
+            self.timer = t
+        }
     }
 }
 

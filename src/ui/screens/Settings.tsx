@@ -416,7 +416,7 @@ export function Settings(p: SettingsProps) {
                 }}
               />
               <LinkRow
-                label="Menu music"
+                label="Music track"
                 icon="disc"
                 tone={2}
                 value={menuMusic(s.menuTrack).name}

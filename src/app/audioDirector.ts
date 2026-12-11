@@ -50,7 +50,10 @@ export function packForTheme(theme: ThemeId): SoundPackId {
   return PACKS[theme];
 }
 
-/** Orbit on the menus, Pulse in game (builds in danger, ducked while paused), nothing at boot. */
+/**
+ * The picked track everywhere but boot (MUS-06): moving between menus and a run never restarts it.
+ * In a run danger sets intensity 1 (only Pulse reacts to it); paused, the track ducks.
+ */
 export function musicFor(
   screen: Screen,
   danger: boolean,
@@ -60,12 +63,20 @@ export function musicFor(
     case 'BOOT':
       return { track: null, intensity: 0, duck: false };
     case 'GAME':
-      return { track: 'pulse', intensity: danger ? 1 : 0, duck: false };
+      return { track: menuTrack, intensity: danger ? 1 : 0, duck: false };
     case 'PAUSED':
-      return { track: 'pulse', intensity: danger ? 1 : 0, duck: true };
+      return { track: menuTrack, intensity: danger ? 1 : 0, duck: true };
     default:
       return { track: menuTrack, intensity: 0, duck: false };
   }
+}
+
+/**
+ * Start audio at launch, without a tap (MUS-08)? Only in the app (WKWebView may start audio
+ * without a gesture; a browser may not) and only for a player who has Sound or Music on.
+ */
+export function autoStartAudio(isNative: boolean, s: Pick<Settings, 'sound' | 'music'>): boolean {
+  return isNative && (s.sound || s.music);
 }
 
 export class AudioDirector {
@@ -77,6 +88,8 @@ export class AudioDirector {
   private enabled: boolean | null = null;
   private sound = false;
   private startupPlayed = false;
+  private live = false;
+  private screen: Screen = 'BOOT';
   private otherAudio = false;
 
   constructor(
@@ -86,10 +99,12 @@ export class AudioDirector {
 
   /** Apply what should be heard now; only changes reach the platform audio. */
   apply(screen: Screen, danger: boolean, s: Settings): void {
+    this.screen = screen;
     const sig = `${this.otherAudio}|${screen}|${danger}|${s.theme}|${s.sound}|${s.music}|${s.sfxVolume}|${s.musicVolume}|${s.menuTrack}`;
     if (sig === this.sig) return;
     this.sig = sig;
     this.sound = s.sound;
+    this.maybeStartup();
     if (this.enabled !== s.sound) {
       this.enabled = s.sound;
       this.audio.setEnabled(s.sound);
@@ -120,11 +135,21 @@ export class AudioDirector {
     this.otherAudio = playing;
   }
 
-  /** Audio just started (first gesture): the startup chime, once, on Home with sound on. */
+  /**
+   * Audio is live (at launch or on a tap): the startup chime plays once, the first time audio is
+   * live on Home with sound on, now or when Home appears (MUS-08).
+   */
   unlocked(screen: Screen): void {
-    if (this.startupPlayed || screen !== 'HOME' || !this.sound) return;
+    this.live = true;
+    this.screen = screen;
+    this.maybeStartup();
+  }
+
+  private maybeStartup(): void {
+    if (this.startupPlayed || !this.live || this.screen !== 'HOME') return;
+    // Sound is read from the last applied settings; a launch with Sound off never chimes later.
     this.startupPlayed = true;
-    this.audio.play('startup');
+    if (this.sound) this.audio.play('startup');
   }
 
   /** A game cue: hits climb the chain (only played hits advance it); pops sit on its note. */

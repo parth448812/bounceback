@@ -25,7 +25,7 @@ export interface Settings {
   /** 0..10 each. */
   sfxVolume: number;
   musicVolume: number;
-  /** Menu music pick (GDD §14.6, SAV-18). */
+  /** Music pick, played on every screen (GDD §14, SAV-18). */
   menuTrack: MenuTrackId;
   haptics: boolean;
   aimGuide: 'short' | 'long';

@@ -1,7 +1,8 @@
 // Web Audio engine (Tech Spec §7.6, GDD §14), used by both the web and the native adapters: WKWebView
 // plays Web Audio under the app's AVAudioSession, which AppDelegate sets to `.ambient` (the silent
-// switch mutes it and other apps' music keeps playing). The context is created and resumed on the
-// first user gesture (`unlock`); the theme's sound pack and the music bank are rendered then.
+// switch mutes it and other apps' music keeps playing). The context is created on the first
+// `unlock()` (at launch in the app, else the first gesture) and resumed by any later one; the
+// theme's sound pack is rendered then and each track's instruments on its first tick.
 import {
   TRACKS,
   TRACK_INSTRUMENTS,
@@ -111,7 +112,16 @@ export class WebAudioEngine implements Audio {
       if (this.ctx) this.build(this.ctx);
     }
     const ctx = this.ctx;
-    if (ctx && ctx.state !== 'running' && !this.suspended) await ctx.resume();
+    // Safe to call often (MUS-07): a context iOS left 'suspended' or 'interrupted' (another app
+    // took the audio) is resumed; a refused resume is retried by the next call. Never while the
+    // app is backgrounded.
+    if (ctx && ctx.state !== 'running' && !this.suspended) {
+      try {
+        await ctx.resume();
+      } catch {
+        // Still interrupted: the next tap, focus change or other-audio change tries again.
+      }
+    }
     if (ctx && this.music.track && !this.trackGain) this.startTrack(ctx);
     this.ensureTicking();
   }
