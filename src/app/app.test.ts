@@ -331,7 +331,8 @@ describe('levels flow (FSM-04)', () => {
     });
     expect(store.get().levels['1']).toEqual({ stars: 3, bestTurns: 1 });
     expect(store.get().highestUnlocked).toBe(2);
-    expect(store.get().coins).toBe(STARTING_COINS + 20);
+    // Level coins, plus First Core's 10 achievement coins (GC-06).
+    expect(store.get().coins).toBe(STARTING_COINS + 20 + 10);
     expect(store.get().activeRun).toBeNull();
     app.nextLevel();
     expect(app.fsm.state).toBe('GAME');
@@ -834,5 +835,106 @@ describe('QA batch 9: rules in the app shell', () => {
     const cfg = app.session?.run.config ?? fail();
     expect(cfg.mode).toEqual({ kind: 'endless', difficulty: 'medium' });
     expect(cfg.ability).toBe('pierce');
+  });
+});
+
+describe('M8 rewards in the app: daily streak, free power-ups, achievement coins', () => {
+  const seen = { onboarding: { home: true, game: true } };
+
+  it('DLY-03 Home shows the Daily reward once per new day; Claim pays, flushes and hides it', async () => {
+    let day = '2026-12-11';
+    const { app, store, platform } = setup({ ...seen, coins: 0 }, () => day);
+    expect(app.view().daily).toEqual({ day: 1, coins: 10, freeAbility: false });
+    expect(await app.claimDaily()).toBe(true);
+    expect(store.get().coins).toBe(10);
+    expect(store.get().daily).toEqual({ day: 1, last: '2026-12-11' });
+    expect(JSON.parse(platform.storage.data.get(SAVE_KEY) ?? '{}').daily.day).toBe(1);
+    expect(app.view().daily).toBeNull();
+    expect(await app.claimDaily()).toBe(false);
+    // The next day it shows again, with day 2.
+    day = '2026-12-12';
+    expect(app.view().daily).toEqual({ day: 2, coins: 15, freeAbility: false });
+    // Only on Home, and never over the first-time Home tour.
+    app.openShop();
+    expect(app.view().daily).toBeNull();
+    app.closeShop();
+    store.update((x) => {
+      x.onboarding.home = false;
+    });
+    expect(app.view().tour).toBe('home');
+    expect(app.view().daily).toBeNull();
+  });
+
+  it('DLY-03 a day-7 card names the free power-up', () => {
+    const { app } = setup({ ...seen, daily: { day: 6, last: '2026-12-05' } });
+    expect(app.view().daily).toEqual({ day: 7, coins: 100, freeAbility: true });
+  });
+
+  it('DLY-03 DLY-04 a stored free power-up makes the ability free, counts as a buy and keeps the coin price', () => {
+    const { app, store } = setup({ ...seen, coins: 100, freeAbilities: 1 });
+    app.startEndless();
+    expect(app.abilityPrice()).toBe(0);
+    expect(app.freeAbility()).toBe(true);
+    expect(app.buyAbility()).toBe(true);
+    expect(store.get().coins).toBe(100);
+    expect(store.get().freeAbilities).toBe(0);
+    const run = app.session?.run ?? fail();
+    expect(run.state.pendingAbility).toBe('powerShot');
+    expect(run.state.abilityBuys).toBe(1);
+    run.fire({ x: 0, y: -1 });
+    resolve(run);
+    app.session?.endFrame();
+    // The next buy costs coins at the first price, not the second.
+    expect(app.freeAbility()).toBe(false);
+    expect(app.abilityPrice()).toBe(15);
+  });
+
+  it('GC-06 achievements already met pay out at launch, with a toast per achievement', async () => {
+    const levels: SaveV6['levels'] = {};
+    for (let id = 1; id <= 24; id++) levels[String(id)] = { stars: 1, bestTurns: 3 };
+    const { app, store, platform } = setup({ ...seen, coins: 0, levels, highestUnlocked: 25 });
+    expect(store.get().coins).toBe(30);
+    expect(store.get().achievementsPaid).toEqual(['bb.ach.levels.1', 'bb.ach.levels.24']);
+    await store.idle();
+    expect(JSON.parse(platform.storage.data.get(SAVE_KEY) ?? '{}').coins).toBe(30);
+    expect(app.view().toast).toBe('First Core · +10 coins');
+  });
+
+  it('GC-06 an Endless run that reaches turn 50 pays Holding On once', () => {
+    const { app, store, clock } = setup({ ...seen, coins: 0 });
+    app.startEndless();
+    const s = app.session ?? fail();
+    s.run.state.turn = 50;
+    s.run.state.grid[11 * 9 + 0] = {
+      kind: 'block',
+      id: 999,
+      type: 'square',
+      hp: 99,
+      maxHp: 99,
+      shape: 'square',
+    };
+    s.input.handle({ t: 'AimStep', n: -160 });
+    s.input.handle({ t: 'Fire' });
+    resolve(s.run);
+    s.endFrame();
+    clock.advance(FINALE_MS.lost);
+    expect(store.get().gameCenter.easy).toBeGreaterThanOrEqual(50);
+    expect(store.get().achievementsPaid).toContain('bb.ach.endless.50');
+    const paidOnce = store.get().coins;
+    app.playAgain();
+    expect(store.get().coins).toBe(paidOnce);
+  });
+
+  it('GC-06 an import that brings cleared levels pays their achievements on this device', () => {
+    const other = setup({ ...seen });
+    other.store.update((x) => {
+      x.levels = { '1': { stars: 3, bestTurns: 1 } };
+      x.highestUnlocked = 2;
+    });
+    const code = other.app.exportCode();
+    const { app, store } = setup({ ...seen, coins: 5 });
+    expect(app.importCode(code)).toBeNull();
+    expect(store.get().coins).toBe(15);
+    expect(store.get().achievementsPaid).toEqual(['bb.ach.levels.1']);
   });
 });
