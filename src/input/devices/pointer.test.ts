@@ -128,10 +128,40 @@ describe('pointer device (Tech Spec §7.3)', () => {
     expect(out).toEqual([]);
     // Once the guard is over, a press aims and fires as usual (reset doesn't restart it).
     now = 2700;
+    dev.frameShown();
+    dev.frameShown();
     dev.reset();
     dev.down(3, a.x, a.y);
     dev.up(3, a.x, a.y);
     expect(out.at(-1)).toEqual({ t: 'Fire' });
+  });
+
+  it('INP-14 the fire guard holds until the game has drawn two frames, whatever the clock says', () => {
+    let now = 1000;
+    const { dev, out } = setup({ now: () => now });
+    dev.guardBoard(FIRE_GUARD_MS);
+    const a = at(350, 500);
+    // WebKit stamps a press queued behind a slow first game frame with its late dispatch time.
+    now = 1500;
+    dev.down(1, a.x, a.y, 1500);
+    dev.up(1, a.x, a.y, 1520);
+    expect(out).toEqual([]);
+    dev.frameShown();
+    dev.down(2, a.x, a.y, 1550);
+    dev.up(2, a.x, a.y, 1560);
+    expect(out).toEqual([]);
+    dev.frameShown();
+    dev.down(3, a.x, a.y, 1600);
+    dev.up(3, a.x, a.y, 1610);
+    expect(out.at(-1)).toEqual({ t: 'Fire' });
+    // A new guard needs two new frames.
+    out.length = 0;
+    now = 3000;
+    dev.guardBoard(FIRE_GUARD_MS);
+    dev.frameShown();
+    dev.down(4, a.x, a.y, 3400);
+    dev.up(4, a.x, a.y, 3410);
+    expect(out).toEqual([]);
   });
 
   it('INT-01 a touch outside the board and tray does nothing', () => {
