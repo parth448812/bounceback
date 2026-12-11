@@ -943,3 +943,80 @@ describe('M8 rewards in the app: daily streak, free power-ups, achievement coins
     expect(store.get().achievementsPaid).toEqual(['bb.ach.levels.1']);
   });
 });
+
+describe('M8 Shop › Coins in the app (RULE-META-07..09)', () => {
+  const seen = {
+    get onboarding() {
+      return { home: true, game: true };
+    },
+  };
+
+  it('IAP-02 the shop view lists the products with store prices, or says the store is unavailable', async () => {
+    const { app, platform } = setup({ ...seen });
+    await app.storeReady();
+    expect(app.view().store).toEqual({
+      available: true,
+      supporter: false,
+      products: [
+        { id: 'coins.500', price: '$0.99' },
+        { id: 'coins.1500', price: '$2.99' },
+        { id: 'coins.3500', price: '$4.99' },
+        { id: 'coins.8000', price: '$9.99' },
+        { id: 'supporter', price: '$2.99' },
+      ],
+    });
+    const off = setup({ ...seen });
+    off.platform.store.ready = false;
+    expect(platform.store.available()).toBe(true);
+    const app2 = new AppController({
+      platform: off.platform,
+      store: off.store,
+      dev: true,
+      log: () => undefined,
+    });
+    app2.boot();
+    await app2.storeReady();
+    expect(app2.view().store).toEqual({ available: false, supporter: false, products: [] });
+  });
+
+  it('IAP-01 IAP-02 buying a pack adds its coins with a toast; a cancel changes nothing; pending says so', async () => {
+    const { app, store, platform } = setup({ ...seen, coins: 0 });
+    await app.storeReady();
+    platform.store.nextResult = 'cancelled';
+    await app.buyProduct('coins.1500');
+    expect(store.get().coins).toBe(0);
+    expect(app.view().toast).toBeNull();
+    platform.store.nextResult = 'pending';
+    await app.buyProduct('coins.1500');
+    expect(app.view().toast).toBe('Waiting for approval');
+    platform.store.nextResult = 'purchased';
+    await app.buyProduct('coins.1500');
+    expect(store.get().coins).toBe(1500);
+    expect(platform.store.finished).toHaveLength(1);
+  });
+
+  it('IAP-03 IAP-04 Supporter shows as owned; Restore and Redeem code report back', async () => {
+    const { app, store, platform } = setup({ ...seen, coins: 0 });
+    await app.storeReady();
+    await app.restorePurchases();
+    expect(app.view().toast).toBe('Nothing to restore');
+    platform.store.owned = ['supporter'];
+    await app.restorePurchases();
+    expect(app.view().toast).toBe('Purchases restored');
+    expect(app.view().store.supporter).toBe(true);
+    expect(store.get().coins).toBe(1000);
+    await app.redeemCode();
+    expect(platform.store.redeemed).toBe(1);
+  });
+
+  it('IAP-05 a refund in the app takes the coins back and says so', async () => {
+    const { app, store, platform } = setup({ ...seen, coins: 0 });
+    await app.storeReady();
+    await app.buyProduct('coins.500');
+    const tx = platform.store.finished[0] ?? '';
+    platform.store.emitRevoke('coins.500', tx);
+    await app.storeIdle();
+    expect(store.get().coins).toBe(0);
+    expect(app.view().toast).toBe('A refunded purchase was removed');
+  });
+});
