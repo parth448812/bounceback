@@ -37,7 +37,28 @@ test('E2E-22 a double tap on the Core or Play again opens the game without firin
   page,
 }) => {
   await open(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { __log: unknown[] };
+    w.__log = [];
+    for (const type of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend'])
+      window.addEventListener(
+        type,
+        (e) => {
+          w.__log.push([
+            type,
+            Math.round(e.timeStamp),
+            Math.round(performance.now()),
+            window.__bb?.state().screen,
+          ]);
+        },
+        true,
+      );
+  });
   await doubleTap(page, 'Endless');
+  console.log(
+    'DBG',
+    JSON.stringify(await page.evaluate(() => (window as unknown as { __log: unknown[] }).__log)),
+  );
   let s = await state(page);
   expect([s.screen, s.phase, s.turn]).toEqual(['GAME', 'AIMING', 1]);
   await loseRun(page);
