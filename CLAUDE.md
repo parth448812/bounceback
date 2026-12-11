@@ -44,7 +44,7 @@ pnpm golden:update  # only with a documented reason
 ## Conventions
 - TypeScript strict + `noUncheckedIndexedAccess`; no `any` (use `unknown` + guards).
 - Colocated unit tests `*.test.ts`; test names start with the catalog ID.
-- Conventional Commits; small PRs, one milestone task each. No parentheses in the subject after the scope: commitlint reads `feat(x): a (b)` as scope `x): a (b` and fails the header (seen on the M6 push).
+- Conventional Commits; small PRs, one milestone task each. `main` is protected (CI/CD §4): every change goes through a squash-merged PR with green checks. No parentheses in the subject after the scope: commitlint reads `feat(x): a (b)` as scope `x): a (b` and fails the header (seen on the M6 push).
 - Before picking new catalog IDs, fetch main and check the Test Plan: parallel threads push there too (M6 collided on FX-08 and UI-19).
 - World units, not pixels, everywhere in core and input (see GDD §3).
 
