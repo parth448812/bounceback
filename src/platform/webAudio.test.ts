@@ -27,11 +27,17 @@ class FakeCtx implements AudioContextLike {
   resumes = 0;
   sampleRate = 44100;
   currentTime = 0;
+  /** What `getOutputTimestamp` reports (MUS-09); unset = the method is missing. */
+  stamp: { contextTime: number; performanceTime: number } | null = null;
   readonly destination = { id: 'dest' };
   readonly started: Source[] = [];
   readonly gains: Param[] = [];
   buffers = 0;
   readonly rates: number[] = [];
+  get getOutputTimestamp() {
+    const st = this.stamp;
+    return st ? () => st : undefined;
+  }
   resume(): Promise<void> {
     this.resumes++;
     if (this.refuse) return Promise.reject(new Error('InvalidStateError'));
@@ -246,6 +252,28 @@ describe('Web Audio engine (Tech Spec §7.6)', () => {
       timer.run();
     }
     expect(ctx.started.length).toBeGreaterThan(k);
+  });
+
+  it("MUS-09 beatClock gives the playing track's bpm and when its beat 0 sounds, in performance time", async () => {
+    const { ctx, a } = setup();
+    expect(a.beatClock()).toBeNull(); // no context yet
+    a.setVolumes(1, 1);
+    a.setMusic({ track: 'orbit', intensity: 0, duck: false });
+    expect(a.beatClock()).toBeNull(); // still locked
+    ctx.stamp = { contextTime: 2, performanceTime: 5000 };
+    await a.unlock(); // the track starts 0.1 s after now (currentTime 0)
+    const orbit = TRACKS.orbit.bpm;
+    expect(a.beatClock()).toEqual({ bpm: orbit, origin: 5000 + (0.1 - 2) * 1000 });
+    // Silent music has no beat to follow.
+    a.setVolumes(1, 0);
+    expect(a.beatClock()).toBeNull();
+    a.setVolumes(1, 1);
+    // A new track restarts the grid.
+    ctx.currentTime = 4;
+    a.setMusic({ track: 'glowup', intensity: 0, duck: false });
+    expect(a.beatClock()).toEqual({ bpm: TRACKS.glowup.bpm, origin: 5000 + (4.1 - 2) * 1000 });
+    a.setMusic({ track: null, intensity: 0, duck: false });
+    expect(a.beatClock()).toBeNull();
   });
 
   it('MUS-07 an interrupted context is resumed by the next unlock; a refused resume is retried; never while backgrounded', async () => {
