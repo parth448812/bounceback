@@ -30,6 +30,13 @@ const DEVICES = [
     shown: 380,
   },
   {
+    id: 'iphone63',
+    label: 'iPhone 6.3"',
+    frame: { w: 402, h: 874, dpr: 3 },
+    screen: { w: 402, h: 777, dpr: 3, mobile: true },
+    shown: 347,
+  },
+  {
     id: 'ipad',
     label: 'iPad 13"',
     frame: { w: 1032, h: 1376, dpr: 2 },
