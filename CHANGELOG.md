@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.0.0](https://github.com/parth448812/bounceback/compare/v0.11.0...v1.0.0) (2026-12-11)
+
+
+### Features
+
+* **app:** DLY-03 DLY-04 GC-06 Daily reward card, free power-up chip, achievement coins ([6e417f5](https://github.com/parth448812/bounceback/commit/6e417f5034498a85e1b5f8ef9dfde335f598fa91))
+* **app:** GC-04 GC-05 GC-09 COS-04 UI-62 Game Center rows, Prism Opal ball, Gilded theme ([ea41d9a](https://github.com/parth448812/bounceback/commit/ea41d9ac3597e61044e93dde47ea2a2cd6de1e31))
+* **brand:** Game Center achievement and in-app purchase art via pnpm brand:achievements ([e243190](https://github.com/parth448812/bounceback/commit/e243190273d2b721ef9f22d1c1f91773799a538b))
+* **meta:** SAV-05 SAV-21 IAP-01..05 DLY-01..04 GC-01..07 save v6, store and GC ports, rules ([352df18](https://github.com/parth448812/bounceback/commit/352df189d0b4bc81136de6abd5905354381df057))
+* **platform:** IAP-06 GC-08 REL-07 REL-11 native StoreKit 2 and GameKit plugins ([df91db8](https://github.com/parth448812/bounceback/commit/df91db8dee3b3eb43a74451a4271e4ed28c7d7c2))
+* **release:** STO-01 STO-02 App Store listing, store screenshots and ios store lane ([4becb5c](https://github.com/parth448812/bounceback/commit/4becb5cc84af10484aabb2a238cba9ee58437f85))
+* **release:** STO-02 STO-04 STO-05 themed screenshots, banner and preview videos ([337365d](https://github.com/parth448812/bounceback/commit/337365d8ed8f7d93927a6143852871b98235b959))
+* **shop:** IAP-01..05 UI-61 Shop Coins tab, purchases in the app and pack art ([bc275ac](https://github.com/parth448812/bounceback/commit/bc275acca1f7aca811beaa0a343f3d9649af26ac))
+* **shop:** UI-61 pouch, bag, chest and vault art on the Coins cards ([0568dcd](https://github.com/parth448812/bounceback/commit/0568dcd27b2281556f5a044189d4f98cf0404a15))
+
+
+### Bug Fixes
+
+* **release:** STO-04 banner safe-area previews go to a private temp folder ([726197e](https://github.com/parth448812/bounceback/commit/726197e26de16fe66313833ebf4568570fe46648))
+* **ui:** DLY-03 UI-08 daily card takes focus and returns it to Home ([707d2a6](https://github.com/parth448812/bounceback/commit/707d2a6681c49874859bc980bd8f57d3de82c207))
+
+
+### Documentation
+
+* M8 merged and released as 1.0.0 ([7dcda8e](https://github.com/parth448812/bounceback/commit/7dcda8e67f018d16737d19d167a7c0b948d6235f))
+
 ## [0.11.0](https://github.com/parth448812/bounceback/compare/v0.10.0...v0.11.0) (2026-12-11)
 
 
