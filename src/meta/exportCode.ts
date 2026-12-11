@@ -1,6 +1,8 @@
 // Save export codes (Tech Spec §6.3): "BB1." + base64url(deflateRaw(JSON)) + "." + CRC-32 hex.
 // The CRC covers the payload text, so a damaged code is caught before decoding.
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
+import { DEFAULT_BALL, isSupporterItem } from '../content/cosmetics';
+import { DEFAULT_THEME, isSupporterTheme } from '../content/themes';
 import { migrate } from './migrations';
 import { MAX_SAVE_COUNT, isCompleteSave, validateSave, type SaveV6 } from './save';
 
@@ -78,12 +80,20 @@ function fromBase64Url(s: string): Uint8Array {
 
 const hex8 = (n: number) => n.toString(16).padStart(8, '0');
 
-/** The save as a code. The in-progress run stays on the device. */
+/** The save as a code. The in-progress run and Supporter items stay on the device. */
 export function encodeSave(save: SaveV6): string {
   // Bought, rewarded and Game Center fields stay on the device (GC-02, IAP-03, DLY-04).
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(save)) if (!NOT_EXPORTED.includes(k)) out[k] = v;
   Object.assign(out, { activeRun: null, activeMove: null, activeRecorded: null });
+  // Supporter items belong to the device's Supporter pack: the code names Classic / Midnight.
+  const eq = save.cosmetics.equipped;
+  out['cosmetics'] = {
+    owned: save.cosmetics.owned.filter((id) => !isSupporterItem(id)),
+    equipped: { ...eq, ball: isSupporterItem(eq.ball) ? DEFAULT_BALL : eq.ball },
+  };
+  if (isSupporterTheme(save.settings.theme))
+    out['settings'] = { ...save.settings, theme: DEFAULT_THEME };
   const payload = toBase64Url(deflateSync(strToU8(JSON.stringify(out))));
   return `${PREFIX}.${payload}.${hex8(crc32(payload))}`;
 }

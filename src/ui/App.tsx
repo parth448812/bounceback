@@ -106,6 +106,8 @@ export function App({ model }: { model: UiModel }) {
             nextLevel={newestLevel(v.levelMap.levels)}
             stars={v.levelMap.levels.reduce((n, l) => n + l.stars, 0)}
             maxStars={3 * v.levelMap.levels.length}
+            gameCenter={v.gameCenter}
+            onGameCenter={a.showGameCenter}
           />
         )}
         {v.screen === 'SHOP' && (
@@ -155,6 +157,8 @@ export function App({ model }: { model: UiModel }) {
             onImport={a.importCode}
             onReset={a.resetProgress}
             onReplayTour={a.replayTour}
+            gameCenter={v.gameCenter}
+            onGameCenter={a.showGameCenter}
             onChange={a.updateSettings}
             onBack={a.closeSettings}
           />

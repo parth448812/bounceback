@@ -523,6 +523,45 @@ function blackHole(): string {
   return s;
 }
 
+/**
+ * Prism Opal, the Supporter ball (GDD §13): a lavender opal with cyan, pink, gold, violet and mint
+ * fire under a cut hexagonal prism face. Tuned to read at ~10 pt in play: saturated, mostly opaque
+ * fire and a thick violet keyline instead of a pale pearl.
+ */
+function supporterPrism(): string {
+  const o = (x: number, y: number, r: number, fill: string, a: number) =>
+    `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${fill}" fill-opacity="${a}"/>`;
+  const hex = polygonPts(6, 13);
+  const facet = (i: number, fill: string, a: number) => {
+    const p = hex[i] ?? [0, 0];
+    const q = hex[(i + 1) % 6] ?? [0, 0];
+    return poly([[0, 0], p, q], fill, ` fill-opacity="${a}"`);
+  };
+  const shades: readonly [string, number][] = [
+    ['#ffffff', 0.6],
+    ['#ffffff', 0.38],
+    ['#4a2fa8', 0.26],
+    ['#4a2fa8', 0.4],
+    ['#ffffff', 0.22],
+    ['#4a2fa8', 0.16],
+  ];
+  return (
+    circle(0, 0, 30, '#e4d9ff') +
+    o(-11, -9, 15.5, '#4fe0ff', 0.92) +
+    o(11, 6, 16, '#ff6fd2', 0.88) +
+    o(-5, 16, 11.5, '#ffc93c', 0.92) +
+    o(13, -14, 10.5, '#8f6bff', 0.9) +
+    o(-18, 9, 8.5, '#3fe0b0', 0.85) +
+    shades.map(([c, a], i) => facet(i, c, a)).join('') +
+    poly(hex, 'none', ' stroke="#ffffff" stroke-width="1.8" stroke-opacity="0.95"') +
+    hex.map(([x, y]) => line(`M0,0 L${n(x)},${n(y)}`, '#ffffff', 0.9)).join('') +
+    poly(starPts(4, 7, 1.6, -90, -15, -15), '#ffffff') +
+    poly(starPts(4, 4, 0.9, -90, 17, 17), '#ffffff') +
+    '<circle cx="0" cy="0" r="27.4" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-opacity="0.85"/>' +
+    ring(0, 0, 30.4, '#5b3fc4', 3.2)
+  );
+}
+
 const BALL_ART: Readonly<Record<string, string>> = {
   tennis:
     circle(0, 0, 30, '#d8f03f') +
@@ -600,6 +639,7 @@ const BALL_ART: Readonly<Record<string, string>> = {
   starblade: starBlade(),
   chakram: chakram(),
   blackhole: blackHole(),
+  'supporter-prism': supporterPrism(),
 };
 
 export function ballArt(slug: string): string {

@@ -2,6 +2,7 @@
 // Pure rules on the save, plus `Purchases`, which wires a Store to the SaveStore: coins are added
 // and flushed before a transaction is finished, so a crash mid-purchase never loses what was paid.
 import type { BuyResult, Store, StoreProductId, StorePurchase } from '../platform/types';
+import { unequipSupporter } from './economy';
 import { MAX_SAVE_COUNT, MAX_TX_IDS, type SaveStore, type SaveV6 } from './save';
 
 export { MAX_TX_IDS } from './save';
@@ -58,6 +59,8 @@ export function revokePurchase(
     n = p.supporterGranted ? SUPPORTER_COINS : 0;
     p.supporter = false;
     p.supporterGranted = false;
+    // Its ball and theme go with it: Classic and Midnight take their place.
+    unequipSupporter(s);
   } else {
     if (!p.granted.includes(transactionId)) return 0;
     n = PRODUCT_COINS[productId];

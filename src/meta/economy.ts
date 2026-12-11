@@ -1,6 +1,14 @@
 // Economy (GDD §13, RULE-META-01..03): purchases, equipping, Endless coins. Mutates the save.
-import { cosmeticKind, priceOf, themeOf } from '../content/cosmetics';
-import { isShopTheme, type ThemeId } from '../content/themes';
+import {
+  DEFAULT_BALL,
+  SUPPORTER_BALL,
+  SUPPORTER_ITEMS,
+  cosmeticKind,
+  isSupporterItem,
+  priceOf,
+  themeOf,
+} from '../content/cosmetics';
+import { DEFAULT_THEME, isShopTheme, isSupporterTheme, type ThemeId } from '../content/themes';
 import { MAX_ABILITY_BUYS, type Difficulty } from '../core/index';
 import type { SaveV6 } from './save';
 
@@ -14,10 +22,16 @@ export interface Wallet {
   owned: readonly string[];
   equipped: { ball: string; trail: string };
   theme: ThemeId;
+  /** Owns the Supporter pack, and so its ball and theme (RULE-META-08). */
+  supporter: boolean;
 }
 
+/** 'supporter': a Supporter item without the Supporter pack (the Shop links to it, UI-62). */
 export type ItemState =
-  { kind: 'equipped' } | { kind: 'owned' } | { kind: 'buy'; price: number; short: number };
+  | { kind: 'equipped' }
+  | { kind: 'owned' }
+  | { kind: 'supporter' }
+  | { kind: 'buy'; price: number; short: number };
 
 export function walletOf(s: SaveV6): Wallet {
   return {
@@ -25,19 +39,34 @@ export function walletOf(s: SaveV6): Wallet {
     owned: s.cosmetics.owned,
     equipped: s.cosmetics.equipped,
     theme: s.settings.theme,
+    supporter: s.purchases.supporter,
   };
 }
 
-function ownsIn(w: Pick<Wallet, 'owned'>, id: string): boolean {
+function ownsIn(w: Pick<Wallet, 'owned' | 'supporter'>, id: string): boolean {
   const kind = cosmeticKind(id);
   if (kind === null) return false;
+  // Supporter items are never stored in `owned`: the Supporter pack is the ownership.
+  if (isSupporterItem(id)) return w.supporter;
   // Built-in themes are free and always owned.
   if (kind === 'theme' && !isShopTheme(id.slice(6))) return true;
   return w.owned.includes(id);
 }
 
 export function owns(s: SaveV6, id: string): boolean {
-  return ownsIn(s.cosmetics, id);
+  return ownsIn({ owned: s.cosmetics.owned, supporter: s.purchases.supporter }, id);
+}
+
+/** Owned cosmetic ids for the UI: the stored list, plus the Supporter items while Supporter is owned. */
+export function ownedIds(s: SaveV6): readonly string[] {
+  const stored = s.cosmetics.owned.filter((id) => !isSupporterItem(id));
+  return s.purchases.supporter ? [...stored, ...SUPPORTER_ITEMS] : stored;
+}
+
+/** RULE-META-18: without Supporter, an equipped Supporter ball or theme becomes Classic / Midnight. */
+export function unequipSupporter(s: SaveV6): void {
+  if (s.cosmetics.equipped.ball === SUPPORTER_BALL.id) s.cosmetics.equipped.ball = DEFAULT_BALL;
+  if (isSupporterTheme(s.settings.theme)) s.settings.theme = DEFAULT_THEME;
 }
 
 function isEquipped(w: Wallet, id: string): boolean {
@@ -50,6 +79,7 @@ function isEquipped(w: Wallet, id: string): boolean {
 export function itemState(w: Wallet, id: string): ItemState {
   if (isEquipped(w, id)) return { kind: 'equipped' };
   if (ownsIn(w, id)) return { kind: 'owned' };
+  if (isSupporterItem(id)) return { kind: 'supporter' };
   const price = priceOf(id) ?? 0;
   return { kind: 'buy', price, short: Math.max(0, price - w.coins) };
 }

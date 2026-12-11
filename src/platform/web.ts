@@ -4,12 +4,14 @@ import type {
   Clock,
   FormFactor,
   GameCenter,
+  GcPlayer,
   Lifecycle,
   Platform,
   Storage,
   Store,
   StoreProductId,
   StorePurchase,
+  TestGcLog,
 } from './types';
 import { STORE_PRODUCTS } from './types';
 import { WebAudioEngine, browserAudioContext } from './webAudio';
@@ -121,6 +123,69 @@ export const noGameCenter: GameCenter = {
   show: () => undefined,
 };
 
+export interface TestGameCenter extends GameCenter {
+  readonly log: TestGcLog;
+  /** Sign the fake player out (null) or in, as the Settings app would. */
+  setPlayer(p: GcPlayer | null): void;
+}
+
+/**
+ * Dev/E2E Game Center (Tech Spec §7.6, GC-09): only with `?testgc` in a dev or E2E build. The
+ * fake player "Tester" is signed in at once (`?testgc=out`: declined, signed out); every call
+ * is recorded in `log`.
+ */
+export function createTestGameCenter(signedIn = true): TestGameCenter {
+  const cbs: ((p: GcPlayer | null) => void)[] = [];
+  let player: GcPlayer | null = signedIn ? { alias: 'Tester' } : null;
+  const log: TestGcLog = { signIns: 0, submitted: [], reported: [], shown: [] };
+  const emit = () => {
+    for (const cb of cbs) cb(player);
+  };
+  return {
+    log,
+    available: () => true,
+    signIn: () => {
+      log.signIns++;
+      emit();
+      return Promise.resolve(player);
+    },
+    onPlayer: (cb) => {
+      cbs.push(cb);
+    },
+    submit: (scores) => {
+      log.submitted.push(scores);
+      return Promise.resolve();
+    },
+    report: (progress) => {
+      log.reported.push(progress);
+      return Promise.resolve();
+    },
+    show: (view) => {
+      log.shown.push(view);
+    },
+    setPlayer: (p) => {
+      player = p;
+      emit();
+    },
+  };
+}
+
+/** The web Game Center for a URL query: the test one only for `?testgc` in dev/E2E builds. */
+export function gameCenterFor(search: string, testBuild: boolean): GameCenter {
+  const q = new URLSearchParams(search);
+  if (!testBuild || !q.has('testgc')) return noGameCenter;
+  const gc = createTestGameCenter(q.get('testgc') !== 'out');
+  testGc = gc;
+  return gc;
+}
+
+let testGc: TestGameCenter | null = null;
+
+/** The `?testgc` Game Center's log, if this page made one (E2E test hooks). */
+export function testGameCenterLog(): TestGcLog | undefined {
+  return testGc?.log;
+}
+
 const TEST_PRICES: Record<StoreProductId, string> = {
   'coins.500': '$0.99',
   'coins.1500': '$2.99',
@@ -173,7 +238,10 @@ export function createWebPlatform(formFactor: FormFactor): Platform {
     storage: new LocalStorage(),
     ads: testAds,
     store: new URLSearchParams(location.search).has('teststore') ? createTestStore() : noStore,
-    gameCenter: noGameCenter,
+    gameCenter: gameCenterFor(
+      location.search,
+      import.meta.env.DEV || import.meta.env.VITE_TEST_HOOKS === '1',
+    ),
     haptics: { impact: () => undefined, warning: () => undefined },
     audio,
     // The dev/test web build never sees other apps' audio.

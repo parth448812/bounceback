@@ -21,6 +21,7 @@ import {
   type EquipError,
   type PurchaseError,
   ENDLESS_STAT_KEYS,
+  ownedIds,
 } from '../meta/economy';
 import { DAILY_COINS, claimDaily, dailyState } from '../meta/daily';
 import { decodeSave, encodeSave, importMerge, type ImportError } from '../meta/exportCode';
@@ -31,6 +32,7 @@ import { resetProgress, type SaveStore, type Settings } from '../meta/save';
 import { ABILITY_NAME } from '../ui/abilities';
 import type { Platform, StoreProductId } from '../platform/types';
 import { Fsm, type Screen } from './fsm';
+import { GameCenterSync, type GameCenterView } from './gameCenterSync';
 import { GameSession, type SessionHooks } from './session';
 
 export interface AppDeps {
@@ -113,6 +115,8 @@ export interface AppView {
   daily: { day: number; coins: number; freeAbility: boolean } | null;
   /** Shop › Coins (RULE-META-07..09): store prices, whether Supporter is owned. */
   store: StoreView;
+  /** Game Center (RULE-META-12): whether it exists here and who is signed in. */
+  gameCenter: GameCenterView;
 }
 
 export interface StoreView {
@@ -143,6 +147,8 @@ export class AppController {
   private freeUsed = 0;
   /** In-app purchases (ADR 0010): wired to the save at boot. */
   readonly purchases: Purchases;
+  /** Game Center (ADR 0012): sign-in, bonus and sync (GC-04). */
+  private readonly gc: GameCenterSync;
   private products: StoreView['products'] = [];
   private storeStart: Promise<void> = Promise.resolve();
   private listeners: (() => void)[] = [];
@@ -169,6 +175,15 @@ export class AppController {
       revoked: () => {
         this.showToast('A refunded purchase was removed');
       },
+    });
+    this.gc = new GameCenterSync(d.platform.gameCenter, d.store, {
+      bonus: (coins) => {
+        this.queueToasts([`Game Center connected · +${coins} coins`]);
+      },
+      changed: () => {
+        this.notify();
+      },
+      log: d.log,
     });
     this.fsm.subscribe(() => {
       this.notify();
@@ -204,7 +219,8 @@ export class AppController {
       runs: s.endless[ENDLESS_STAT_KEYS[s.settings.difficulty][1]],
       coins: s.coins,
       settings: s.settings,
-      cosmetics: s.cosmetics,
+      // Supporter items count as owned while Supporter is (RULE-META-08).
+      cosmetics: { owned: ownedIds(s), equipped: s.cosmetics.equipped },
       results: this.results,
       levelResults: this.levelResults,
       levelMap: { levels: this.levelNodes() },
@@ -224,7 +240,24 @@ export class AppController {
       adAvailable: this.adOffered(),
       daily: this.dailyCard(),
       store: this.storeView(),
+      gameCenter: this.gc.view(),
     };
+  }
+
+  // ---- Game Center (GDD §13, RULE-META-12..16, ADR 0012) --------------------------------------
+
+  /**
+   * Bootstrap calls this once Home has painted (RULE-META-12): asks Game Center to sign the
+   * player in, once. Ignored before boot.
+   */
+  startGameCenter(): Promise<void> {
+    if (this.fsm.state === 'BOOT') return Promise.resolve();
+    return this.gc.start();
+  }
+
+  /** Home's trophy button and the Settings rows: Apple's own view (signed in only). */
+  showGameCenter(view: 'leaderboards' | 'achievements'): void {
+    this.gc.show(view);
   }
 
   // ---- in-app purchases: Shop › Coins (GDD §13, RULE-META-07..09, RULE-META-18) ------------
@@ -895,6 +928,7 @@ export class AppController {
     });
     void this.d.store.flush();
     this.payRewards();
+    this.gc.sync();
     this.levelResults = {
       level: id,
       title: levelTitle(id),
@@ -993,6 +1027,7 @@ export class AppController {
         this.results = { score, ...res };
         void this.d.store.flush();
         this.payRewards();
+        this.gc.sync();
         this.toResults('lost');
       },
       onToast: (msg: string) => {

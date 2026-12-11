@@ -1,10 +1,16 @@
 // Save data (Tech Spec §6.3): primary → backup → defaults, debounced writes, never throws to the UI.
 // A save that can't be read is quarantined, never rotated away; device loads salvage per field.
 import type { AbilityId, Difficulty, Placement, RunSnapshot, Vec2 } from '../core/index';
-import { DEFAULT_BALL, DEFAULT_TRAIL, cosmeticKind } from '../content/cosmetics';
+import { DEFAULT_BALL, DEFAULT_TRAIL, cosmeticKind, isSupporterItem } from '../content/cosmetics';
 import { DEFAULT_MENU_TRACK, isMenuTrack, type MenuTrackId } from '../content/menuMusic';
 import { LEVEL_COUNT } from '../content/levels/index';
-import { DEFAULT_THEME, isShopTheme, isThemeId, type ThemeId } from '../content/themes';
+import {
+  DEFAULT_THEME,
+  isShopTheme,
+  isSupporterTheme,
+  isThemeId,
+  type ThemeId,
+} from '../content/themes';
 import type { Clock, Storage } from '../platform/types';
 import { SAVE_VERSION, migrate } from './migrations';
 
@@ -311,10 +317,14 @@ export function validateSave(input: unknown):
     ),
   };
   normalizeCosmetics(save);
-  // SAV-10/11: an unknown theme (including the pre-themes system/light/dark), or a shop theme
-  // that isn't owned, falls back to the default.
+  // SAV-10/11: an unknown theme (including the pre-themes system/light/dark), a shop theme that
+  // isn't owned, or the Supporter theme without Supporter (IAP-03), falls back to the default.
   const theme: unknown = save.settings.theme;
-  if (!isThemeId(theme) || (isShopTheme(theme) && !save.cosmetics.owned.includes(`theme.${theme}`)))
+  if (
+    !isThemeId(theme) ||
+    (isShopTheme(theme) && !save.cosmetics.owned.includes(`theme.${theme}`)) ||
+    (isSupporterTheme(theme) && !save.purchases.supporter)
+  )
     save.settings.theme = DEFAULT_THEME;
   // ---- activeRun and the fields attached to it ----
   // SAV-09: an in-progress run in an unsupported snapshot format is dropped; the rest loads.
@@ -490,12 +500,15 @@ function normalizeAudio(st: Settings, raw: Obj): void {
   st.menuTrack = isMenuTrack(track) ? track : DEFAULT_MENU_TRACK;
 }
 
-/** SAV-11: defaults always owned, unknown ids dropped, equipped items owned (else defaults). */
+/**
+ * SAV-11: defaults always owned, unknown ids dropped, equipped items owned (else defaults).
+ * Supporter items are never stored in `owned`; they are owned while Supporter is (IAP-03).
+ */
 function normalizeCosmetics(save: SaveV6): void {
   const owned = [DEFAULT_BALL, DEFAULT_TRAIL];
   for (const id of save.cosmetics.owned) {
     const kind = cosmeticKind(id);
-    if (kind === null || owned.includes(id)) continue;
+    if (kind === null || owned.includes(id) || isSupporterItem(id)) continue;
     // Built-in themes are always owned and never stored.
     if (kind === 'theme' && !isShopTheme(id.slice(6))) continue;
     owned.push(id);
@@ -504,7 +517,11 @@ function normalizeCosmetics(save: SaveV6): void {
   save.cosmetics = {
     owned,
     equipped: {
-      ball: cosmeticKind(eq.ball) === 'ball' && owned.includes(eq.ball) ? eq.ball : DEFAULT_BALL,
+      ball:
+        cosmeticKind(eq.ball) === 'ball' &&
+        (isSupporterItem(eq.ball) ? save.purchases.supporter : owned.includes(eq.ball))
+          ? eq.ball
+          : DEFAULT_BALL,
       trail:
         cosmeticKind(eq.trail) === 'trail' && owned.includes(eq.trail) ? eq.trail : DEFAULT_TRAIL,
     },

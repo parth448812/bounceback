@@ -1,6 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { menuMusic } from '../../content/menuMusic';
-import { BUILTIN_THEMES, SHOP_THEMES, THEMES, type ThemeId } from '../../content/themes';
+import {
+  BUILTIN_THEMES,
+  SHOP_THEMES,
+  SUPPORTER_THEMES,
+  THEMES,
+  type ThemeId,
+} from '../../content/themes';
 import type { ImportError } from '../../meta/exportCode';
 import type { Settings as S } from '../../meta/save';
 import { focusFirst } from '../focus';
@@ -23,6 +29,9 @@ export interface SettingsProps {
   onReset: () => void;
   /** Help › Replay tour: show the first-time tours again. */
   onReplayTour: () => void;
+  /** Game Center (GC-05): the group shows only where it exists; rows open Apple's view. */
+  gameCenter?: { available: boolean; alias: string | null } | undefined;
+  onGameCenter?: ((view: 'leaderboards' | 'achievements') => void) | undefined;
   onChange: (patch: Partial<S>) => void;
   onBack: () => void;
 }
@@ -58,6 +67,10 @@ const ICONS = {
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5',
   doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',
   copy: 'M9 9h10v12H9zM5 15V3h10',
+  trophy:
+    'M7 4h10v3a5 5 0 0 1-10 0zM7 6H4.5a2.5 2.5 0 0 0 3 3M17 6h2.5a2.5 2.5 0 0 1-3 3M12 12v4M8.5 20h7M9.5 16h5v4h-5z',
+  medal:
+    'M8 3l2.5 6M16 3l-2.5 6M12 21a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM12 13l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 15.3l2-.3z',
 } as const;
 type IconId = keyof typeof ICONS;
 
@@ -145,6 +158,58 @@ function LinkRow(p: {
         <path d="M9 5l7 7-7 7" />
       </svg>
     </button>
+  );
+}
+
+/**
+ * Settings › Game Center (GC-05, GDD §13 RULE-META-12): signed in, the player's nickname opens
+ * the leaderboards and Achievements the achievements; signed out, a note (GameKit only offers
+ * its sign-in once per launch, so the Settings app is the way back in).
+ */
+function GameCenterGroup(p: {
+  alias: string | null;
+  onShow: ((view: 'leaderboards' | 'achievements') => void) | undefined;
+}) {
+  return (
+    <section class="settings-group gc-group" aria-label="Game Center">
+      <h3 class="group-label">Game Center</h3>
+      <div class="group-card">
+        {p.alias !== null ? (
+          <>
+            <button
+              type="button"
+              class="set-row link gc-player"
+              aria-label={`Signed in as ${p.alias}, Leaderboards`}
+              onClick={() => {
+                p.onShow?.('leaderboards');
+              }}
+            >
+              <RowIcon icon="trophy" tone={4} />
+              <span class="set-label gc-who">
+                <small>Signed in as</small> <b>{p.alias}</b>
+              </span>
+              <span class="set-value">Leaderboards</span>
+              <svg class="chev" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+            <LinkRow
+              label="Achievements"
+              icon="medal"
+              tone={2}
+              onClick={() => {
+                p.onShow?.('achievements');
+              }}
+            />
+          </>
+        ) : (
+          <div class="set-row gc-off">
+            <RowIcon icon="trophy" tone={1} />
+            <span class="set-label">Not signed in, use the Settings app</span>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -363,7 +428,8 @@ export function Settings(p: SettingsProps) {
 
   const themes: ThemeId[] = [
     ...BUILTIN_THEMES,
-    ...SHOP_THEMES.filter((t) => p.owned.includes(`theme.${t}`)),
+    // Owned Supporter and shop themes (the view lists Supporter items while Supporter is owned).
+    ...[...SUPPORTER_THEMES, ...SHOP_THEMES].filter((t) => p.owned.includes(`theme.${t}`)),
   ];
   const setMotion = (on: boolean) => {
     onChange({ reducedMotion: on });
@@ -561,7 +627,7 @@ export function Settings(p: SettingsProps) {
                 <p>
                   {resetStep === 1
                     ? 'Reset all progress? Coins, levels, items and stats will be erased.'
-                    : `This can't be undone. Your ${p.coins.toLocaleString('en-US')} ${p.coins === 1 ? 'coin goes' : 'coins go'} too, bought coins included. They can't be restored. Settings are kept.`}
+                    : `This can't be undone. Your ${p.coins.toLocaleString('en-US')} ${p.coins === 1 ? 'coin goes' : 'coins go'} too, bought coins included. They can't be restored. Settings are kept.${p.gameCenter?.available ? ' Game Center scores and achievements stay.' : ''}`}
                 </p>
                 <button
                   type="button"
@@ -593,6 +659,9 @@ export function Settings(p: SettingsProps) {
               <LinkRow label="Replay tour" icon="replay" tone={4} onClick={p.onReplayTour} />
             </div>
           </section>
+          {p.gameCenter?.available && (
+            <GameCenterGroup alias={p.gameCenter.alias} onShow={p.onGameCenter} />
+          )}
           <section class="settings-group" aria-label="About">
             <h3 class="group-label">About</h3>
             <div class="group-card">

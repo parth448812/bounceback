@@ -1,5 +1,5 @@
 // Themes (GDD §11.1, §13; Tech Spec §7.5): one catalog feeds the Pixi renderer and the DOM UI.
-// Four free built-ins plus twelve shop themes. Pure data plus colour math; no imports.
+// Four free built-ins, twelve shop themes and the Supporter theme. Pure data plus colour math; no imports.
 
 export type BuiltinThemeId = 'midnight' | 'sage' | 'sand' | 'origami';
 export type ShopThemeId =
@@ -15,7 +15,9 @@ export type ShopThemeId =
   | 'arctic'
   | 'evergreen'
   | 'citrus';
-export type ThemeId = BuiltinThemeId | ShopThemeId;
+/** Unlocked only by the Supporter pack (GDD §13, RULE-META-08); never sold for coins. */
+export type SupporterThemeId = 'supporter-gilded';
+export type ThemeId = BuiltinThemeId | ShopThemeId | SupporterThemeId;
 export const BUILTIN_THEMES: readonly BuiltinThemeId[] = ['midnight', 'sage', 'sand', 'origami'];
 /** Sold in the Shop: six light/dark pairs. */
 export const SHOP_THEMES: readonly ShopThemeId[] = [
@@ -32,7 +34,12 @@ export const SHOP_THEMES: readonly ShopThemeId[] = [
   'evergreen',
   'citrus',
 ];
-export const THEME_IDS: readonly ThemeId[] = [...BUILTIN_THEMES, ...SHOP_THEMES];
+export const SUPPORTER_THEMES: readonly SupporterThemeId[] = ['supporter-gilded'];
+export const THEME_IDS: readonly ThemeId[] = [
+  ...BUILTIN_THEMES,
+  ...SHOP_THEMES,
+  ...SUPPORTER_THEMES,
+];
 export const DEFAULT_THEME: ThemeId = 'midnight';
 
 export const PIXI_COLOR_KEYS = [
@@ -815,10 +822,41 @@ export const THEMES: Record<ThemeId, Theme> = {
     shadowAlpha: 0.16,
     highlightAlpha: 0.35,
   }),
+  // Supporter theme (GDD §11.1, §13): black and gold under a sunrise glow, holo-cyan accent.
+  'supporter-gilded': mono({
+    id: 'supporter-gilded',
+    name: 'Gilded',
+    scheme: 'dark',
+    bg: 'radial-gradient(130% 60% at 50% -5%, #5a3417 0%, #2a1712 45%, #100b0e 100%)',
+    panel: 0x22171a,
+    board: 0x120d10,
+    slot: 0x1b1418,
+    frame: 0x8a6526,
+    ramp: [0x3d2c22, 0x6a4620, 0x9c6a1c, 0xcf9526, 0xf5c242, 0xffe9a6],
+    fg: 0xfff4dc,
+    muted: 0xc9a979,
+    piece: 0x9ff3ff,
+    accent: 0x9ff3ff,
+    onAccent: 0x06252b,
+    danger: 0xff5c7a,
+    coin: 0xffd66b,
+    steel: 0x08060a,
+    steelMark: 0x4a3420,
+    hpLight: 0xfff8e6,
+    hpDark: 0x1e1206,
+    ball: 0xfff4dc,
+    shadow: 0x000000,
+    shadowAlpha: 0.55,
+    highlightAlpha: 0.16,
+  }),
 };
 
 export function isThemeId(x: unknown): x is ThemeId {
   return typeof x === 'string' && (THEME_IDS as readonly string[]).includes(x);
+}
+
+export function isSupporterTheme(x: unknown): x is SupporterThemeId {
+  return typeof x === 'string' && (SUPPORTER_THEMES as readonly string[]).includes(x);
 }
 
 export function isShopTheme(x: unknown): x is ShopThemeId {

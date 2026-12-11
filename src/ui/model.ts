@@ -42,6 +42,14 @@ export interface UiView {
   daily?: { day: number; coins: number; freeAbility: boolean } | null;
   /** Shop › Coins (RULE-META-07..09). */
   store?: { available: boolean; supporter: boolean; products: { id: string; price: string }[] };
+  /** Game Center (GDD §13 RULE-META-12): available here, and the signed-in nickname or null. */
+  gameCenter?: GameCenterView;
+}
+
+/** Game Center as the UI sees it (GC-05). */
+export interface GameCenterView {
+  available: boolean;
+  alias: string | null;
 }
 
 export interface HudView {
@@ -118,6 +126,8 @@ export interface UiActions {
   buyProduct?: (id: string) => void;
   restorePurchases?: () => void;
   redeemCode?: () => void;
+  /** Home trophy button and Settings › Game Center rows: Apple's view (GC-05). */
+  showGameCenter?: (view: 'leaderboards' | 'achievements') => void;
 }
 
 export interface UiModel {

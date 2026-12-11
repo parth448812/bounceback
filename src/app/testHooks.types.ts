@@ -1,5 +1,6 @@
 // Shape of window.__bb (E2E builds only). Types only: nothing here reaches a bundle.
 import type { Placement } from '../core/index';
+import type { TestGcLog } from '../platform/types';
 
 export interface TestState {
   screen: string;
@@ -31,6 +32,8 @@ declare global {
       grantCoins(n: number): void;
       /** PRF-01's tick median in this browser's JS engine, in ms (E2E-24, QA-T5-06). */
       perfTickMs(): number;
+      /** The `?testgc` Game Center's recorded calls (E2E-27); absent without `?testgc`. */
+      gc?: TestGcLog | undefined;
     };
   }
 }

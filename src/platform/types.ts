@@ -137,6 +137,14 @@ export interface GameCenter {
   show(view: 'leaderboards' | 'achievements'): void;
 }
 
+/** What the dev/E2E `?testgc` Game Center was asked to do (`window.__bb.gc`, E2E-27). */
+export interface TestGcLog {
+  signIns: number;
+  submitted: { board: GcBoardId; value: number }[][];
+  reported: { id: string; percent: number }[][];
+  shown: ('leaderboards' | 'achievements')[];
+}
+
 export interface Platform {
   storage: Storage;
   ads: Ads;

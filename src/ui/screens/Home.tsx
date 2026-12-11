@@ -20,6 +20,9 @@ export interface HomeProps {
   /** Endless difficulty (RULE-END-05); `best` is this difficulty's best. */
   difficulty: Difficulty;
   onDifficulty: (d: Difficulty) => void;
+  /** Game Center (GC-05): the trophy button shows only while a player is signed in. */
+  gameCenter?: { available: boolean; alias: string | null } | undefined;
+  onGameCenter?: ((view: 'leaderboards' | 'achievements') => void) | undefined;
 }
 
 const DIFFICULTIES: readonly [Difficulty, string][] = [
@@ -257,6 +260,28 @@ export function Home(p: HomeProps) {
       </div>
       {/* Last in the DOM so D-pad focus starts on the Core; CSS shows it first, top right. */}
       <div class="home-top">
+        {p.gameCenter?.available && p.gameCenter.alias !== null && p.onGameCenter && (
+          <button
+            type="button"
+            class="icon gc-trophy"
+            aria-label="Game Center leaderboards"
+            onClick={() => {
+              p.onGameCenter?.('leaderboards');
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 4h10v3a5 5 0 0 1-10 0z" />
+              <path
+                d="M7 6H4.5a2.5 2.5 0 0 0 3 3M17 6h2.5a2.5 2.5 0 0 1-3 3M12 12v4M8.5 20h7M9.5 16h5v4h-5z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <i class="gc-glint" aria-hidden="true" />
+          </button>
+        )}
         <button
           type="button"
           class="icon gear"
