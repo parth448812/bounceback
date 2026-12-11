@@ -3,19 +3,28 @@ import type {
   Ads,
   Audio,
   AudioFocus,
+  BuyResult,
   Clock,
+  GameCenter,
+  GcBoardId,
+  GcPlayer,
   Haptics,
   Lifecycle,
   MusicState,
   Platform,
   SoundPackId,
   Storage,
+  Store,
+  StorePurchase,
+  StoreProductId,
 } from './types';
+import { STORE_PRODUCTS } from './types';
 
 export class FakeStorage implements Storage {
   readonly data = new Map<string, string>();
   readonly log: { op: 'get' | 'set' | 'remove'; key: string }[] = [];
   failReads = false;
+  failWrites = false;
   get(k: string): Promise<string | null> {
     this.log.push({ op: 'get', key: k });
     if (this.failReads) return Promise.reject(new Error('read failed'));
@@ -23,6 +32,7 @@ export class FakeStorage implements Storage {
   }
   set(k: string, v: string): Promise<void> {
     this.log.push({ op: 'set', key: k });
+    if (this.failWrites) return Promise.reject(new Error('write failed'));
     this.data.set(k, v);
     return Promise.resolve();
   }
@@ -126,6 +136,105 @@ export class FakeAds implements Ads {
   }
 }
 
+/** Scripted store (IAP tests): `buy` emits a purchase when `nextResult` is 'purchased'. */
+export class FakeStore implements Store {
+  ready = true;
+  nextResult: BuyResult = 'purchased';
+  /** Non-consumables the store reports as owned. */
+  owned: StoreProductId[] = [];
+  readonly finished: string[] = [];
+  redeemed = 0;
+  private purchaseCbs: ((p: StorePurchase) => void)[] = [];
+  private revokeCbs: ((r: { productId: StoreProductId; transactionId: string }) => void)[] = [];
+  private nextTx = 1;
+  available(): boolean {
+    return this.ready;
+  }
+  products(): Promise<{ id: StoreProductId; displayPrice: string }[]> {
+    const prices = ['$0.99', '$2.99', '$4.99', '$9.99', '$2.99'];
+    return Promise.resolve(
+      this.ready ? STORE_PRODUCTS.map((id, i) => ({ id, displayPrice: prices[i] ?? '' })) : [],
+    );
+  }
+  buy(id: StoreProductId): Promise<BuyResult> {
+    if (!this.ready) return Promise.resolve('failed');
+    if (this.nextResult === 'purchased') this.emitPurchase(id, `fake-${this.nextTx++}`);
+    return Promise.resolve(this.nextResult);
+  }
+  onPurchase(cb: (p: StorePurchase) => void): void {
+    this.purchaseCbs.push(cb);
+  }
+  onRevoke(cb: (r: { productId: StoreProductId; transactionId: string }) => void): void {
+    this.revokeCbs.push(cb);
+  }
+  entitlements(): Promise<StoreProductId[]> {
+    return Promise.resolve([...this.owned]);
+  }
+  restore(): Promise<StoreProductId[]> {
+    return this.entitlements();
+  }
+  redeemCode(): Promise<void> {
+    this.redeemed++;
+    return Promise.resolve();
+  }
+  /** Deliver a verified transaction; `onFinish` runs when the app finishes it. */
+  emitPurchase(productId: StoreProductId, transactionId: string, onFinish?: () => void): void {
+    const p: StorePurchase = {
+      productId,
+      transactionId,
+      finish: () => {
+        this.finished.push(transactionId);
+        onFinish?.();
+        return Promise.resolve();
+      },
+    };
+    for (const cb of this.purchaseCbs) cb(p);
+  }
+  emitRevoke(productId: StoreProductId, transactionId: string): void {
+    for (const cb of this.revokeCbs) cb({ productId, transactionId });
+  }
+}
+
+/** Scripted Game Center (GC tests): records every call. */
+export class FakeGameCenter implements GameCenter {
+  ready = true;
+  /** Who `signIn` signs in (null = declined). */
+  player: GcPlayer | null = { alias: 'Tester' };
+  readonly submitted: { board: GcBoardId; value: number }[][] = [];
+  readonly reported: { id: string; percent: number }[][] = [];
+  readonly shown: string[] = [];
+  signIns = 0;
+  private cbs: ((p: GcPlayer | null) => void)[] = [];
+  available(): boolean {
+    return this.ready;
+  }
+  signIn(): Promise<GcPlayer | null> {
+    this.signIns++;
+    const p = this.ready ? this.player : null;
+    for (const cb of this.cbs) cb(p);
+    return Promise.resolve(p);
+  }
+  onPlayer(cb: (p: GcPlayer | null) => void): void {
+    this.cbs.push(cb);
+  }
+  submit(scores: { board: GcBoardId; value: number }[]): Promise<void> {
+    this.submitted.push(scores);
+    return Promise.resolve();
+  }
+  report(progress: { id: string; percent: number }[]): Promise<void> {
+    this.reported.push(progress);
+    return Promise.resolve();
+  }
+  show(view: 'leaderboards' | 'achievements'): void {
+    this.shown.push(view);
+  }
+  /** Sign the player out (or in) from outside the app, as iOS Settings would. */
+  setPlayer(p: GcPlayer | null): void {
+    this.player = p;
+    for (const cb of this.cbs) cb(p);
+  }
+}
+
 export interface FakePlatform extends Platform {
   ads: FakeAds;
   storage: FakeStorage;
@@ -133,12 +242,16 @@ export interface FakePlatform extends Platform {
   haptics: FakeHaptics;
   audio: FakeAudio;
   audioFocus: FakeAudioFocus;
+  store: FakeStore;
+  gameCenter: FakeGameCenter;
 }
 
 export function createFakePlatform(o: { clock: Clock; seed?: number }): FakePlatform {
   return {
     storage: new FakeStorage(),
     ads: new FakeAds(),
+    store: new FakeStore(),
+    gameCenter: new FakeGameCenter(),
     lifecycle: new FakeLifecycle(),
     haptics: new FakeHaptics(),
     audio: new FakeAudio(),

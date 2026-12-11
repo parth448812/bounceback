@@ -24,6 +24,7 @@ import type { InputMode, Intent } from '../input/intents';
 import { SaveStore, loadSave } from '../meta/save';
 import { ENDLESS_PICKUP_MULTIPLIER } from '../meta/economy';
 import type { FormFactor, Platform } from '../platform/types';
+import { isStoreProduct } from '../platform/types';
 import { createWebPlatform } from '../platform/web';
 import { inRect, layout, type Handed, type Insets, type Layout } from '../render/layout';
 import { BallTrail } from '../render/motion';
@@ -79,33 +80,40 @@ function setRectVars(
   el.style.setProperty(`--${name}-h`, `${r.h}px`);
 }
 
+/** Resolves once Home has mounted and had a frame to paint (or after 30 frames without it). */
+function homePainted(): Promise<void> {
+  return new Promise((done) => {
+    const check = (framesLeft: number) => {
+      requestAnimationFrame(() => {
+        if (!document.querySelector('.home .core-stage') && framesLeft > 0) check(framesLeft - 1);
+        else done();
+      });
+    };
+    check(30);
+  });
+}
+
 /**
  * Boot intro (GDD §10.1a): index.html has been playing it since first paint; once Home has had a
  * frame to lay out, glide it onto Home and remove it. Dev/E2E `?intro=off` drops it at once.
+ * Resolves once Home shows (Game Center signs in then, RULE-META-12).
  */
-function handOverIntro(skip: boolean, reducedMotion: boolean): void {
+async function handOverIntro(skip: boolean, reducedMotion: boolean): Promise<void> {
   const html = document.documentElement;
   if (skip) {
     document.getElementById('boot-intro')?.remove();
     delete html.dataset['intro'];
+    await homePainted();
     return;
   }
   const reduce = reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Home mounts on Preact's next render: give it a few frames before measuring it.
-  const start = (framesLeft: number) => {
-    requestAnimationFrame(() => {
-      if (!document.querySelector('.home .core-stage') && framesLeft > 0) {
-        start(framesLeft - 1);
-        return;
-      }
-      void finishIntro(document, {
-        elapsedMs: performance.now(),
-        reducedMotion: reduce,
-        wait: (ms) => new Promise((r) => setTimeout(r, ms)),
-      });
-    });
-  };
-  start(30);
+  await homePainted();
+  await finishIntro(document, {
+    elapsedMs: performance.now(),
+    reducedMotion: reduce,
+    wait: (ms) => new Promise((r) => setTimeout(r, ms)),
+  });
 }
 
 export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Promise<Booted> {
@@ -382,6 +390,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       danger: inDanger(st),
       level: app.levelId(),
       abilityPrice: app.abilityPrice(),
+      freeAbility: app.freeAbility(),
       wallet: store.get().coins,
       aimDeg: aimDegrees(s.aim.degrees()),
       canSwapAbility: app.canSwapAbility(),
@@ -422,7 +431,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       syncAudio();
     }
     const sig = h
-      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.placed}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}|${h.abilityPrice}|${h.wallet}|${h.aimDeg}|${h.canSwapAbility}`
+      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.placed}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}|${h.abilityPrice}|${h.freeAbility}|${h.wallet}|${h.aimDeg}|${h.canSwapAbility}`
       : '';
     if (hudDirty || sig !== hudSig) {
       hudSig = sig;
@@ -527,6 +536,21 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       continueRun: () => {
         app.continueRun();
       },
+      claimDaily: () => {
+        void app.claimDaily();
+      },
+      buyProduct: (id) => {
+        if (isStoreProduct(id)) void app.buyProduct(id);
+      },
+      restorePurchases: () => {
+        void app.restorePurchases();
+      },
+      redeemCode: () => {
+        void app.redeemCode();
+      },
+      showGameCenter: (view) => {
+        app.showGameCenter(view);
+      },
       watchAd: () => {
         void app.watchAd();
       },
@@ -627,10 +651,13 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
   sizes.observe(root);
   relayout();
   app.boot();
-  handOverIntro(
+  // Game Center's banner or sign-in sheet only once Home shows, never over the boot (GC-04).
+  void handOverIntro(
     allowOverrides && params.get('intro') === 'off',
     store.get().settings.reducedMotion,
-  );
+  )
+    .catch(() => undefined)
+    .then(() => app.startGameCenter());
   store.onPersistFailure(() => {
     log('error: save write failed twice in a row');
     app.showToast("Progress can't be saved right now");

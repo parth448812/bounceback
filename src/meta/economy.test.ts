@@ -8,12 +8,14 @@ import {
   owns,
   purchase,
   recordEndless,
+  ownedIds,
   spend,
+  unequipSupporter,
   walletOf,
 } from './economy';
-import { defaultSave, resetProgress, STARTING_COINS, type SaveV5 } from './save';
+import { defaultSave, resetProgress, STARTING_COINS, type SaveV6 } from './save';
 
-const fresh = (coins = 0): SaveV5 => ({ ...defaultSave('2026-12-06T00:00:00.000Z'), coins });
+const fresh = (coins = 0): SaveV6 => ({ ...defaultSave('2026-12-06T00:00:00.000Z'), coins });
 
 describe('economy (GDD §13, RULE-META-01..03)', () => {
   it('ECO-05 purchase errors and success', () => {
@@ -135,5 +137,61 @@ describe('economy (GDD §13, RULE-META-01..03)', () => {
     const s = defaultSave('2026-12-10T00:00:00.000Z');
     expect(s.coins).toBe(100);
     expect(resetProgress({ ...s, coins: 7 }, '2026-12-10T00:00:01.000Z').coins).toBe(100);
+  });
+
+  it('IAP-03 Supporter items are owned only with the Supporter pack and never sold for coins', () => {
+    const s = fresh(5000);
+    const ball = 'ball.supporter-prism';
+    const theme = 'theme.supporter-gilded';
+    // Without Supporter: locked, not for sale, not equippable.
+    expect(owns(s, ball)).toBe(false);
+    expect(owns(s, theme)).toBe(false);
+    expect(itemState(walletOf(s), ball)).toEqual({ kind: 'supporter' });
+    expect(itemState(walletOf(s), theme)).toEqual({ kind: 'supporter' });
+    expect(purchase(s, ball)).toEqual({ ok: false, error: 'UNKNOWN_ITEM' });
+    expect(purchase(s, theme)).toEqual({ ok: false, error: 'UNKNOWN_ITEM' });
+    expect(equip(s, ball)).toEqual({ ok: false, error: 'NOT_OWNED' });
+    expect(equip(s, theme)).toEqual({ ok: false, error: 'NOT_OWNED' });
+    // A stray id in `owned` doesn't count: only the Supporter flag does.
+    s.cosmetics.owned.push(ball);
+    expect(owns(s, ball)).toBe(false);
+    expect(s.coins).toBe(5000);
+    expect(ownedIds(s)).not.toContain(ball);
+    // With Supporter: owned (nothing equipped by itself), Equip works like any item.
+    s.purchases.supporter = true;
+    // The view's owned list (Settings' theme picker) adds them.
+    s.cosmetics.owned.pop();
+    expect(ownedIds(s)).toEqual([...s.cosmetics.owned, ball, theme]);
+    expect(owns(s, ball)).toBe(true);
+    expect(itemState(walletOf(s), ball)).toEqual({ kind: 'owned' });
+    expect(s.cosmetics.equipped.ball).toBe('ball.classic');
+    expect(s.settings.theme).toBe('midnight');
+    expect(equip(s, ball).ok).toBe(true);
+    expect(equip(s, theme).ok).toBe(true);
+    expect(s.cosmetics.equipped.ball).toBe(ball);
+    expect(s.settings.theme).toBe('supporter-gilded');
+    expect(itemState(walletOf(s), ball)).toEqual({ kind: 'equipped' });
+    expect(itemState(walletOf(s), theme)).toEqual({ kind: 'equipped' });
+    expect(purchase(s, ball)).toEqual({ ok: false, error: 'UNKNOWN_ITEM' });
+    expect(s.coins).toBe(5000);
+  });
+
+  it('IAP-05 unequipSupporter puts Classic and Midnight back in place of Supporter items only', () => {
+    const s = fresh(0);
+    s.purchases.supporter = true;
+    s.cosmetics.owned.push('trail.comet');
+    equip(s, 'ball.supporter-prism');
+    equip(s, 'theme.supporter-gilded');
+    equip(s, 'trail.comet');
+    unequipSupporter(s);
+    expect(s.cosmetics.equipped).toEqual({ ball: 'ball.classic', trail: 'trail.comet' });
+    expect(s.settings.theme).toBe('midnight');
+    // Other equipped items stay.
+    s.cosmetics.owned.push('ball.lime');
+    equip(s, 'ball.lime');
+    equip(s, 'theme.sand');
+    unequipSupporter(s);
+    expect(s.cosmetics.equipped.ball).toBe('ball.lime');
+    expect(s.settings.theme).toBe('sand');
   });
 });

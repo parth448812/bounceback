@@ -38,6 +38,18 @@ export interface UiView {
   continueOffer: { price: number; adAvailable: boolean } | null;
   /** A rewarded ad can be shown (ADR 0009). */
   adAvailable: boolean;
+  /** The Daily reward card to show over Home (RULE-META-10), or null. */
+  daily?: { day: number; coins: number; freeAbility: boolean } | null;
+  /** Shop › Coins (RULE-META-07..09). */
+  store?: { available: boolean; supporter: boolean; products: { id: string; price: string }[] };
+  /** Game Center (GDD §13 RULE-META-12): available here, and the signed-in nickname or null. */
+  gameCenter?: GameCenterView;
+}
+
+/** Game Center as the UI sees it (GC-05). */
+export interface GameCenterView {
+  available: boolean;
+  alias: string | null;
 }
 
 export interface HudView {
@@ -65,6 +77,8 @@ export interface HudView {
   wallet?: number;
   /** Turn 1 before the first shot with several abilities unlocked: the swap tag shows. */
   canSwapAbility?: boolean;
+  /** The buy chip spends a stored free power-up (DLY-03). */
+  freeAbility?: boolean;
   /** The current aim in degrees (90 = straight up), or null with no aim (fine-aim readout). */
   aimDeg?: number | null;
 }
@@ -106,6 +120,14 @@ export interface UiActions {
   watchAd: () => void;
   setDifficulty: (d: Difficulty) => void;
   replayTour: () => void;
+  /** Daily reward › Claim (RULE-META-10). */
+  claimDaily?: () => void;
+  /** Shop › Coins (RULE-META-07..09). */
+  buyProduct?: (id: string) => void;
+  restorePurchases?: () => void;
+  redeemCode?: () => void;
+  /** Home trophy button and Settings › Game Center rows: Apple's view (GC-05). */
+  showGameCenter?: (view: 'leaderboards' | 'achievements') => void;
 }
 
 export interface UiModel {

@@ -36,7 +36,11 @@
     "balance": "node --import tsx tools/balance.ts",
     "levelgen": "node --import tsx tools/levelgen/levelgen.ts",
     "brand:icon": "node tools/brand-icon.mjs",
-    "notices": "node tools/notices.mjs"
+    "brand:achievements": "node tools/brand-badges.mjs",
+    "notices": "node tools/notices.mjs",
+    "store:shots": "node tools/store-shots.mjs",
+    "store:banner": "node tools/store-banner.mjs",
+    "store:video": "node tools/store-video.mjs"
   },
   "dependencies": {
     "@capacitor/app": "8.1.2",

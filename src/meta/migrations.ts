@@ -2,7 +2,7 @@
 // Each step has a fixture pair in ./fixtures (SAV-05). Steps work on plain JSON; the result is
 // validated by save.ts afterwards.
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 type Obj = Record<string, unknown>;
 const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -50,6 +50,27 @@ export const MIGRATIONS: Readonly<Record<number, (old: Obj) => Obj>> = {
         bestHard: endless['bestHard'],
         runsHard: 0,
       },
+    };
+  },
+  /**
+   * v5 → v6 (M8): purchases, the daily streak, stored free power-ups and Game Center. Every save
+   * before 1.0 was played on this device's TestFlight builds, so its bests become the played bests.
+   */
+  5: (old) => {
+    const endless = isObj(old['endless']) ? old['endless'] : {};
+    return {
+      ...old,
+      version: 6,
+      purchases: { granted: [], revoked: [], supporter: false, supporterGranted: false },
+      daily: { day: 0, last: null },
+      freeAbilities: 0,
+      gameCenter: {
+        easy: endless['best'],
+        medium: endless['bestMedium'],
+        hard: endless['bestHard'],
+        signInBonus: false,
+      },
+      achievementsPaid: [],
     };
   },
 };

@@ -1,8 +1,16 @@
 // Economy (GDD §13, RULE-META-01..03): purchases, equipping, Endless coins. Mutates the save.
-import { cosmeticKind, priceOf, themeOf } from '../content/cosmetics';
-import { isShopTheme, type ThemeId } from '../content/themes';
+import {
+  DEFAULT_BALL,
+  SUPPORTER_BALL,
+  SUPPORTER_ITEMS,
+  cosmeticKind,
+  isSupporterItem,
+  priceOf,
+  themeOf,
+} from '../content/cosmetics';
+import { DEFAULT_THEME, isShopTheme, isSupporterTheme, type ThemeId } from '../content/themes';
 import { MAX_ABILITY_BUYS, type Difficulty } from '../core/index';
-import type { SaveV5 } from './save';
+import type { SaveV6 } from './save';
 
 export type PurchaseError = 'INSUFFICIENT_COINS' | 'ALREADY_OWNED' | 'UNKNOWN_ITEM';
 export type EquipError = 'NOT_OWNED' | 'UNKNOWN_ITEM';
@@ -14,30 +22,51 @@ export interface Wallet {
   owned: readonly string[];
   equipped: { ball: string; trail: string };
   theme: ThemeId;
+  /** Owns the Supporter pack, and so its ball and theme (RULE-META-08). */
+  supporter: boolean;
 }
 
+/** 'supporter': a Supporter item without the Supporter pack (the Shop links to it, UI-62). */
 export type ItemState =
-  { kind: 'equipped' } | { kind: 'owned' } | { kind: 'buy'; price: number; short: number };
+  | { kind: 'equipped' }
+  | { kind: 'owned' }
+  | { kind: 'supporter' }
+  | { kind: 'buy'; price: number; short: number };
 
-export function walletOf(s: SaveV5): Wallet {
+export function walletOf(s: SaveV6): Wallet {
   return {
     coins: s.coins,
     owned: s.cosmetics.owned,
     equipped: s.cosmetics.equipped,
     theme: s.settings.theme,
+    supporter: s.purchases.supporter,
   };
 }
 
-function ownsIn(w: Pick<Wallet, 'owned'>, id: string): boolean {
+function ownsIn(w: Pick<Wallet, 'owned' | 'supporter'>, id: string): boolean {
   const kind = cosmeticKind(id);
   if (kind === null) return false;
+  // Supporter items are never stored in `owned`: the Supporter pack is the ownership.
+  if (isSupporterItem(id)) return w.supporter;
   // Built-in themes are free and always owned.
   if (kind === 'theme' && !isShopTheme(id.slice(6))) return true;
   return w.owned.includes(id);
 }
 
-export function owns(s: SaveV5, id: string): boolean {
-  return ownsIn(s.cosmetics, id);
+export function owns(s: SaveV6, id: string): boolean {
+  return ownsIn({ owned: s.cosmetics.owned, supporter: s.purchases.supporter }, id);
+}
+
+/** Owned cosmetic ids for the UI: the stored list, plus the Supporter items while Supporter is owned. */
+export function ownedIds(s: SaveV6): readonly string[] {
+  const stored = s.cosmetics.owned.filter((id) => !isSupporterItem(id));
+  return s.purchases.supporter ? [...stored, ...SUPPORTER_ITEMS] : stored;
+}
+
+/** RULE-META-18: without Supporter, an equipped Supporter ball or theme becomes Classic / Midnight. */
+export function unequipSupporter(s: SaveV6): void {
+  if (s.cosmetics.equipped.ball === SUPPORTER_BALL.id) s.cosmetics.equipped.ball = DEFAULT_BALL;
+  if (isSupporterTheme(s.settings.theme)) s.settings.theme = DEFAULT_THEME;
 }
 
 function isEquipped(w: Wallet, id: string): boolean {
@@ -50,12 +79,13 @@ function isEquipped(w: Wallet, id: string): boolean {
 export function itemState(w: Wallet, id: string): ItemState {
   if (isEquipped(w, id)) return { kind: 'equipped' };
   if (ownsIn(w, id)) return { kind: 'owned' };
+  if (isSupporterItem(id)) return { kind: 'supporter' };
   const price = priceOf(id) ?? 0;
   return { kind: 'buy', price, short: Math.max(0, price - w.coins) };
 }
 
 /** RULE-META-02: equip an owned item; a theme sets the Settings theme. */
-export function equip(s: SaveV5, id: string): Result<undefined, EquipError> {
+export function equip(s: SaveV6, id: string): Result<undefined, EquipError> {
   const kind = cosmeticKind(id);
   if (kind === null) return { ok: false, error: 'UNKNOWN_ITEM' };
   if (!owns(s, id)) return { ok: false, error: 'NOT_OWNED' };
@@ -66,7 +96,7 @@ export function equip(s: SaveV5, id: string): Result<undefined, EquipError> {
 }
 
 /** RULE-META-01: buy (and equip) an item. Returns the coins left. */
-export function purchase(s: SaveV5, id: string): Result<{ coins: number }, PurchaseError> {
+export function purchase(s: SaveV6, id: string): Result<{ coins: number }, PurchaseError> {
   const price = priceOf(id);
   if (price === null) return { ok: false, error: 'UNKNOWN_ITEM' };
   if (owns(s, id)) return { ok: false, error: 'ALREADY_OWNED' };
@@ -94,13 +124,13 @@ export function continuePrice(revives: number): number | null {
 }
 
 /** Spend coins on a power-up or a continue (RULE-META-05). */
-export function spend(s: SaveV5, price: number): Result<{ coins: number }, 'INSUFFICIENT_COINS'> {
+export function spend(s: SaveV6, price: number): Result<{ coins: number }, 'INSUFFICIENT_COINS'> {
   if (s.coins < price) return { ok: false, error: 'INSUFFICIENT_COINS' };
   s.coins -= price;
   return { ok: true, value: { coins: s.coins } };
 }
 
-type EndlessKey = keyof SaveV5['endless'];
+type EndlessKey = keyof SaveV6['endless'];
 
 /** Where each difficulty keeps its best and run count (RULE-END-05). */
 export const ENDLESS_STAT_KEYS: Readonly<Record<Difficulty, readonly [EndlessKey, EndlessKey]>> = {
@@ -123,7 +153,7 @@ const runCoins = (score: number, collected: number): number =>
  * only the coins earned since are added.
  */
 export function recordEndless(
-  s: SaveV5,
+  s: SaveV6,
   score: number,
   collected: number,
   o: {
@@ -137,6 +167,9 @@ export function recordEndless(
   const newBest = score > s.endless[key];
   if (!o.prior) s.endless[runs] += 1;
   if (newBest) s.endless[key] = score;
+  // GC-02: the played best (Game Center) only ever moves from a run ended on this device.
+  const gc = o.difficulty ?? 'easy';
+  if (score > s.gameCenter[gc]) s.gameCenter[gc] = score;
   s.coins += coins;
   return { coins, best: s.endless[key], newBest };
 }

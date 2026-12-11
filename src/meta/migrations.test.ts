@@ -27,15 +27,32 @@ describe('save migrations (Tech Spec §6.3)', () => {
         activeMove: null,
         activeRecorded: null,
         settings: {
-          ...e.settings,
           music: e.settings.sound,
           sfxVolume: 8,
           musicVolume: 6,
           menuTrack: 'orbit',
           textSize: 'standard',
+          ...e.settings,
         },
       });
     }
+  });
+
+  it('SAV-05 v5 → v6 copies the Endless bests into the Game Center played bests (GC-02)', () => {
+    const m = migrate(read('save.v5.json'));
+    expect(m.ok).toBe(true);
+    const v = (m as { value: Record<string, unknown> }).value;
+    expect(v['version']).toBe(6);
+    expect(v['gameCenter']).toEqual({ easy: 120, medium: 61, hard: 17, signInBonus: false });
+    expect(v['purchases']).toEqual({
+      granted: [],
+      revoked: [],
+      supporter: false,
+      supporterGranted: false,
+    });
+    expect(v['daily']).toEqual({ day: 0, last: null });
+    expect(v['freeAbilities']).toBe(0);
+    expect(v['achievementsPaid']).toEqual([]);
   });
 
   it('SAV-05 a current save passes through; a future or missing version is rejected', () => {

@@ -6,6 +6,7 @@ import {
   PIXI_COLOR_KEYS,
   BUILTIN_THEMES,
   SHOP_THEMES,
+  SUPPORTER_THEMES,
   THEME_IDS,
   THEMES,
   isShopTheme,
@@ -45,7 +46,10 @@ describe('theme catalog (GDD §11.1)', () => {
       'evergreen',
       'citrus',
     ]);
-    expect(THEME_IDS).toEqual([...BUILTIN_THEMES, ...SHOP_THEMES]);
+    // The Supporter theme (COS-04) joins the catalog last; only the Supporter pack unlocks it.
+    expect(SUPPORTER_THEMES).toEqual(['supporter-gilded']);
+    expect(THEME_IDS).toEqual([...BUILTIN_THEMES, ...SHOP_THEMES, ...SUPPORTER_THEMES]);
+    expect(THEME_IDS).toHaveLength(17);
     expect(SHOP_THEMES.map((id) => THEMES[id].name)).toEqual([
       'Deep Sea',
       'Lagoon',
@@ -103,6 +107,11 @@ describe('theme catalog (GDD §11.1)', () => {
       expect(Object.keys(t.css).sort()).toEqual([...CSS_TOKENS].sort());
     }
     expect(THEMES.origami.pixi.blockStyle).toBe('origami');
+    // Gilded: black and gold, blocks warming from bronze to bright gold, holo-cyan accent.
+    const g = THEMES['supporter-gilded'];
+    expect(g.pixi.blockRamp).toEqual([0x3d2c22, 0x6a4620, 0x9c6a1c, 0xcf9526, 0xf5c242, 0xffe9a6]);
+    expect(g.pixi.accent).toBe(0x9ff3ff);
+    expect(g.pixi.coin).toBe(0xffd66b);
     expect(THEMES.midnight.pixi.blockStyle).toBe('mono');
   });
 

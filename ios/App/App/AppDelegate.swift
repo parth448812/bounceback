@@ -130,5 +130,8 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
 class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(AudioSessionPlugin())
+        // StoreKit 2 purchases (StorePlugin.swift) and Game Center (GameCenterPlugin.swift).
+        bridge?.registerPluginInstance(StorePlugin())
+        bridge?.registerPluginInstance(GameCenterPlugin())
     }
 }

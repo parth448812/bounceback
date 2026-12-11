@@ -1,7 +1,14 @@
 // Shop cosmetics (GDD §13, Tech Spec §7.5): ball skins, trails, and the prices of shop themes.
 // Cosmetic only: nothing here touches gameplay. Pure data.
 import { ballArt, type TrailShape } from './art';
-import { BUILTIN_THEMES, SHOP_THEMES, isThemeId, type ThemeId } from './themes';
+import {
+  BUILTIN_THEMES,
+  SHOP_THEMES,
+  SUPPORTER_THEMES,
+  isSupporterTheme,
+  isThemeId,
+  type ThemeId,
+} from './themes';
 
 export const BALL_PATTERNS = ['solid', 'ring', 'dot', 'half', 'halo', 'art'] as const;
 export type BallPattern = (typeof BALL_PATTERNS)[number];
@@ -21,6 +28,8 @@ export interface BallSkin {
   spin?: number;
   /** Rotate to face the direction of travel (the Eyeball). */
   face?: boolean;
+  /** Unlocked only by the Supporter pack (RULE-META-08); never sold for coins. */
+  supporter?: true;
 }
 
 export type TrailColor = number | 'accent' | 'ball' | 'rainbow' | readonly number[];
@@ -101,6 +110,12 @@ function art(
   };
 }
 
+/** The Supporter ball (GDD §13, RULE-META-08): owned only while the Supporter pack is. */
+export const SUPPORTER_BALL: BallSkin = {
+  ...art('supporter-prism', 'Prism Opal', 0, 0xb59cff, { spin: 0.35 }),
+  supporter: true,
+};
+
 export const BALLS: readonly BallSkin[] = [
   CLASSIC_BALL,
   ball('cherry', 'Cherry', 50, 'solid', 0xff4d5e),
@@ -161,6 +176,7 @@ export const BALLS: readonly BallSkin[] = [
   art('starblade', 'Star Blade', 500, 0xced4da, { spin: 3 }),
   art('chakram', 'Chakram', 600, 0xffd43b, { spin: 2.5 }),
   art('blackhole', 'Black Hole', 750, 0xff922b, { spin: 1 }),
+  SUPPORTER_BALL,
 ];
 
 const trail = (
@@ -337,7 +353,19 @@ export function themeOf(id: string): ThemeId | null {
   return isThemeId(t) ? t : null;
 }
 
+/** Supporter items, as cosmetic ids: owned only while `purchases.supporter` is (RULE-META-08). */
+export const SUPPORTER_ITEMS: readonly string[] = [
+  SUPPORTER_BALL.id,
+  ...SUPPORTER_THEMES.map((t) => `theme.${t}`),
+];
+
+export function isSupporterItem(id: string): boolean {
+  return id === SUPPORTER_BALL.id || (id.startsWith('theme.') && isSupporterTheme(id.slice(6)));
+}
+
+/** Coins an item costs; null for unknown ids and Supporter items (not sold for coins). */
 export function priceOf(id: string): number | null {
+  if (isSupporterItem(id)) return null;
   const kind = cosmeticKind(id);
   if (kind === 'ball') return ballById(id)?.price ?? null;
   if (kind === 'trail') return trailById(id)?.price ?? null;

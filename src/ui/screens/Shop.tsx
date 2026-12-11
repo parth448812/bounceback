@@ -1,15 +1,23 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import {
   BALLS,
   CLASSIC_BALL,
   RAINBOW,
+  SUPPORTER_BALL,
   TRAILS,
   type BallSkin,
   type TrailDef,
 } from '../../content/cosmetics';
 import { trailShapeSvg } from '../../content/art';
-import { THEME_IDS, THEMES, type ThemeId } from '../../content/themes';
+import {
+  BUILTIN_THEMES,
+  SHOP_THEMES,
+  SUPPORTER_THEMES,
+  THEMES,
+  type ThemeId,
+} from '../../content/themes';
 import { itemState, type ItemState } from '../../meta/economy';
+import { PACK_DEFS, PACK_VIEWBOX, packArt, type PackKind } from '../packArt';
 
 export interface ShopProps {
   coins: number;
@@ -20,15 +28,155 @@ export interface ShopProps {
   onBuy: (id: string) => void;
   onEquip: (id: string) => void;
   onBack: () => void;
+  /** Shop › Coins (RULE-META-07..09); without it the tab says the store is unavailable. */
+  store?: CoinStore | undefined;
+  onBuyProduct?: ((id: string) => void) | undefined;
+  onRestore?: (() => void) | undefined;
+  onRedeem?: (() => void) | undefined;
 }
 
-type Tab = 'balls' | 'trails' | 'themes';
+export interface CoinStore {
+  available: boolean;
+  supporter: boolean;
+  products: readonly { id: string; price: string }[];
+}
+
+type Tab = 'balls' | 'trails' | 'themes' | 'coins';
 const TABS: readonly [Tab, string][] = [
   ['balls', 'Balls'],
   ['trails', 'Trails'],
   ['themes', 'Themes'],
+  ['coins', 'Coins'],
 ];
 
+/** The four coin packs (GDD §13): display name, coins, the art (`ui/packArt.ts`). */
+const PACKS: readonly (readonly [string, string, number, PackKind])[] = [
+  ['coins.500', 'Pouch of Coins', 500, 'pouch'],
+  ['coins.1500', 'Bag of Coins', 1500, 'bag'],
+  ['coins.3500', 'Chest of Coins', 3500, 'chest'],
+  ['coins.8000', 'Vault of Coins', 8000, 'vault'],
+];
+const fmt = (n: number) => n.toLocaleString('en-US');
+
+/** Shop › Coins: packs, the Supporter card, Restore and Redeem code (UI-61). */
+function CoinsPanel(p: {
+  store: CoinStore;
+  /** Opened from a locked Supporter item (UI-62): bring the Supporter card into view and glow. */
+  spotlight: boolean;
+  reducedMotion: boolean;
+  onBuyProduct: (id: string) => void;
+  onRestore: () => void;
+  onRedeem: () => void;
+}) {
+  const supRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!p.spotlight) return;
+    supRef.current?.scrollIntoView({
+      behavior: p.reducedMotion ? 'auto' : 'smooth',
+      block: 'center',
+    });
+  }, [p.spotlight, p.reducedMotion]);
+  const price = (id: string) => p.store.products.find((x) => x.id === id)?.price ?? null;
+  if (!p.store.available)
+    return (
+      <div class="coins-panel">
+        <section class="store-off" role="status">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9l8-5 8 5v2H4zM6 12v6M10 12v6M14 12v6M18 12v6M3 20h18" />
+          </svg>
+          <h3>Store unavailable</h3>
+          <p>Purchases can't be made right now. Try again later.</p>
+        </section>
+      </div>
+    );
+  const supPrice = price('supporter');
+  return (
+    <div class="coins-panel">
+      <ul class="pack-grid">
+        {PACKS.map(([id, name, coins, kind], i) => {
+          const pr = price(id);
+          return (
+            <li key={id} class="coin-pack" data-testid="coin-pack" style={{ '--i': i }}>
+              {i === PACKS.length - 1 && <span class="pack-tag">Best value</span>}
+              <svg
+                class={`pack-art ${kind}`}
+                viewBox={PACK_VIEWBOX}
+                aria-hidden="true"
+                dangerouslySetInnerHTML={{ __html: `<defs>${PACK_DEFS}</defs>${packArt(kind)}` }}
+              />
+              <span class="pack-name">{name}</span>
+              <span class="pack-coins">{fmt(coins)}</span>
+              {pr !== null && (
+                <button
+                  type="button"
+                  class="buy primary"
+                  aria-label={`Buy ${name}, ${fmt(coins)} coins, for ${pr}`}
+                  onClick={() => {
+                    p.onBuyProduct(id);
+                  }}
+                >
+                  {pr}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <section
+        ref={supRef}
+        class={`supporter-card${p.store.supporter ? ' owned' : ''}${p.spotlight ? ' spotlight' : ''}`}
+        data-testid="supporter-card"
+      >
+        <span class="sup-heart" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d={HEART} />
+          </svg>
+        </span>
+        <h3>Supporter Pack</h3>
+        {p.store.supporter ? (
+          <p class="sup-thanks">
+            <b>Thank you!</b> You're backing a one-person studio. Your Supporter ball and theme are
+            in the Shop.
+          </p>
+        ) : (
+          <>
+            <ul class="sup-perks">
+              <li>
+                <i class="coin-dot" aria-hidden="true" />
+                1,000 coins
+              </li>
+              <li>The Supporter ball and Supporter theme</li>
+              <li>A Supporter bonus of +25 coins instead of ads</li>
+            </ul>
+            {supPrice !== null && (
+              <button
+                type="button"
+                class="primary sup-buy"
+                aria-label={`Buy Supporter Pack for ${supPrice}`}
+                onClick={() => {
+                  p.onBuyProduct('supporter');
+                }}
+              >
+                Support · {supPrice}
+              </button>
+            )}
+          </>
+        )}
+      </section>
+      <div class="coins-links">
+        <button type="button" class="link" onClick={p.onRestore}>
+          Restore purchases
+        </button>
+        <button type="button" class="redeem" onClick={p.onRedeem}>
+          Redeem code
+        </button>
+      </div>
+      <p class="coins-note">Bought coins live on this device. Use Export save to keep them.</p>
+    </div>
+  );
+}
+
+const noop = () => undefined;
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
 /** CSS for a ball skin preview, matching the Pixi drawing (Tech Spec §7.5). */
@@ -80,14 +228,42 @@ interface Item {
   id: string;
   name: string;
   preview: preact.JSX.Element;
+  /** A Supporter item (RULE-META-08): holo card and badge (UI-62). */
+  supporter?: boolean;
 }
 
-function items(tab: Tab, ballSkin: BallSkin): Item[] {
+/** The Supporter heart (the Coins tab's Supporter card uses the same path). */
+const HEART =
+  'M12 20.5C6 16.6 2.5 13.2 2.5 9.2 2.5 6.4 4.6 4.5 7.1 4.5c2 0 3.6 1.2 4.9 3 1.3-1.8 2.9-3 4.9-3 2.5 0 4.6 1.9 4.6 4.7 0 4-3.5 7.4-9.5 11.3z';
+
+function themeItem(id: ThemeId): Item {
+  const t = THEMES[id];
+  return {
+    id: `theme.${id}`,
+    name: t.name,
+    preview: (
+      <span class="prev-theme" style={{ background: t.css['--bg'] }}>
+        {t.pixi.blockRamp.slice(1, 5).map((c, i) => (
+          <i key={i} style={{ background: hex(c) }} />
+        ))}
+        <b style={{ background: t.css['--accent'] }} />
+      </span>
+    ),
+  };
+}
+
+function items(tab: Exclude<Tab, 'coins'>, ballSkin: BallSkin): Item[] {
   if (tab === 'balls')
-    return BALLS.map((b) => ({
+    // Classic, then the Supporter ball, then the coin skins.
+    return [
+      CLASSIC_BALL,
+      SUPPORTER_BALL,
+      ...BALLS.filter((b) => b !== CLASSIC_BALL && !b.supporter),
+    ].map((b) => ({
       id: b.id,
       name: b.name,
       preview: <BallPreview skin={b} cls="prev-ball" />,
+      supporter: b.supporter === true,
     }));
   if (tab === 'trails') {
     const ballMain = ballSkin.fill === null ? 'var(--ball)' : hex(ballSkin.fill);
@@ -124,21 +300,12 @@ function items(tab: Tab, ballSkin: BallSkin): Item[] {
       };
     });
   }
-  return THEME_IDS.map((id) => {
-    const t = THEMES[id];
-    return {
-      id: `theme.${id}`,
-      name: t.name,
-      preview: (
-        <span class="prev-theme" style={{ background: t.css['--bg'] }}>
-          {t.pixi.blockRamp.slice(1, 5).map((c, i) => (
-            <i key={i} style={{ background: hex(c) }} />
-          ))}
-          <b style={{ background: t.css['--accent'] }} />
-        </span>
-      ),
-    };
-  });
+  // The free built-ins, then the Supporter theme, then the shop themes.
+  return [
+    ...BUILTIN_THEMES.map(themeItem),
+    ...SUPPORTER_THEMES.map((id) => ({ ...themeItem(id), supporter: true })),
+    ...SHOP_THEMES.map(themeItem),
+  ];
 }
 
 /** Static preview styling of trail dot k, mirroring the renderer's trailStyle (Tech Spec §7.5). */
@@ -155,8 +322,28 @@ function trailPreviewStyle(
   out.side = t.zigzag ? (k % 2 === 1 ? t.zigzag : -t.zigzag) : (t.drift ?? 0) * drift;
 }
 
-function ItemButton(p: { name: string; state: ItemState; onBuy: () => void; onEquip: () => void }) {
+function ItemButton(p: {
+  name: string;
+  state: ItemState;
+  onBuy: () => void;
+  onEquip: () => void;
+  onUnlock: () => void;
+}) {
   const st = p.state;
+  if (st.kind === 'supporter')
+    return (
+      <button
+        type="button"
+        class="buy sup-unlock"
+        aria-label={`Unlock ${p.name} with the Supporter Pack`}
+        onClick={p.onUnlock}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d={HEART} />
+        </svg>
+        Unlock
+      </button>
+    );
   if (st.kind === 'equipped')
     return (
       <button
@@ -207,9 +394,16 @@ function ItemButton(p: { name: string; state: ItemState; onBuy: () => void; onEq
 /** Shop (GDD §10.1, §13): cosmetics only. Cards in the Core-home style; motion off with Reduced motion. */
 export function Shop(p: ShopProps) {
   const [tab, setTab] = useState<Tab>('balls');
-  const wallet = { coins: p.coins, owned: p.owned, equipped: p.equipped, theme: p.theme };
+  const [spotlight, setSpotlight] = useState(false);
+  const wallet = {
+    coins: p.coins,
+    owned: p.owned,
+    equipped: p.equipped,
+    theme: p.theme,
+    supporter: p.store?.supporter ?? false,
+  };
   const skin = BALLS.find((b) => b.id === p.equipped.ball) ?? CLASSIC_BALL;
-  const list = items(tab, skin);
+  const list = tab === 'coins' ? [] : items(tab, skin);
   return (
     <main
       class={`screen shop${p.reducedMotion ? ' still' : ''}`}
@@ -241,6 +435,7 @@ export function Shop(p: ShopProps) {
             class={tab === id ? 'on' : ''}
             onClick={() => {
               setTab(id);
+              setSpotlight(false);
             }}
           >
             {label}
@@ -248,33 +443,64 @@ export function Shop(p: ShopProps) {
         ))}
       </div>
       <div class="shop-scroll" id="shop-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        <ul class={`shop-grid ${tab}`} key={tab}>
-          {list.map((it, i) => {
-            const st = itemState(wallet, it.id);
-            return (
-              <li
-                key={it.id}
-                class={`shop-item ${st.kind}`}
-                style={{ '--i': i, '--tone': `var(--ramp-${(i % 4) + 1})` }}
-              >
-                <span class="shop-preview" aria-hidden="true">
-                  {it.preview}
-                </span>
-                <span class="shop-name">{it.name}</span>
-                <ItemButton
-                  name={it.name}
-                  state={st}
-                  onBuy={() => {
-                    p.onBuy(it.id);
-                  }}
-                  onEquip={() => {
-                    p.onEquip(it.id);
-                  }}
-                />
-              </li>
-            );
-          })}
-        </ul>
+        {tab === 'coins' ? (
+          <CoinsPanel
+            store={p.store ?? { available: false, supporter: false, products: [] }}
+            spotlight={spotlight}
+            reducedMotion={p.reducedMotion}
+            onBuyProduct={p.onBuyProduct ?? noop}
+            onRestore={p.onRestore ?? noop}
+            onRedeem={p.onRedeem ?? noop}
+          />
+        ) : (
+          <ul class={`shop-grid ${tab}`} key={tab}>
+            {list.map((it, i) => {
+              const st = itemState(wallet, it.id);
+              return (
+                <li
+                  key={it.id}
+                  class={`shop-item ${st.kind}${it.supporter ? ' sup-item' : ''}${st.kind === 'supporter' ? ' locked' : ''}`}
+                  data-testid={it.supporter ? 'supporter-item' : undefined}
+                  style={{ '--i': i, '--tone': `var(--ramp-${(i % 4) + 1})` }}
+                >
+                  {it.supporter && (
+                    <span class="sup-badge">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d={HEART} />
+                      </svg>
+                      Supporter
+                    </span>
+                  )}
+                  <span class="shop-preview" aria-hidden="true">
+                    {it.preview}
+                    {st.kind === 'supporter' && (
+                      <i class="sup-lock">
+                        <svg viewBox="0 0 24 24">
+                          <path d="M7 10V8a5 5 0 0 1 10 0v2h.5A1.5 1.5 0 0 1 19 11.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10zm2.5 0h5V8a2.5 2.5 0 0 0-5 0z" />
+                        </svg>
+                      </i>
+                    )}
+                  </span>
+                  <span class="shop-name">{it.name}</span>
+                  <ItemButton
+                    name={it.name}
+                    state={st}
+                    onBuy={() => {
+                      p.onBuy(it.id);
+                    }}
+                    onEquip={() => {
+                      p.onEquip(it.id);
+                    }}
+                    onUnlock={() => {
+                      setTab('coins');
+                      setSpotlight(true);
+                    }}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
     </main>
   );

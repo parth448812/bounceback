@@ -2,6 +2,7 @@
 // contain this module (E2E-09).
 import { AIM_TABLE, COLS } from '../core/index';
 import type { Booted } from './bootstrap';
+import { testGameCenterLog } from '../platform/web';
 import { tickMedianMs } from './perfBoard';
 import type { TestState } from './testHooks.types';
 
@@ -67,5 +68,6 @@ export function installTestHooks(b: Booted, savedHash: () => string | null): voi
       b.app.grantCoins(n);
     },
     perfTickMs: () => tickMedianMs(() => performance.now()),
+    gc: testGameCenterLog(),
   };
 }

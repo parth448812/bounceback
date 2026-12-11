@@ -82,4 +82,27 @@ platform :ios do
       skip_waiting_for_build_processing: true
     )
   end
+
+  # Never uploads a binary or submits: pick the build and press Submit in App Store Connect (Release §4).
+  desc "App Store listing: text from fastlane/metadata, screenshots from fastlane/screenshots (pnpm store:shots)"
+  lane :store do
+    api_key = asc_api_key
+    upload_to_app_store(
+      api_key: api_key,
+      app_identifier: APP_ID,
+      app_version: app_version,
+      platform: "ios",
+      metadata_path: "fastlane/metadata",
+      screenshots_path: "fastlane/screenshots",
+      skip_binary_upload: true,
+      skip_metadata: false,
+      skip_screenshots: false,
+      overwrite_screenshots: true,
+      submit_for_review: false,
+      automatic_release: false,
+      force: true,
+      run_precheck_before_submit: false,
+      precheck_include_in_app_purchases: false
+    )
+  end
 end

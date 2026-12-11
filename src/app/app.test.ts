@@ -3,11 +3,11 @@ import { FakeClock } from '../../tests/support/fakes';
 import { resolve } from '../../tests/support/index';
 import { stateHash, type Placement } from '../core/index';
 import { decodeSave, encodeSave } from '../meta/exportCode';
-import { SAVE_KEY, SaveStore, STARTING_COINS, defaultSave, type SaveV5 } from '../meta/save';
+import { SAVE_KEY, SaveStore, STARTING_COINS, defaultSave, type SaveV6 } from '../meta/save';
 import { createFakePlatform } from '../platform/fake';
 import { AD_DAILY_CAP, AD_KEY, AppController, FINALE_MS } from './app';
 
-function setup(save?: Partial<SaveV5>, today = () => '2026-12-06') {
+function setup(save?: Partial<SaveV6>, today = () => '2026-12-06') {
   const clock = new FakeClock(Date.UTC(2026, 11, 6));
   const platform = createFakePlatform({ clock, seed: 42 });
   const store = new SaveStore(platform.storage, clock, {
@@ -302,7 +302,7 @@ describe('levels flow (FSM-04)', () => {
   });
 
   it('LVL-09 a save that cleared the old last level opens the next one on boot', () => {
-    const levels: SaveV5['levels'] = {};
+    const levels: SaveV6['levels'] = {};
     for (let id = 1; id <= 100; id++) levels[String(id)] = { stars: 3, bestTurns: 2 };
     const { app, store } = setup({ highestUnlocked: 100, levels });
     expect(store.get().highestUnlocked).toBe(101);
@@ -331,7 +331,8 @@ describe('levels flow (FSM-04)', () => {
     });
     expect(store.get().levels['1']).toEqual({ stars: 3, bestTurns: 1 });
     expect(store.get().highestUnlocked).toBe(2);
-    expect(store.get().coins).toBe(STARTING_COINS + 20);
+    // Level coins, plus First Core's 10 achievement coins (GC-06).
+    expect(store.get().coins).toBe(STARTING_COINS + 20 + 10);
     expect(store.get().activeRun).toBeNull();
     app.nextLevel();
     expect(app.fsm.state).toBe('GAME');
@@ -453,7 +454,7 @@ describe('M6 economy, shop, import and reset in the app', () => {
     expect(app.equip('ball.classic')).toBeNull();
     expect(app.equip('trail.comet')).toBe('NOT_OWNED');
     await store.idle();
-    const saved = JSON.parse(platform.storage.data.get(SAVE_KEY) ?? 'null') as SaveV5;
+    const saved = JSON.parse(platform.storage.data.get(SAVE_KEY) ?? 'null') as SaveV6;
     expect(saved.coins).toBe(50);
     expect(saved.cosmetics.owned).toContain('theme.ember');
     expect(saved.cosmetics.equipped.ball).toBe('ball.classic');
@@ -834,5 +835,188 @@ describe('QA batch 9: rules in the app shell', () => {
     const cfg = app.session?.run.config ?? fail();
     expect(cfg.mode).toEqual({ kind: 'endless', difficulty: 'medium' });
     expect(cfg.ability).toBe('pierce');
+  });
+});
+
+describe('M8 rewards in the app: daily streak, free power-ups, achievement coins', () => {
+  // A getter: tests change the onboarding flags in place.
+  const seen = {
+    get onboarding() {
+      return { home: true, game: true };
+    },
+  };
+
+  it('DLY-03 Home shows the Daily reward once per new day; Claim pays, flushes and hides it', async () => {
+    let day = '2026-12-11';
+    const { app, store, platform } = setup({ ...seen, coins: 0 }, () => day);
+    expect(app.view().daily).toEqual({ day: 1, coins: 10, freeAbility: false });
+    expect(await app.claimDaily()).toBe(true);
+    expect(store.get().coins).toBe(10);
+    expect(store.get().daily).toEqual({ day: 1, last: '2026-12-11' });
+    expect((JSON.parse(platform.storage.data.get(SAVE_KEY) ?? '{}') as SaveV6).daily.day).toBe(1);
+    expect(app.view().daily).toBeNull();
+    expect(await app.claimDaily()).toBe(false);
+    // The next day it shows again, with day 2.
+    day = '2026-12-12';
+    expect(app.view().daily).toEqual({ day: 2, coins: 15, freeAbility: false });
+    // Only on Home, and never over the first-time Home tour.
+    app.openShop();
+    expect(app.view().daily).toBeNull();
+    app.closeShop();
+    store.update((x) => {
+      x.onboarding.home = false;
+    });
+    expect(app.view().tour).toBe('home');
+    expect(app.view().daily).toBeNull();
+  });
+
+  it('DLY-03 a day-7 card names the free power-up', () => {
+    const { app } = setup({ ...seen, daily: { day: 6, last: '2026-12-05' } });
+    expect(app.view().daily).toEqual({ day: 7, coins: 100, freeAbility: true });
+  });
+
+  it('DLY-03 DLY-04 a stored free power-up makes the ability free, counts as a buy and keeps the coin price', () => {
+    const { app, store } = setup({ ...seen, coins: 100, freeAbilities: 1 });
+    app.startEndless();
+    expect(app.abilityPrice()).toBe(0);
+    expect(app.freeAbility()).toBe(true);
+    expect(app.buyAbility()).toBe(true);
+    expect(store.get().coins).toBe(100);
+    expect(store.get().freeAbilities).toBe(0);
+    const run = app.session?.run ?? fail();
+    expect(run.state.pendingAbility).toBe('powerShot');
+    expect(run.state.abilityBuys).toBe(1);
+    run.fire({ x: 0, y: -1 });
+    resolve(run);
+    app.session?.endFrame();
+    // The next buy costs coins at the first price, not the second.
+    expect(app.freeAbility()).toBe(false);
+    expect(app.abilityPrice()).toBe(15);
+  });
+
+  it('GC-06 achievements already met pay out at launch, with a toast per achievement', async () => {
+    const levels: SaveV6['levels'] = {};
+    for (let id = 1; id <= 24; id++) levels[String(id)] = { stars: 1, bestTurns: 3 };
+    const { app, store, platform } = setup({ ...seen, coins: 0, levels, highestUnlocked: 25 });
+    expect(store.get().coins).toBe(30);
+    expect(store.get().achievementsPaid).toEqual(['bb.ach.levels.1', 'bb.ach.levels.24']);
+    await store.idle();
+    expect((JSON.parse(platform.storage.data.get(SAVE_KEY) ?? '{}') as SaveV6).coins).toBe(30);
+    expect(app.view().toast).toBe('First Core · +10 coins');
+  });
+
+  it('GC-06 an Endless run that reaches turn 50 pays Holding On once', () => {
+    const { app, store, clock } = setup({ ...seen, coins: 0 });
+    app.startEndless();
+    const s = app.session ?? fail();
+    s.run.state.turn = 50;
+    s.run.state.grid[11 * 9 + 0] = {
+      kind: 'block',
+      id: 999,
+      type: 'square',
+      hp: 99,
+      maxHp: 99,
+      shape: 'square',
+    };
+    s.input.handle({ t: 'AimStep', n: -160 });
+    s.input.handle({ t: 'Fire' });
+    resolve(s.run);
+    s.endFrame();
+    clock.advance(FINALE_MS.lost);
+    expect(store.get().gameCenter.easy).toBeGreaterThanOrEqual(50);
+    expect(store.get().achievementsPaid).toContain('bb.ach.endless.50');
+    const paidOnce = store.get().coins;
+    app.playAgain();
+    expect(store.get().coins).toBe(paidOnce);
+  });
+
+  it('GC-06 an import that brings cleared levels pays their achievements on this device', () => {
+    const other = setup({ ...seen });
+    other.store.update((x) => {
+      x.levels = { '1': { stars: 3, bestTurns: 1 } };
+      x.highestUnlocked = 2;
+    });
+    const code = other.app.exportCode();
+    const { app, store } = setup({ ...seen, coins: 5 });
+    expect(app.importCode(code)).toBeNull();
+    expect(store.get().coins).toBe(15);
+    expect(store.get().achievementsPaid).toEqual(['bb.ach.levels.1']);
+  });
+});
+
+describe('M8 Shop › Coins in the app (RULE-META-07..09)', () => {
+  const seen = {
+    get onboarding() {
+      return { home: true, game: true };
+    },
+  };
+
+  it('IAP-02 the shop view lists the products with store prices, or says the store is unavailable', async () => {
+    const { app, platform } = setup({ ...seen });
+    await app.storeReady();
+    expect(app.view().store).toEqual({
+      available: true,
+      supporter: false,
+      products: [
+        { id: 'coins.500', price: '$0.99' },
+        { id: 'coins.1500', price: '$2.99' },
+        { id: 'coins.3500', price: '$4.99' },
+        { id: 'coins.8000', price: '$9.99' },
+        { id: 'supporter', price: '$2.99' },
+      ],
+    });
+    const off = setup({ ...seen });
+    off.platform.store.ready = false;
+    expect(platform.store.available()).toBe(true);
+    const app2 = new AppController({
+      platform: off.platform,
+      store: off.store,
+      dev: true,
+      log: () => undefined,
+    });
+    app2.boot();
+    await app2.storeReady();
+    expect(app2.view().store).toEqual({ available: false, supporter: false, products: [] });
+  });
+
+  it('IAP-01 IAP-02 buying a pack adds its coins with a toast; a cancel changes nothing; pending says so', async () => {
+    const { app, store, platform } = setup({ ...seen, coins: 0 });
+    await app.storeReady();
+    platform.store.nextResult = 'cancelled';
+    await app.buyProduct('coins.1500');
+    expect(store.get().coins).toBe(0);
+    expect(app.view().toast).toBeNull();
+    platform.store.nextResult = 'pending';
+    await app.buyProduct('coins.1500');
+    expect(app.view().toast).toBe('Waiting for approval');
+    platform.store.nextResult = 'purchased';
+    await app.buyProduct('coins.1500');
+    expect(store.get().coins).toBe(1500);
+    expect(platform.store.finished).toHaveLength(1);
+  });
+
+  it('IAP-03 IAP-04 Supporter shows as owned; Restore and Redeem code report back', async () => {
+    const { app, store, platform } = setup({ ...seen, coins: 0 });
+    await app.storeReady();
+    await app.restorePurchases();
+    expect(app.view().toast).toBe('Nothing to restore');
+    platform.store.owned = ['supporter'];
+    await app.restorePurchases();
+    expect(app.view().toast).toBe('Purchases restored');
+    expect(app.view().store.supporter).toBe(true);
+    expect(store.get().coins).toBe(1000);
+    await app.redeemCode();
+    expect(platform.store.redeemed).toBe(1);
+  });
+
+  it('IAP-05 a refund in the app takes the coins back and says so', async () => {
+    const { app, store, platform } = setup({ ...seen, coins: 0 });
+    await app.storeReady();
+    await app.buyProduct('coins.500');
+    const tx = platform.store.finished[0] ?? '';
+    platform.store.emitRevoke('coins.500', tx);
+    await app.storeIdle();
+    expect(store.get().coins).toBe(0);
+    expect(app.view().toast).toBe('A refunded purchase was removed');
   });
 });

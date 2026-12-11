@@ -44,6 +44,7 @@ const PACKS: Readonly<Record<ThemeId, SoundPackId>> = {
   lilac: 'paper',
   candy: 'paper',
   synthwave: 'retro',
+  'supporter-gilded': 'glass',
 };
 
 export function packForTheme(theme: ThemeId): SoundPackId {

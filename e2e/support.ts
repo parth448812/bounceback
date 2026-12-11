@@ -5,9 +5,15 @@ export type Pt = { x: number; y: number };
 
 /**
  * Load the E2E build and wait for the test hooks. `?tour=off` marks the first-time tours as seen
- * (GDD §10.1) so specs start on a plain Home; E2E-16 passes `tour: true` to see them.
+ * (GDD §10.1) so specs start on a plain Home; E2E-16 passes `tour: true` to see them. A fresh save
+ * then gets the Daily reward card over Home (RULE-META-10), which `open` claims like a player
+ * would (+10 coins on day 1) unless `daily: true` keeps it up.
  */
-export async function open(page: Page, query = '', opts: { tour?: boolean } = {}): Promise<void> {
+export async function open(
+  page: Page,
+  query = '',
+  opts: { tour?: boolean; daily?: boolean } = {},
+): Promise<void> {
   const params = new URLSearchParams(query.replace(/^\?/, ''));
   if (opts.tour !== true) params.set('tour', 'off');
   params.set('intro', 'off');
@@ -15,6 +21,21 @@ export async function open(page: Page, query = '', opts: { tour?: boolean } = {}
   await page.goto(`/${q ? `?${q}` : ''}`);
   await page.waitForFunction(() => window.__bb?.ready === true);
   await settled(page);
+  if (opts.tour !== true && opts.daily !== true) await claimDaily(page);
+}
+
+/** The Daily reward's coins on day 1 of the streak (GDD RULE-META-10). */
+export const DAILY_DAY1 = 10;
+
+/**
+ * Claim the Daily reward card if Home shows it (a fresh or reset save, once per day): it covers
+ * Home and takes the clicks until claimed.
+ */
+export async function claimDaily(page: Page): Promise<void> {
+  const card = page.getByTestId('daily-reward');
+  if ((await card.count()) === 0) return;
+  await page.getByRole('button', { name: /^Claim / }).click();
+  await expect(card).toHaveCount(0);
 }
 
 /** Wait until no screen transition (GDD §10.1) is running, so hit-testing sees the real page. */

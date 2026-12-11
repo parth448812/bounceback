@@ -14,9 +14,9 @@ import {
   importMerge,
 } from './exportCode';
 import { SAVE_VERSION } from './migrations';
-import { defaultSave, type SaveV5 } from './save';
+import { defaultSave, type SaveV6 } from './save';
 
-function sample(): SaveV5 {
+function sample(): SaveV6 {
   const s = defaultSave('2026-12-06T00:00:00.000Z');
   s.coins = 321;
   s.levels = { '1': { stars: 3, bestTurns: 1 }, '2': { stars: 1, bestTurns: 6 } };
@@ -208,7 +208,7 @@ describe('save export code fuzzing (Tech Spec §6.3 import limits)', () => {
   });
 
   it('SAV-13 out-of-range numbers and level ids are rejected', () => {
-    const bad: Array<(s: SaveV5) => void> = [
+    const bad: Array<(s: SaveV6) => void> = [
       (s) => (s.coins = -1),
       (s) => (s.coins = 1.5),
       (s) => (s.coins = MAX_IMPORT_COUNT + 1),
@@ -304,6 +304,11 @@ describe('save code import policy (QA batch 3, Tech Spec §6.3)', () => {
       'activeMove',
       'activeRecorded',
       'onboarding',
+      'purchases',
+      'daily',
+      'freeAbilities',
+      'gameCenter',
+      'achievementsPaid',
     ]);
   });
 
@@ -325,5 +330,72 @@ describe('save code import policy (QA batch 3, Tech Spec §6.3)', () => {
     s.abilitiesUnlocked = ['powerShot', 'powerShot', 'shockwave', 'powerShot'];
     const r = decodeSave(encodeSave(s));
     expect(r.ok && r.value.abilitiesUnlocked).toEqual(['powerShot', 'shockwave']);
+  });
+  it('IAP-03 SAV-19 a code never carries Supporter items: they import as Classic and Midnight', () => {
+    const code = sample();
+    code.purchases = { granted: [], revoked: [], supporter: true, supporterGranted: true };
+    code.cosmetics.equipped.ball = 'ball.supporter-prism';
+    code.settings = { ...code.settings, theme: 'supporter-gilded' };
+    const text = encodeSave(code);
+    const r = decodeSave(text);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.cosmetics.equipped.ball).toBe('ball.classic');
+    expect(r.value.cosmetics.owned).not.toContain('ball.supporter-prism');
+    expect(r.value.settings.theme).toBe('midnight');
+    // The written code itself names no Supporter item.
+    const inflated = JSON.stringify(r.value);
+    expect(inflated).not.toMatch(/supporter-/);
+    expect(encodeSave(code)).toBe(
+      encodeSave({
+        ...code,
+        cosmetics: {
+          ...code.cosmetics,
+          equipped: { ...code.cosmetics.equipped, ball: 'ball.classic' },
+        },
+        settings: { ...code.settings, theme: 'midnight' },
+      }),
+    );
+  });
+
+  it('GC-02 IAP-03 DLY-04 codes carry no purchase, reward or Game Center field; import keeps the device ones', () => {
+    const code = sample();
+    code.endless = {
+      best: 500,
+      runs: 9,
+      bestMedium: 400,
+      runsMedium: 1,
+      bestHard: 300,
+      runsHard: 1,
+    };
+    code.purchases = { granted: ['a'], revoked: [], supporter: true, supporterGranted: true };
+    code.daily = { day: 6, last: '2026-12-10' };
+    code.freeAbilities = 3;
+    code.gameCenter = { easy: 500, medium: 400, hard: 300, signInBonus: true };
+    code.achievementsPaid = ['bb.ach.levels.1'];
+    const text = encodeSave(code);
+    const r = decodeSave(text);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    // Left out of the code: the decoded save has only the defaults.
+    const d = defaultSave('');
+    expect(r.value.purchases).toEqual(d.purchases);
+    expect(r.value.daily).toEqual(d.daily);
+    expect(r.value.freeAbilities).toBe(0);
+    expect(r.value.achievementsPaid).toEqual([]);
+    const device = defaultSave('2026-12-11T00:00:00.000Z');
+    device.gameCenter = { easy: 12, medium: 3, hard: 0, signInBonus: true };
+    device.purchases = { granted: ['b'], revoked: [], supporter: false, supporterGranted: false };
+    device.daily = { day: 2, last: '2026-12-11' };
+    device.freeAbilities = 1;
+    device.achievementsPaid = ['bb.ach.levels.24'];
+    const merged = importMerge(device, r.value);
+    // The code's higher Endless bests come along, but never reach the played bests.
+    expect(merged.endless.best).toBe(500);
+    expect(merged.gameCenter).toEqual(device.gameCenter);
+    expect(merged.purchases).toEqual(device.purchases);
+    expect(merged.daily).toEqual(device.daily);
+    expect(merged.freeAbilities).toBe(1);
+    expect(merged.achievementsPaid).toEqual(['bb.ach.levels.24']);
   });
 });

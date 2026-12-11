@@ -5,6 +5,7 @@ import type { HudView, UiModel } from './model';
 import { GAME_TOUR, HOME_TOUR, gameTourStep } from './tour';
 import { crossfade, phaseVar } from './transition';
 import { Game } from './screens/Game';
+import { DailyReward } from './components/DailyReward';
 import { Home } from './screens/Home';
 import { LevelMap } from './screens/LevelMap';
 import { LevelResults } from './screens/LevelResults';
@@ -105,6 +106,8 @@ export function App({ model }: { model: UiModel }) {
             nextLevel={newestLevel(v.levelMap.levels)}
             stars={v.levelMap.levels.reduce((n, l) => n + l.stars, 0)}
             maxStars={3 * v.levelMap.levels.length}
+            gameCenter={v.gameCenter}
+            onGameCenter={a.showGameCenter}
           />
         )}
         {v.screen === 'SHOP' && (
@@ -117,6 +120,10 @@ export function App({ model }: { model: UiModel }) {
             onBuy={a.buy}
             onEquip={a.equip}
             onBack={a.closeShop}
+            store={v.store}
+            onBuyProduct={a.buyProduct}
+            onRestore={a.restorePurchases}
+            onRedeem={a.redeemCode}
           />
         )}
         {v.screen === 'LEVEL_MAP' && (
@@ -150,6 +157,8 @@ export function App({ model }: { model: UiModel }) {
             onImport={a.importCode}
             onReset={a.resetProgress}
             onReplayTour={a.replayTour}
+            gameCenter={v.gameCenter}
+            onGameCenter={a.showGameCenter}
             onChange={a.updateSettings}
             onBack={a.closeSettings}
           />
@@ -183,6 +192,13 @@ export function App({ model }: { model: UiModel }) {
             onDone={() => {
               a.finishTour('home');
             }}
+          />
+        )}
+        {v.screen === 'HOME' && v.tour === null && v.daily && a.claimDaily && (
+          <DailyReward
+            {...v.daily}
+            reducedMotion={v.settings.reducedMotion}
+            onClaim={a.claimDaily}
           />
         )}
         {v.tour === 'game' && v.screen === 'GAME' && hud && (

@@ -1,10 +1,13 @@
-// Native adapters (shipping app, Capacitor 8): Preferences, Haptics, App lifecycle.
+// Native adapters (shipping app, Capacitor 8): Preferences, Haptics, App lifecycle, and the
+// local iOS plugins AudioSession, Store and GameCenter.
 import { App } from '@capacitor/app';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Preferences } from '@capacitor/preferences';
-import type { AudioFocus, FormFactor, Platform } from './types';
-import { browserClock, randomSeed } from './web';
+import { createNativeGameCenter, type NativeGameCenterPlugin } from './nativeGameCenter';
+import { createNativeStore, type NativeStorePlugin } from './nativeStore';
+import type { AudioFocus, FormFactor, GameCenter, Platform, Store } from './types';
+import { browserClock, noGameCenter, noStore, randomSeed } from './web';
 import { WebAudioEngine, browserAudioContext } from './webAudio';
 
 /** Local iOS plugin in AppDelegate.swift (Tech Spec §7.6): another app's audio, from AVAudioSession. */
@@ -33,6 +36,17 @@ function nativeAudioFocus(): AudioFocus {
   };
 }
 
+/** StoreKit 2 and GameKit through the local Swift plugins (Tech Spec §7.6); iOS only. */
+function nativeStore(): Store {
+  if (Capacitor.getPlatform() !== 'ios') return noStore;
+  return createNativeStore(registerPlugin<NativeStorePlugin>('Store'));
+}
+
+function nativeGameCenter(): GameCenter {
+  if (Capacitor.getPlatform() !== 'ios') return noGameCenter;
+  return createNativeGameCenter(registerPlugin<NativeGameCenterPlugin>('GameCenter'));
+}
+
 export function createNativePlatform(formFactor: FormFactor): Platform {
   // Web Audio inside WKWebView, under the `.ambient` session AppDelegate sets (GDD §14).
   const audio = new WebAudioEngine(browserAudioContext, browserClock);
@@ -41,6 +55,10 @@ export function createNativePlatform(formFactor: FormFactor): Platform {
   return {
     // No ad network yet: the "Watch an ad" buttons stay hidden (ADR 0009).
     ads: { available: () => false, showRewarded: () => Promise.resolve(false) },
+    // Local Swift plugins StorePlugin.swift and GameCenterPlugin.swift (ADR 0010, ADR 0012);
+    // Android and TV sell nothing and show no Game Center.
+    store: nativeStore(),
+    gameCenter: nativeGameCenter(),
     storage: {
       get: async (key) => (await Preferences.get({ key })).value,
       set: (key, value) => Preferences.set({ key, value }),

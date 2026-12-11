@@ -16,12 +16,12 @@ import {
   loadSave,
   parseSave,
   resetProgress,
-  type SaveV5,
+  type SaveV6,
 } from './save';
 
 const NOW = Date.UTC(2026, 11, 6, 12, 0, 0);
 
-function valid(patch: Partial<SaveV5> = {}): SaveV5 {
+function valid(patch: Partial<SaveV6> = {}): SaveV6 {
   return { ...defaultSave(new Date(NOW).toISOString()), ...patch };
 }
 
@@ -127,7 +127,7 @@ describe('save basics (Tech Spec §6.3)', () => {
     });
     await store.flush();
     expect(storage.data.get(BACKUP_KEY)).toBe(first);
-    const primary = JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV5;
+    const primary = JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV6;
     expect(primary.coins).toBe(2);
     const order = storage.log.filter((l) => l.op === 'set').map((l) => l.key);
     expect(order).toEqual([BACKUP_KEY, SAVE_KEY]);
@@ -151,7 +151,7 @@ describe('save basics (Tech Spec §6.3)', () => {
     clock.advance(1);
     await store.idle();
     expect(storage.writesTo(SAVE_KEY)).toBe(1);
-    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV5).coins).toBe(9);
+    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV6).coins).toBe(9);
   });
 
   it('SAV-08 flush (background) writes immediately and cancels the pending write', async () => {
@@ -198,7 +198,7 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
 
   it('SAV-16 v5: each difficulty keeps its own best and run count; a missing runsHard loads as 0', () => {
     const d = valid();
-    expect(d.version).toBe(5);
+    expect(d.version).toBe(SAVE_VERSION);
     expect(d.endless).toEqual({
       best: 0,
       runs: 0,
@@ -221,7 +221,7 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     delete old.settings['sfxVolume'];
     delete old.settings['musicVolume'];
     const loaded = parseSave(JSON.stringify(old));
-    expect(loaded?.version).toBe(5);
+    expect(loaded?.version).toBe(SAVE_VERSION);
     expect(loaded?.settings).toMatchObject({
       sound: true,
       music: true,
@@ -256,7 +256,7 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     old.settings['menuTrack'] = 'bayou';
     const s = parseSave(JSON.stringify(old));
     expect(s?.settings.menuTrack).toBe('bayou');
-    expect(s?.version).toBe(5);
+    expect(s?.version).toBe(SAVE_VERSION);
   });
 
   it('SAV-27 text size: fresh Standard; missing or unknown loads as Standard, no version bump', () => {
@@ -269,7 +269,7 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     old.settings['textSize'] = 'larger';
     const s = parseSave(JSON.stringify(old));
     expect(s?.settings.textSize).toBe('larger');
-    expect(s?.version).toBe(5);
+    expect(s?.version).toBe(SAVE_VERSION);
   });
 
   it('SAV-11 unknown or unowned equipped items load as the defaults; unknown owned ids drop', () => {
@@ -297,6 +297,24 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     expect(load(s)?.settings.theme).toBe('midnight');
     s.cosmetics = { ...s.cosmetics, owned: [...s.cosmetics.owned, 'theme.ember'] };
     expect(load(s)?.settings.theme).toBe('ember');
+  });
+
+  it('SAV-11 IAP-03 Supporter items load equipped only while Supporter is owned; never stored in owned', () => {
+    const s = valid();
+    s.cosmetics = {
+      owned: ['ball.classic', 'trail.none', 'ball.supporter-prism', 'theme.supporter-gilded'],
+      equipped: { ball: 'ball.supporter-prism', trail: 'trail.none' },
+    };
+    s.settings = { ...s.settings, theme: 'supporter-gilded' };
+    const off = load(s);
+    expect(off?.cosmetics.owned).toEqual(['ball.classic', 'trail.none']);
+    expect(off?.cosmetics.equipped.ball).toBe('ball.classic');
+    expect(off?.settings.theme).toBe('midnight');
+    s.purchases = { granted: [], revoked: [], supporter: true, supporterGranted: true };
+    const on = load(s);
+    expect(on?.cosmetics.owned).toEqual(['ball.classic', 'trail.none']);
+    expect(on?.cosmetics.equipped.ball).toBe('ball.supporter-prism');
+    expect(on?.settings.theme).toBe('supporter-gilded');
   });
 
   it('SAV-12 reset keeps settings and clears progress; a shop theme falls back', () => {
@@ -355,14 +373,14 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     await store.replace(valid({ coins: 99 }));
     expect(store.get().coins).toBe(99);
     expect(storage.data.get(BACKUP_KEY)).toBe(old);
-    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV5).coins).toBe(99);
+    expect((JSON.parse(storage.data.get(SAVE_KEY) ?? 'null') as SaveV6).coins).toBe(99);
   });
 });
 
 describe('save robustness (QA batch 4, Tech Spec §6.3)', () => {
   const raw = (s: unknown) => JSON.stringify(s);
   const stored = (storage: FakeStorage, key: string) =>
-    JSON.parse(storage.data.get(key) ?? 'null') as SaveV5 | null;
+    JSON.parse(storage.data.get(key) ?? 'null') as SaveV6 | null;
 
   it('SAV-20 device load clamps values the game never writes instead of dropping the save', () => {
     const base = valid();
@@ -624,5 +642,76 @@ describe('save robustness (QA batch 4, Tech Spec §6.3)', () => {
     expect(stored(storage, SAVE_KEY)?.updatedAt).toBe('2026-12-10T09:00:00.000Z');
     const fresh = await loadSave(new FakeStorage(), clock);
     expect(fresh.save.createdAt).toBe('2026-12-10T09:00:00.000Z');
+  });
+  it('SAV-21 save v6 purchase, daily and Game Center fields are salvaged one by one', () => {
+    const s = valid({ coins: 70 });
+    const load = (patch: Record<string, unknown>) => parseSave(JSON.stringify({ ...s, ...patch }));
+    // Well-formed values load as they are.
+    const ok = load({
+      purchases: {
+        granted: ['t1', 't2'],
+        revoked: ['t1'],
+        supporter: true,
+        supporterGranted: true,
+      },
+      daily: { day: 4, last: '2026-12-10' },
+      freeAbilities: 2,
+      gameCenter: { easy: 30, medium: 12, hard: 0, signInBonus: true },
+      achievementsPaid: ['bb.ach.levels.1'],
+    });
+    expect(ok?.purchases).toEqual({
+      granted: ['t1', 't2'],
+      revoked: ['t1'],
+      supporter: true,
+      supporterGranted: true,
+    });
+    expect(ok?.daily).toEqual({ day: 4, last: '2026-12-10' });
+    expect(ok?.freeAbilities).toBe(2);
+    expect(ok?.gameCenter).toEqual({ easy: 30, medium: 12, hard: 0, signInBonus: true });
+    expect(ok?.achievementsPaid).toEqual(['bb.ach.levels.1']);
+    // Damaged ones take safe values; the coins survive.
+    const bad = load({
+      purchases: { granted: 'x', revoked: [1, 't9'], supporter: 'yes' },
+      daily: { day: 99, last: 'yesterday' },
+      freeAbilities: 50,
+      gameCenter: { easy: -4, medium: 'a', hard: 1e12 },
+      achievementsPaid: ['bb.ach.levels.1', 'nope', 'bb.ach.levels.1'],
+    });
+    expect(bad?.coins).toBe(70);
+    expect(bad?.purchases).toEqual({
+      granted: [],
+      revoked: ['t9'],
+      supporter: false,
+      supporterGranted: false,
+    });
+    expect(bad?.daily).toEqual({ day: 0, last: null });
+    expect(bad?.freeAbilities).toBe(3);
+    expect(bad?.gameCenter).toEqual({ easy: 0, medium: 0, hard: 999_999_999, signInBonus: false });
+    expect(bad?.achievementsPaid).toEqual(['bb.ach.levels.1']);
+    // Missing entirely: the defaults.
+    const { purchases, daily, freeAbilities, gameCenter, achievementsPaid, ...bare } = s;
+    expect([purchases, daily, freeAbilities, gameCenter, achievementsPaid]).toHaveLength(5);
+    const none = parseSave(JSON.stringify(bare));
+    expect(none?.purchases).toEqual(defaultSave('').purchases);
+    expect(none?.gameCenter).toEqual({ easy: 0, medium: 0, hard: 0, signInBonus: false });
+  });
+
+  it('IAP-03 GC-06 GC-07 reset keeps Supporter, the daily streak and the sign-in bonus; clears played bests and paid achievements', () => {
+    const s = valid({
+      coins: 900,
+      purchases: { granted: ['t1'], revoked: [], supporter: true, supporterGranted: true },
+      daily: { day: 3, last: '2026-12-10' },
+      freeAbilities: 2,
+      gameCenter: { easy: 40, medium: 20, hard: 5, signInBonus: true },
+      achievementsPaid: ['bb.ach.levels.1'],
+    });
+    const r = resetProgress(s, '2026-12-11T00:00:00.000Z');
+    expect(r.coins).toBe(STARTING_COINS);
+    expect(r.purchases).toEqual(s.purchases);
+    expect(r.purchases).not.toBe(s.purchases);
+    expect(r.daily).toEqual({ day: 3, last: '2026-12-10' });
+    expect(r.freeAbilities).toBe(0);
+    expect(r.gameCenter).toEqual({ easy: 0, medium: 0, hard: 0, signInBonus: true });
+    expect(r.achievementsPaid).toEqual([]);
   });
 });

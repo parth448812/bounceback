@@ -1,12 +1,13 @@
 <div align="center">
 
-<img src="docs/media/hero.png" alt="Bounceback: the Core home screen, an aimed shot, and balls in flight" width="100%">
+<img src="docs/media/hero.png" alt="Bounceback: the Core home screen, a mirror shot lined up, and a laser-lit volley in the Gilded theme" width="100%">
 
 # Bounceback
 
 **Build the bounce. Break the core.**
 
-A portrait, one-thumb ricochet puzzle game for iPhone (Android and Google TV later).
+A one-thumb ricochet puzzle game for iPhone and iPad (Android and Google TV later).<br>
+500 levels, endless runs at three difficulties, 58 balls, 34 trails, 17 themes, 11 music tracks, and Game Center.
 
 [![ci](https://github.com/parth448812/bounceback/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/parth448812/bounceback/actions/workflows/ci.yml)
 [![ios](https://github.com/parth448812/bounceback/actions/workflows/ios.yml/badge.svg?branch=main)](https://github.com/parth448812/bounceback/actions/workflows/ios.yml)
@@ -15,7 +16,7 @@ A portrait, one-thumb ricochet puzzle game for iPhone (Android and Google TV lat
 [![release](https://img.shields.io/github/v/release/parth448812/bounceback?sort=semver&label=release)](CHANGELOG.md)
 [![license: all rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey.svg)](LICENSE)
 
-[How it plays](#how-it-plays) · [Features](#features) · [Themes](#four-themes) · [Run it locally](#run-it-locally) · [Status](#status) · [Docs](#documentation)
+[How it plays](#how-it-plays) · [Features](#features) · [Coins and rewards](#coins-rewards-and-game-center) · [Themes](#themes) · [Run it locally](#run-it-locally) · [Status](#status) · [Docs](#documentation)
 
 </div>
 
@@ -48,9 +49,9 @@ The same placement and angle from the same state always give the same result. No
 
 <table>
 <tr>
-<td align="center" width="25%"><img src="docs/media/home.png" alt="Home screen: a pulsing Core you tap to play" width="200"><br><sub><b>Tap the Core to play.</b><br>Balls orbit it; tap the floating blocks for fun.</sub></td>
-<td align="center" width="25%"><img src="docs/media/aim.png" alt="Aiming: a placed Bumper and the dotted aim guide" width="200"><br><sub><b>Place, then aim.</b><br>The guide previews the shot through your pieces.</sub></td>
-<td align="center" width="25%"><img src="docs/media/fly.png" alt="A volley of balls ricocheting off a bumper" width="200"><br><sub><b>Fire the volley.</b><br>Fast-forward, or Recall to end the turn early.</sub></td>
+<td align="center" width="25%"><img src="docs/media/home.png" alt="Home screen: a pulsing Core you tap to play, the Easy / Medium / Hard switch, Levels and Shop tiles" width="200"><br><sub><b>Tap the Core to play.</b><br>Pick Easy, Medium or Hard; tap the floating blocks for fun.</sub></td>
+<td align="center" width="25%"><img src="docs/media/aim.png" alt="Aiming: a placed Mirror, the dotted aim guide and the Fine aim bar" width="200"><br><sub><b>Place, then aim.</b><br>The guide previews the shot; Fine aim nudges it a tenth of a degree.</sub></td>
+<td align="center" width="25%"><img src="docs/media/fly.png" alt="A volley of balls in flight while a laser pickup sweeps a row and a column" width="200"><br><sub><b>Fire the volley.</b><br>Lasers sweep whole rows; fast-forward, or Recall to end the turn early.</sub></td>
 <td align="center" width="25%"><img src="docs/media/danger.gif" alt="Danger warning: the bottom row and board edge pulse red" width="200"><br><sub><b>Danger!</b><br>The board pulses (and your phone buzzes) when a block is one row from the end.</sub></td>
 </tr>
 </table>
@@ -73,24 +74,45 @@ The same placement and angle from the same state always give the same result. No
 
 **Abilities.** Deal damage to fill the meter ring, then spend it, or buy a use with coins when you can't wait. Power Shot (triple damage on the next shot) is available from the start. Shockwave (clears the two lowest rows) unlocks when you clear level 10, Pierce (balls punch through blocks for 2 damage) at level 30.
 
-**Shop.** Coins come from pickups, Golden Cores, level stars and Endless runs (one coin per 5 turns reached, and pickups pay double in Endless). Spend them on 56 ball skins (36 illustrated, like Yin Yang, Star Blade, Chakram and Black Hole, most spinning), 34 trails (24 shaped: flames, petals, paw prints, music notes, coins, lightning and more) and 12 extra themes (including Synthwave with neon pieces). Shop items are cosmetics only; in a run, coins can also buy an ability use or a Continue.
+**Shop.** Coins come from pickups, Golden Cores, level stars, Endless runs (one coin per 5 turns reached, and pickups pay double in Endless), the daily reward and achievements. Spend them on 56 ball skins (36 illustrated, like Yin Yang, Star Blade, Chakram and Black Hole, most spinning), 34 trails (24 shaped: flames, petals, paw prints, music notes, coins, lightning and more) and 12 extra themes (including Synthwave with neon pieces). With the free Classic ball and the Supporter's Prism Opal that makes **58 balls**. Shop items are cosmetics only; in a run, coins can also buy an ability use (at most 5 per run) or a Continue.
 
-<img src="docs/media/shop.png" alt="The Shop: ball skins, trails, and themes" width="100%">
+<img src="docs/media/shop.png" alt="The Shop: the Balls tab with the Supporter's Prism Opal equipped, the Trails tab, and the Themes tab in the Gilded theme" width="100%">
+
+### Coins, rewards and Game Center
+
+<img src="docs/media/rewards.png" alt="The Daily reward card on day 4 of the streak, the Shop Coins tab with four coin packs and the Supporter Pack, and the Game Center group in Settings" width="100%">
+
+**Daily reward.** The first visit each day pops a card over Home with a 7-day streak: 10, 15, 20, 25, 30 and 40 coins, then **100 coins and a free power-up** on day 7. Miss a day and the streak steps back one day instead of starting over.
+
+**Coins tab.** Four coin packs, drawn as a Pouch, Bag, Chest and Vault spilling coins, and the **Supporter Pack**, all bought through the App Store with Restore purchases and offer-code redemption inside the app:
+
+| Product | You get | Price |
+|---|---|---|
+| Pouch of Coins | 500 coins | $0.99 |
+| Bag of Coins | 1,500 coins | $2.99 |
+| Chest of Coins | 3,500 coins | $4.99 |
+| Vault of Coins (best value) | 8,000 coins | $9.99 |
+| **Supporter Pack** | 1,000 coins, the **Prism Opal** ball and the **Gilded** theme (never sold for coins), and a +25-coin Supporter bonus wherever an ad would be offered | $2.99 |
+
+Bought coins are ordinary coins: they buy looks, and in-run help stays capped, so the leaderboards stay fair.
+
+**Game Center** (optional, Apple sign-in only). Four leaderboards (best Endless turn on Easy, Medium and Hard, and total level stars) and ten achievements. Every achievement also pays its points in coins once (510 in all), whether or not you sign in, and the first sign-in adds a one-time 50-coin welcome bonus. Once signed in, a trophy button on Home and a Game Center group in Settings open the boards.
 
 **Made for a few spare minutes.**
 - One thumb, portrait. Pause anywhere. Every turn is a checkpoint, so closing the app and coming back resumes exactly where you were.
-- Silent by default. Haptics are on, and you can turn them off.
-- Reduced motion, a short or long aim guide, and a left-handed HUD.
-- No account, no ads, no network calls. The app collects no data ([PRIVACY.md](PRIVACY.md)). Opt-in rewarded ads for coins are under consideration ([ADR 0009](docs/adr/0009-opt-in-rewarded-ads.md)); nothing plays unless you tap it.
+- Silent by default. Turn on sound and pick from 11 music tracks (Orbit, Pulse, which builds as the board fills, and nine more); each theme has its own sound pack. Haptics are on, and you can turn them off.
+- Plays on iPhone and iPad: portrait on iPhone, every orientation on iPad with a landscape side column.
+- Reduced motion, a short or long aim guide, a left-handed HUD, larger text, and VoiceOver labels throughout.
+- No account of our own, no ads, no tracking. The game itself makes no network calls; purchases and Game Center go through Apple. The app collects no data ([PRIVACY.md](PRIVACY.md)). Opt-in rewarded ads for coins are under consideration ([ADR 0009](docs/adr/0009-opt-in-rewarded-ads.md)); nothing would play unless you tap it, and Supporters never see one.
 - Back up your progress as a text code (Settings › Export save) and import it on another device.
 
 **Built to play on a TV later.** All input goes through one intent layer, so touch, keyboard, D-pad and gamepad drive the same game ([ADR 0008](docs/adr/0008-input-intents-tv-ready.md)).
 
 ## Themes
 
-Four free themes; pick one in **Settings**. Six more (Deep Sea, Lagoon, Ember, Peach, Nebula, Lilac) are in the **Shop**. Every theme restyles both the board and the menus.
+**17 themes.** Four are free; pick one in **Settings**. Twelve more are in the **Shop** as light and dark pairs (Deep Sea, Lagoon, Ember, Peach, Nebula, Lilac, Synthwave, Cotton Candy, Aurora, Arctic, Evergreen, Citrus), and **Gilded** comes with the Supporter Pack. Every theme restyles both the board and the menus, and each picks one of four sound packs.
 
-<img src="docs/media/themes.png" alt="The same board in Midnight, Sage, Sand and Origami Dusk" width="100%">
+<img src="docs/media/themes.png" alt="The same board in Midnight, Sage, Sand, Origami Dusk and Gilded" width="100%">
 
 | Theme | Feel |
 |---|---|
@@ -98,6 +120,7 @@ Four free themes; pick one in **Settings**. Six more (Deep Sea, Lagoon, Ember, P
 | **Sage** | Soft green on cream |
 | **Sand** | Warm terracotta on sand |
 | **Origami Dusk** | Folded-paper blocks under a purple-to-sunset sky |
+| **Gilded** (Supporter Pack) | Black and gold under a sunrise glow: blocks warm from bronze to bright gold, with holo-cyan pieces |
 
 ## Run it locally
 
@@ -141,7 +164,8 @@ The project is strict test-first: every rule in the design doc has an ID, and ev
 | Rendering | PixiJS v8 (WebGL), with render interpolation for smooth balls |
 | UI | Preact DOM overlay, focus-navigable for remotes |
 | Input | Devices → intents (touch, keyboard, D-pad, gamepad) |
-| Native shell | Capacitor 8: iOS app; Android `phone` and `tv` flavors |
+| Native shell | Capacitor 8: universal iOS app (iPhone and iPad); Android `phone` and `tv` flavors |
+| Store and Game Center | StoreKit 2 and GameKit through two small local Swift Capacitor plugins in the iOS app (no npm plugin), behind `Store` and `GameCenter` ports with fakes for tests |
 | Tests | Vitest, fast-check, golden replays, Playwright |
 | CI/CD | GitHub Actions; iOS is built and signed on hosted macOS runners with fastlane and shipped to TestFlight; release-please versions each release |
 | Hosting | None. No website and no network calls ([ADR 0007](docs/adr/0007-native-only-no-hosting.md)) |
@@ -153,16 +177,16 @@ src/
   render/    PixiJS board, pieces, balls, effects
   ui/        Preact screens: Home, Game, Pause, Settings, Results
   app/       screen state machine, game loop, session, haptics
-  meta/      save data (versioned, with backup)
+  meta/      save data (versioned, with backup), economy, purchases, daily streak, Game Center rules
   content/   themes
-  platform/  web / native / fake adapters (storage, haptics, clock)
+  platform/  web / native / fake adapters (storage, haptics, clock, audio, store, Game Center)
 tools/       sim, bot, balance, perf, golden and constant generators
 e2e/         Playwright specs
 ```
 
 ## Status
 
-Version **0.3.0** ([changelog](CHANGELOG.md)). Endless mode is playable on iPhone through TestFlight; Levels land in the next build.
+Version **0.11.0** ([changelog](CHANGELOG.md)). **M8 is in progress: App Store 1.0 with in-app purchases and Game Center.** The coin packs, Supporter Pack, daily streak, Game Center leaderboards and achievements, and the native StoreKit 2 and GameKit plugins are built; the M8 TestFlight build with sandbox purchases comes next. Earlier builds are already on TestFlight.
 
 | Milestone | Scope | Status |
 |---|---|---|
@@ -174,11 +198,11 @@ Version **0.3.0** ([changelog](CHANGELOG.md)). Endless mode is playable on iPhon
 | M5 Target Core levels | Hidden Core levels, tutorial, level generator, 100 levels (200 since 2026-12-09, 500 in 12 chapters since 2026-12-10), map | ✅ Built (tutorial playtest on device pending) |
 | M6 Meta & shop | Coins, cosmetics, save export/import | ✅ Built |
 | M7 Polish | Audio, accessibility, on-device performance | ✅ Built (device perf check and daily use pending) |
-| M8 Store release | App Store 1.0 with coin packs, Supporter pack, daily streak and Game Center leaderboards and achievements | Planned |
+| M8 Store release | App Store 1.0 with coin packs, Supporter pack, daily streak and Game Center leaderboards and achievements | 🚧 In progress (built; TestFlight sandbox and App Review next) |
 | M9 Cloud backend | A small AWS backend (verified boards, cloud save) | Planned (after v1) |
 | M10 Google TV | Landscape layout, D-pad and gamepad, sideload | Planned (after v1) |
 
-Between releases there were also playtest-driven additions: the four themes, the animated Core home screen, the danger warning, smoother ball motion, and (before M8) seam hits, a 3-way Splitter, stronger buyable abilities, Continue, Endless difficulty, the fine-aim bar and levels 101–200; then levels 201–500 in themed chapters. Full plan: [Roadmap](docs/08-ROADMAP.md).
+Between releases there were also playtest-driven additions: the four themes, the animated Core home screen, the danger warning, smoother ball motion, and (before M8) seam hits, a 3-way Splitter, stronger buyable abilities, Continue, Endless difficulty, the fine-aim bar and levels 101–200; then levels 201–500 in themed chapters, iPad support, music and sound packs, the boot intro and the Credits card. Full plan: [Roadmap](docs/08-ROADMAP.md).
 
 ## Documentation
 
