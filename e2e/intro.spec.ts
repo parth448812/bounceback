@@ -5,33 +5,54 @@ test('E2E-20 the boot intro hands over to a usable Home', async ({ page }) => {
   await page.goto('/?tour=off', { waitUntil: 'commit' });
   await expect(page.locator('#boot-intro')).toHaveCount(1);
   await page.waitForFunction(() => window.__bb?.ready === true);
-  // UI-63: Home's orbits run on the intro's clock, so the handoff doesn't jump them.
-  const drift = await page.evaluate(() => {
-    const angle = (sel: string) => {
-      const a = document
-        .querySelector(sel)
-        ?.getAnimations()
-        .find((x) => (x as CSSAnimation).animationName.endsWith('spin'));
-      const p = a?.effect?.getComputedTiming().progress;
-      return typeof p === 'number' ? p * 360 : NaN;
-    };
-    const out: number[] = [];
-    for (const o of ['o1', 'o2', 'o3']) {
-      const d = Math.abs(angle(`.home .orbit.${o}`) - angle(`#boot-intro .orbit.${o}`));
-      out.push(Math.min(d, 360 - d));
-    }
-    return out;
-  });
-  if (drift.every((d) => !Number.isNaN(d))) for (const d of drift) expect(d).toBeLessThan(1);
+  // UI-63: Home's loops run on the intro's clock (start time + delay = the same epoch), so the
+  // handoff doesn't jump them.
+  const epochs = await loopEpochs(page);
+  for (const e of epochs) expect(Math.abs(e - (epochs[0] ?? NaN))).toBeLessThan(2);
   // GDD §10.1a: about 1.5 s from first paint; CI runners get slack.
   await expect(page.locator('#boot-intro')).toHaveCount(0, { timeout: 5000 });
   expect(await page.evaluate(() => document.documentElement.dataset['intro'])).toBe('done');
   await expect(page.locator('.home .core-stage')).toBeVisible();
   await expect(page.locator('.home .home-title')).toBeVisible();
   await claimDaily(page);
+  // UI-63: coming back to Home picks the loops up on the same clock, never restarting them.
+  const home = (await loopEpochs(page)).slice(1);
+  await page.getByRole('button', { name: /^Shop/ }).click();
+  await expect(page.getByTestId('shop')).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByTestId('home')).toBeVisible();
+  const again = (await loopEpochs(page)).slice(1);
+  expect(again).toHaveLength(home.length);
+  for (const e of again) expect(Math.abs(e - (home[0] ?? NaN))).toBeLessThan(2);
   await page.getByRole('button', { name: 'Endless' }).click();
   await expect(page.getByTestId('game')).toBeVisible();
 });
+
+/**
+ * Where each loop's clock starts (start time + delay, ms): the intro's ring spin if it is still
+ * there, then Home's orbits, rings and Core pulse, once they have started (two frames).
+ */
+async function loopEpochs(page: import('@playwright/test').Page): Promise<number[]> {
+  return page.evaluate(async () => {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const at = (sel: string, name: string) => {
+      const a = document
+        .querySelector(sel)
+        ?.getAnimations()
+        .find((x) => (x as CSSAnimation).animationName === name);
+      const d = a?.effect?.getComputedTiming().delay;
+      return typeof a?.startTime === 'number' && typeof d === 'number' ? a.startTime + d : NaN;
+    };
+    const intro = document.querySelector('#boot-intro .ring.r1')
+      ? at('#boot-intro .ring.r1', 'spin')
+      : NaN;
+    const home = ['.orbit.o1', '.orbit.o2', '.orbit.o3', '.ring.r1', '.ring.r2'].map((s) =>
+      at(`.home ${s}`, 'orbit-spin'),
+    );
+    home.push(at('.home .core-button i', 'pulse'));
+    return [Number.isNaN(intro) ? (home[0] ?? NaN) : intro, ...home];
+  });
+}
 
 test('E2E-21 without WebGL the boot intro gives way to a "couldn\'t start" screen', async ({
   page,
