@@ -22,7 +22,9 @@ interface Source {
 }
 
 class FakeCtx implements AudioContextLike {
-  state: 'suspended' | 'running' | 'closed' = 'suspended';
+  state: 'suspended' | 'running' | 'closed' | 'interrupted' = 'suspended';
+  refuse = false;
+  resumes = 0;
   sampleRate = 44100;
   currentTime = 0;
   readonly destination = { id: 'dest' };
@@ -31,6 +33,8 @@ class FakeCtx implements AudioContextLike {
   buffers = 0;
   readonly rates: number[] = [];
   resume(): Promise<void> {
+    this.resumes++;
+    if (this.refuse) return Promise.reject(new Error('InvalidStateError'));
     this.state = 'running';
     return Promise.resolve();
   }
@@ -242,5 +246,32 @@ describe('Web Audio engine (Tech Spec §7.6)', () => {
       timer.run();
     }
     expect(ctx.started.length).toBeGreaterThan(k);
+  });
+
+  it('MUS-07 an interrupted context is resumed by the next unlock; a refused resume is retried; never while backgrounded', async () => {
+    const { ctx, a, made } = setup();
+    await a.unlock();
+    expect(ctx.state).toBe('running');
+    // iOS interrupted us (another app took the audio): the next unlock brings it back.
+    ctx.state = 'interrupted';
+    ctx.refuse = true;
+    await expect(a.unlock()).resolves.toBeUndefined();
+    expect(ctx.state).toBe('interrupted');
+    ctx.refuse = false;
+    await a.unlock();
+    expect(ctx.state).toBe('running');
+    expect(made()).toBe(1);
+    // Backgrounded: unlock (a stray gesture or focus event) must not wake it.
+    await a.suspend();
+    const before = ctx.resumes;
+    await a.unlock();
+    expect(ctx.resumes).toBe(before);
+    expect(ctx.state).toBe('suspended');
+    await a.resume();
+    expect(ctx.state).toBe('running');
+    // Running already: unlock doesn't call resume again.
+    const n = ctx.resumes;
+    await a.unlock();
+    expect(ctx.resumes).toBe(n);
   });
 });

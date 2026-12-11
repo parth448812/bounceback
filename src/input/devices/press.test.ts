@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { enableActiveStates, onFirstGesture } from './press';
+import { enableActiveStates, onFirstGesture, onGesture } from './press';
 
 describe('button press feedback (GDD §10.1, Tech Spec §7.5)', () => {
   it('UI-25 enableActiveStates adds one passive touchstart listener that reads nothing', () => {
@@ -69,5 +69,36 @@ describe('audio unlock gesture (Tech Spec §7.6)', () => {
     expect(calls).toBe(1);
     expect(removed.sort()).toEqual(['keydown', 'pointerdown', 'touchend']);
     expect(listeners.size).toBe(0);
+  });
+
+  it('INP-18 onGesture calls back on every pointerdown, touchend and keydown, passive, reading nothing', () => {
+    const listeners = new Map<string, (e?: unknown) => void>();
+    const opts: unknown[] = [];
+    const doc = {
+      addEventListener: (type: string, fn: (e?: unknown) => void, o: unknown) => {
+        listeners.set(type, fn);
+        opts.push(o);
+      },
+      removeEventListener: () => undefined,
+    };
+    let calls = 0;
+    onGesture(doc, () => {
+      calls++;
+    });
+    expect([...listeners.keys()].sort()).toEqual(['keydown', 'pointerdown', 'touchend']);
+    const trap = new Proxy(
+      {},
+      {
+        get: () => {
+          throw new Error('read the event');
+        },
+      },
+    );
+    listeners.get('pointerdown')?.(trap);
+    listeners.get('touchend')?.(trap);
+    listeners.get('keydown')?.(trap);
+    listeners.get('pointerdown')?.(trap);
+    expect(calls).toBe(4);
+    for (const o of opts) expect(o).toEqual({ passive: true });
   });
 });

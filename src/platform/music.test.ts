@@ -83,6 +83,7 @@ describe('music tracks (GDD §14)', () => {
   it('MUS-05 the nine menu beats follow the track rules, use only their instruments and fit the budget', () => {
     expect(MENU_TRACKS).toEqual([
       'orbit',
+      'pulse',
       'glowup',
       'lavalamp',
       'bayou',
@@ -93,7 +94,8 @@ describe('music tracks (GDD §14)', () => {
       'island',
       'rooftop',
     ]);
-    for (const id of MENU_TRACKS.filter((t) => t !== 'orbit')) {
+    // Orbit and Pulse (whose danger chords leave D major on purpose) are MUS-01's.
+    for (const id of MENU_TRACKS.filter((t) => t !== 'orbit' && t !== 'pulse')) {
       const t = TRACKS[id];
       expect(t.beats % 4).toBe(0);
       const a = all(id, 0);

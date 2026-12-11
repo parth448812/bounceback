@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FakeClock, FakeStorage } from '../../tests/support/fakes';
+import { MENU_MUSIC } from '../content/menuMusic';
 import { SaveStore, defaultSave } from '../meta/save';
 import { Coach } from './components/Coach';
 import { Tray } from './components/Tray';
@@ -82,6 +83,18 @@ describe('UI screens (GDD §10.1)', () => {
     render(<Home {...homeProps} hasActiveRun onResume={onResume} />);
     fireEvent.click(screen.getByRole('button', { name: /resume run/i }));
     expect(onResume).toHaveBeenCalledOnce();
+  });
+
+  it('UI-60 Home gives a run to resume its own row (has-run); the Music page lists 11 tracks, Pulse second', () => {
+    const a = render(<Home {...homeProps} hasActiveRun />);
+    expect(screen.getByTestId('home').classList.contains('has-run')).toBe(true);
+    a.unmount();
+    render(<Home {...homeProps} hasActiveRun={false} />);
+    expect(screen.getByTestId('home').classList.contains('has-run')).toBe(false);
+    const css = readFileSync(join(import.meta.dirname, 'styles.css'), 'utf8');
+    expect(css).toMatch(/\.home\.has-run \.resume-pill\s*\{[^}]*margin:/);
+    expect(MENU_MUSIC.length).toBe(11);
+    expect(MENU_MUSIC[1]?.id).toBe('pulse');
   });
 
   it('UI-12 Home: the Core starts Endless, stats show, reduced motion stills it', () => {
@@ -243,7 +256,7 @@ describe('UI screens (GDD §10.1)', () => {
     }
   });
 
-  it('UI-46 Settings › Menu music opens the Music page: Now playing, ten sleeves, pick turns music on', () => {
+  it('UI-46 Settings › Music track opens the Music page: Now playing, ten sleeves, pick turns music on', () => {
     const changes: Record<string, unknown>[] = [];
     const base = defaultSave('2026-12-10T00:00:00.000Z').settings;
     const view = (over: Partial<typeof base>) => (
@@ -256,7 +269,7 @@ describe('UI screens (GDD §10.1)', () => {
       />
     );
     const { rerender } = render(view({ music: false, menuTrack: 'orbit' }));
-    const row = screen.getByRole('button', { name: /^Menu music/ });
+    const row = screen.getByRole('button', { name: /^Music track/ });
     expect(row.textContent).toContain('Orbit');
     fireEvent.click(row);
     expect(screen.getByRole('heading', { name: 'Music' })).toBeTruthy();
@@ -264,9 +277,10 @@ describe('UI screens (GDD §10.1)', () => {
     expect(hero.textContent).toContain('Music is off');
     fireEvent.click(within(hero).getByRole('button', { name: 'Turn music on' }));
     expect(changes.at(-1)).toEqual({ music: true });
-    const group = screen.getByRole('group', { name: 'Menu music' });
+    const group = screen.getByRole('group', { name: 'Tracks' });
     const names = [
       'Orbit',
+      'Pulse',
       'Glow Up',
       'Lava Lamp',
       'Bayou Bounce',
@@ -495,7 +509,7 @@ describe('UI screens (GDD §10.1)', () => {
         [
           'Sound effects',
           'Music',
-          'Menu music: Orbit',
+          'Music track: Orbit',
           'Haptics',
           'Aim guide: Short',
           'Reduced motion',
