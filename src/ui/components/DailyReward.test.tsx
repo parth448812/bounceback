@@ -56,6 +56,22 @@ describe('Daily reward card (GDD RULE-META-10)', () => {
     expect(document.querySelector('.daily-burst')).toBeNull();
   });
 
+  it("DLY-03 UI-08 the card takes focus, and on Claim hands it back to Home's first control", () => {
+    const home = document.createElement('div');
+    home.dataset['screen'] = 'HOME';
+    const endless = document.createElement('button');
+    endless.textContent = 'Endless';
+    home.append(endless);
+    document.body.append(home);
+    const { rerender } = render(
+      <DailyReward day={1} coins={10} freeAbility={false} reducedMotion onClaim={noop} />,
+    );
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Claim 10 coins' }));
+    rerender(<></>);
+    expect(document.activeElement).toBe(endless);
+    home.remove();
+  });
+
   it('DLY-03 a stored free power-up makes the buy chip read "Use free power-up" at no cost', () => {
     const hud = {
       turn: 4,
