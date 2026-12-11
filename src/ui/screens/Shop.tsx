@@ -10,6 +10,7 @@ import {
 import { trailShapeSvg } from '../../content/art';
 import { THEME_IDS, THEMES, type ThemeId } from '../../content/themes';
 import { itemState, type ItemState } from '../../meta/economy';
+import { PACK_DEFS, PACK_VIEWBOX, packArt, type PackKind } from '../packArt';
 
 export interface ShopProps {
   coins: number;
@@ -41,12 +42,12 @@ const TABS: readonly [Tab, string][] = [
   ['coins', 'Coins'],
 ];
 
-/** The four coin packs (GDD §13): display name, coins, coins drawn in the art. */
-const PACKS: readonly (readonly [string, string, number, number])[] = [
-  ['coins.500', 'Pouch of Coins', 500, 1],
-  ['coins.1500', 'Bag of Coins', 1500, 3],
-  ['coins.3500', 'Chest of Coins', 3500, 5],
-  ['coins.8000', 'Vault of Coins', 8000, 8],
+/** The four coin packs (GDD §13): display name, coins, the art (`ui/packArt.ts`). */
+const PACKS: readonly (readonly [string, string, number, PackKind])[] = [
+  ['coins.500', 'Pouch of Coins', 500, 'pouch'],
+  ['coins.1500', 'Bag of Coins', 1500, 'bag'],
+  ['coins.3500', 'Chest of Coins', 3500, 'chest'],
+  ['coins.8000', 'Vault of Coins', 8000, 'vault'],
 ];
 const fmt = (n: number) => n.toLocaleString('en-US');
 
@@ -74,16 +75,17 @@ function CoinsPanel(p: {
   return (
     <div class="coins-panel">
       <ul class="pack-grid">
-        {PACKS.map(([id, name, coins, pile], i) => {
+        {PACKS.map(([id, name, coins, kind], i) => {
           const pr = price(id);
           return (
             <li key={id} class="coin-pack" data-testid="coin-pack" style={{ '--i': i }}>
               {i === PACKS.length - 1 && <span class="pack-tag">Best value</span>}
-              <span class={`pack-pile n${pile}`} aria-hidden="true">
-                {Array.from({ length: pile }, (_, k) => (
-                  <i key={k} class="coin-dot" style={{ '--k': k }} />
-                ))}
-              </span>
+              <svg
+                class={`pack-art ${kind}`}
+                viewBox={PACK_VIEWBOX}
+                aria-hidden="true"
+                dangerouslySetInnerHTML={{ __html: `<defs>${PACK_DEFS}</defs>${packArt(kind)}` }}
+              />
               <span class="pack-name">{name}</span>
               <span class="pack-coins">{fmt(coins)}</span>
               {pr !== null && (
