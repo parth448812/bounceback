@@ -8,7 +8,7 @@
 // the trails and blocks around them may be cut off.
 /* global document */
 import { chromium } from '@playwright/test';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { THEMES } from '../src/content/themes.ts';
@@ -400,7 +400,9 @@ const safeOverlay = (a) =>
 // `--safe DIR` writes previews with the safe area outlined into DIR instead.
 const safeAt = process.argv.indexOf('--safe');
 const showSafe = safeAt >= 0;
-const dir = showSafe ? (process.argv[safeAt + 1] ?? join(tmpdir(), 'bb-store-banner')) : OUT;
+const dir = showSafe
+  ? (process.argv[safeAt + 1] ?? mkdtempSync(join(tmpdir(), 'bb-store-banner-')))
+  : OUT;
 const browser = await chromium.launch(
   process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
 );
