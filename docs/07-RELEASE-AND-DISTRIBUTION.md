@@ -84,14 +84,14 @@ Run `ios-bootstrap.yml` (Actions → ios-bootstrap → Run workflow, then approv
 | Licence notices | Settings › Credits › Open-source licences, from `src/ui/legal/notices.json` (`pnpm notices`, REL-10) |
 | App Privacy | Data Not Collected (StoreKit purchases don't change it, ADR 0010; Game Center data goes to Apple, not to us, ADR 0012; re-read Apple's questions at submission) |
 | Game Center | Four leaderboards and ten achievements (GDD §13), attached to the 1.0 version (§4.2) |
-| Pricing | Free, with in-app purchases |
+| Pricing | Free, with in-app purchases; every storefront except the 27 EU countries while the account is a DSA non-trader (Parth, 2026-12-11) |
 | In-app purchases | Five products (GDD §13), each with a reference name, price, display name, description and a review screenshot; attach them to the 1.0 version so they are reviewed with it |
 | Review notes | "Offline puzzle-arcade game. All content bundled; no login; no network use except Apple's in-app purchase and Game Center (optional; play never needs sign-in). Coin packs and the Supporter pack are in Shop › Coins; Restore purchases is there and in Settings." |
 
 ### 4.1 Selling in-app purchases (once, before the first product)
 1. App Store Connect → Business: accept the **Paid Apps agreement**, add bank account and tax forms (approval can take a few days; nothing can be sold until it shows Active).
 2. Enroll in the **App Store Small Business Program** (developer.apple.com/app-store/small-business-program): Apple's commission drops from 30% to 15% while proceeds stay under $1M a year. Enroll before the first sale.
-3. App → Monetization → In-App Purchases: create the five products with the ids in GDD §13.
+3. App → Monetization → In-App Purchases: create the five products with the ids in GDD §13. Localization English (U.S.) only; availability matches the app (no EU storefronts while the account is a DSA non-trader, chosen 2026-12-11). The optional 1024×1024 image (shown on offer-code redemptions) comes from `assets/brand/products/<id>.png` (`pnpm brand:achievements`). Don't press Add for Review: a new app's first purchases are reviewed with the 1.0 version, after a review screenshot of the Coins tab is added.
 4. Users and Access → Sandbox: create a sandbox tester to buy on TestFlight builds without being charged.
 5. Giving products away (owner gifts, giveaways, support refunds): the product's page → Offer Codes → a **Free Offer**, then one-time-use codes (500–25,000 per batch, expire within 6 months) or a custom code. Players redeem inside the game (Shop › Coins › Redeem code opens Apple's sheet in the app; the App Store also accepts them). A free Supporter code gives ad-free plus the Supporter perks. Up to 10 active offers and 1 million codes per quarter; each customer redeems one code per offer. No server needed: the redeemed product arrives as a normal verified transaction.
 
@@ -99,7 +99,7 @@ Run `ios-bootstrap.yml` (Actions → ios-bootstrap → Run workflow, then approv
 1. developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → `com.parthpatel.bounceback`: tick **Game Center** and save (it's usually on by default for new App IDs; check it).
 2. GitHub → Actions → **ios-bootstrap** → Run workflow, approve the `release` deployment: it regenerates the App Store provisioning profile so it carries the Game Center entitlement (builds signed with the old profile fail with an entitlement mismatch).
 3. App Store Connect → the app → **Services → Game Center** (Features): create the four **classic** leaderboards with the ids in GDD §13, score format Integer, sort High to Low, submission type Best Score, an English display name ("Endless · Easy", …, "Level stars") and score suffixes (" turns", " stars"). A leaderboard image is optional.
-4. Same page → **Achievements**: create the ten achievements with the ids, titles and points in GDD §13; each needs a pre-earned and an earned description and a 1024×1024 image (`pnpm brand:achievements` writes them to `assets/brand/achievements/`). Not hidden, not repeatable.
+4. Same page → **Achievements**: create the ten achievements with the ids, titles and points in GDD §13; each needs a pre-earned and an earned description and a 1024×1024 image (`pnpm brand:achievements` writes them to `assets/brand/achievements/<id>.png`: a medal per achievement, its ring bronze for 10–20 points, silver 30, gold 50 and holographic 100, with the Core, a star, a ricochet or a flame and the target number). Not hidden, not repeatable.
 5. The 1.0 version page → **Game Center**: turn it on and add all four leaderboards and ten achievements, so they're reviewed with the build. Ids can never be reused once live; names, points and images can change later.
 6. Testing: TestFlight builds use Game Center's sandbox automatically with your normal Apple Account; scores posted there never reach the live boards.
 

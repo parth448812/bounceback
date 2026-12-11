@@ -27,6 +27,7 @@ pnpm audit --audit-level high   # same gate as the CI audit job
 pnpm sim --seed 1 --turns 50     # headless run summary (from M1)
 pnpm levelgen [--from a --to b] [--check]  # level pipeline: levels 25–500 + bot solutions (range merges into the committed files)
 pnpm brand:icon                  # re-export the app icon from assets/brand/app-icon.svg (REL-05)
+pnpm brand:achievements          # Game Center achievement + in-app purchase art (assets/brand/achievements, products)
 pnpm notices [--check]           # rewrite the bundled licence notices after a dependency change (REL-10)
 pnpm golden:update  # only with a documented reason
 ```

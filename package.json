@@ -36,6 +36,7 @@
     "balance": "node --import tsx tools/balance.ts",
     "levelgen": "node --import tsx tools/levelgen/levelgen.ts",
     "brand:icon": "node tools/brand-icon.mjs",
+    "brand:achievements": "node tools/brand-badges.mjs",
     "notices": "node tools/notices.mjs"
   },
   "dependencies": {
