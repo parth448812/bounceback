@@ -126,8 +126,15 @@ describe('pointer device (Tech Spec §7.3)', () => {
     dev.down(4, a.x, a.y, 2100);
     dev.up(4, a.x, a.y, 2600);
     expect(out).toEqual([]);
-    // Once the guard is over, a press aims and fires as usual (reset doesn't restart it).
+    // An event time that runs ahead of the clock (WebKit) is still caught while the guard lasts.
+    now = 2650;
+    dev.guardBoard(FIRE_GUARD_MS);
     now = 2700;
+    dev.down(5, a.x, a.y, 9_999_999);
+    dev.up(5, a.x, a.y, 9_999_999);
+    expect(out).toEqual([]);
+    // Once the guard is over, a press aims and fires as usual (reset doesn't restart it).
+    now = 3000;
     dev.reset();
     dev.down(3, a.x, a.y);
     dev.up(3, a.x, a.y);

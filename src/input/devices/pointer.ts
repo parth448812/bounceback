@@ -66,9 +66,10 @@ export class PointerDevice {
       return;
     }
     if (!inRect(l.boardRect, p)) return;
-    // RULE-AIM-08: the second tap of a double tap on the button that opened the game. Judged by
-    // the event's own time: a busy first frame can delay its handling past the guard.
-    if ((t > 0 ? t : this.now()) < this.guardUntil) return;
+    // RULE-AIM-08: the second tap of a double tap on the button that opened the game. A press
+    // counts as inside the guard by either clock: when it is handled (WebKit's event times can
+    // run ahead of performance.now) or when it happened (a busy first frame delays handling).
+    if (this.now() < this.guardUntil || (t > 0 && t < this.guardUntil)) return;
     const cell = cellAtScreen(l, p);
     if (mode === 'place') {
       // Still choosing a cell (e.g. a portal's exit): touch and drag the cursor, release places.
