@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { focusFirst } from '../focus';
 
 /** Rewards for days 1..7 (GDD RULE-META-10; meta/daily.ts DAILY_COINS). */
 const DAY_COINS = [10, 15, 20, 25, 30, 40, 100] as const;
@@ -21,11 +22,16 @@ export function DailyReward(p: DailyRewardProps) {
   const [claiming, setClaiming] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
-  // The card takes focus so a keyboard or remote can claim at once (UI-08).
+  // The card takes focus so a keyboard or remote can claim at once (UI-08), and hands it back to
+  // Home's first control when it goes, so a D-pad isn't left on a removed button.
   useEffect(() => {
     btn.current?.focus();
     return () => {
       if (timer.current !== null) clearTimeout(timer.current);
+      // The card's DOM is already gone here (Preact 11), so focus that sat on it is on <body>.
+      const lost = document.activeElement === null || document.activeElement === document.body;
+      const home = document.querySelector('[data-screen="HOME"]');
+      if (home && lost) focusFirst(home);
     };
   }, []);
   const what = `${p.coins} coins${p.freeAbility ? ' and a free power-up' : ''}`;
@@ -76,6 +82,7 @@ export function DailyReward(p: DailyRewardProps) {
         </ol>
         <p class="daily-note">Come back tomorrow for day {p.day === 7 ? 1 : p.day + 1}.</p>
         <button
+          ref={btn}
           type="button"
           class="primary daily-claim"
           aria-label={`Claim ${what}`}
