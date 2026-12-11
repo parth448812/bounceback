@@ -947,7 +947,8 @@ html.reduce-motion .ability-callout {
   height: 46px;
   margin: -23px 0 0 -23px;
   border-radius: 50%;
-  border: 2px solid var(--skin, var(--ball));
+  border: 2px solid color-mix(in srgb, var(--skin, var(--ball)) 55%, #fff);
+  box-shadow: 0 0 10px var(--skin, var(--ball));
   pointer-events: none;
   opacity: 0;
   animation: orbit-spark 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both;
@@ -955,10 +956,13 @@ html.reduce-motion .ability-callout {
 .orbit-spark::before {
   content: '';
   position: absolute;
-  inset: -12px;
+  inset: -10px;
   border-radius: 50%;
-  background: repeating-conic-gradient(var(--skin, var(--ball)) 0 7deg, transparent 7deg 45deg);
-  mask: radial-gradient(closest-side, transparent 62%, #000 64% 92%, transparent 94%);
+  background: repeating-conic-gradient(
+    color-mix(in srgb, var(--skin, var(--ball)) 40%, #fff) 0 5deg,
+    transparent 5deg 45deg
+  );
+  mask: radial-gradient(closest-side, transparent 70%, #000 72% 90%, transparent 92%);
 }
 @keyframes orbit-spark {
   from {
