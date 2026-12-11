@@ -814,7 +814,8 @@ html.reduce-motion .ability-callout {
   border-radius: 50%;
   border: 1.5px dashed var(--accent);
   translate: -50% -50%;
-  animation: spin 40s linear var(--phase, 0s) infinite;
+  animation: orbit-spin 40s linear var(--phase, 0s) infinite;
+  will-change: transform;
 }
 .core-orbits .r1 {
   width: 52%;
@@ -838,7 +839,8 @@ html.reduce-motion .ability-callout {
   position: absolute;
   inset: 4%;
   border-radius: 50%;
-  animation: spin 9s linear var(--phase, 0s) infinite;
+  animation: orbit-spin 9s linear var(--phase, 0s) infinite;
+  will-change: transform;
 }
 .orbit.o2 {
   inset: 14%;
@@ -1026,6 +1028,16 @@ html[data-arrangement='stack'] .home.has-run .core-stage {
 @keyframes spin {
   to {
     rotate: 360deg;
+  }
+}
+/* Home's orbits and rings (UI-63): both ends on `transform`, the path iOS WebKit keeps on the
+   compositor without hitches (a lone `to { rotate }` can stutter there, WebKit bug 245147). */
+@keyframes orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 @keyframes pulse {

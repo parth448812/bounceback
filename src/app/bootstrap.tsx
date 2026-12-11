@@ -44,6 +44,7 @@ import { SfxGate } from './sfxGate';
 import { PerfMonitor } from '../render/juice';
 import { HapticGate } from './haptics';
 import { Loop } from './loop';
+import { introEpoch, setEpoch } from '../ui/transition';
 
 export interface Booted {
   app: AppController;
@@ -631,6 +632,9 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       },
     },
   };
+  // Menu loops run on the boot intro's clock, so Home takes over its orbits in phase (UI-63).
+  // Home renders under the intro, so waiting a frame for the intro's loops to start costs nothing.
+  setEpoch(await introEpoch(document));
   render(<App model={model} />, uiEl);
 
   app.subscribe(() => {

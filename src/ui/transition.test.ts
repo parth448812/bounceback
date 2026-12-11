@@ -80,7 +80,7 @@ describe('screen transitions (GDD §10.1)', () => {
     const ring = document.querySelector('#boot-intro .ring');
     if (!ring) throw new Error('setup');
     const stub = (anims: unknown[] | undefined) => {
-      (ring as unknown as { getAnimations?: () => unknown[] }).getAnimations =
+      (ring as unknown as { getAnimations?: (() => unknown[]) | undefined }).getAnimations =
         anims && (() => anims);
     };
     // The intro's CSS loops begin at first paint (here 412 ms after navigation), not at 0.

@@ -1,6 +1,6 @@
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Difficulty } from '../../core/index';
-import { firstVisit, phaseVar } from '../transition';
+import { firstVisit, phaseVar, pinLoops } from '../transition';
 
 export interface HomeProps {
   hasActiveRun: boolean;
@@ -54,10 +54,19 @@ export function Home(p: HomeProps) {
     FLOATERS.map(([, , , hp]) => ({ hp, hits: 0, popped: 0 })),
   );
   // Set once per mount: the intro plays on the first visit only, loops keep their phase (UI-19).
-  const [motion] = useState(() => ({
-    intro: firstVisit('HOME'),
-    phase: phaseVar(performance.now()),
-  }));
+  const [motion] = useState(() => {
+    const at = performance.now();
+    return {
+      intro: firstVisit('HOME'),
+      phase: phaseVar(at),
+      at,
+    };
+  });
+  // Loops start at the mount time their --phase was taken, not frames later (UI-63).
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (ref.current) pinLoops(ref.current, motion.at);
+  }, [motion]);
   // UI-16: a tap knocks 1 off; at 0 the block pops and returns with a fresh number.
   const hit = (i: number) => {
     setFloaters((fs) =>
@@ -70,6 +79,7 @@ export function Home(p: HomeProps) {
   };
   return (
     <main
+      ref={ref}
       class={`screen home${p.hasActiveRun ? ' has-run' : ''}${p.reducedMotion ? ' still' : ''}${motion.intro ? ' intro' : ''}`}
       style={{ '--phase': motion.phase }}
       data-testid="home"
