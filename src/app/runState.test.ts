@@ -5,7 +5,7 @@ import { resolve } from '../../tests/support/index';
 import { AIM_TABLE, restoreRun, stateHash, type Run, type RunSnapshot } from '../core/index';
 import { levelById } from '../content/levels/index';
 import { decodeSave, encodeSave } from '../meta/exportCode';
-import { SaveStore, defaultSave, loadSave, validateSave, type SaveV5 } from '../meta/save';
+import { SaveStore, defaultSave, loadSave, validateSave, type SaveV6 } from '../meta/save';
 import { createFakePlatform, type FakePlatform } from '../platform/fake';
 import { AppController, FINALE_MS } from './app';
 
@@ -13,7 +13,7 @@ const fail = (): never => {
   throw new Error('missing');
 };
 
-function setup(save?: Partial<SaveV5>, again?: { platform: FakePlatform; clock: FakeClock }) {
+function setup(save?: Partial<SaveV6>, again?: { platform: FakePlatform; clock: FakeClock }) {
   const clock = again?.clock ?? new FakeClock(Date.UTC(2026, 11, 10));
   const p = again?.platform ?? createFakePlatform({ clock, seed: 42 });
   const store = new SaveStore(p.storage, p.clock, {
@@ -282,7 +282,7 @@ describe('run state survives leaving and resuming (QA batch 2)', () => {
 
   it('SAV-26 a save without the fields loads them as null; malformed ones, or ones without a run, are dropped', () => {
     const base = defaultSave('2026-12-10T00:00:00.000Z');
-    const old: Partial<SaveV5> = { ...base };
+    const old: Partial<SaveV6> = { ...base };
     delete old.activeMove;
     delete old.activeRecorded;
     const a = validateSave(old);

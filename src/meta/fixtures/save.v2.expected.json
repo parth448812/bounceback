@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "createdAt": "2026-12-06T01:00:00.000Z",
   "updatedAt": "2026-12-06T15:00:00.000Z",
   "coins": 412,
@@ -48,5 +48,23 @@
     "home": false,
     "game": false
   },
-  "activeRun": null
+  "activeRun": null,
+  "purchases": {
+    "granted": [],
+    "revoked": [],
+    "supporter": false,
+    "supporterGranted": false
+  },
+  "daily": {
+    "day": 0,
+    "last": null
+  },
+  "freeAbilities": 0,
+  "gameCenter": {
+    "easy": 57,
+    "medium": 0,
+    "hard": 0,
+    "signInBonus": false
+  },
+  "achievementsPaid": []
 }
