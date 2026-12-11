@@ -41,6 +41,8 @@ export class PointerDevice {
   private id: number | null = null;
   private g: Gesture | null = null;
   private guardUntil = -Infinity;
+  /** Game frames still to draw before the fire guard can end (RULE-AIM-08). */
+  private guardFrames = 0;
 
   constructor(
     private readonly ctx: PointerContext,
@@ -68,7 +70,7 @@ export class PointerDevice {
     if (!inRect(l.boardRect, p)) return;
     // RULE-AIM-08: the second tap of a double tap on the button that opened the game. Judged by
     // the event's own time: a busy first frame can delay its handling past the guard.
-    if ((t > 0 ? t : this.now()) < this.guardUntil) return;
+    if (this.guardFrames > 0 || (t > 0 ? t : this.now()) < this.guardUntil) return;
     const cell = cellAtScreen(l, p);
     if (mode === 'place') {
       // Still choosing a cell (e.g. a portal's exit): touch and drag the cursor, release places.
@@ -193,6 +195,14 @@ export class PointerDevice {
   /** Ignore presses that start on the board for the next `ms` (the game screen just opened). */
   guardBoard(ms: number): void {
     this.guardUntil = this.now() + ms;
+    // WebKit stamps a press queued behind a slow first frame with its late dispatch time, so the
+    // guard also waits for the board to be drawn twice.
+    this.guardFrames = 2;
+  }
+
+  /** Bootstrap calls this after each drawn game frame; it counts down the fire guard's frames. */
+  frameShown(): void {
+    if (this.guardFrames > 0) this.guardFrames--;
   }
 
   private now(): number {

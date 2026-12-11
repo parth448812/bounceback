@@ -429,6 +429,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
     },
     multiplier: () => app.session?.run.speedMultiplier() ?? 1,
     afterFrame: () => {
+      pointer.frameShown(); // RULE-AIM-08: the fire guard lasts at least two drawn frames
       pad.poll(GamepadDevice.read(navigator));
       const s = app.session;
       if (!s) return;
