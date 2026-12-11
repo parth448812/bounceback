@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { focusables } from '../focus';
-import { firstVisit, phaseVar } from '../transition';
+import { firstVisit, phaseVar, pinLoops } from '../transition';
 
 export interface LevelNodeView {
   id: number;
@@ -79,10 +79,14 @@ function Lock() {
 export function LevelMap({ levels, reducedMotion = false, onPlay, onBack }: LevelMapProps) {
   const ref = useRef<HTMLElement>(null);
   // Set once per mount: the intro plays on the first visit only, loops keep their phase (UI-19).
-  const [motion] = useState(() => ({
-    intro: firstVisit('LEVEL_MAP'),
-    phase: phaseVar(performance.now()),
-  }));
+  const [motion] = useState(() => {
+    const at = performance.now();
+    return {
+      intro: firstVisit('LEVEL_MAP'),
+      phase: phaseVar(at),
+      at,
+    };
+  });
   const highest = levels.reduce((m, l) => (l.unlocked ? Math.max(m, l.id) : m), 1);
   // The Core marks the next level to play; once the last level is cleared there is none (UI-36).
   const playNext = levels.find((l) => l.id === highest)?.stars === 0 ? highest : -1;
@@ -95,6 +99,10 @@ export function LevelMap({ levels, reducedMotion = false, onPlay, onBack }: Leve
       levels.findIndex((l) => l.id === highest),
     ),
   );
+  // Loops start at the mount time their --phase was taken, not frames later (UI-63).
+  useLayoutEffect(() => {
+    if (ref.current) pinLoops(ref.current, motion.at);
+  }, [motion]);
   useLayoutEffect(() => {
     const root = ref.current;
     const el = root?.querySelector<HTMLElement>(`[data-testid="level-${highest}"]`);

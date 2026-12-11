@@ -802,6 +802,10 @@ html.reduce-motion .ability-callout {
   display: grid;
   place-items: center;
 }
+/* Flicks and taps on the orbits are ours (input/devices/orbitTouch.ts), not page gestures. */
+.home .core-stage {
+  touch-action: none;
+}
 .core-orbits {
   position: absolute;
   inset: 0;
@@ -814,31 +818,36 @@ html.reduce-motion .ability-callout {
   border-radius: 50%;
   border: 1.5px dashed var(--accent);
   translate: -50% -50%;
-  animation: spin 40s linear var(--phase, 0s) infinite;
+  animation: orbit-spin 40s linear var(--phase, 0s) infinite;
+  will-change: transform;
 }
 .core-orbits .r1 {
   width: 52%;
   height: 52%;
-  opacity: 0.5;
+  --o: 0.5;
+  opacity: var(--o);
 }
 .core-orbits .r2 {
   width: 72%;
   height: 72%;
-  opacity: 0.32;
+  --o: 0.32;
+  opacity: var(--o);
   animation-direction: reverse;
   animation-duration: 55s;
 }
 .core-orbits .r3 {
   width: 92%;
   height: 92%;
-  opacity: 0.18;
+  --o: 0.18;
+  opacity: var(--o);
 }
 /* Orbits: each spins a ring-sized box; balls sit on its edge with a comet trail behind them. */
 .orbit {
   position: absolute;
   inset: 4%;
   border-radius: 50%;
-  animation: spin 9s linear var(--phase, 0s) infinite;
+  animation: orbit-spin 9s linear var(--phase, 0s) infinite;
+  will-change: transform;
 }
 .orbit.o2 {
   inset: 14%;
@@ -848,8 +857,13 @@ html.reduce-motion .ability-callout {
   inset: 24%;
   animation-duration: 4.2s;
 }
-.orbit::before,
-.orbit::after {
+.orbit-kick {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.orbit-kick::before,
+.orbit-kick::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -862,10 +876,10 @@ html.reduce-motion .ability-callout {
   );
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
 }
-.orbit::after {
+.orbit-kick::after {
   rotate: 180deg;
 }
-.orbit.o3::after {
+.orbit.o3 .orbit-kick::after {
   display: none;
 }
 .orbit b {
@@ -881,7 +895,7 @@ html.reduce-motion .ability-callout {
     0 0 8px var(--ball),
     0 0 18px color-mix(in srgb, var(--ball) 60%, transparent);
 }
-.orbit b:nth-child(2) {
+.orbit b:nth-of-type(2) {
   top: 100%;
   width: 7px;
   height: 7px;
@@ -889,6 +903,133 @@ html.reduce-motion .ability-callout {
 .orbit.o3 b {
   width: 6px;
   height: 6px;
+}
+.orbit b {
+  display: block;
+}
+/* "My ball" (GDD §10.1, UI-65): the equipped skin and trail instead of the dots and comets. */
+.core-orbits[data-look='ball'] .orbit-kick::before,
+.core-orbits[data-look='ball'] .orbit-kick::after {
+  display: none;
+}
+.core-orbits[data-look='ball'] .orbit b {
+  background: none;
+  box-shadow:
+    0 0 8px color-mix(in srgb, var(--skin) 80%, transparent),
+    0 0 18px color-mix(in srgb, var(--skin) 45%, transparent);
+}
+.orbit b .orbit-skin {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.tdot {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tdot svg {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--ts);
+  height: var(--ts);
+  translate: -50% -50%;
+  overflow: visible;
+}
+/* A tapped (or re-skinned) ball: a ring and eight streaks burst out (UI-64). */
+.orbit-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--skin, var(--ball)) 55%, #fff);
+  box-shadow: 0 0 10px var(--skin, var(--ball));
+  pointer-events: none;
+  opacity: 0;
+  animation: orbit-spark 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.orbit-spark::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    color-mix(in srgb, var(--skin, var(--ball)) 40%, #fff) 0 5deg,
+    transparent 5deg 45deg
+  );
+  mask: radial-gradient(closest-side, transparent 70%, #000 72% 90%, transparent 92%);
+}
+@keyframes orbit-spark {
+  from {
+    scale: 0.3;
+    opacity: 1;
+  }
+  to {
+    scale: 1.5;
+    opacity: 0;
+  }
+}
+/* On the music's beat (MUS-09): rings flash, the Core kicks, a shockwave each bar (UI-64). */
+.home.beat .core-orbits .r1,
+.home.beat .core-orbits .r3 {
+  animation:
+    orbit-spin 40s linear var(--phase, 0s) infinite,
+    beat-ring var(--beat) ease-out infinite;
+}
+.home.beat .core-orbits .r2 {
+  animation:
+    orbit-spin 55s linear var(--phase, 0s) infinite reverse,
+    beat-ring var(--beat) ease-out infinite;
+}
+@keyframes beat-ring {
+  0% {
+    opacity: min(1, calc(var(--o) + 0.45));
+  }
+  70%,
+  100% {
+    opacity: var(--o);
+  }
+}
+.home.beat .core-button::before,
+.home.beat .core-button i {
+  animation: beat-core var(--beat) cubic-bezier(0.2, 0.8, 0.3, 1) infinite;
+}
+@keyframes beat-core {
+  0% {
+    scale: 1.08;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.beat-wave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  animation: beat-wave calc(var(--beat) * 4) ease-out infinite;
+}
+@keyframes beat-wave {
+  0% {
+    scale: 0.8;
+    opacity: 0.45;
+  }
+  25%,
+  100% {
+    scale: 2.1;
+    opacity: 0;
+  }
 }
 .floater {
   position: absolute;
@@ -1026,6 +1167,16 @@ html[data-arrangement='stack'] .home.has-run .core-stage {
 @keyframes spin {
   to {
     rotate: 360deg;
+  }
+}
+/* Home's orbits and rings (UI-63): both ends on `transform`, the path iOS WebKit keeps on the
+   compositor without hitches (a lone `to { rotate }` can stutter there, WebKit bug 245147). */
+@keyframes orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 @keyframes pulse {

@@ -1,6 +1,27 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Difficulty } from '../../core/index';
-import { firstVisit, phaseVar } from '../transition';
+import { trailShapeSvg } from '../../content/art';
+import {
+  BALLS,
+  CLASSIC_BALL,
+  NO_TRAIL,
+  TRAILS,
+  type BallSkin,
+  type TrailDef,
+} from '../../content/cosmetics';
+import { BallPreview } from '../components/BallPreview';
+import {
+  KICK_MS,
+  NUDGE_MS,
+  TAP_NUDGE,
+  kickOrbit,
+  kickTurns,
+  lookChanged,
+  pinBeat,
+  popBall,
+  trailDots,
+} from '../orbitMotion';
+import { firstVisit, phaseVar, pinLoops } from '../transition';
 
 export interface HomeProps {
   hasActiveRun: boolean;
@@ -23,6 +44,69 @@ export interface HomeProps {
   /** Game Center (GC-05): the trophy button shows only while a player is signed in. */
   gameCenter?: { available: boolean; alias: string | null } | undefined;
   onGameCenter?: ((view: 'leaderboards' | 'achievements') => void) | undefined;
+  /** The equipped ball and trail: any ball but Classic dresses the orbit balls (GDD §10.1). */
+  equipped?: { ball: string; trail: string } | undefined;
+  /** The playing music's beat grid (MUS-09); the rings and Core follow it. */
+  beat?: (() => { bpm: number; origin: number } | null) | undefined;
+  /** A flick or a tap on the orbits (the app plays a light haptic). */
+  onOrbitTouch?: (() => void) | undefined;
+}
+
+/** Ball sizes (px) per orbit in the "My ball" look: the leading ball is biggest (UI-65). */
+const BALL_PX: readonly (readonly number[])[] = [[22, 14], [16, 12], [11]];
+/** Where each ball sits on its orbit: the first at the top, the second at the bottom (deg). */
+const BALL_DEG = [0, 180] as const;
+
+const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+
+type Beat = { bpm: number; origin: number };
+const sameBeat = (a: Beat | null, b: Beat | null): boolean =>
+  a === b || (!!a && !!b && a.bpm === b.bpm && Math.abs(a.origin - b.origin) < 2);
+
+/** One orbit: its kick layer holds the balls (and, in the ball look, their trail dots). */
+function OrbitRing(props: {
+  index: number;
+  look: 'classic' | 'ball';
+  skin: BallSkin;
+  trail: TrailDef;
+}) {
+  const { index: i, look, skin, trail } = props;
+  const sizes = BALL_PX[i] ?? [];
+  const color = skin.fill === null ? 'var(--ball)' : hex(skin.fill);
+  return (
+    <div class={`orbit o${i + 1}`}>
+      <div class="orbit-kick">
+        {sizes.map((px, j) => (
+          <b
+            key={j}
+            data-orbit-ball={`${i}-${j}`}
+            style={
+              look === 'ball' ? { width: `${px}px`, height: `${px}px`, '--skin': color } : undefined
+            }
+          >
+            {look === 'ball' && <BallPreview skin={skin} cls="orbit-skin" />}
+          </b>
+        ))}
+        {look === 'ball' &&
+          sizes.flatMap((px, j) =>
+            trailDots(trail, px, i, color).map((d, k) => (
+              <i
+                key={`t${j}-${k}`}
+                class="tdot"
+                style={{
+                  rotate: `${((BALL_DEG[j] ?? 0) + d.angle).toFixed(2)}deg`,
+                  opacity: d.opacity.toFixed(2),
+                  '--ts': `${(px * d.scale).toFixed(1)}px`,
+                }}
+                dangerouslySetInnerHTML={{
+                  __html: `<svg viewBox="-32 -32 64 64">${trailShapeSvg(d.shape, d.color)}</svg>`,
+                }}
+              />
+            )),
+          )}
+      </div>
+    </div>
+  );
 }
 
 const DIFFICULTIES: readonly [Difficulty, string][] = [
@@ -54,10 +138,85 @@ export function Home(p: HomeProps) {
     FLOATERS.map(([, , , hp]) => ({ hp, hits: 0, popped: 0 })),
   );
   // Set once per mount: the intro plays on the first visit only, loops keep their phase (UI-19).
-  const [motion] = useState(() => ({
-    intro: firstVisit('HOME'),
-    phase: phaseVar(performance.now()),
-  }));
+  const [motion] = useState(() => {
+    const at = performance.now();
+    return {
+      intro: firstVisit('HOME'),
+      phase: phaseVar(at),
+      at,
+    };
+  });
+  // Loops start at the mount time their --phase was taken, not frames later (UI-63).
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (ref.current) pinLoops(ref.current, motion.at);
+  }, [motion]);
+  // Orbits play along (GDD §10.1, UI-64, UI-65).
+  const skin = BALLS.find((b) => b.id === p.equipped?.ball) ?? CLASSIC_BALL;
+  const look = skin === CLASSIC_BALL ? 'classic' : 'ball';
+  const trail = TRAILS.find((t) => t.id === p.equipped?.trail) ?? NO_TRAIL;
+  const stage = useRef<HTMLDivElement>(null);
+  const [beat, setBeat] = useState<Beat | null>(() =>
+    p.reducedMotion ? null : (p.beat?.() ?? null),
+  );
+  useEffect(() => {
+    if (p.reducedMotion || !p.beat) {
+      setBeat(null);
+      return;
+    }
+    const read = p.beat;
+    const check = () => {
+      const b = read();
+      setBeat((cur) => (sameBeat(cur, b) ? cur : b));
+    };
+    check();
+    const timer = setInterval(check, 1000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [p.beat, p.reducedMotion]);
+  useLayoutEffect(() => {
+    if (beat && ref.current) pinBeat(ref.current, beat.origin);
+  }, [beat]);
+  // Flicks and taps arrive from input/devices/orbitTouch.ts as events on the stage.
+  const touch = useRef(p.onOrbitTouch);
+  touch.current = p.onOrbitTouch;
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || p.reducedMotion) return;
+    const kickEl = (o: number) => el.querySelector<HTMLElement>(`.orbit.o${o + 1} > .orbit-kick`);
+    const onFlick = (e: Event) => {
+      const d = (e as CustomEvent<{ orbit: number; speed: number }>).detail;
+      const k = kickEl(d.orbit);
+      const turns = kickTurns(d.speed, d.orbit);
+      if (!k || turns === 0) return;
+      kickOrbit(k, turns, KICK_MS);
+      touch.current?.();
+    };
+    const onTap = (e: Event) => {
+      const d = (e as CustomEvent<{ orbit: number; ball: number }>).detail;
+      const k = kickEl(d.orbit);
+      const b = el.querySelector<HTMLElement>(`[data-orbit-ball="${d.orbit}-${d.ball}"]`);
+      if (!k || !b) return;
+      kickOrbit(k, TAP_NUDGE, NUDGE_MS);
+      popBall(b);
+      touch.current?.();
+    };
+    el.addEventListener('orbitflick', onFlick);
+    el.addEventListener('orbittap', onTap);
+    return () => {
+      el.removeEventListener('orbitflick', onFlick);
+      el.removeEventListener('orbittap', onTap);
+    };
+  }, [p.reducedMotion]);
+  // A newly equipped ball or trail pops into the orbits the next time Home shows.
+  const lookKey = look === 'ball' ? `${skin.id}|${trail.id}` : null;
+  useLayoutEffect(() => {
+    if (lookKey === null || !lookChanged(lookKey) || p.reducedMotion || !stage.current) return;
+    stage.current.querySelectorAll<HTMLElement>('[data-orbit-ball]').forEach((b, n) => {
+      popBall(b, n * 60);
+    });
+  }, [lookKey]);
   // UI-16: a tap knocks 1 off; at 0 the block pops and returns with a fresh number.
   const hit = (i: number) => {
     setFloaters((fs) =>
@@ -70,28 +229,29 @@ export function Home(p: HomeProps) {
   };
   return (
     <main
-      class={`screen home${p.hasActiveRun ? ' has-run' : ''}${p.reducedMotion ? ' still' : ''}${motion.intro ? ' intro' : ''}`}
-      style={{ '--phase': motion.phase }}
+      ref={ref}
+      class={`screen home${p.hasActiveRun ? ' has-run' : ''}${p.reducedMotion ? ' still' : ''}${motion.intro ? ' intro' : ''}${beat ? ' beat' : ''}`}
+      style={{
+        '--phase': motion.phase,
+        ...(beat ? { '--beat': `${(60 / beat.bpm).toFixed(3)}s` } : {}),
+      }}
       data-testid="home"
       data-screen="HOME"
     >
       <h1 class="home-title">Bounceback</h1>
-      <div class="core-stage">
-        <div class="core-orbits" aria-hidden="true">
+      <div class="core-stage" data-orbits="" ref={stage}>
+        <div
+          class="core-orbits"
+          aria-hidden="true"
+          data-look={look === 'ball' ? 'ball' : undefined}
+        >
           <i class="ring r1" />
           <i class="ring r2" />
           <i class="ring r3" />
-          <div class="orbit o1">
-            <b />
-            <b />
-          </div>
-          <div class="orbit o2">
-            <b />
-            <b />
-          </div>
-          <div class="orbit o3">
-            <b />
-          </div>
+          {beat && <i class="beat-wave" />}
+          {[0, 1, 2].map((i) => (
+            <OrbitRing key={i} index={i} look={look} skin={skin} trail={trail} />
+          ))}
           {FLOATERS.map(([x, y, step, , tilt], i) => {
             const f = floaters[i] ?? { hp: 1, hits: 0, popped: 0 };
             const cls = f.popped > 0 && f.hits === 0 ? ' popped' : f.hits > 0 ? ' hit' : '';

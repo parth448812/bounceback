@@ -23,7 +23,7 @@ import {
   type SoundPackId,
   type VoiceId,
 } from './soundPacks';
-import type { Audio, MusicState } from './types';
+import type { Audio, BeatClock, MusicState } from './types';
 
 interface BufferLike {
   getChannelData(ch: number): Float32Array;
@@ -56,6 +56,8 @@ export interface AudioContextLike {
   createConvolver(): NodeLike & { buffer: unknown };
   createDelay(max?: number): NodeLike & { delayTime: { value: number } };
   createBiquadFilter(): NodeLike & { type: string; frequency: { value: number } };
+  /** When the sample at `contextTime` reaches the speakers, in performance time (MUS-09). */
+  getOutputTimestamp?: (() => { contextTime?: number; performanceTime?: number }) | undefined;
 }
 export interface Timer {
   setTimeout(cb: () => void, ms: number): unknown;
@@ -266,6 +268,19 @@ export class WebAudioEngine implements Audio {
     this.musicVol = Math.min(1, Math.max(0, music));
     if (this.sfxBus) this.sfxBus.gain.value = this.sfxVol;
     if (this.musicBus) this.musicBus.gain.value = this.musicVol;
+  }
+
+  beatClock(): BeatClock | null {
+    const ctx = this.ctx;
+    const track = this.music.track;
+    if (!ctx || !track || !this.trackGain || ctx.state !== 'running' || this.musicVol <= 0)
+      return null;
+    // Map the track's start from context time to performance time through the output stamp, so
+    // the beat lands when it is heard; without one, assume no output latency.
+    const st = ctx.getOutputTimestamp?.();
+    const ctxT = typeof st?.contextTime === 'number' ? st.contextTime : ctx.currentTime;
+    const perfT = typeof st?.performanceTime === 'number' ? st.performanceTime : performance.now();
+    return { bpm: TRACKS[track].bpm, origin: perfT + (this.trackStart - ctxT) * 1000 };
   }
 
   setMusic(m: MusicState): void {

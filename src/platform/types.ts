@@ -60,6 +60,13 @@ export interface Audio {
   setMusic(m: MusicState): void;
   /** 0..1 each. */
   setVolumes(sfx: number, music: number): void;
+  /** The playing track's beat grid (MUS-09), or null with no music to follow. */
+  beatClock(): BeatClock | null;
+}
+/** A music track's beat grid: beat n sounds at `origin + n × 60000 / bpm` (performance.now() ms). */
+export interface BeatClock {
+  bpm: number;
+  origin: number;
 }
 /** Whether another app is playing audio (GDD §14): our music skips itself meanwhile. */
 export interface AudioFocus {

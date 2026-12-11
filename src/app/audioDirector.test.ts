@@ -28,6 +28,9 @@ class RecAudio implements Audio {
   setMusic(m: MusicState): void {
     this.music.push(m);
   }
+  beatClock(): null {
+    return null;
+  }
   setVolumes(sfx: number, music: number): void {
     this.volumes.push([sfx, music]);
   }
