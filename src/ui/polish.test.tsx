@@ -242,7 +242,7 @@ describe('QA batch 11: pages and copy (QA-T6-12, QA-T6-16)', () => {
       ['Export save', 'Export save', 'Save code'],
       ['Import save', 'Import save', 'Paste a save code'],
       ['Privacy', 'Privacy', 'Full privacy policy'],
-      ['Credits', 'Credits', 'Open-source licences'],
+      ['Credits', 'Credits', 'Creator card, Parth Patel. Flip for credits'],
     ];
     for (const [link, title, first] of pages) {
       const { container } = render(
