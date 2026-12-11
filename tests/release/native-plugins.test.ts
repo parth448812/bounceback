@@ -28,7 +28,7 @@ function sources(p: string): string[] {
 }
 
 const HEX24 = '[0-9A-F]' + '{24}';
-const esc = (s: string): string => s.replace(/\./g, '\\.');
+const esc = (s: string): string => s.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 
 /** Checks a Swift file is referenced, in the App group, and compiled by the App target. */
 function expectCompiled(p: string, file: string): void {
