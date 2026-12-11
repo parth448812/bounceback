@@ -40,6 +40,8 @@ export interface UiView {
   adAvailable: boolean;
   /** The Daily reward card to show over Home (RULE-META-10), or null. */
   daily?: { day: number; coins: number; freeAbility: boolean } | null;
+  /** Shop › Coins (RULE-META-07..09). */
+  store?: { available: boolean; supporter: boolean; products: { id: string; price: string }[] };
 }
 
 export interface HudView {
@@ -112,6 +114,10 @@ export interface UiActions {
   replayTour: () => void;
   /** Daily reward › Claim (RULE-META-10). */
   claimDaily?: () => void;
+  /** Shop › Coins (RULE-META-07..09). */
+  buyProduct?: (id: string) => void;
+  restorePurchases?: () => void;
+  redeemCode?: () => void;
 }
 
 export interface UiModel {

@@ -24,6 +24,7 @@ import type { InputMode, Intent } from '../input/intents';
 import { SaveStore, loadSave } from '../meta/save';
 import { ENDLESS_PICKUP_MULTIPLIER } from '../meta/economy';
 import type { FormFactor, Platform } from '../platform/types';
+import { isStoreProduct } from '../platform/types';
 import { createWebPlatform } from '../platform/web';
 import { inRect, layout, type Handed, type Insets, type Layout } from '../render/layout';
 import { BallTrail } from '../render/motion';
@@ -530,6 +531,15 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       },
       claimDaily: () => {
         void app.claimDaily();
+      },
+      buyProduct: (id) => {
+        if (isStoreProduct(id)) void app.buyProduct(id);
+      },
+      restorePurchases: () => {
+        void app.restorePurchases();
+      },
+      redeemCode: () => {
+        void app.redeemCode();
       },
       watchAd: () => {
         void app.watchAd();

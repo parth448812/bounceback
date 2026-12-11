@@ -118,6 +118,10 @@ export function App({ model }: { model: UiModel }) {
             onBuy={a.buy}
             onEquip={a.equip}
             onBack={a.closeShop}
+            store={v.store}
+            onBuyProduct={a.buyProduct}
+            onRestore={a.restorePurchases}
+            onRedeem={a.redeemCode}
           />
         )}
         {v.screen === 'LEVEL_MAP' && (

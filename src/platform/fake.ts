@@ -242,12 +242,16 @@ export interface FakePlatform extends Platform {
   haptics: FakeHaptics;
   audio: FakeAudio;
   audioFocus: FakeAudioFocus;
+  store: FakeStore;
+  gameCenter: FakeGameCenter;
 }
 
 export function createFakePlatform(o: { clock: Clock; seed?: number }): FakePlatform {
   return {
     storage: new FakeStorage(),
     ads: new FakeAds(),
+    store: new FakeStore(),
+    gameCenter: new FakeGameCenter(),
     lifecycle: new FakeLifecycle(),
     haptics: new FakeHaptics(),
     audio: new FakeAudio(),

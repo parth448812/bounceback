@@ -95,6 +95,8 @@ export const STORE_PRODUCTS: readonly StoreProductId[] = [
   'coins.8000',
   'supporter',
 ];
+export const isStoreProduct = (id: string): id is StoreProductId =>
+  (STORE_PRODUCTS as readonly string[]).includes(id);
 export type BuyResult = 'purchased' | 'cancelled' | 'pending' | 'failed';
 /** A StoreKit-verified transaction; `finish()` only after the save holds what it gave. */
 export interface StorePurchase {
@@ -138,6 +140,10 @@ export interface GameCenter {
 export interface Platform {
   storage: Storage;
   ads: Ads;
+  /** In-app purchases (ADR 0010). */
+  store: Store;
+  /** Game Center (ADR 0012). */
+  gameCenter: GameCenter;
   haptics: Haptics;
   audio: Audio;
   audioFocus: AudioFocus;

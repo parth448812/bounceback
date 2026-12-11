@@ -854,7 +854,7 @@ describe('M6 shop and settings (GDD §10.1, §13)', () => {
     );
     expect(screen.getByTestId('shop-coins').textContent).toMatch(/120/);
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((t) => t.textContent)).toEqual(['Balls', 'Trails', 'Themes']);
+    expect(tabs.map((t) => t.textContent)).toEqual(['Balls', 'Trails', 'Themes', 'Coins']);
     expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
     // Balls: Classic + 56 skins; art skins preview as SVG.
     expect(container.querySelectorAll('.shop-item')).toHaveLength(57);

@@ -86,6 +86,9 @@
 .ro-continue,
 .buy-ability,
 .daily-card,
+.coin-pack,
+.supporter-card,
+.store-off,
 .pause-card {
   --fg: var(--on-panel);
   --muted: var(--muted-on-panel);
@@ -5215,5 +5218,254 @@ html[data-arrangement='side'] .game.left-handed .tray-area {
 html.reduce-motion .daily-scrim,
 html.reduce-motion .daily-card,
 html.reduce-motion .daily-day {
+  animation: none;
+}
+
+/* ---- Shop › Coins (GDD §13, UI-61) ------------------------------------------------------- */
+.coins-panel {
+  width: min(420px, calc(100% - 32px));
+  margin: 8px auto calc(env(safe-area-inset-bottom) + 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pack-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.coin-pack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px 10px;
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--fg);
+  border-top: 4px solid #ffc53d;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+  animation: node-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) calc(var(--i) * 45ms) both;
+}
+.coin-pack:last-child {
+  box-shadow:
+    0 0 0 2px #ffc53d,
+    0 0 22px rgba(255, 197, 61, 0.4);
+}
+.pack-tag {
+  position: absolute;
+  top: -11px;
+  right: 10px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ffc53d;
+  color: #1a1206;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* A coin pile: coins sit on rows of a small pyramid, the top ones last. */
+.pack-pile {
+  position: relative;
+  height: 64px;
+  width: 100%;
+}
+.pack-pile .coin-dot {
+  --x: 0;
+  --y: 0;
+  position: absolute;
+  left: calc(50% + var(--x) * 1px);
+  bottom: calc(6px + var(--y) * 1px);
+  margin: 0;
+  font-size: 30px;
+  translate: -50% 0;
+  animation: shop-bob 2.6s ease-in-out calc(var(--k) * -0.3s) infinite;
+}
+.pack-pile.n1 .coin-dot {
+  font-size: 44px;
+}
+.pack-pile .coin-dot:nth-child(2) {
+  --x: -22;
+}
+.pack-pile .coin-dot:nth-child(3) {
+  --x: 22;
+}
+.pack-pile .coin-dot:nth-child(4) {
+  --x: -11;
+  --y: 18;
+}
+.pack-pile .coin-dot:nth-child(5) {
+  --x: 11;
+  --y: 18;
+}
+.pack-pile .coin-dot:nth-child(6) {
+  --x: -44;
+}
+.pack-pile .coin-dot:nth-child(7) {
+  --x: 44;
+}
+.pack-pile .coin-dot:nth-child(8) {
+  --y: 34;
+}
+.pack-pile.n3 .coin-dot:nth-child(1) {
+  --y: 16;
+}
+.pack-name {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+.pack-coins {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}
+.coin-pack .buy {
+  width: 100%;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.supporter-card {
+  position: relative;
+  padding: 18px 16px 16px;
+  border-radius: 22px;
+  text-align: center;
+  color: var(--fg);
+  background:
+    linear-gradient(var(--panel), var(--panel)) padding-box,
+    linear-gradient(120deg, #9ff3ff, #ff9ee8, #ffd66b, #9ff3ff) border-box;
+  background-size:
+    100% 100%,
+    300% 300%;
+  border: 3px solid transparent;
+  box-shadow: 0 0 26px rgba(255, 158, 232, 0.3);
+  animation:
+    node-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) 0.2s both,
+    holo-edge 6s linear infinite;
+}
+@keyframes holo-edge {
+  to {
+    background-position:
+      0 0,
+      300% 0;
+  }
+}
+.sup-heart svg {
+  width: 44px;
+  height: 44px;
+  fill: #ff9ee8;
+  filter: drop-shadow(0 0 10px rgba(255, 158, 232, 0.7));
+  animation: glow-beat 1.4s ease-in-out infinite;
+}
+.supporter-card h3 {
+  margin: 4px 0 8px;
+  font-size: 1.35rem;
+}
+.sup-perks {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+.sup-perks li {
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  font-size: 0.92rem;
+}
+.sup-perks li::before {
+  content: '✦ ';
+  color: #ff9ee8;
+}
+.sup-perks li:has(.coin-dot)::before {
+  content: none;
+}
+.sup-buy {
+  width: 100%;
+  min-height: 50px;
+  font-size: 1.1rem;
+  border-radius: 16px;
+}
+.sup-thanks {
+  margin: 0;
+  color: var(--muted);
+}
+.sup-thanks b {
+  display: block;
+  font-size: 1.2rem;
+  color: var(--fg);
+  margin-bottom: 4px;
+}
+.coins-links {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.coins-links .link {
+  background: transparent;
+  box-shadow: none;
+  color: var(--accent-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 44px;
+}
+.coins-links .redeem {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+  color: var(--on-panel);
+  border: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.coins-note {
+  margin: 0;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--fg);
+  opacity: 0.75;
+}
+.store-off {
+  padding: 28px 18px;
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--fg);
+  text-align: center;
+}
+.store-off svg {
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.store-off h3 {
+  margin: 8px 0 4px;
+}
+.store-off p {
+  margin: 0;
+  color: var(--muted);
+}
+html.reduce-motion .coin-pack,
+html.reduce-motion .supporter-card,
+html.reduce-motion .pack-pile .coin-dot,
+html.reduce-motion .sup-heart svg,
+.shop.still .coin-pack,
+.shop.still .supporter-card,
+.shop.still .pack-pile .coin-dot,
+.shop.still .sup-heart svg {
   animation: none;
 }

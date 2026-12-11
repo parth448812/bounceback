@@ -25,10 +25,11 @@ import {
 import { DAILY_COINS, claimDaily, dailyState } from '../meta/daily';
 import { decodeSave, encodeSave, importMerge, type ImportError } from '../meta/exportCode';
 import { payAchievements } from '../meta/gameCenter';
+import { PRODUCT_COINS, Purchases } from '../meta/purchases';
 import { reconcileUnlocks, recordLevelWin } from '../meta/progression';
 import { resetProgress, type SaveStore, type Settings } from '../meta/save';
 import { ABILITY_NAME } from '../ui/abilities';
-import type { Platform } from '../platform/types';
+import type { Platform, StoreProductId } from '../platform/types';
 import { Fsm, type Screen } from './fsm';
 import { GameSession, type SessionHooks } from './session';
 
@@ -110,6 +111,14 @@ export interface AppView {
   adAvailable: boolean;
   /** The Daily reward card to show on Home now (RULE-META-10), or null. */
   daily: { day: number; coins: number; freeAbility: boolean } | null;
+  /** Shop › Coins (RULE-META-07..09): store prices, whether Supporter is owned. */
+  store: StoreView;
+}
+
+export interface StoreView {
+  available: boolean;
+  supporter: boolean;
+  products: { id: StoreProductId; price: string }[];
 }
 
 /** How long the Game screen holds after a win (Core implode) or loss (desaturate) — GDD §11. */
@@ -132,6 +141,10 @@ export class AppController {
   private toastQueue: string[] = [];
   /** Free power-ups spent in this run: they count as buys but don't raise the price (DLY-04). */
   private freeUsed = 0;
+  /** In-app purchases (ADR 0010): wired to the save at boot. */
+  readonly purchases: Purchases;
+  private products: StoreView['products'] = [];
+  private storeStart: Promise<void> = Promise.resolve();
   private listeners: (() => void)[] = [];
   private settingsReturn: 'HOME' | 'PAUSED' = 'HOME';
   private finale: 'won' | 'lost' | null = null;
@@ -149,6 +162,14 @@ export class AppController {
 
   constructor(private readonly d: AppDeps) {
     this.fsm = new Fsm({ dev: d.dev, log: d.log });
+    this.purchases = new Purchases(d.platform.store, d.store, {
+      granted: (_id, coins) => {
+        this.showToast(`+${coins.toLocaleString('en-US')} coins`);
+      },
+      revoked: () => {
+        this.showToast('A refunded purchase was removed');
+      },
+    });
     this.fsm.subscribe(() => {
       this.notify();
     });
@@ -162,6 +183,7 @@ export class AppController {
     if (r.opened) void this.d.store.flush();
     // Achievements met before this build (or before Game Center existed) pay out now (GC-06).
     this.payRewards();
+    this.storeStart = this.startStore();
     this.d.platform.lifecycle.onBackground(() => {
       if (this.fsm.state === 'GAME' && !this.finale) this.fsm.go('PAUSED');
       void this.d.store.flush();
@@ -201,7 +223,63 @@ export class AppController {
       continueOffer: this.continueOffer(),
       adAvailable: this.adOffered(),
       daily: this.dailyCard(),
+      store: this.storeView(),
     };
+  }
+
+  // ---- in-app purchases: Shop › Coins (GDD §13, RULE-META-07..09, RULE-META-18) ------------
+
+  /** Listen for transactions, read entitlements and prices (a failure leaves the store closed). */
+  private async startStore(): Promise<void> {
+    try {
+      await this.purchases.start();
+      const list = await this.purchases.products();
+      this.products = list.map((p) => ({ id: p.id, price: p.displayPrice }));
+    } catch (e) {
+      this.d.log(`store: ${e instanceof Error ? e.message : String(e)}`);
+      this.products = [];
+    }
+    this.notify();
+  }
+
+  /** Resolves once the store has started (tests, E2E). */
+  storeReady(): Promise<void> {
+    return this.storeStart;
+  }
+
+  /** Resolves once every queued purchase and refund is handled (tests). */
+  storeIdle(): Promise<void> {
+    return this.purchases.idle();
+  }
+
+  private storeView(): StoreView {
+    const available = this.purchases.available() && this.products.length > 0;
+    return {
+      available,
+      supporter: this.d.store.get().purchases.supporter,
+      products: available ? this.products : [],
+    };
+  }
+
+  /** Shop › Coins › a pack or Supporter. Coins arrive with the verified transaction. */
+  async buyProduct(id: StoreProductId): Promise<void> {
+    if (!(id in PRODUCT_COINS)) return;
+    const r = await this.purchases.buy(id);
+    await this.purchases.idle();
+    if (r === 'pending') this.showToast('Waiting for approval');
+    else if (r === 'failed') this.showToast("The purchase didn't go through");
+    this.notify();
+  }
+
+  /** Shop › Coins or Settings › Restore purchases (RULE-META-09). */
+  async restorePurchases(): Promise<void> {
+    const r = await this.purchases.restore().catch(() => 'nothing' as const);
+    this.showToast(r === 'restored' ? 'Purchases restored' : 'Nothing to restore');
+  }
+
+  /** Shop › Coins › Redeem code: Apple's sheet; a redeemed product arrives as a purchase. */
+  async redeemCode(): Promise<void> {
+    await this.purchases.redeemCode().catch(() => undefined);
   }
 
   // ---- rewards: daily streak and achievement coins (GDD §13, RULE-META-10, RULE-META-15) ------

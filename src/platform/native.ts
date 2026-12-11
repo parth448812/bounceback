@@ -4,7 +4,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Preferences } from '@capacitor/preferences';
 import type { AudioFocus, FormFactor, Platform } from './types';
-import { browserClock, randomSeed } from './web';
+import { browserClock, noGameCenter, noStore, randomSeed } from './web';
 import { WebAudioEngine, browserAudioContext } from './webAudio';
 
 /** Local iOS plugin in AppDelegate.swift (Tech Spec §7.6): another app's audio, from AVAudioSession. */
@@ -41,6 +41,9 @@ export function createNativePlatform(formFactor: FormFactor): Platform {
   return {
     // No ad network yet: the "Watch an ad" buttons stay hidden (ADR 0009).
     ads: { available: () => false, showRewarded: () => Promise.resolve(false) },
+    // StoreKit and GameKit plugins come later in M8; until then the Coins tab says unavailable.
+    store: noStore,
+    gameCenter: noGameCenter,
     storage: {
       get: async (key) => (await Preferences.get({ key })).value,
       set: (key, value) => Preferences.set({ key, value }),

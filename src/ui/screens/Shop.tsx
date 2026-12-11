@@ -20,15 +20,142 @@ export interface ShopProps {
   onBuy: (id: string) => void;
   onEquip: (id: string) => void;
   onBack: () => void;
+  /** Shop › Coins (RULE-META-07..09); without it the tab says the store is unavailable. */
+  store?: CoinStore | undefined;
+  onBuyProduct?: ((id: string) => void) | undefined;
+  onRestore?: (() => void) | undefined;
+  onRedeem?: (() => void) | undefined;
 }
 
-type Tab = 'balls' | 'trails' | 'themes';
+export interface CoinStore {
+  available: boolean;
+  supporter: boolean;
+  products: readonly { id: string; price: string }[];
+}
+
+type Tab = 'balls' | 'trails' | 'themes' | 'coins';
 const TABS: readonly [Tab, string][] = [
   ['balls', 'Balls'],
   ['trails', 'Trails'],
   ['themes', 'Themes'],
+  ['coins', 'Coins'],
 ];
 
+/** The four coin packs (GDD §13): display name, coins, coins drawn in the art. */
+const PACKS: readonly (readonly [string, string, number, number])[] = [
+  ['coins.500', 'Pouch of Coins', 500, 1],
+  ['coins.1500', 'Bag of Coins', 1500, 3],
+  ['coins.3500', 'Chest of Coins', 3500, 5],
+  ['coins.8000', 'Vault of Coins', 8000, 8],
+];
+const fmt = (n: number) => n.toLocaleString('en-US');
+
+/** Shop › Coins: packs, the Supporter card, Restore and Redeem code (UI-61). */
+function CoinsPanel(p: {
+  store: CoinStore;
+  onBuyProduct: (id: string) => void;
+  onRestore: () => void;
+  onRedeem: () => void;
+}) {
+  const price = (id: string) => p.store.products.find((x) => x.id === id)?.price ?? null;
+  if (!p.store.available)
+    return (
+      <div class="coins-panel">
+        <section class="store-off" role="status">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9l8-5 8 5v2H4zM6 12v6M10 12v6M14 12v6M18 12v6M3 20h18" />
+          </svg>
+          <h3>Store unavailable</h3>
+          <p>Purchases can't be made right now. Try again later.</p>
+        </section>
+      </div>
+    );
+  const supPrice = price('supporter');
+  return (
+    <div class="coins-panel">
+      <ul class="pack-grid">
+        {PACKS.map(([id, name, coins, pile], i) => {
+          const pr = price(id);
+          return (
+            <li key={id} class="coin-pack" data-testid="coin-pack" style={{ '--i': i }}>
+              {i === PACKS.length - 1 && <span class="pack-tag">Best value</span>}
+              <span class={`pack-pile n${pile}`} aria-hidden="true">
+                {Array.from({ length: pile }, (_, k) => (
+                  <i key={k} class="coin-dot" style={{ '--k': k }} />
+                ))}
+              </span>
+              <span class="pack-name">{name}</span>
+              <span class="pack-coins">{fmt(coins)}</span>
+              {pr !== null && (
+                <button
+                  type="button"
+                  class="buy primary"
+                  aria-label={`Buy ${name}, ${fmt(coins)} coins, for ${pr}`}
+                  onClick={() => {
+                    p.onBuyProduct(id);
+                  }}
+                >
+                  {pr}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <section
+        class={`supporter-card${p.store.supporter ? ' owned' : ''}`}
+        data-testid="supporter-card"
+      >
+        <span class="sup-heart" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 20.5C6 16.6 2.5 13.2 2.5 9.2 2.5 6.4 4.6 4.5 7.1 4.5c2 0 3.6 1.2 4.9 3 1.3-1.8 2.9-3 4.9-3 2.5 0 4.6 1.9 4.6 4.7 0 4-3.5 7.4-9.5 11.3z" />
+          </svg>
+        </span>
+        <h3>Supporter Pack</h3>
+        {p.store.supporter ? (
+          <p class="sup-thanks">
+            <b>Thank you!</b> You're backing a one-person studio. Your Supporter ball and theme are
+            in the Shop.
+          </p>
+        ) : (
+          <>
+            <ul class="sup-perks">
+              <li>
+                <i class="coin-dot" aria-hidden="true" />
+                1,000 coins
+              </li>
+              <li>The Supporter ball and Supporter theme</li>
+              <li>A Supporter bonus of +25 coins instead of ads</li>
+            </ul>
+            {supPrice !== null && (
+              <button
+                type="button"
+                class="primary sup-buy"
+                aria-label={`Buy Supporter Pack for ${supPrice}`}
+                onClick={() => {
+                  p.onBuyProduct('supporter');
+                }}
+              >
+                Support · {supPrice}
+              </button>
+            )}
+          </>
+        )}
+      </section>
+      <div class="coins-links">
+        <button type="button" class="link" onClick={p.onRestore}>
+          Restore purchases
+        </button>
+        <button type="button" class="redeem" onClick={p.onRedeem}>
+          Redeem code
+        </button>
+      </div>
+      <p class="coins-note">Bought coins live on this device. Use Export save to keep them.</p>
+    </div>
+  );
+}
+
+const noop = () => undefined;
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
 /** CSS for a ball skin preview, matching the Pixi drawing (Tech Spec §7.5). */
@@ -82,7 +209,7 @@ interface Item {
   preview: preact.JSX.Element;
 }
 
-function items(tab: Tab, ballSkin: BallSkin): Item[] {
+function items(tab: Exclude<Tab, 'coins'>, ballSkin: BallSkin): Item[] {
   if (tab === 'balls')
     return BALLS.map((b) => ({
       id: b.id,
@@ -209,7 +336,7 @@ export function Shop(p: ShopProps) {
   const [tab, setTab] = useState<Tab>('balls');
   const wallet = { coins: p.coins, owned: p.owned, equipped: p.equipped, theme: p.theme };
   const skin = BALLS.find((b) => b.id === p.equipped.ball) ?? CLASSIC_BALL;
-  const list = items(tab, skin);
+  const list = tab === 'coins' ? [] : items(tab, skin);
   return (
     <main
       class={`screen shop${p.reducedMotion ? ' still' : ''}`}
@@ -248,33 +375,42 @@ export function Shop(p: ShopProps) {
         ))}
       </div>
       <div class="shop-scroll" id="shop-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        <ul class={`shop-grid ${tab}`} key={tab}>
-          {list.map((it, i) => {
-            const st = itemState(wallet, it.id);
-            return (
-              <li
-                key={it.id}
-                class={`shop-item ${st.kind}`}
-                style={{ '--i': i, '--tone': `var(--ramp-${(i % 4) + 1})` }}
-              >
-                <span class="shop-preview" aria-hidden="true">
-                  {it.preview}
-                </span>
-                <span class="shop-name">{it.name}</span>
-                <ItemButton
-                  name={it.name}
-                  state={st}
-                  onBuy={() => {
-                    p.onBuy(it.id);
-                  }}
-                  onEquip={() => {
-                    p.onEquip(it.id);
-                  }}
-                />
-              </li>
-            );
-          })}
-        </ul>
+        {tab === 'coins' ? (
+          <CoinsPanel
+            store={p.store ?? { available: false, supporter: false, products: [] }}
+            onBuyProduct={p.onBuyProduct ?? noop}
+            onRestore={p.onRestore ?? noop}
+            onRedeem={p.onRedeem ?? noop}
+          />
+        ) : (
+          <ul class={`shop-grid ${tab}`} key={tab}>
+            {list.map((it, i) => {
+              const st = itemState(wallet, it.id);
+              return (
+                <li
+                  key={it.id}
+                  class={`shop-item ${st.kind}`}
+                  style={{ '--i': i, '--tone': `var(--ramp-${(i % 4) + 1})` }}
+                >
+                  <span class="shop-preview" aria-hidden="true">
+                    {it.preview}
+                  </span>
+                  <span class="shop-name">{it.name}</span>
+                  <ItemButton
+                    name={it.name}
+                    state={st}
+                    onBuy={() => {
+                      p.onBuy(it.id);
+                    }}
+                    onEquip={() => {
+                      p.onEquip(it.id);
+                    }}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
     </main>
   );
