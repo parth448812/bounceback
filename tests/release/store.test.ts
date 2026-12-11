@@ -151,7 +151,7 @@ describe('STO-04 product page banner', () => {
   // `pnpm store:banner` (Release §4.3). Apple accepts these two sizes for both.
   const BANNERS = [
     ['header-5244x2950.png', 5244, 2950],
-    ['search-3840x1646.png', 3840, 1646],
+    ['search-3840x2560.png', 3840, 2560],
   ] as const;
   it('STO-04 the header and search banners exist as 8-bit RGB PNGs with no alpha at their exact sizes', () => {
     for (const [f, w, h] of BANNERS) {

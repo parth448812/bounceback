@@ -24,144 +24,83 @@ const SAFE = { w: 0.6, h: 0.7 };
  * Each asset is laid out at w×h CSS pixels and captured at dpr, which gives the exact App Store
  * size. Positions below are fractions of the canvas; `r` and sizes are fractions of its height.
  */
+const ASSETS_HEADER = {
+  file: 'header-5244x2950.png',
+  w: 2622,
+  h: 1475,
+  dpr: 2,
+  layout: 'stacked',
+  core: { x: 0.5, y: 0.355, r: 0.118 },
+  title: { y: 0.705, size: 0.13 },
+  trails: [
+    {
+      color: '#ffffff',
+      pts: [
+        [-0.03, 0.97],
+        [0.14, 0.3],
+        [0.32, 0.075],
+      ],
+      hit: true,
+    },
+    {
+      color: 'synthwave',
+      pts: [
+        [1.03, 0.97],
+        [0.865, 0.24],
+        [0.69, 0.075],
+      ],
+      head: 0.45,
+    },
+    {
+      color: 'aurora',
+      pts: [
+        [-0.03, -0.02],
+        [0.2, 0.53],
+      ],
+      head: 0.5,
+    },
+    {
+      color: 'ember',
+      pts: [
+        [1.03, 0.36],
+        [0.8, 0.6],
+      ],
+      head: 0.4,
+    },
+  ],
+  blocks: [
+    [0.14, 0.3, 'mirror', 'midnight', 0, 0],
+    [0.865, 0.24, 'mirror', 'synthwave', 0, 0],
+    [0.2, 0.53, 'block', 'aurora', 4, 0, 31],
+    [0.8, 0.6, 'block', 'ember', 4, 0, 18],
+    [0.32, 0.075, 'block', 'midnight', 4, 0, 24],
+    [0.69, 0.075, 'block', 'synthwave', 4, 0, 7],
+    [0.07, 0.68, 'block', 'supporter-gilded', 4, 12, 42],
+    [0.95, 0.45, 'block', 'nebula', 3, -12, 12],
+    [0.05, 0.12, 'wedge', 'synthwave', 4, 0, 9],
+    [0.93, 0.85, 'block', 'aurora', 3, 9, 5],
+    [0.27, 0.9, 'wedge', 'supporter-gilded', 3, 0, 15],
+    [0.73, 0.92, 'splitter', 'aurora', 0, -6],
+    [0.95, 0.07, 'block', 'midnight', 3, 14, 3],
+    [0.03, 0.43, 'splitter', 'ember', 0, 10],
+  ],
+  far: [
+    [0.4, 0.05, 'ember', 2, 20],
+    [0.6, 0.94, 'synthwave', 2, -14],
+    [0.12, 0.95, 'midnight', 3, 8],
+    [0.62, 0.17, 'nebula', 3, -18],
+    [0.9, 0.33, 'supporter-gilded', 2, 22],
+    [0.37, 0.95, 'aurora', 2, 12],
+    [0.24, 0.04, 'supporter-gilded', 2, -10],
+    [0.98, 0.62, 'midnight', 2, -6],
+  ],
+};
+
 const ASSETS = [
-  {
-    file: 'header-5244x2950.png',
-    w: 2622,
-    h: 1475,
-    dpr: 2,
-    layout: 'stacked',
-    core: { x: 0.5, y: 0.355, r: 0.118 },
-    title: { y: 0.705, size: 0.13 },
-    trails: [
-      {
-        color: '#ffffff',
-        pts: [
-          [-0.03, 0.97],
-          [0.14, 0.3],
-          [0.32, 0.075],
-        ],
-        hit: true,
-      },
-      {
-        color: 'synthwave',
-        pts: [
-          [1.03, 0.97],
-          [0.865, 0.24],
-          [0.69, 0.075],
-        ],
-        head: 0.45,
-      },
-      {
-        color: 'aurora',
-        pts: [
-          [-0.03, -0.02],
-          [0.2, 0.53],
-        ],
-        head: 0.5,
-      },
-      {
-        color: 'ember',
-        pts: [
-          [1.03, 0.36],
-          [0.8, 0.6],
-        ],
-        head: 0.4,
-      },
-    ],
-    blocks: [
-      [0.14, 0.3, 'mirror', 'midnight', 0, 0],
-      [0.865, 0.24, 'mirror', 'synthwave', 0, 0],
-      [0.2, 0.53, 'block', 'aurora', 4, 0, 31],
-      [0.8, 0.6, 'block', 'ember', 4, 0, 18],
-      [0.32, 0.075, 'block', 'midnight', 4, 0, 24],
-      [0.69, 0.075, 'block', 'synthwave', 4, 0, 7],
-      [0.07, 0.68, 'block', 'supporter-gilded', 4, 12, 42],
-      [0.95, 0.45, 'block', 'nebula', 3, -12, 12],
-      [0.05, 0.12, 'wedge', 'synthwave', 4, 0, 9],
-      [0.93, 0.85, 'block', 'aurora', 3, 9, 5],
-      [0.27, 0.9, 'wedge', 'supporter-gilded', 3, 0, 15],
-      [0.73, 0.92, 'splitter', 'aurora', 0, -6],
-      [0.95, 0.07, 'block', 'midnight', 3, 14, 3],
-      [0.03, 0.43, 'splitter', 'ember', 0, 10],
-    ],
-    far: [
-      [0.4, 0.05, 'ember', 2, 20],
-      [0.6, 0.94, 'synthwave', 2, -14],
-      [0.12, 0.95, 'midnight', 3, 8],
-      [0.62, 0.17, 'nebula', 3, -18],
-      [0.9, 0.33, 'supporter-gilded', 2, 22],
-      [0.37, 0.95, 'aurora', 2, 12],
-      [0.24, 0.04, 'supporter-gilded', 2, -10],
-      [0.98, 0.62, 'midnight', 2, -6],
-    ],
-  },
-  {
-    file: 'search-3840x1646.png',
-    w: 1920,
-    h: 823,
-    dpr: 2,
-    layout: 'row',
-    core: { x: 0.3, y: 0.5, r: 0.145 },
-    title: { x: 0.415, y: 0.5, size: 0.16 },
-    trails: [
-      {
-        color: '#ffffff',
-        pts: [
-          [-0.02, 1.02],
-          [0.11, 0.13],
-          [0.2, 0.06],
-        ],
-        hit: true,
-      },
-      {
-        color: 'synthwave',
-        pts: [
-          [0.33, 1.04],
-          [0.13, 0.8],
-        ],
-        head: 0.5,
-      },
-      {
-        color: 'aurora',
-        pts: [
-          [1.03, 0.45],
-          [0.88, 0.84],
-        ],
-        end: [0.66, 1.06],
-        head: 0.35,
-      },
-      {
-        color: 'ember',
-        pts: [
-          [0.6, -0.04],
-          [0.93, 0.3],
-        ],
-        end: [1.04, 0.7],
-        head: 0.45,
-      },
-    ],
-    blocks: [
-      [0.11, 0.13, 'mirror', 'midnight', 0, 0],
-      [0.2, 0.06, 'block', 'nebula', 4, 0, 12],
-      [0.13, 0.8, 'mirror', 'synthwave', 0, 0],
-      [0.88, 0.84, 'block', 'aurora', 4, 0, 31],
-      [0.93, 0.3, 'block', 'ember', 4, 0, 18],
-      [0.04, 0.47, 'block', 'supporter-gilded', 4, 12, 42],
-      [0.97, 0.66, 'wedge', 'synthwave', 4, 0, 9],
-      [0.05, 0.93, 'block', 'aurora', 3, 9, 5],
-      [0.77, 0.94, 'splitter', 'midnight', 0, -6],
-      [0.84, 0.08, 'wedge', 'supporter-gilded', 3, 0, 15],
-    ],
-    far: [
-      [0.5, 0.94, 'ember', 2, 20],
-      [0.66, 0.06, 'synthwave', 2, -14],
-      [0.2, 0.05, 'midnight', 3, 8],
-      [0.97, 0.5, 'nebula', 3, -18],
-      [0.33, 0.95, 'supporter-gilded', 2, 22],
-      [0.73, 0.5, 'aurora', 2, 12],
-    ],
-  },
+  ASSETS_HEADER,
+  // Search Results art is any 3:2 size from 1920×1280 to 3840×2560; App Store Connect refused 21:9.
+  // It reuses the header's stacked layout (positions are fractions, so it reflows to 3:2).
+  { ...ASSETS_HEADER, file: 'search-3840x2560.png', w: 1920, h: 1280 },
 ];
 
 // ---- colours from the themes ---------------------------------------------------------------------
