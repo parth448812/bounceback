@@ -382,6 +382,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       danger: inDanger(st),
       level: app.levelId(),
       abilityPrice: app.abilityPrice(),
+      freeAbility: app.freeAbility(),
       wallet: store.get().coins,
       aimDeg: aimDegrees(s.aim.degrees()),
       canSwapAbility: app.canSwapAbility(),
@@ -422,7 +423,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       syncAudio();
     }
     const sig = h
-      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.placed}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}|${h.abilityPrice}|${h.wallet}|${h.aimDeg}|${h.canSwapAbility}`
+      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.placed}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}|${h.abilityPrice}|${h.freeAbility}|${h.wallet}|${h.aimDeg}|${h.canSwapAbility}`
       : '';
     if (hudDirty || sig !== hudSig) {
       hudSig = sig;
@@ -526,6 +527,9 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       },
       continueRun: () => {
         app.continueRun();
+      },
+      claimDaily: () => {
+        void app.claimDaily();
       },
       watchAd: () => {
         void app.watchAd();

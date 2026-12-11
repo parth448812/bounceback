@@ -5,6 +5,7 @@ import type { HudView, UiModel } from './model';
 import { GAME_TOUR, HOME_TOUR, gameTourStep } from './tour';
 import { crossfade, phaseVar } from './transition';
 import { Game } from './screens/Game';
+import { DailyReward } from './components/DailyReward';
 import { Home } from './screens/Home';
 import { LevelMap } from './screens/LevelMap';
 import { LevelResults } from './screens/LevelResults';
@@ -183,6 +184,13 @@ export function App({ model }: { model: UiModel }) {
             onDone={() => {
               a.finishTour('home');
             }}
+          />
+        )}
+        {v.screen === 'HOME' && v.tour === null && v.daily && a.claimDaily && (
+          <DailyReward
+            {...v.daily}
+            reducedMotion={v.settings.reducedMotion}
+            onClaim={a.claimDaily}
           />
         )}
         {v.tour === 'game' && v.screen === 'GAME' && hud && (

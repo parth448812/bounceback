@@ -85,6 +85,7 @@
 .ro-hero,
 .ro-continue,
 .buy-ability,
+.daily-card,
 .pause-card {
   --fg: var(--on-panel);
   --muted: var(--muted-on-panel);
@@ -4987,4 +4988,232 @@ html[data-arrangement='side'] .game.left-handed .tray-area {
   .cc-scene * {
     animation: none !important;
   }
+}
+
+/* ---- Daily reward card (GDD RULE-META-10, DLY-03) ------------------------------------------ */
+.daily-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: color-mix(in srgb, #000 55%, transparent);
+  backdrop-filter: blur(6px);
+  animation: fade-in-scrim 0.3s ease-out both;
+}
+@keyframes fade-in-scrim {
+  from {
+    opacity: 0;
+  }
+}
+.daily-card {
+  position: relative;
+  box-sizing: border-box;
+  width: min(380px, 100%);
+  padding: 22px 18px 18px;
+  border-radius: 26px;
+  text-align: center;
+  background: var(--panel);
+  color: var(--fg);
+  border: 2.5px solid var(--accent);
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--accent) 16%, transparent),
+    0 18px 48px rgba(0, 0, 0, 0.45),
+    0 0 40px color-mix(in srgb, var(--accent) 35%, transparent);
+  animation: daily-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.35) both;
+}
+@keyframes daily-in {
+  0% {
+    opacity: 0;
+    transform: translateY(40px) scale(0.7) rotate(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.daily-scrim.claiming .daily-card {
+  animation: daily-out 0.5s 0.3s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+@keyframes daily-out {
+  to {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.85);
+  }
+}
+.daily-kicker {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+.daily-title {
+  margin: 2px 0 14px;
+  font-size: 2.1rem;
+  line-height: 1.1;
+}
+.daily-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  /* Days 1–6 in two rows of three; day 7 is the big prize under them. */
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.daily-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px 7px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  color: var(--muted);
+  font-weight: 700;
+  animation: rise-in 0.4s calc(0.25s + var(--i) * 0.05s) ease-out both;
+}
+.daily-day.big {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 10px;
+  color: var(--fg);
+  /* The week's prize: a gold-edged tile that shimmers. */
+  background:
+    linear-gradient(
+        110deg,
+        transparent 30%,
+        color-mix(in srgb, #ffd66b 22%, transparent) 50%,
+        transparent 70%
+      ) -200%
+      0 / 200% 100% no-repeat,
+    color-mix(in srgb, #ffc53d 12%, var(--panel));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #ffc53d 55%, transparent);
+  animation:
+    rise-in 0.4s calc(0.25s + var(--i) * 0.05s) ease-out both,
+    daily-shimmer 2.8s 1s ease-in-out infinite;
+}
+@keyframes daily-shimmer {
+  60%,
+  100% {
+    background-position:
+      200% 0,
+      0 0;
+  }
+}
+.daily-day .dd-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.daily-day .dd-coins {
+  font-size: 1.05rem;
+  color: var(--fg);
+}
+.daily-day .coin-dot {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.daily-day .dd-check {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: var(--accent-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.daily-day.claimed {
+  opacity: 0.6;
+}
+.daily-day.today {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 20%, var(--panel));
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 0 18px color-mix(in srgb, var(--accent) 55%, transparent);
+  animation:
+    rise-in 0.4s calc(0.25s + var(--i) * 0.05s) ease-out both,
+    daily-glow 1.6s 0.8s ease-in-out infinite;
+}
+@keyframes daily-glow {
+  50% {
+    box-shadow:
+      inset 0 0 0 2px var(--accent),
+      0 0 28px color-mix(in srgb, var(--accent) 80%, transparent);
+    transform: scale(1.04);
+  }
+}
+.daily-day .dd-gift {
+  font-size: 0.78rem;
+  color: var(--accent-ink);
+}
+.daily-note {
+  margin: 12px 0 14px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.daily-claim {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 16px;
+  font-size: 1.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.daily-claim .price {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--on-accent) 40%, transparent);
+}
+.daily-claim .price .coin-dot {
+  margin-right: 5px;
+}
+.daily-burst {
+  position: absolute;
+  left: 50%;
+  bottom: 44px;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.daily-burst .coin-dot {
+  position: absolute;
+  margin: 0;
+  font-size: 1.4rem;
+  translate: -50% -50%;
+  animation: daily-coin 0.75s cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+@keyframes daily-coin {
+  0% {
+    transform: rotate(var(--a)) translateY(0) scale(0.4);
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--a)) translateY(-120px) scale(1.1);
+    opacity: 0;
+  }
+}
+.buy-ability.free {
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+html.reduce-motion .daily-scrim,
+html.reduce-motion .daily-card,
+html.reduce-motion .daily-day {
+  animation: none;
 }

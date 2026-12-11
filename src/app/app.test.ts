@@ -839,7 +839,12 @@ describe('QA batch 9: rules in the app shell', () => {
 });
 
 describe('M8 rewards in the app: daily streak, free power-ups, achievement coins', () => {
-  const seen = { onboarding: { home: true, game: true } };
+  // A getter: tests change the onboarding flags in place.
+  const seen = {
+    get onboarding() {
+      return { home: true, game: true };
+    },
+  };
 
   it('DLY-03 Home shows the Daily reward once per new day; Claim pays, flushes and hides it', async () => {
     let day = '2026-12-11';
@@ -848,7 +853,7 @@ describe('M8 rewards in the app: daily streak, free power-ups, achievement coins
     expect(await app.claimDaily()).toBe(true);
     expect(store.get().coins).toBe(10);
     expect(store.get().daily).toEqual({ day: 1, last: '2026-12-11' });
-    expect(JSON.parse(platform.storage.data.get(SAVE_KEY) ?? '{}').daily.day).toBe(1);
+    expect((JSON.parse(platform.storage.data.get(SAVE_KEY) ?? '{}') as SaveV6).daily.day).toBe(1);
     expect(app.view().daily).toBeNull();
     expect(await app.claimDaily()).toBe(false);
     // The next day it shows again, with day 2.
@@ -896,7 +901,7 @@ describe('M8 rewards in the app: daily streak, free power-ups, achievement coins
     expect(store.get().coins).toBe(30);
     expect(store.get().achievementsPaid).toEqual(['bb.ach.levels.1', 'bb.ach.levels.24']);
     await store.idle();
-    expect(JSON.parse(platform.storage.data.get(SAVE_KEY) ?? '{}').coins).toBe(30);
+    expect((JSON.parse(platform.storage.data.get(SAVE_KEY) ?? '{}') as SaveV6).coins).toBe(30);
     expect(app.view().toast).toBe('First Core · +10 coins');
   });
 

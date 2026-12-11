@@ -38,6 +38,8 @@ export interface UiView {
   continueOffer: { price: number; adAvailable: boolean } | null;
   /** A rewarded ad can be shown (ADR 0009). */
   adAvailable: boolean;
+  /** The Daily reward card to show over Home (RULE-META-10), or null. */
+  daily?: { day: number; coins: number; freeAbility: boolean } | null;
 }
 
 export interface HudView {
@@ -65,6 +67,8 @@ export interface HudView {
   wallet?: number;
   /** Turn 1 before the first shot with several abilities unlocked: the swap tag shows. */
   canSwapAbility?: boolean;
+  /** The buy chip spends a stored free power-up (DLY-03). */
+  freeAbility?: boolean;
   /** The current aim in degrees (90 = straight up), or null with no aim (fine-aim readout). */
   aimDeg?: number | null;
 }
@@ -106,6 +110,8 @@ export interface UiActions {
   watchAd: () => void;
   setDifficulty: (d: Difficulty) => void;
   replayTour: () => void;
+  /** Daily reward › Claim (RULE-META-10). */
+  claimDaily?: () => void;
 }
 
 export interface UiModel {

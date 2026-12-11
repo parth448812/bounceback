@@ -177,18 +177,29 @@ export function Game({
         <div class="bar-side">
           <AbilityButton hud={hud} onAbility={onAbility} />
           <AbilityCallout hud={hud} onSwap={onSwapAbility} />
-          {canBuy && (
-            <button
-              type="button"
-              class="buy-ability"
-              aria-label={`Buy ${ABILITY_NAME[a.id]} for ${price} coins`}
-              disabled={(hud.wallet ?? 0) < price}
-              onClick={onBuyAbility}
-            >
-              <i class="coin-dot" aria-hidden="true" />
-              {price}
-            </button>
-          )}
+          {canBuy &&
+            (hud.freeAbility === true ? (
+              // A stored free power-up from the daily streak (DLY-03): costs nothing.
+              <button
+                type="button"
+                class="buy-ability free"
+                aria-label={`Use free power-up: ${ABILITY_NAME[a.id]}`}
+                onClick={onBuyAbility}
+              >
+                Free
+              </button>
+            ) : (
+              <button
+                type="button"
+                class="buy-ability"
+                aria-label={`Buy ${ABILITY_NAME[a.id]} for ${price} coins`}
+                disabled={(hud.wallet ?? 0) < price}
+                onClick={onBuyAbility}
+              >
+                <i class="coin-dot" aria-hidden="true" />
+                {price}
+              </button>
+            ))}
         </div>
         {!hud.resolving && (
           // Fine aim (RULE-AIM-07): the pointer device reads drags and taps here; this only draws
