@@ -331,6 +331,33 @@ describe('save code import policy (QA batch 3, Tech Spec §6.3)', () => {
     const r = decodeSave(encodeSave(s));
     expect(r.ok && r.value.abilitiesUnlocked).toEqual(['powerShot', 'shockwave']);
   });
+  it('IAP-03 SAV-19 a code never carries Supporter items: they import as Classic and Midnight', () => {
+    const code = sample();
+    code.purchases = { granted: [], revoked: [], supporter: true, supporterGranted: true };
+    code.cosmetics.equipped.ball = 'ball.supporter-prism';
+    code.settings = { ...code.settings, theme: 'supporter-gilded' };
+    const text = encodeSave(code);
+    const r = decodeSave(text);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.cosmetics.equipped.ball).toBe('ball.classic');
+    expect(r.value.cosmetics.owned).not.toContain('ball.supporter-prism');
+    expect(r.value.settings.theme).toBe('midnight');
+    // The written code itself names no Supporter item.
+    const inflated = JSON.stringify(r.value);
+    expect(inflated).not.toMatch(/supporter-/);
+    expect(encodeSave(code)).toBe(
+      encodeSave({
+        ...code,
+        cosmetics: {
+          ...code.cosmetics,
+          equipped: { ...code.cosmetics.equipped, ball: 'ball.classic' },
+        },
+        settings: { ...code.settings, theme: 'midnight' },
+      }),
+    );
+  });
+
   it('GC-02 IAP-03 DLY-04 codes carry no purchase, reward or Game Center field; import keeps the device ones', () => {
     const code = sample();
     code.endless = {

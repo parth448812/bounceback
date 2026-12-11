@@ -299,6 +299,24 @@ describe('cosmetics on load, reset, replace (Tech Spec §6.3)', () => {
     expect(load(s)?.settings.theme).toBe('ember');
   });
 
+  it('SAV-11 IAP-03 Supporter items load equipped only while Supporter is owned; never stored in owned', () => {
+    const s = valid();
+    s.cosmetics = {
+      owned: ['ball.classic', 'trail.none', 'ball.supporter-prism', 'theme.supporter-gilded'],
+      equipped: { ball: 'ball.supporter-prism', trail: 'trail.none' },
+    };
+    s.settings = { ...s.settings, theme: 'supporter-gilded' };
+    const off = load(s);
+    expect(off?.cosmetics.owned).toEqual(['ball.classic', 'trail.none']);
+    expect(off?.cosmetics.equipped.ball).toBe('ball.classic');
+    expect(off?.settings.theme).toBe('midnight');
+    s.purchases = { granted: [], revoked: [], supporter: true, supporterGranted: true };
+    const on = load(s);
+    expect(on?.cosmetics.owned).toEqual(['ball.classic', 'trail.none']);
+    expect(on?.cosmetics.equipped.ball).toBe('ball.supporter-prism');
+    expect(on?.settings.theme).toBe('supporter-gilded');
+  });
+
   it('SAV-12 reset keeps settings and clears progress; a shop theme falls back', () => {
     const s = valid({
       coins: 400,

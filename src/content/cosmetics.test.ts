@@ -11,9 +11,13 @@ import {
   ballById,
   cosmeticKind,
   isCosmeticId,
+  SUPPORTER_BALL,
+  SUPPORTER_ITEMS,
+  isSupporterItem,
   priceOf,
   trailById,
 } from './cosmetics';
+import { SUPPORTER_THEMES, THEMES, isShopTheme, isSupporterTheme } from './themes';
 
 const isColor = (x: unknown) =>
   typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 0xffffff;
@@ -24,7 +28,8 @@ describe('cosmetics catalog (GDD §13)', () => {
     expect(DEFAULT_TRAIL).toBe('trail.none');
     expect(BALLS[0]).toMatchObject({ id: DEFAULT_BALL, name: 'Classic', price: 0, fill: null });
     expect(TRAILS[0]).toMatchObject({ id: DEFAULT_TRAIL, name: 'None', price: 0, length: 0 });
-    const skins = BALLS.slice(1);
+    // Sold for coins: everything but Classic and the Supporter ball (COS-04).
+    const skins = BALLS.slice(1).filter((b) => b.supporter !== true);
     const trails = TRAILS.slice(1);
     expect(skins).toHaveLength(56);
     expect(trails).toHaveLength(34);
@@ -95,8 +100,9 @@ function svgParts(markup: string): { tags: string[]; numbers: number[] } {
 
 describe('cosmetic art (GDD §13, Tech Spec §7.5)', () => {
   it('COS-02 art skins: simple SVG inside the -32…32 box; spin or face', () => {
+    // 36 shop art skins and the Supporter ball (COS-04).
     const art = BALLS.filter((b) => b.pattern === 'art');
-    expect(art).toHaveLength(36);
+    expect(art).toHaveLength(37);
     for (const b of art) {
       expect(b.art, b.id).toBeTruthy();
       const { tags, numbers } = svgParts(b.art ?? '');
@@ -158,6 +164,50 @@ describe('cosmetic art (GDD §13, Tech Spec §7.5)', () => {
     // Every shape draws something different.
     const svgs = TRAIL_SHAPES.map((sh) => trailShapeSvg(sh, '#ffffff'));
     expect(new Set(svgs).size).toBe(svgs.length);
+  });
+});
+
+describe('Supporter items (GDD §13, RULE-META-08)', () => {
+  it('COS-04 the Prism Opal ball and the Gilded theme are Supporter items, never sold for coins', () => {
+    expect(SUPPORTER_ITEMS).toEqual(['ball.supporter-prism', 'theme.supporter-gilded']);
+    expect(SUPPORTER_BALL).toMatchObject({
+      id: 'ball.supporter-prism',
+      name: 'Prism Opal',
+      pattern: 'art',
+      supporter: true,
+      spin: 0.35,
+    });
+    expect(ballById('ball.supporter-prism')).toBe(SUPPORTER_BALL);
+    expect(BALLS.filter((b) => b.supporter === true)).toEqual([SUPPORTER_BALL]);
+    expect(SUPPORTER_THEMES).toEqual(['supporter-gilded']);
+    expect(THEMES['supporter-gilded']).toMatchObject({ name: 'Gilded', scheme: 'dark' });
+    expect(isSupporterTheme('supporter-gilded')).toBe(true);
+    expect(isSupporterTheme('ember')).toBe(false);
+    expect(isShopTheme('supporter-gilded')).toBe(false);
+    for (const id of SUPPORTER_ITEMS) {
+      expect(isCosmeticId(id), id).toBe(true);
+      expect(isSupporterItem(id), id).toBe(true);
+      // No coin price: only the Supporter pack unlocks them.
+      expect(priceOf(id), id).toBeNull();
+    }
+    expect(cosmeticKind('ball.supporter-prism')).toBe('ball');
+    expect(cosmeticKind('theme.supporter-gilded')).toBe('theme');
+    expect(isSupporterItem('ball.cherry')).toBe(false);
+    expect(isSupporterItem('theme.ember')).toBe(false);
+    expect(isSupporterItem('theme.midnight')).toBe(false);
+  });
+
+  it('COS-04 Prism Opal reads in play: a violet keyline, saturated fire and a lavender main colour', () => {
+    const art = SUPPORTER_BALL.art ?? '';
+    // The outer keyline holds the silhouette on light and dark boards alike.
+    expect(art).toMatch(/r="30\.\d*" fill="none" stroke="#5b3fc4" stroke-width="3/);
+    // Opal fire in the Supporter colours, mostly opaque so it survives at ~10 pt.
+    for (const c of ['#4fe0ff', '#ff6fd2', '#ffc93c', '#8f6bff'])
+      expect(art, c).toContain(`fill="${c}"`);
+    const ops = [...art.matchAll(/fill-opacity="([\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(ops.length).toBeGreaterThan(0);
+    // Not a pale pearl: the main colour (launch marker, Echo trail) is a mid lavender.
+    expect(SUPPORTER_BALL.fill).toBe(0xb59cff);
   });
 });
 

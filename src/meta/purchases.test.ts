@@ -189,4 +189,36 @@ describe('in-app purchases (GDD §13, RULE-META-07..09, RULE-META-18)', () => {
     expect(s.purchases.supporter).toBe(true);
     expect(s.coins).toBe(1200);
   });
+
+  it('IAP-03 owning Supporter equips nothing by itself', () => {
+    const s = fresh(0);
+    grantPurchase(s, 'supporter', 'sup-1');
+    expect(s.cosmetics.equipped).toEqual({ ball: 'ball.classic', trail: 'trail.none' });
+    expect(s.settings.theme).toBe('midnight');
+  });
+
+  it('IAP-05 a revoked Supporter puts Classic and Midnight back in place of its equipped ball and theme', async () => {
+    const { store, saves, p } = setup(0);
+    await p.start();
+    store.emitPurchase('supporter', 'sup-1');
+    await p.idle();
+    saves.update((s) => {
+      s.cosmetics.equipped.ball = 'ball.supporter-prism';
+      s.settings.theme = 'supporter-gilded';
+    });
+    store.emitRevoke('supporter', 'sup-1');
+    await p.idle();
+    expect(saves.get().purchases.supporter).toBe(false);
+    expect(saves.get().cosmetics.equipped.ball).toBe('ball.classic');
+    expect(saves.get().settings.theme).toBe('midnight');
+    // A refund that leaves other items equipped changes nothing else.
+    const s = fresh(0);
+    s.cosmetics.owned.push('ball.lime', 'theme.ember');
+    s.cosmetics.equipped.ball = 'ball.lime';
+    s.settings.theme = 'ember';
+    grantPurchase(s, 'supporter', 'sup-2');
+    revokePurchase(s, 'supporter', 'sup-2');
+    expect(s.cosmetics.equipped.ball).toBe('ball.lime');
+    expect(s.settings.theme).toBe('ember');
+  });
 });
