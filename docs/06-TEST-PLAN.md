@@ -439,7 +439,7 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | DLY-01 | `meta/daily.ts` `dailyState(save, today)`: first ever → day 1 claimable; claimed today → not claimable; claimed yesterday → next day (7 → 1); last claim 2+ days ago → one day back, never below 1; today before the last claim (clock moved back) → not claimable |
 | DLY-02 | `claimDaily`: grants 10/15/20/25/30/40 coins for days 1–6 and 100 coins + one free power-up on day 7, records the date, flushes; a second claim the same day is refused |
 | DLY-04 | Free power-ups: `freeAbilities` never exceeds 3 (a day-7 claim at 3 still pays 100 coins); using one counts toward the run's 5 buys at price 0 and doesn't raise the next coin price; claims after moving the date forward are allowed (RULE-META-10, QA-T3-09) |
-| DLY-03 | App: a stored free power-up makes the Buy ability chip read "Use free power-up", costs 0 and decrements the count; Home shows the Daily reward card once per new day and not again after Claim |
+| DLY-03 | App: a stored free power-up makes the Buy ability chip read "Use free power-up", costs 0 and decrements the count; Home shows the Daily reward card once per new day and not again after Claim; the card takes focus on Claim and, once gone, hands focus to Home's first control (UI-08) |
 | GC-01 | `meta/gameCenter.ts` `gcSync(save)`: the three Endless boards take `save.gameCenter` (played bests), never `endless.best*`; `bb.levels.stars` is the sum of all level stars; a fresh save gives zeros and 0% everywhere (GDD §13) |
 | GC-02 | Played bests (save v6): `recordEndless` raises `gameCenter[difficulty]` only above its value (a continued run counts once with its final turn); the export code leaves `gameCenter` out; import keeps the device's `gameCenter` even when the code's `endless.best*` are higher; Reset progress clears it |
 | GC-03 | Achievements: each of the ten ids in GDD §13 reports `floor(100 × value / target)` capped at 100 (levels cleared, total stars, best played turn on any difficulty, Hard played best); 23 levels cleared → `bb.ach.levels.24` at 95; the list of ids and points matches the GDD table (total 510) |
@@ -527,9 +527,9 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | E2E-10 | Placement take-back: drag a placed piece back to the tray → it's back in the queue; the guide updates |
 | E2E-11 | Keyboard-only: start Endless, place a Mirror, aim with arrows, fire, pause via Escape, resume (TV readiness) |
 | E2E-12 | Fresh load uses Midnight; choosing Sage in Settings changes `data-theme` and the page background; it survives a reload |
-| E2E-14 | Shop: with coins granted through the test hook, buy a ball skin and a shop theme in the Shop; the coin balance drops by the prices, the theme applies (`data-theme`), and both stay equipped after a reload |
-| E2E-15 | Settings › Export save (after buying Cherry) produces a `BB1.` code; after Reset progress (two confirmations) coins are the starting 100; importing the code brings Cherry back (equipped) and keeps the device's 100 coins (RULE-META-17) |
-| E2E-16 | First-time tours: a fresh load (no `?tour=off`) shows the Home tour over the Core; Next × 3 then "Let's play" closes it; after a reload it doesn't show; starting Endless shows the game coach on the piece card; dragging the piece onto the board moves it to the aim step; Skip tour closes it and it stays closed after a reload |
+| E2E-14 | Shop: with coins granted through the test hook (on top of the starting 100 and the day-1 Daily reward that `open()` claims), buy a ball skin and a shop theme in the Shop; the coin balance drops by the prices, the theme applies (`data-theme`), and both stay equipped after a reload |
+| E2E-15 | Settings › Export save (after buying Cherry) produces a `BB1.` code; after Reset progress (two confirmations) coins are the starting 100 and no Daily reward card shows (the streak survives a reset, RULE-META-04); importing the code brings Cherry back (equipped) and keeps the device's 100 coins (RULE-META-17) |
+| E2E-16 | First-time tours: a fresh load (no `?tour=off`) shows the Home tour over the Core; Next × 3 then "Let's play" closes it and only then the Daily reward card (day 1) shows, and Claim closes it; after a reload neither shows; starting Endless shows the game coach on the piece card; dragging the piece onto the board moves it to the aim step; Skip tour closes it and it stays closed after a reload |
 | E2E-17 | Button press: holding the mouse down on Home's Settings button gives a computed `scale` below 1; after release it returns to 1 |
 | E2E-18 | Home's Settings button never overlaps the title: on 375×667, 390×844 and 440×956 its box ends above the title's box (0.6.0 iPhone feedback) |
 | E2E-20 | Boot intro: a fresh load without `?intro=off` shows `#boot-intro` over Home, then within 2.5 s it is gone, `<html data-intro>` is `done`, and the Endless Core is tappable; Home's Core and title are visible |
@@ -603,9 +603,9 @@ Static checks on the native project, fastlane, and workflows (`tests/release/rel
 ### 4.23c Store listing (M8)
 | ID | Spec |
 |---|---|
-| STO-01 | `fastlane/metadata/en-US`: name ≤ 30, subtitle ≤ 30, keywords ≤ 100 (comma-separated, no spaces after commas), promo text ≤ 170, description ≤ 4,000 characters; support and privacy URLs point into the public repo and those files exist |
+| STO-01 | `fastlane/metadata/en-US`: name ≤ 30, subtitle ≤ 30, keywords ≤ 100 (comma-separated, no spaces after commas, no word from the name), promo text ≤ 170, description ≤ 4,000 characters; support and privacy URLs point into the public repo and those files exist, and there is no marketing URL; category Games › Puzzle and Casual, copyright, and review notes with no contact details committed; the `ios store` lane uploads text and screenshots only (`skip_binary_upload`, no submission) (`tests/release/store.test.ts`) |
 | STO-03 | README: every `docs/media/*` it references exists, no file in `docs/media/` is unreferenced, and the version in its Status section equals `package.json` |
-| STO-02 | Every store screenshot is PNG with no alpha at an accepted App Store size for its device folder (iPhone 1320×2868 or 1206×2622; iPad 2064×2752), 1–10 per folder |
+| STO-02 | Every store screenshot in `fastlane/screenshots/en-US` (from `pnpm store:shots`) is an 8-bit RGB PNG with no alpha at an accepted App Store size (iPhone 1320×2868 or 1206×2622; iPad 2064×2752), 1–10 per device, file names numbered in listing order |
 
 ### 4.23b Supply chain and workflow security
 Static checks on `.github/` (`tests/release/release-config.test.ts`), with the live gates in CI/CD §3–4.
