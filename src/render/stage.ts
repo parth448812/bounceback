@@ -1092,7 +1092,7 @@ function mix(a: number, b: number, k: number): number {
 }
 
 /** A ball skin (GDD §13) at (x, y) with radius r; Classic uses `themeBall`. */
-function drawBallSkin(
+export function drawBallSkin(
   g: Graphics,
   x: number,
   y: number,
@@ -1115,7 +1115,11 @@ function drawBallSkin(
       return;
     case 'half':
       g.circle(x, y, r).fill(fill);
-      g.arc(x, y, r, 0, Math.PI).closePath().fill(skin.second);
+      // Start the half at its own rim: without a moveTo, Pixi begins the arc from (0, 0).
+      g.moveTo(x + r, y)
+        .arc(x, y, r, 0, Math.PI)
+        .closePath()
+        .fill(skin.second);
       return;
     case 'halo':
       g.circle(x, y, r).fill(skin.second);
