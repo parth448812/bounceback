@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.1.0](https://github.com/parth448812/bounceback/compare/v1.0.0...v1.1.0) (2026-12-12)
+
+
+### Features
+
+* **store:** STO-02 6.3-inch iPhone screenshot set for the medium display slot ([385e321](https://github.com/parth448812/bounceback/commit/385e3219a9d630acc777d8b444257b23bf8a22dc))
+* **ui:** smooth Home orbits that play along with touch and music ([#28](https://github.com/parth448812/bounceback/issues/28)) ([cd81b34](https://github.com/parth448812/bounceback/commit/cd81b34a4fd5fd3fa38bb126672b24d9a2eff9ee))
+
+
+### Bug Fixes
+
+* **release:** STO-03 README shows 1.0.0 and release-please keeps it current ([72a844f](https://github.com/parth448812/bounceback/commit/72a844f5e659376517f23835bef7aedff02c26fe))
+* **render:** half-pattern balls no longer draw a line from the corner while aiming ([#29](https://github.com/parth448812/bounceback/issues/29)) ([032d342](https://github.com/parth448812/bounceback/commit/032d342d19c2310da0833abff8d64ef87491f150))
+* **store:** STO-04 Search Results art at 3:2 3840x2560, the size App Store Connect accepts ([a715405](https://github.com/parth448812/bounceback/commit/a7154051982a4fa160d7e0c9eed00f42e76f2897))
+
 ## [1.0.0](https://github.com/parth448812/bounceback/compare/v0.11.0...v1.0.0) (2026-12-11)
 
 
