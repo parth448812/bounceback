@@ -1092,7 +1092,7 @@ function mix(a: number, b: number, k: number): number {
 }
 
 /** A ball skin (GDD §13) at (x, y) with radius r; Classic uses `themeBall`. */
-function drawBallSkin(
+export function drawBallSkin(
   g: Graphics,
   x: number,
   y: number,
