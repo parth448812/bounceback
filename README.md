@@ -186,7 +186,7 @@ e2e/         Playwright specs
 
 ## Status
 
-Version **1.0.0** ([changelog](CHANGELOG.md)) <!-- x-release-please-version -->. **M8 is done: App Store 1.0 with in-app purchases and Game Center.** The coin packs, Supporter Pack, daily streak, Game Center leaderboards and achievements, and the native StoreKit 2 and GameKit plugins ship in 1.0.0, now on TestFlight ahead of App Store review.
+Version **1.1.0** ([changelog](CHANGELOG.md)) <!-- x-release-please-version -->. **M8 is done: App Store 1.0 with in-app purchases and Game Center.** The coin packs, Supporter Pack, daily streak, Game Center leaderboards and achievements, and the native StoreKit 2 and GameKit plugins ship in 1.0.0, now on TestFlight ahead of App Store review.
 
 | Milestone | Scope | Status |
 |---|---|---|
