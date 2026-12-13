@@ -8,6 +8,8 @@ import {
   owns,
   purchase,
   recordEndless,
+  MAX_REWINDS,
+  rewindPrice,
   ownedIds,
   spend,
   unequipSupporter,
@@ -115,6 +117,12 @@ describe('economy (GDD §13, RULE-META-01..03)', () => {
     expect(s.coins).toBe(40);
     expect(spend(s, 15)).toEqual({ ok: true, value: { coins: 25 } });
     expect(s.coins).toBe(25);
+  });
+
+  it('RWD-01 rewindPrice is 20 + 10 per earlier rewind, at most MAX_REWINDS (5) a run (RULE-TURN-08)', () => {
+    expect(MAX_REWINDS).toBe(5);
+    expect([0, 1, 2, 3, 4].map(rewindPrice)).toEqual([20, 30, 40, 50, 60]);
+    expect([5, 6, 50].map(rewindPrice)).toEqual([null, null, null]);
   });
 
   it('ECO-13 abilityPrice is null from the sixth buy on (MAX_ABILITY_BUYS = 5, RULE-ABL-05)', () => {
