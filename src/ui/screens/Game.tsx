@@ -20,7 +20,7 @@ export interface GameProps {
   /** Turn 1 swap tag: restart the run with the next unlocked ability (RULE-ABL-01). */
   onSwapAbility?: () => void;
   /** Pay to take back the last shot (RULE-TURN-08); called once the confirm card says yes. */
-  onRewind?: () => void;
+  onRewind?: (() => void) | undefined;
 }
 
 /**

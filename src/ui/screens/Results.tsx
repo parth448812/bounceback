@@ -14,7 +14,7 @@ export interface ResultsProps {
   onWatchAd?: () => void;
   /** Rewind last turn (RULE-TURN-08): its price, or null when there is none. */
   rewindPrice?: number | null;
-  onRewind?: () => void;
+  onRewind?: (() => void) | undefined;
 }
 
 import { RewindLast } from '../components/Rewind';

@@ -17,7 +17,7 @@ export interface LevelResultsProps {
   /** Rewind last turn after a loss (RULE-TURN-08): its price, or null; and the coins to pay it. */
   rewindPrice?: number | null;
   wallet?: number;
-  onRewind?: () => void;
+  onRewind?: (() => void) | undefined;
 }
 
 const REASON: Readonly<Record<LoseReason, string>> = { crushed: 'Crushed', coreLost: 'Core lost' };
