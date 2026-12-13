@@ -471,6 +471,18 @@ Regenerate only with `pnpm golden:update` and a `test(golden): regenerate — <r
 | ERR-03 | A failed boot (e.g. no WebGL) removes the boot intro and shows the "couldn't start" screen, naming WebGL when it is unavailable, with Try again (reload) (QA-T2-08) |
 | ERR-04 | `AppController.frameError(e)`: prod logs it, restores the last turn snapshot with "Turn reset" and keeps going; the third error within 5 s gives up (false: the loop stops and the banner shows); dev gives up at once |
 
+### 4.20a Rewind a turn (2026-12-13, GDD RULE-TURN-08)
+| ID | Spec |
+|---|---|
+| RWD-01 | `rewindPrice(used)` = 20 + 10·used for used 0–4 (20…60), then null; `MAX_REWINDS` = 5 |
+| RWD-02 | `rewindOffer()` is null on the run's first turn, while RESOLVING, with an ability armed, right after a rewind or a Continue (until the next Fire), and after 5 rewinds; after a shot, while AIMING, it is `{price, turn}` with `turn` = the turn it goes back to; `rewind()` with too few coins returns false and changes nothing |
+| RWD-03 | `rewind()` after a shot: spends the price, the run's hash equals the pre-Fire snapshot's, the turn, balls, meter and `coinsThisRun` are back, the fired placement is the tentative piece again, the aim is the fired direction and `session.lastShot` is it; the next offer is null until a Fire, then 30 |
+| RWD-04 | Same future: after a rewind, firing the same move again ends in the same state hash as the first time (the seeded row and pieces come again) |
+| RWD-05 | From a loss: an Endless Run over offers `rewindOffer` next to Continue; `rewind()` goes RESULTS → GAME on the lost turn, AIMING; losing again counts no second run and pays only the coins earned since (`activeRecorded` kept). A level loss offers it too and goes back to the lost turn |
+| RWD-06 | Save: Fire writes `activeRewind.point` with `activeMove`; a rewind writes the spend, `activeRun` and `activeRewind {used+1, point: null}` in one flushed update; Back to menu or an app kill, then Resume, keeps `used` and the offer; export leaves `activeRewind` out and import keeps the device's; a malformed `activeRewind` (or one without `activeRun`) loads as null, a malformed `point` as null with `used` kept |
+| RWD-07 | Game HUD (`ui/rewind.test.tsx`): while aiming with an offer the bar shows a "⟲ 20" chip ("Rewind to turn n for 20 coins"); none while resolving or without an offer; tapping it opens the confirm card ("Rewind to turn n?", Cancel, "Rewind · 20"); Cancel closes it without a rewind; Rewind calls `onRewind` once; with too few coins the card's button is disabled and reads "Need n more". Run over and level lose show "Rewind last turn · 20" with an offer and call `rewindRun` |
+| RWD-08 | Last-shot ghost: after a rewind `session.lastShot` is the fired direction and `AppController.lastShotPreview()` its path on the restored board (bootstrap passes it to the stage as `Overlay.lastShot`; the HUD's `lastShotDeg` labels the Fine aim bar "Last n°"); a Fire clears both |
+
 ### 4.21 UI components (M3–M6)
 | ID | Spec |
 |---|---|
@@ -694,6 +706,7 @@ The deep QA pass of 2026-12-10 (findings beyond CI and their fix status) is in [
 | Levels to 500 (2026-12-10) | LVL-05 (1..500), LVL-10, BAL-02 (500 levels, replay in 20 blocks of 25), BAL-03 (candidates at 201/300/500), BAL-05 |
 | M8 | COS-03, COS-04, UI-62 (Supporter ball and theme), IAP-01..06, DLY-01..04, GC-01..09, REL-07, REL-11, SAV-05 (v5 → v6, with `gameCenter` played bests), STO-01..05, UI and E2E entries for the Coins tab and a `?testgc` Game Center E2E (E2E-27; other IDs picked from main when built), then StoreKit and Game Center sandbox runs on TestFlight |
 | Orbit fix (2026-12-11) | UI-63, E2E-20 (one clock from the intro on) |
+| Rewind a turn (2026-12-13) | RWD-01..08 (Parth's pick: concept A, the undo chip, with the default rules) |
 | Orbits play along (2026-12-11) | INP-19, MUS-09, UI-64, UI-65, E2E-28 (Parth's pick of concepts C + D) |
 | Boot intro (2026-12-10) | UI-45, E2E-20, UI-19 (epoch at the time origin; since 2026-12-11 the intro's own loop start, UI-63) |
 | QA fix, portal pairs once per flight (2026-12-10, batch 8) | PCE-16, AIM-12; GLD-02/04/05 regenerated; levels 25–200 re-solved (pars raised where needed), 201–500 regenerated; BAL-05 hashes frozen layouts without pars |

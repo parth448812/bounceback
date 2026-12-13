@@ -13,6 +13,7 @@ export {
   ENDLESS_START_LAUNCH_X as ENDLESS_LAUNCH_X,
   LAUNCH_Y,
   MAX_ABILITY_BUYS,
+  MAX_REWINDS,
   MIN_LAUNCH_SIN,
   ROWS,
 } from './balance';

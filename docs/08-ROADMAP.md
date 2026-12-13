@@ -114,6 +114,9 @@ Optional, not on the critical path: Play Console + 14-day closed test → produc
 
 **DoD:** App Store 1.0 approved with all five products, four leaderboards and ten achievements approved; a TestFlight sandbox player posts an Endless score and earns an achievement; README and `docs/media` show the 1.0 build; a sandbox purchase, a restore and a crash-mid-purchase recovery verified on TestFlight (or a documented decision to stay on TestFlight).
 
+### After 1.0: rewind a turn (2026-12-13)
+Parth's idea (thread "Design paid undo for a turn"): pay coins to take back a bad shot. He picked concept A of three mocks (a ⟲ chip in the bottom bar with a confirm card, plus a ghost of the last shot) and the default rules: one turn back, 20/30/40/50/60 coins, five per run, Endless and Levels, the same future (seeded), also on the lose screens (GDD RULE-TURN-08, PRD FR-040). Tests: RWD-01..08. Ships in the first update after 1.0. Left for Parth: try it on device (chip placement on an iPhone SE, prices).
+
 ## M9 — Cloud backend + real rewarded ads (post-v1, plan only)
 Added 2026-12-10 at Parth's request as "leaderboards and cloud". Later that day Game Center moved into M8 (ADR 0012), so M9 is now only the optional "full-stack" cloud piece on his own AWS account (the AWS row below), building on Game Center rather than replacing it (the old Hybrid option). Parth: "We can keep the AWS scaling stuff for later"; work for other platforms waits too. Placed before Google TV; Parth can swap the order. No code until it starts. If it needs our own sign-in, use Sign in with Apple or an anonymous id with a display name and preset avatars (ball skins), never passwords or photo uploads (ADR 0012).
 

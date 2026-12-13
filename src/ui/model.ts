@@ -36,6 +36,8 @@ export interface UiView {
   tour: 'home' | 'game' | null;
   /** Endless results: continuing costs `price` coins (RULE-END-06); null = no continue. */
   continueOffer: { price: number; adAvailable: boolean } | null;
+  /** A paid rewind of the last shot (RULE-TURN-08): on the lose screens too; null = none. */
+  rewindOffer?: { price: number; turn: number } | null;
   /** A rewarded ad can be shown (ADR 0009). */
   adAvailable: boolean;
   /** The Daily reward card to show over Home (RULE-META-10), or null. */
@@ -81,6 +83,10 @@ export interface HudView {
   freeAbility?: boolean;
   /** The current aim in degrees (90 = straight up), or null with no aim (fine-aim readout). */
   aimDeg?: number | null;
+  /** A paid rewind of the last shot on offer now (RULE-TURN-08), or null. */
+  rewind?: { price: number; turn: number } | null;
+  /** After a rewind: the angle of the shot taken back (ghost path label), else null. */
+  lastShotDeg?: number | null;
 }
 
 export interface UiActions {
@@ -118,6 +124,8 @@ export interface UiActions {
   finishTour: (which: 'home' | 'game') => void;
   fire: () => void;
   buyAbility: () => void;
+  /** Pay to take back the last shot (RULE-TURN-08), in game or from a lose screen. */
+  rewind?: () => void;
   continueRun: () => void;
   watchAd: () => void;
   setDifficulty: (d: Difficulty) => void;

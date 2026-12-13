@@ -20,12 +20,13 @@ describe('save migrations (Tech Spec §6.3)', () => {
       const m = migrate(read(f));
       expect(m, f).toEqual({ ok: true, value: expected });
       // And the loader accepts it as a current save, filling in the audio settings (SAV-17, SAV-18)
-      // and text size (SAV-27), and the run extras (SAV-26).
+      // and text size (SAV-27), and the run extras (SAV-26, RWD-06).
       const e = expected as { settings: { sound: boolean } };
       expect(parseSave(JSON.stringify(read(f))), f).toEqual({
         ...e,
         activeMove: null,
         activeRecorded: null,
+        activeRewind: null,
         settings: {
           music: e.settings.sound,
           sfxVolume: 8,

@@ -1,4 +1,5 @@
 import type { LoseReason } from '../../core/index';
+import { RewindLast } from '../components/Rewind';
 
 export interface LevelResultsProps {
   level: number;
@@ -13,6 +14,10 @@ export interface LevelResultsProps {
   onNext: () => void;
   onRetry: () => void;
   onMap: () => void;
+  /** Rewind last turn after a loss (RULE-TURN-08): its price, or null; and the coins to pay it. */
+  rewindPrice?: number | null;
+  wallet?: number;
+  onRewind?: (() => void) | undefined;
 }
 
 const REASON: Readonly<Record<LoseReason, string>> = { crushed: 'Crushed', coreLost: 'Core lost' };
@@ -55,13 +60,21 @@ export function LevelResults(p: LevelResultsProps) {
           </p>
         </>
       )}
+      {!p.won && p.rewindPrice != null && (
+        <RewindLast price={p.rewindPrice} wallet={p.wallet ?? 0} onRewind={p.onRewind} />
+      )}
       <nav class="menu">
         {p.won && p.hasNext && (
           <button type="button" class="primary" onClick={p.onNext}>
             Next
           </button>
         )}
-        <button type="button" class={p.won ? '' : 'primary'} onClick={p.onRetry}>
+        <button
+          type="button"
+          class={p.won ? '' : 'primary'}
+          data-autofocus={p.won ? undefined : ''}
+          onClick={p.onRetry}
+        >
           Retry
         </button>
         <button type="button" onClick={p.onMap}>

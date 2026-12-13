@@ -9,7 +9,7 @@ import {
   type Vec2,
 } from '../core/index';
 import { levelById } from '../content/levels/index';
-import type { FiredMove } from '../meta/save';
+import type { FiredMove, RewindPoint } from '../meta/save';
 import { AimController } from '../input/aim';
 import { GameInput } from '../input/hud';
 import { PlacementController } from '../input/placement';
@@ -46,6 +46,8 @@ export class GameSession {
   runVersion = 0;
   /** Events drained this frame; valid until the next endFrame (core recycles them). */
   readonly events: GameEvent[] = [];
+  /** After a paid rewind, the direction of the shot that was taken back (ghost path, RULE-TURN-08). */
+  lastShot: Vec2 | null = null;
   private ended = false;
 
   constructor(
@@ -78,6 +80,7 @@ export class GameSession {
     const placement = t ? (JSON.parse(JSON.stringify(t)) as FiredMove['placement']) : null;
     if (!run.fire(dir).ok) return false;
     this.lastSnapshot = snap;
+    this.lastShot = null;
     this.hooks.onFire?.(snap, { placement, dir: { x: dir.x, y: dir.y }, recallTick: null });
     return true;
   }
@@ -172,6 +175,32 @@ export class GameSession {
     this.aim.handle({ t: 'AimCancel' });
     this.aim.handle({ t: 'AimStep', n: 0 });
     this.hooks.onTurnStart(this.lastSnapshot);
+    return true;
+  }
+
+  /**
+   * Rewind (RULE-TURN-08): back to the state just before `p`'s shot, with its piece placed again
+   * and its aim set, as a new turn start. False (nothing changed) if the snapshot can't be restored.
+   */
+  rewindTo(p: RewindPoint): boolean {
+    let run: Run;
+    try {
+      run = restoreRun(p.snap, levelById);
+    } catch (e) {
+      this.hooks.log(`rewind: ${e instanceof Error ? e.message : String(e)}`);
+      return false;
+    }
+    this.run = run;
+    this.runVersion++;
+    this.placement.reset();
+    this.events.length = 0;
+    this.ended = false;
+    this.lastSnapshot = p.snap;
+    if (p.move.placement && !run.setPlacement(p.move.placement).ok) run.clearPlacement();
+    const dir = { x: p.move.dir.x, y: p.move.dir.y };
+    this.aim.handle({ t: 'AimSet', dir });
+    this.lastShot = dir;
+    this.hooks.onTurnStart(p.snap);
     return true;
   }
 

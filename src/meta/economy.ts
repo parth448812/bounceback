@@ -9,7 +9,9 @@ import {
   themeOf,
 } from '../content/cosmetics';
 import { DEFAULT_THEME, isShopTheme, isSupporterTheme, type ThemeId } from '../content/themes';
-import { MAX_ABILITY_BUYS, type Difficulty } from '../core/index';
+import { MAX_ABILITY_BUYS, MAX_REWINDS, type Difficulty } from '../core/index';
+
+export { MAX_REWINDS };
 import type { SaveV6 } from './save';
 
 export type PurchaseError = 'INSUFFICIENT_COINS' | 'ALREADY_OWNED' | 'UNKNOWN_ITEM';
@@ -123,7 +125,12 @@ export function continuePrice(revives: number): number | null {
   return revives < 3 ? 50 * 2 ** revives : null;
 }
 
-/** Spend coins on a power-up or a continue (RULE-META-05). */
+/** RULE-TURN-08: a rewind costs 20, +10 for each earlier rewind in the run; null after five. */
+export function rewindPrice(used: number): number | null {
+  return used < MAX_REWINDS ? 20 + 10 * used : null;
+}
+
+/** Spend coins on a power-up, a continue or a rewind (RULE-META-05). */
 export function spend(s: SaveV6, price: number): Result<{ coins: number }, 'INSUFFICIENT_COINS'> {
   if (s.coins < price) return { ok: false, error: 'INSUFFICIENT_COINS' };
   s.coins -= price;

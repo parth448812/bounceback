@@ -396,6 +396,11 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       freeAbility: app.freeAbility(),
       wallet: store.get().coins,
       aimDeg: aimDegrees(s.aim.degrees()),
+      rewind: app.rewindOffer(),
+      lastShotDeg:
+        s.lastShot && st.phase === 'AIMING'
+          ? aimDegrees((Math.atan2(-s.lastShot.y, s.lastShot.x) * 180) / Math.PI)
+          : null,
       canSwapAbility: app.canSwapAbility(),
     };
   };
@@ -420,6 +425,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       s.run.state,
       {
         guide: s.placement.active() ? null : guide,
+        lastShot: s.placement.active() ? null : app.lastShotPreview(),
         ghost: s.placement.ghost(),
         dimTentative: s.placement.state === 'PLACING_EXIT',
         trail,
@@ -434,7 +440,7 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       syncAudio();
     }
     const sig = h
-      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.placed}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}|${h.abilityPrice}|${h.freeAbility}|${h.wallet}|${h.aimDeg}|${h.canSwapAbility}`
+      ? `${h.turn}|${h.balls}|${h.resolving}|${h.canRecall}|${h.turbo}|${h.queue.join()}|${h.placing}|${h.portalExit}|${h.placed}|${h.coins}|${h.ability.charge}|${h.ability.armed}|${h.danger}|${h.level}|${h.abilityPrice}|${h.freeAbility}|${h.wallet}|${h.aimDeg}|${h.canSwapAbility}|${h.rewind?.price}|${h.rewind?.turn}|${h.lastShotDeg}`
       : '';
     if (hudDirty || sig !== hudSig) {
       hudSig = sig;
@@ -542,6 +548,11 @@ export async function bootstrap(root: HTMLElement, formFactor: FormFactor): Prom
       },
       continueRun: () => {
         app.continueRun();
+      },
+      rewind: () => {
+        app.rewind();
+        hudDirty = true;
+        drawNow();
       },
       claimDaily: () => {
         void app.claimDaily();

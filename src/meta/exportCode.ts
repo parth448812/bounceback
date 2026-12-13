@@ -30,6 +30,7 @@ export const DEVICE_FIELDS = [
   'activeRun',
   'activeMove',
   'activeRecorded',
+  'activeRewind',
   'onboarding',
   // Save v6 (M8): bought, rewarded and Game Center fields never travel in a code (Tech Spec §6.3).
   'purchases',
@@ -39,7 +40,7 @@ export const DEVICE_FIELDS = [
   'achievementsPaid',
 ] as const;
 /** Save v6 device fields a code never carries (the run fields are written as null). */
-const NOT_EXPORTED: readonly string[] = DEVICE_FIELDS.slice(5);
+const NOT_EXPORTED: readonly string[] = DEVICE_FIELDS.slice(6);
 const MAX_LEVEL_ID = 999;
 const MAX_TURNS = 9_999;
 const MAX_TEXT = 64;
@@ -85,7 +86,12 @@ export function encodeSave(save: SaveV6): string {
   // Bought, rewarded and Game Center fields stay on the device (GC-02, IAP-03, DLY-04).
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(save)) if (!NOT_EXPORTED.includes(k)) out[k] = v;
-  Object.assign(out, { activeRun: null, activeMove: null, activeRecorded: null });
+  Object.assign(out, {
+    activeRun: null,
+    activeMove: null,
+    activeRecorded: null,
+    activeRewind: null,
+  });
   // Supporter items belong to the device's Supporter pack: the code names Classic / Midnight.
   const eq = save.cosmetics.equipped;
   out['cosmetics'] = {
@@ -162,7 +168,13 @@ export function decodeSave(code: string): DecodeResult {
   if (!r.ok) return r;
   return {
     ok: true,
-    value: { ...r.value, activeRun: null, activeMove: null, activeRecorded: null },
+    value: {
+      ...r.value,
+      activeRun: null,
+      activeMove: null,
+      activeRecorded: null,
+      activeRewind: null,
+    },
   };
 }
 
@@ -174,6 +186,7 @@ export function importMerge(device: SaveV6, imported: SaveV6): SaveV6 {
     activeRun: device.activeRun,
     activeMove: device.activeMove,
     activeRecorded: device.activeRecorded,
+    activeRewind: device.activeRewind,
     onboarding: { ...device.onboarding },
     purchases: {
       ...device.purchases,
