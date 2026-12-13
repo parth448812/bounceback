@@ -12,13 +12,20 @@ export interface ResultsProps {
   adAvailable?: boolean;
   onContinue?: () => void;
   onWatchAd?: () => void;
+  /** Rewind last turn (RULE-TURN-08): its price, or null when there is none. */
+  rewindPrice?: number | null;
+  onRewind?: () => void;
 }
+
+import { RewindLast } from '../components/Rewind';
 
 const AD_COINS = 25;
 
 /** Endless "Run over" (GDD §10.1, UI-33, UI-38): hero score, chips, Keep going card, actions. */
 export function Results(p: ResultsProps) {
   const offer = p.continuePrice != null;
+  const rewind = p.rewindPrice ?? null;
+  const card = offer || rewind !== null;
   const wallet = p.wallet ?? 0;
   return (
     <main class="screen results run-over" data-screen="RESULTS" data-testid="results">
@@ -42,7 +49,7 @@ export function Results(p: ResultsProps) {
           </span>
         </div>
       </section>
-      {offer && (
+      {card && (
         <section class="continue-offer ro-continue" data-testid="continue-offer">
           <header class="ro-continue-head">
             <h3>Keep going?</h3>
@@ -53,23 +60,26 @@ export function Results(p: ResultsProps) {
               <span class="sr-only"> {wallet === 1 ? 'coin' : 'coins'}</span>
             </span>
           </header>
-          <p class="sub">Clears the bottom rows and keeps your run going.</p>
-          <button
-            type="button"
-            class="primary continue-btn"
-            aria-label={`Continue for ${p.continuePrice} coins`}
-            disabled={wallet < (p.continuePrice ?? 0)}
-            onClick={p.onContinue}
-          >
-            <span>Continue</span>
-            <span class="price">
-              <i class="coin-dot" aria-hidden="true" />
-              {p.continuePrice}
-            </span>
-            {wallet < (p.continuePrice ?? 0) && (
-              <small> · Need {(p.continuePrice ?? 0) - wallet} more</small>
-            )}
-          </button>
+          {offer && <p class="sub">Clears the bottom rows and keeps your run going.</p>}
+          {offer && (
+            <button
+              type="button"
+              class="primary continue-btn"
+              aria-label={`Continue for ${p.continuePrice} coins`}
+              disabled={wallet < (p.continuePrice ?? 0)}
+              onClick={p.onContinue}
+            >
+              <span>Continue</span>
+              <span class="price">
+                <i class="coin-dot" aria-hidden="true" />
+                {p.continuePrice}
+              </span>
+              {wallet < (p.continuePrice ?? 0) && (
+                <small> · Need {(p.continuePrice ?? 0) - wallet} more</small>
+              )}
+            </button>
+          )}
+          {rewind !== null && <RewindLast price={rewind} wallet={wallet} onRewind={p.onRewind} />}
           {p.adAvailable === true && (
             <button
               type="button"
@@ -84,7 +94,7 @@ export function Results(p: ResultsProps) {
       )}
       <nav class="ro-actions">
         {/* Focus starts here, never on the paid Continue (UI-49). */}
-        <button type="button" class={offer ? '' : 'primary'} data-autofocus onClick={p.onPlayAgain}>
+        <button type="button" class={card ? '' : 'primary'} data-autofocus onClick={p.onPlayAgain}>
           Play again
         </button>
         <button type="button" onClick={p.onHome}>

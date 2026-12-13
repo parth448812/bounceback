@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'preact/hooks';
 import { ABILITY_BLURB, ABILITY_NAME } from '../abilities';
 import type { HudView } from '../model';
 import { Tray } from '../components/Tray';
+import { RewindGlyph } from '../components/Rewind';
 
 export interface GameProps {
   hud: HudView;
@@ -17,6 +19,8 @@ export interface GameProps {
   onFire?: () => void;
   /** Turn 1 swap tag: restart the run with the next unlocked ability (RULE-ABL-01). */
   onSwapAbility?: () => void;
+  /** Pay to take back the last shot (RULE-TURN-08); called once the confirm card says yes. */
+  onRewind?: () => void;
 }
 
 /**
@@ -68,6 +72,48 @@ export function aimValueText(deg: number): string {
 }
 
 const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
+
+/** Rewind confirm card over the tray (RULE-TURN-08): one stray tap on the chip never spends. */
+function RewindConfirm({
+  offer,
+  wallet,
+  onCancel,
+  onRewind,
+}: {
+  offer: { price: number; turn: number };
+  wallet: number;
+  onCancel: () => void;
+  onRewind: () => void;
+}) {
+  const short = offer.price - wallet;
+  const title = `Rewind to turn ${offer.turn}?`;
+  return (
+    <div class="rewind-confirm" role="dialog" aria-label={title} data-pointer-ignore="">
+      <h3>{title}</h3>
+      <p>Board, balls and your piece go back to before your last shot.</p>
+      <div class="rewind-actions">
+        <button type="button" class="ghost" onClick={onCancel}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="primary rewind-pay"
+          aria-label={`Rewind · ${offer.price} coins`}
+          disabled={short > 0}
+          onClick={onRewind}
+        >
+          <RewindGlyph />
+          <span>Rewind</span>
+          <span class="price">
+            <i class="coin-dot" aria-hidden="true" />
+            {offer.price}
+          </span>
+        </button>
+      </div>
+      {short > 0 && <small class="rewind-short">Need {short} more</small>}
+    </div>
+  );
+}
 
 const RING_R = 21;
 const RING_LEN = 2 * Math.PI * RING_R;
@@ -122,6 +168,7 @@ export function Game({
   onBuyAbility,
   onFire,
   onSwapAbility,
+  onRewind,
 }: GameProps) {
   const a = hud.ability;
   const aim = Math.round((hud.aimDeg ?? 90) * 10) / 10;
@@ -129,6 +176,12 @@ export function Game({
   // On turn 1 the swap tag takes the buy chip's place (RULE-ABL-01).
   const canBuy =
     price !== null && !hud.resolving && !a.armed && a.charge < a.cap && hud.canSwapAbility !== true;
+  const rewind = hud.resolving ? null : (hud.rewind ?? null);
+  const [asking, setAsking] = useState(false);
+  // The card closes when the offer goes (a shot, a rewind, an ability armed).
+  useEffect(() => {
+    if (!rewind) setAsking(false);
+  }, [rewind]);
   const cls = `game${leftHanded ? ' left-handed' : ''}${hud.danger ? ' danger' : ''}${reducedMotion ? ' still' : ''}`;
   return (
     <div class={cls} data-screen="GAME" data-testid="game">
@@ -141,6 +194,25 @@ export function Game({
             Danger! Clear the bottom row
           </div>
         </>
+      )}
+      {hud.lastShotDeg != null && !reducedMotion && (
+        // "⟲ Turn n" pops over the board once after a rewind, then fades (RULE-TURN-08).
+        <div class="rewind-stamp" key={hud.turn} aria-hidden="true">
+          <RewindGlyph /> Turn {hud.turn}
+        </div>
+      )}
+      {asking && rewind && (
+        <RewindConfirm
+          offer={rewind}
+          wallet={hud.wallet ?? 0}
+          onCancel={() => {
+            setAsking(false);
+          }}
+          onRewind={() => {
+            setAsking(false);
+            onRewind?.();
+          }}
+        />
       )}
       <header class="hud" data-testid="hud">
         <button type="button" class="icon" aria-label="Pause" onClick={onPause}>
@@ -200,6 +272,23 @@ export function Game({
                 {price}
               </button>
             ))}
+          {rewind && (
+            <button
+              type="button"
+              class={`rewind-chip${asking ? ' on' : ''}`}
+              aria-label={`Rewind to turn ${rewind.turn} for ${rewind.price} coins`}
+              aria-expanded={asking ? 'true' : 'false'}
+              onClick={() => {
+                setAsking(!asking);
+              }}
+            >
+              <RewindGlyph />
+              <small>
+                <i class="coin-dot" aria-hidden="true" />
+                {rewind.price}
+              </small>
+            </button>
+          )}
         </div>
         {!hud.resolving && (
           // Fine aim (RULE-AIM-07): the pointer device reads drags and taps here; this only draws
@@ -214,7 +303,12 @@ export function Game({
             <i class="aim-needle" />
             <b class="aim-chev left">‹</b>
             <span class="aim-read">
-              <small>Fine aim</small>
+              {/* After a rewind the label names the shot taken back (RULE-TURN-08). */}
+              {hud.lastShotDeg != null ? (
+                <small class="aim-last">Last {hud.lastShotDeg.toFixed(1)}°</small>
+              ) : (
+                <small>Fine aim</small>
+              )}
               {hud.aimDeg == null ? '–' : `${hud.aimDeg.toFixed(1)}°`}
             </span>
             <b class="aim-chev right">›</b>

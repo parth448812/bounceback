@@ -87,6 +87,7 @@ export function App({ model }: { model: UiModel }) {
             onBuyAbility={a.buyAbility}
             onFire={a.fire}
             onSwapAbility={a.swapAbility}
+            onRewind={a.rewind}
           />
         )}
         {v.screen === 'HOME' && (
@@ -172,6 +173,9 @@ export function App({ model }: { model: UiModel }) {
             onNext={a.nextLevel}
             onRetry={a.retryLevel}
             onMap={a.toMap}
+            wallet={v.coins}
+            rewindPrice={v.rewindOffer?.price ?? null}
+            onRewind={a.rewind}
           />
         )}
         {v.screen === 'RESULTS' && v.results && (
@@ -182,6 +186,8 @@ export function App({ model }: { model: UiModel }) {
             adAvailable={v.adAvailable}
             onContinue={a.continueRun}
             onWatchAd={a.watchAd}
+            rewindPrice={v.rewindOffer?.price ?? null}
+            onRewind={a.rewind}
             onPlayAgain={a.playAgain}
             onHome={a.home}
           />

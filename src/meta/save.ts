@@ -1,6 +1,13 @@
 // Save data (Tech Spec §6.3): primary → backup → defaults, debounced writes, never throws to the UI.
 // A save that can't be read is quarantined, never rotated away; device loads salvage per field.
-import type { AbilityId, Difficulty, Placement, RunSnapshot, Vec2 } from '../core/index';
+import {
+  MAX_REWINDS,
+  type AbilityId,
+  type Difficulty,
+  type Placement,
+  type RunSnapshot,
+  type Vec2,
+} from '../core/index';
 import { DEFAULT_BALL, DEFAULT_TRAIL, cosmeticKind, isSupporterItem } from '../content/cosmetics';
 import { DEFAULT_MENU_TRACK, isMenuTrack, type MenuTrackId } from '../content/menuMusic';
 import { LEVEL_COUNT } from '../content/levels/index';
@@ -59,6 +66,20 @@ export interface FiredMove {
   recallTick: number | null;
 }
 
+/** The last shot of the active run: the snapshot just before Fire and the move fired. */
+export interface RewindPoint {
+  snap: RunSnapshot;
+  move: FiredMove;
+}
+
+/** Paid rewinds of the active run (GDD RULE-TURN-08, RWD-06); never exported. */
+export interface RewindState {
+  /** Rewinds paid this run, 0..MAX_REWINDS. */
+  used: number;
+  /** What a rewind goes back to, or null (first turn, right after a rewind or a Continue). */
+  point: RewindPoint | null;
+}
+
 /** An Endless loss already recorded for the active (continued) run (RULE-END-06). */
 export interface RecordedLoss {
   score: number;
@@ -111,6 +132,7 @@ export interface SaveV6 {
   /** Added without a version bump (SAV-26); both stay on the device and need an `activeRun`. */
   activeMove: FiredMove | null;
   activeRecorded: RecordedLoss | null;
+  activeRewind: RewindState | null;
   // ---- save v6 (M8): device fields, never exported (Tech Spec §6.3) ----
   purchases: PurchaseState;
   /** Daily streak (RULE-META-10): last claimed day 1..7 (0 = never) and its local date. */
@@ -180,6 +202,7 @@ export function defaultSave(nowIso: string): SaveV6 {
     activeRun: null,
     activeMove: null,
     activeRecorded: null,
+    activeRewind: null,
     purchases: { granted: [], revoked: [], supporter: false, supporterGranted: false },
     daily: { day: 0, last: null },
     freeAbilities: 0,
@@ -308,6 +331,7 @@ export function validateSave(input: unknown):
     activeRun: null,
     activeMove: null,
     activeRecorded: null,
+    activeRewind: null,
     purchases: salvagePurchases(x['purchases']),
     daily: salvageDaily(x['daily']),
     freeAbilities: clampInt(x['freeAbilities'], 0, MAX_FREE_ABILITIES, 0),
@@ -367,6 +391,20 @@ function normalizeRunExtras(save: SaveV6, x: Record<string, unknown>): void {
   save.activeMove = live && isFiredMove(move) ? move : null;
   save.activeRecorded =
     live && isRecordedLoss(rec) ? { score: rec.score, collected: rec.collected } : null;
+  save.activeRewind = live ? rewindState(x['activeRewind']) : null;
+}
+
+/** RWD-06: `used` must be a count up to MAX_REWINDS; a malformed `point` alone becomes null. */
+function rewindState(r: unknown): RewindState | null {
+  if (!isObj(r)) return null;
+  const used = r['used'];
+  if (!isNum(used) || !Number.isInteger(used) || used < 0 || used > MAX_REWINDS) return null;
+  const p = r['point'];
+  const point =
+    isObj(p) && isObj(p['snap']) && p['snap']['v'] === SNAPSHOT_VERSION && isFiredMove(p['move'])
+      ? { snap: p['snap'] as unknown as RunSnapshot, move: p['move'] }
+      : null;
+  return { used, point };
 }
 
 const txIds = (x: unknown): string[] =>

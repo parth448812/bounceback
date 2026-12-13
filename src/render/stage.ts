@@ -83,6 +83,8 @@ export interface GhostView {
 
 export interface Overlay {
   guide: AimPreview | null;
+  /** After a rewind, the path of the shot taken back (RULE-TURN-08), drawn faint red. */
+  lastShot?: AimPreview | null;
   ghost: GhostView | null;
   /** Portal entry already chosen while placing the exit. */
   dimTentative: boolean;
@@ -126,6 +128,7 @@ export class Renderer {
   private readonly entities = new Graphics();
   private readonly ghost = new Graphics();
   private readonly guide = new Graphics();
+  private readonly lastShot = new Graphics();
   private readonly fx = new Graphics();
   private readonly fxList: Fx[] = [];
   private readonly pendingPortals: number[] = [];
@@ -177,6 +180,7 @@ export class Renderer {
   eventsSeen = 0;
   private entityKey = '';
   private guideKey = '';
+  private lastShotKey = '';
   private readonly motion = new Motion();
   private readonly glideOut: Sprite[] = [];
   private pendingRecall = false;
@@ -216,6 +220,7 @@ export class Renderer {
       this.entities,
       this.pickups,
       this.ghost,
+      this.lastShot,
       this.guide,
       this.launch,
       this.trails,
@@ -288,6 +293,7 @@ export class Renderer {
     this.blockViews.clear();
     this.entityKey = '';
     this.guideKey = '';
+    this.lastShotKey = '';
     this.ghostKey = '';
     this.motion.clear();
     this.pendingRecall = false;
@@ -328,6 +334,7 @@ export class Renderer {
     this.shake.reduced = on;
     if (on) this.motion.clear();
     this.guideKey = '';
+    this.lastShotKey = '';
   }
 
   /** Equip a ball skin and trail (GDD §13). Unknown ids fall back to Classic / None. */
@@ -383,6 +390,7 @@ export class Renderer {
     this.launchLabel.tint = T.text;
     this.entityKey = '';
     this.guideKey = '';
+    this.lastShotKey = '';
     this.ghostKey = '';
     this.render();
   }
@@ -633,6 +641,7 @@ export class Renderer {
     this.drawEntities(s, o);
     this.drawPickups(s);
     this.drawGhost(o.ghost);
+    this.drawLastShot(s, o.lastShot ?? null);
     this.drawGuide(s, o.guide);
     this.drawBalls(s, o);
     this.drawFx(s);
@@ -868,6 +877,20 @@ export class Renderer {
       .fill({ color: gh.valid ? T.valid : T.invalid, alpha: 0.25 })
       .stroke({ color: gh.valid ? T.valid : T.invalid, width: 4 });
     drawPiece(g, gh.type, gh.at.row, gh.at.col, gh.dir, 0.9);
+  }
+
+  /** RULE-TURN-08: the rewound shot as a still, faint red dotted path with its end ring. */
+  private drawLastShot(s: RunState, p: AimPreview | null): void {
+    const key = s.phase === 'AIMING' && p ? pathKey(p) : '';
+    if (key === this.lastShotKey) return;
+    this.lastShotKey = key;
+    const g = this.lastShot.clear();
+    if (!key || !p) return;
+    const shape = guideDots(p.points, p.portalJumps, 0);
+    for (const d of shape.dots)
+      g.circle(d.x, d.y, d.r).fill({ color: T.danger, alpha: 0.45 * d.a });
+    if (shape.end)
+      g.circle(shape.end.x, shape.end.y, R).stroke({ color: T.danger, width: 3, alpha: 0.4 });
   }
 
   private drawGuide(s: RunState, p: AimPreview | null): void {

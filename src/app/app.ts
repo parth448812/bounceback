@@ -6,6 +6,7 @@ import {
   restoreRun,
   type AbilityId,
   type Difficulty,
+  type AimPreview,
   type LoseReason,
   type RunSnapshot,
 } from '../core/index';
@@ -17,6 +18,7 @@ import {
   equip,
   purchase,
   recordEndless,
+  rewindPrice,
   spend,
   type EquipError,
   type PurchaseError,
@@ -28,7 +30,7 @@ import { decodeSave, encodeSave, importMerge, type ImportError } from '../meta/e
 import { payAchievements } from '../meta/gameCenter';
 import { PRODUCT_COINS, Purchases } from '../meta/purchases';
 import { reconcileUnlocks, recordLevelWin } from '../meta/progression';
-import { resetProgress, type SaveStore, type Settings } from '../meta/save';
+import { resetProgress, type RewindState, type SaveStore, type Settings } from '../meta/save';
 import { ABILITY_NAME } from '../ui/abilities';
 import type { Platform, StoreProductId } from '../platform/types';
 import { Fsm, type Screen } from './fsm';
@@ -109,6 +111,8 @@ export interface AppView {
   finale: 'won' | 'lost' | null;
   /** Endless results: what continuing costs (RULE-END-06); null when it can't be continued. */
   continueOffer: { price: number; adAvailable: boolean } | null;
+  /** A paid rewind of the last shot on offer now (RULE-TURN-08): its price and the turn it goes back to. */
+  rewindOffer: RewindOffer | null;
   /** A rewarded ad can be shown now (ADR 0009). */
   adAvailable: boolean;
   /** The Daily reward card to show on Home now (RULE-META-10), or null. */
@@ -117,6 +121,12 @@ export interface AppView {
   store: StoreView;
   /** Game Center (RULE-META-12): whether it exists here and who is signed in. */
   gameCenter: GameCenterView;
+}
+
+/** RULE-TURN-08: what a rewind costs now and the turn it goes back to. */
+export interface RewindOffer {
+  price: number;
+  turn: number;
 }
 
 export interface StoreView {
@@ -156,6 +166,8 @@ export class AppController {
   private finale: 'won' | 'lost' | null = null;
   /** The Endless loss already recorded for this run (a continued run records only the rest). */
   private recorded: { score: number; collected: number } | null = null;
+  /** Paid rewinds of this run and the last shot to go back to (RULE-TURN-08). */
+  private rewinds: RewindState = { used: 0, point: null };
   /** Times of recent frame errors (ERR-04). */
   private frameErrors: number[] = [];
   /** Test hook: fixed seed for the next Endless run (E2E only). */
@@ -237,6 +249,7 @@ export class AppController {
             : null,
       finale: this.finale,
       continueOffer: this.continueOffer(),
+      rewindOffer: this.rewindOffer(),
       adAvailable: this.adOffered(),
       daily: this.dailyCard(),
       store: this.storeView(),
@@ -380,13 +393,72 @@ export class AppController {
     if (!offer || !s || this.d.store.get().coins < offer.price) return false;
     // Revive first (its turn snapshot goes into the save), then pay, and write both at once (FSM-10).
     if (!s.revive()) return false;
+    // Nothing to rewind until the next shot (RULE-TURN-08): the wiped rows stay wiped.
+    this.rewinds = { used: this.rewinds.used, point: null };
+    const rw = { ...this.rewinds };
     this.d.store.update((save) => {
       spend(save, offer.price);
+      save.activeRewind = rw;
     });
     void this.d.store.flush();
     this.results = null;
     this.fsm.go('GAME');
     return true;
+  }
+
+  /**
+   * A rewind of the last shot on offer now (RULE-TURN-08): while aiming with nothing armed, or on
+   * the lose screens; never on the first turn, right after a rewind or a Continue, or after five.
+   */
+  rewindOffer(): RewindOffer | null {
+    const s = this.session;
+    const point = this.rewinds.point;
+    const price = rewindPrice(this.rewinds.used);
+    if (!s || !point || price === null) return null;
+    const st = s.run.state;
+    if (this.fsm.state === 'GAME') {
+      if (st.phase !== 'AIMING' || st.pendingAbility !== null || point.snap.turn >= st.turn)
+        return null;
+    } else if (this.fsm.state !== 'RESULTS' || st.phase !== 'LOST') return null;
+    return { price, turn: point.snap.turn };
+  }
+
+  /** HUD › Rewind (or Rewind last turn on a lose screen): pay and take the last shot back. */
+  rewind(): boolean {
+    const offer = this.rewindOffer();
+    const s = this.session;
+    const point = this.rewinds.point;
+    if (!offer || !s || !point || this.d.store.get().coins < offer.price) return false;
+    const fromResults = this.fsm.state === 'RESULTS';
+    if (!s.rewindTo(point)) {
+      this.rewinds = { used: this.rewinds.used, point: null };
+      this.showToast("That turn can't be rewound");
+      return false;
+    }
+    // The spend, the restored turn (written by onTurnStart) and the count go to disk together.
+    this.rewinds = { used: this.rewinds.used + 1, point: null };
+    const rw = { ...this.rewinds };
+    const endless = this.currentLevel === null;
+    this.d.store.update((save) => {
+      spend(save, offer.price);
+      if (endless) save.activeRewind = rw;
+    });
+    void this.d.store.flush();
+    if (fromResults) {
+      this.results = null;
+      this.levelResults = null;
+      this.fsm.go('GAME');
+    } else this.notify();
+    return true;
+  }
+
+  /** The rewound shot's path on the board now, for the ghost line (RULE-TURN-08), or null. */
+  lastShotPreview(): AimPreview | null {
+    const s = this.session;
+    const dir = s?.lastShot;
+    if (!s || !dir || s.run.state.phase !== 'AIMING') return null;
+    if (this.fsm.state !== 'GAME' && this.fsm.state !== 'PAUSED') return null;
+    return s.run.aimPreview(dir, this.d.store.get().settings.aimGuide);
   }
 
   /** Price of buying the ability now, or null when it can't be bought (charged, armed, busy). */
@@ -669,14 +741,18 @@ export class AppController {
 
   /** Restore the saved active run; drops it if it can't be restored. */
   resumeRun(): boolean {
-    const { activeRun: snap, activeMove: move, activeRecorded } = this.d.store.get();
+    const { activeRun: snap, activeMove: move, activeRecorded, activeRewind } = this.d.store.get();
     if (!snap) return false;
     try {
       this.currentLevel = null;
       const session = new GameSession(restoreRun(snap, levelById), this.hooks(null));
       this.begin(session, false);
       // A continued run's first loss is already recorded (RULE-END-06, FSM-08).
-      this.recorded = snap.revives > 0 ? activeRecorded : null;
+      // Rewinds keep their count and last shot across Resume (RWD-06).
+      this.rewinds = activeRewind
+        ? { used: activeRewind.used, point: activeRewind.point }
+        : { used: 0, point: null };
+      this.recorded = snap.revives > 0 || this.rewinds.used > 0 ? activeRecorded : null;
       // A shot left in flight is finished as fired (RULE-TURN-07, FSM-07).
       if (move) {
         if (!session.replay(move)) {
@@ -695,6 +771,7 @@ export class AppController {
         s.activeRun = null;
         s.activeMove = null;
         s.activeRecorded = null;
+        s.activeRewind = null;
       });
       if (this.fsm.state === 'GAME') this.fsm.go('HOME');
       this.showToast("Your saved run couldn't be loaded. Tap the Core for a new run.");
@@ -949,10 +1026,12 @@ export class AppController {
     this.levelResults = null;
     this.recorded = null;
     this.freeUsed = 0;
+    this.rewinds = { used: 0, point: null };
     if (saveNow) {
       const snap = session.lastSnapshot;
       this.d.store.update((s) => {
         s.activeRun = snap;
+        s.activeRewind = { used: 0, point: null };
       });
     }
     const from = this.fsm.state;
@@ -977,11 +1056,21 @@ export class AppController {
         this.notify();
       },
       onFire: (snap, move) => {
+        // The shot can be rewound later for coins (RULE-TURN-08); its own copy of the move.
+        this.rewinds = {
+          used: this.rewinds.used,
+          point: { snap, move: { ...move, recallTick: null } },
+        };
         // The shot is final once fired (RULE-TURN-07): written at once, not debounced (FSM-07).
         if (level !== null) return;
+        const rw = {
+          used: this.rewinds.used,
+          point: { snap, move: { ...move, recallTick: null } },
+        };
         this.d.store.update((s) => {
           s.activeRun = snap;
           s.activeMove = move;
+          s.activeRewind = rw;
         });
         void this.d.store.flush();
       },
@@ -1021,6 +1110,7 @@ export class AppController {
           s.activeRun = null;
           s.activeMove = null;
           s.activeRecorded = null;
+          s.activeRewind = null;
           res = recordEndless(s, score, collected, { difficulty, prior });
         });
         this.recorded = { score, collected };

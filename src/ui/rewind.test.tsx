@@ -55,7 +55,9 @@ describe('rewind UI (RWD-07)', () => {
     render(<Game {...gameProps} hud={hud} onRewind={onRewind} />);
     fireEvent.click(screen.getByRole('button', { name: 'Rewind to turn 4 for 20 coins' }));
     const card = screen.getByRole('dialog', { name: 'Rewind to turn 4?' });
-    expect(card.textContent).toContain('Board, balls and your piece go back to before your last shot.');
+    expect(card.textContent).toContain(
+      'Board, balls and your piece go back to before your last shot.',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(onRewind).not.toHaveBeenCalled();
@@ -112,7 +114,9 @@ describe('rewind UI (RWD-07)', () => {
         onMap={noop}
       />,
     );
-    const b = screen.getByRole<HTMLButtonElement>('button', { name: 'Rewind last turn for 20 coins' });
+    const b = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Rewind last turn for 20 coins',
+    });
     expect(b.disabled).toBe(true);
     expect(b.textContent).toContain('Need 15 more');
   });

@@ -303,6 +303,7 @@ describe('save code import policy (QA batch 3, Tech Spec §6.3)', () => {
       'activeRun',
       'activeMove',
       'activeRecorded',
+      'activeRewind',
       'onboarding',
       'purchases',
       'daily',
