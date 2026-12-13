@@ -94,6 +94,7 @@ Games in this genre (Bricks N Balls, Block Blast) are ad-heavy and samey. Bounce
 | FR-030 | Endless: score = the turn number on which you lost (GDD RULE-END-03); personal best saved per difficulty | P0 |
 | FR-036 | Endless difficulty Easy / Medium / Hard: Medium and Hard start further in with more balls and rows already on the board | P1 |
 | FR-037 | Continue a lost Endless run for coins (bottom rows wiped), escalating price, three per run | P1 |
+| FR-040 | Rewind a turn for coins: undo the last shot from turn 2 on (and from the lose screens), escalating price, five per run, with a ghost of the last shot | P1 |
 | FR-038 | Fine-aim bar under the board with a Fire button for precise shots | P1 |
 | FR-039 | A ball hitting the seam between two blocks damages both; the Splitter splits into three and adds a ball | P1 |
 | FR-031 | Golden Core in Endless every 10th row | P1 |
